@@ -28,7 +28,7 @@
 #include "../include/x86math.h"      // I3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // FPayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "../include/server_savefile.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
 #include "../include/common_casteroid.h"
 #include "server_internal.h"
@@ -222,66 +222,66 @@ SERVER_API OP_RTYPE __cdecl SubmitDirective(unsigned int Flid, BaseOp* Op) {
         // and sends IClient slot 100 (+0x190) with (&OwnerPlayer, &Info); every send returns
         // 1. Any other op returns 5 with no send. Pad_0x09 / Pad_0x91 are stack residue in
         // retail; zeroed here (rpclocal's marshal zeroes them again).
-        FPayloadServerSetDirective Info = {};
-        Info.DockPortIndex = -1;
-        Info.GotoMode = kGotoKindNone;
+        PayloadServerSetDirective Info = {};
+        Info.dockPortIndex = -1;
+        Info.gotoMode = kGotoKindNone;
 
         if (Op->OpType == OpType_DirectiveCancelOp) {
-            Info.DirectiveKind = kDirectiveKindCancel;
+            Info.directiveKind = DIRECTIVE_KIND_CANCEL;
         } else if (Op->OpType == OpType_DirectiveDelayOp) {
             DirectiveDelayOp* Delay = static_cast<DirectiveDelayOp*>(Op);
-            Info.DelaySeconds = Delay->DelaySeconds;
-            Info.DirectiveKind = kDirectiveKindDelay;
+            Info.delaySeconds = Delay->DelaySeconds;
+            Info.directiveKind = DIRECTIVE_KIND_DELAY;
         } else if (Op->OpType == OpType_DirectiveDockOp) {
             DirectiveDockOp* Dock = static_cast<DirectiveDockOp*>(Op);
-            Info.DockObjectId = Dock->DockObjectId;
-            Info.DockSecondaryObjectId = Dock->NextRingId;
-            Info.bDockApproachCleared = Dock->bHasDockPortIndex;
-            Info.DockPortIndex = Dock->DockPortIndex;
-            Info.ProxTargetId = static_cast<unsigned int>(Dock->TetherObjectId);
-            Info.ProxNearDist = Dock->TetherNearRange;
-            Info.ProxFarDist = Dock->TetherFarRange;
-            Info.DirectiveKind = kDirectiveKindDock;
+            Info.dockObjectID = Dock->DockObjectId;
+            Info.dockSecondaryObjectID = Dock->NextRingId;
+            Info.dockApproachCleared = Dock->bHasDockPortIndex;
+            Info.dockPortIndex = Dock->DockPortIndex;
+            Info.proxTargetID = static_cast<unsigned int>(Dock->TetherObjectId);
+            Info.proxNearDist = Dock->TetherNearRange;
+            Info.proxFarDist = Dock->TetherFarRange;
+            Info.directiveKind = DIRECTIVE_KIND_DOCK;
         } else if (Op->OpType == OpType_DirectiveFollowOp) {
             DirectiveFollowOp* Follow = static_cast<DirectiveFollowOp*>(Op);
-            Info.FollowTargetId = Follow->TargetId;
-            Info.FollowDistance = Follow->FollowDistance;
-            Info.FollowOffset.x = Follow->FollowOffsetX;
-            Info.FollowOffset.y = Follow->FollowOffsetY;
-            Info.FollowOffset.z = Follow->FollowOffsetZ;
-            Info.FollowEngageRange = Follow->EngageRange;
-            Info.DirectiveKind = kDirectiveKindFollow;
+            Info.followTargetID = Follow->TargetId;
+            Info.followDistance = Follow->FollowDistance;
+            Info.followOffset.x = Follow->FollowOffsetX;
+            Info.followOffset.y = Follow->FollowOffsetY;
+            Info.followOffset.z = Follow->FollowOffsetZ;
+            Info.followEngageRange = Follow->EngageRange;
+            Info.directiveKind = DIRECTIVE_KIND_FOLLOW;
         } else if (Op->OpType == OpType_DirectiveIdleOp) {
-            Info.DirectiveKind = kDirectiveKindIdle;
+            Info.directiveKind = DIRECTIVE_KIND_IDLE;
         } else if (Op->OpType == OpType_DirectiveGotoOp) {
             // The only kind that fills +0x84..+0x90 (the others zero it before the send).
             DirectiveGotoOp* Goto = static_cast<DirectiveGotoOp*>(Op);
-            Info.GotoMode = Goto->GotoKind;
-            Info.GotoDestination = Goto->Destination;
-            Info.GotoTargetId = Goto->TargetId;
-            Info.SplineP1.XBits = Goto->SplineP1X;
-            Info.SplineP1.YBits = Goto->SplineP1Y;
-            Info.SplineP1.ZBits = Goto->SplineP1Z;
-            Info.SplineP2.XBits = Goto->SplineP2X;
-            Info.SplineP2.YBits = Goto->SplineP2Y;
-            Info.SplineP2.ZBits = Goto->SplineP2Z;
-            Info.SplineP0.XBits = Goto->SplineP0X;
-            Info.SplineP0.YBits = Goto->SplineP0Y;
-            Info.SplineP0.ZBits = Goto->SplineP0Z;
-            Info.SplineP3.XBits = Goto->SplineP3X;
-            Info.SplineP3.YBits = Goto->SplineP3Y;
-            Info.SplineP3.ZBits = Goto->SplineP3Z;
-            Info.GotoRange = Goto->ArrivalRange;
-            Info.GotoSpeed = Goto->MaxSpeed;
-            Info.bGotoFlyThrough = Goto->bFlyThrough;
+            Info.gotoMode = Goto->GotoKind;
+            Info.gotoDestination = Goto->Destination;
+            Info.gotoTargetID = Goto->TargetId;
+            Info.splineP1.xBits = Goto->SplineP1X;
+            Info.splineP1.yBits = Goto->SplineP1Y;
+            Info.splineP1.zBits = Goto->SplineP1Z;
+            Info.splineP2.xBits = Goto->SplineP2X;
+            Info.splineP2.yBits = Goto->SplineP2Y;
+            Info.splineP2.zBits = Goto->SplineP2Z;
+            Info.splineP0.xBits = Goto->SplineP0X;
+            Info.splineP0.yBits = Goto->SplineP0Y;
+            Info.splineP0.zBits = Goto->SplineP0Z;
+            Info.splineP3.xBits = Goto->SplineP3X;
+            Info.splineP3.yBits = Goto->SplineP3Y;
+            Info.splineP3.zBits = Goto->SplineP3Z;
+            Info.gotoRange = Goto->ArrivalRange;
+            Info.gotoSpeed = Goto->MaxSpeed;
+            Info.gotoFlyThrough = Goto->bFlyThrough;
             Info.Field_0x8d = Goto->Field_59;
-            Info.bGotoCruise = Goto->bGotoCruise;
-            Info.bGotoNoCruise = Goto->bGotoNoCruise;
-            Info.ProxTargetId = Goto->TetherObjectId;
-            Info.ProxNearDist = Goto->TetherNearRange;
-            Info.ProxFarDist = Goto->TetherFarRange;
-            Info.bGotoDisableAvoidance = Goto->bDisableAvoidance;
-            Info.DirectiveKind = kDirectiveKindGoto;
+            Info.gotoCruise = Goto->bGotoCruise;
+            Info.gotoNoCruise = Goto->bGotoNoCruise;
+            Info.proxTargetID = Goto->TetherObjectId;
+            Info.proxNearDist = Goto->TetherNearRange;
+            Info.proxFarDist = Goto->TetherFarRange;
+            Info.gotoDisableAvoidance = Goto->bDisableAvoidance;
+            Info.directiveKind = DIRECTIVE_KIND_GOTO;
         } else {
             // Trail, Strafe, Face, Ram, TractorBeam, Evade, DrasticEvade, Launch,
             // InstantTradelane, Formation, Guide, WaitForShip, WaitForPlayerManeuver and the

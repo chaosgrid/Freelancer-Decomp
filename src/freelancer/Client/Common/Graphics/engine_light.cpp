@@ -46,7 +46,7 @@ namespace
         if (G_PipelineLightState != -1)
             return;
         G_PipelineLightState = 1;
-        DALib::Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &G_PipelineLightState);
+        DALib::g_Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &G_PipelineLightState);
     }
 
     // The tail every setter shares: when the pipeline owns hardware lights and this one is
@@ -56,7 +56,7 @@ namespace
     {
         if (G_PipelineLightState != 0 || (Light->Flags & kLightFlagRegistered) == 0)
             return;
-        DALib::Pipeline->UpdateLight(&Light->D3d);
+        DALib::g_Pipeline->UpdateLight(&Light->D3d);
     }
 
     void StoreType(FEngineLight* Light, int LightType, bool bAlsoD3dType)
@@ -135,7 +135,7 @@ namespace
             Light->D3d.Direction.z = -CamDir.z;
         }
 
-        DALib::Pipeline->SetLight(&Light->D3d, (const D3DLIGHT8*)&Light->D3d);
+        DALib::g_Pipeline->SetLight(&Light->D3d, (const D3DLIGHT8*)&Light->D3d);
     }
 
     // Shared by the destructor (FUN_00410ab0/ba0) and FEngineLight::Disable (FUN_00410e20):
@@ -150,7 +150,7 @@ namespace
         --G_LightListCount;
 
         // Unconditional in retail: no pipeline null test.
-        DALib::Pipeline->SetLightEnable(&Light->D3d, 0);
+        DALib::g_Pipeline->SetLightEnable(&Light->D3d, 0);
     }
 
     // Shared body of FUN_00410ab0 (base dtor) and FUN_00410ba0 (scalar deleting dtor, which is
@@ -169,9 +169,9 @@ namespace
 
             // Slot 74 or slot 39, both with the D3DLIGHT8. No test of the pipeline.
             if (G_PipelineLightState == 0)
-                DALib::Pipeline->RemoveLight(&Light->D3d);
+                DALib::g_Pipeline->RemoveLight(&Light->D3d);
             else
-                DALib::Pipeline->DestroyLight(&Light->D3d);
+                DALib::g_Pipeline->DestroyLight(&Light->D3d);
             // Clear "registered".
             Light->Flags = static_cast<unsigned char>(Light->Flags & ~kLightFlagRegistered);
         }
@@ -329,7 +329,7 @@ bool FEngineLight::Enable()
     {
         Flags = static_cast<unsigned char>(Was | kLightFlagRegistered);
         if (G_PipelineLightState == 0)
-            DALib::Pipeline->AddLight(&D3d);
+            DALib::g_Pipeline->AddLight(&D3d);
     }
     Flags = static_cast<unsigned char>(Flags | kLightFlagEnabled);
     return ((Flags >> 3) & 1u) != 0;
@@ -937,7 +937,7 @@ void EngineLightGetAmbientRgbBytes(unsigned char* OutRgb)
     if (OutRgb == nullptr)
         return;
     int Packed;
-    DALib::Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
+    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
     unsigned const Bits = static_cast<unsigned>(Packed);
     OutRgb[0] = static_cast<unsigned char>(Bits >> 0x10);
     OutRgb[1] = static_cast<unsigned char>(Bits >> 8);
@@ -960,7 +960,7 @@ namespace
         ++G_LightListCount;
 
         // Unconditional in retail.
-        DALib::Pipeline->SetLightEnable(&Light->D3d, 1);
+        DALib::g_Pipeline->SetLightEnable(&Light->D3d, 1);
     }
 }
 
@@ -1065,7 +1065,7 @@ void EngineLightClearRegisteredList()
     while (Light != nullptr)
     {
         // Unconditional in retail.
-        DALib::Pipeline->SetLightEnable(&Light->D3d, 0);
+        DALib::g_Pipeline->SetLightEnable(&Light->D3d, 0);
         Light->Flags = static_cast<unsigned char>(Light->Flags & ~kLightFlagLinked);
         Light = ListNext(Light);
     }
@@ -1095,12 +1095,12 @@ void EngineLightApplyList(FEngineLight* const* Lights, unsigned Count, ICamera* 
     {
         // FUN_004101e0's walk, inlined in retail.
         EngineLightClearRegisteredList();
-        DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
         return;
     }
 
     int Packed = 0;
-    DALib::Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
+    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
     const float kInv255 = 1.0f / 255.0f;
     FColorRGB Ambient;
     Ambient.r = static_cast<float>((static_cast<unsigned>(Packed) >> 16) & 0xffu) * kInv255;
@@ -1120,7 +1120,7 @@ void EngineLightApplyList(FEngineLight* const* Lights, unsigned Count, ICamera* 
     unsigned Out = static_cast<unsigned>(R) | 0xffffff00u;
     Out = (Out << 8) | static_cast<unsigned>(G);
     Out = (Out << 8) | static_cast<unsigned>(B);
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, static_cast<int>(Out));
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, static_cast<int>(Out));
 }
 
 namespace
@@ -1217,11 +1217,11 @@ void FGameLight::Disable()
 
 void EngineLightSetAmbientRgbBytes(unsigned char const Rgb[3])
 {
-    // FUN_00410240. Retail does not test Rgb or DALib::Pipeline for null.
+    // FUN_00410240. Retail does not test Rgb or DALib::g_Pipeline for null.
     unsigned Packed = static_cast<unsigned>(Rgb[0]) | 0xffffff00u;
     Packed = (Packed << 8) | static_cast<unsigned>(Rgb[1]);
     Packed = (Packed << 8) | static_cast<unsigned>(Rgb[2]);
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, static_cast<int>(Packed));
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, static_cast<int>(Packed));
 }
 
 namespace
@@ -1538,7 +1538,7 @@ void FGameLight::Tick(float Dt)
     else
     {
         // No null test on the engine or the result.
-        const float* const InstRaw = (const float*)DALib::Engine->GetInstanceTransform(
+        const float* const InstRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
             EngineIndex);
         if (G_GameLightMath == nullptr)
             G_GameLightMath = Acquire3DMathEngine();

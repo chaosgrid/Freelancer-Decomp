@@ -577,9 +577,9 @@ namespace Archetype
 
     bool __cdecl Load(IFileSystem* Filesys, long* EngineIndex, int* AnimIndex)
     {
-        // FUN_062efd80. No test of Filesys or of DALib::Engine; DALib::Anim and both out
+        // FUN_062efd80. No test of Filesys or of DALib::g_Engine; DALib::g_Anim and both out
         // pointers are tested.
-        IAnimation2* Anim = DALib::Anim;
+        IAnimation2* Anim = DALib::g_Anim;
         if (Anim != nullptr && AnimIndex != nullptr && *AnimIndex == -1)
         {
             *AnimIndex = (int)(ptrdiff_t)Anim->OpenScript(Filesys);
@@ -593,13 +593,13 @@ namespace Archetype
             FEngineArchetypeName Name;
             Name.Text = PathBuf;
             Name.Crc = DACOM_CRC::GetCRC32(PathBuf);
-            *EngineIndex = DALib::Engine->FindArchetype(&Name);
+            *EngineIndex = DALib::g_Engine->FindArchetype(&Name);
             if (*EngineIndex == -1)
             {
                 // Retail takes the CRC again.
                 Name.Text = PathBuf;
                 Name.Crc = DACOM_CRC::GetCRC32(PathBuf);
-                *EngineIndex = DALib::Engine->CreateArchetypeHandle(&Name, Filesys);
+                *EngineIndex = DALib::g_Engine->CreateArchetypeHandle(&Name, Filesys);
             }
         }
         return true;
@@ -614,7 +614,7 @@ namespace Archetype
             FEngineArchetypeName Name;
             Name.Text = Path;
             Name.Crc = DACOM_CRC::GetCRC32(Path);
-            *EngineIndex = DALib::Engine->FindArchetype(&Name);
+            *EngineIndex = DALib::g_Engine->FindArchetype(&Name);
             if (*EngineIndex != -1)
                 return true;
         }
@@ -633,7 +633,7 @@ namespace Archetype
         Desc.FindHandle = 0xFFFFFFFF;
 
         IFileSystem* Filesys = nullptr;
-        if (DALib::Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&Filesys)) != 0)
+        if (DALib::g_Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&Filesys)) != 0)
         {
             FDUMP(kFdumpWarning,
                   "%s(%d) : *** WARNING: failed to open archetype (%s) file system\n",
@@ -745,7 +745,7 @@ namespace Archetype
         // FUN_062f05d0. No engine or handle test.
         if (EngineIndex != -1)
         {
-            return DALib::Engine->CreateInstance(EngineIndex, EngineInstance);
+            return DALib::g_Engine->CreateInstance(EngineIndex, EngineInstance);
         }
 
         // The CacheString always holds a pointer (clear() hands out the pool's empty string);
@@ -786,15 +786,15 @@ namespace Archetype
 
     void Root::free_resources()
     {
-        // FUN_062f0af0. DALib::Anim itself is not tested.
+        // FUN_062f0af0. DALib::g_Anim itself is not tested.
         if (AnimIndex != -1)
         {
-            DALib::Anim->CloseScript((void*)(ptrdiff_t)AnimIndex);
+            DALib::g_Anim->CloseScript((void*)(ptrdiff_t)AnimIndex);
             AnimIndex = -1;
         }
 
         if (EngineIndex != -1)
-            DALib::Engine->ReleaseHandle(EngineIndex);
+            DALib::g_Engine->ReleaseHandle(EngineIndex);
 
         PhyParts.clear();
 

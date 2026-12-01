@@ -526,7 +526,7 @@ void GoodInfoList::read_Good_block(INI_Reader* Reader, GoodInfo* Info)
 void GoodInfoList::load(char const* RelPath)
 {
     char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::Data);
+    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
 
     INI_Reader Reader;
     if (!Reader.open(FullPath, false))

@@ -20,7 +20,7 @@
 #include "../include/server_gameobject.h"
 #include "../include/server_sysdb.h"
 #include "../include/common_misc.h"
-#include "../include/DALib.h"            // DALib::Engine (pub::FindHardpoint releases the archetype handle)
+#include "../include/DALib.h"            // DALib::g_Engine (pub::FindHardpoint releases the archetype handle)
 #include "../include/readfile.h"         // IFileSystem::GetFileSysPath (+0x84, pub::BuildBaseReader)
 #include "../include/rpc_iclient.h"
 #include "../include/common_casteroid.h"
@@ -219,8 +219,8 @@ SERVER_API int __cdecl FindHardpoint(char const* Name, unsigned int ShipArchId,
         return -2;
 
     bool bFound = HardpointPositionA(EngineIndex, Name, &OutPos, &OutRot);
-    // IEngine::ReleaseHandle (+0x3C) straight on DALib::Engine, no null check.
-    DALib::Engine->ReleaseHandle(EngineIndex);
+    // IEngine::ReleaseHandle (+0x3C) straight on DALib::g_Engine, no null check.
+    DALib::g_Engine->ReleaseHandle(EngineIndex);
     return bFound ? 0 : -3;
 }
 
@@ -458,7 +458,7 @@ SERVER_API int __cdecl GetCostumeID(int& OutId, const char* Nickname) {
 
 // pub::GetDataPath -- retail 0x7e880 (ordinal 177).
 SERVER_API IFileSystem* __cdecl GetDataPath() {
-    return DALib::Data;
+    return DALib::g_Data;
 }
 
 SERVER_API int __cdecl GetTime(double& OutTime) {
@@ -564,7 +564,7 @@ SERVER_API int __cdecl BuildBaseReader(INI_Reader& Reader, const unsigned int& B
     if (Base == nullptr)
         return -2;
     char DataDir[0x104];
-    DALib::Data->GetFileSysPath(DataDir, 0x104);
+    DALib::g_Data->GetFileSysPath(DataDir, 0x104);
     char Path[0x104];
     _makepath(Path, nullptr, DataDir, Base->File, nullptr);
     if (Reader.open(Path, false))

@@ -22,7 +22,7 @@ namespace
 // FUN_00557360.
 bool FLightsCameraParticles::Create(FVisEffectArch* InVis)
 {
-    if (DALib::Alchemy == nullptr)
+    if (DALib::g_Alchemy == nullptr)
         return false;
 
     bool bCreated = false;
@@ -32,14 +32,14 @@ bool FLightsCameraParticles::Create(FVisEffectArch* InVis)
     IDAComponent* Node = nullptr;
     AGGDESC Desc = {8, "FxNode"};
     bool bFailed = true;
-    if (DALib::Dacom->CreateInstance(&Desc, reinterpret_cast<void**>(&Node)) == GR_OK)
+    if (DALib::g_Dacom->CreateInstance(&Desc, reinterpret_cast<void**>(&Node)) == GR_OK)
     {
-        if (DALib::FxEffectLibrary->CreateEffect(Node, reinterpret_cast<void*>(Vis->EffectCrc),
+        if (DALib::g_FxEffectLibrary->CreateEffect(Node, reinterpret_cast<void*>(Vis->EffectCrc),
                                                  &Effect) == GR_OK)
         {
             IDAComponent* Root = nullptr;
-            DALib::Alchemy->GetRootNode(&Root);
-            DALib::Alchemy->AttachNode(Root, Node);
+            DALib::g_Alchemy->GetRootNode(&Root);
+            DALib::g_Alchemy->AttachNode(Root, Node);
             Root->Release();
             bCreated = true;
             bFailed = false;

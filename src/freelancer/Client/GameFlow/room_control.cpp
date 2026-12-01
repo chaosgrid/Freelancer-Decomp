@@ -1662,7 +1662,7 @@ void FRoomRuntime::StartAnimations()
         unsigned long const Playback = Scripts.Play(MainInstance, Script);
         Handles64[Index] = Playback;
         unsigned long const Flags = Room->AnimationLoop[Index] ? 2u : 0u;
-        DALib::Anim->EvalPlayback(Playback, Flags, -2.0f, 1.0f, AsOpaqueDword(0),
+        DALib::g_Anim->EvalPlayback(Playback, Flags, -2.0f, 1.0f, AsOpaqueDword(0),
                                   AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
     }
 }
@@ -1997,7 +1997,7 @@ namespace
     // FUN_0041a670 -- observer on, the room pass flag up.
     void RoomBatcherBegin()
     {
-        IMaterialBatcher2* Batcher = DALib::MaterialBatcher;
+        IMaterialBatcher2* Batcher = DALib::g_MaterialBatcher;
         if (Batcher == nullptr)
             return;
         G_RoomBatchActive = 1;
@@ -2008,7 +2008,7 @@ namespace
     // FUN_0041a6b0 -- flag down, flush every bin (so the sink sees each record), observer off.
     void RoomBatcherEnd()
     {
-        IMaterialBatcher2* Batcher = DALib::MaterialBatcher;
+        IMaterialBatcher2* Batcher = DALib::g_MaterialBatcher;
         if (Batcher == nullptr)
             return;
         G_RoomBatchActive = 0;
@@ -2020,7 +2020,7 @@ namespace
     // FUN_0041a6f0(room, object) -- tag the records queued from here on.
     void RoomBatcherTagObject(FRoomRuntime* Room, FRoomObject* Object)
     {
-        IMaterialBatcher2* Batcher = DALib::MaterialBatcher;
+        IMaterialBatcher2* Batcher = DALib::g_MaterialBatcher;
         if (Batcher == nullptr)
             return;
         Batcher->SetRecordTag(Object);
@@ -2030,7 +2030,7 @@ namespace
     // FUN_0041a720 -- untag.
     void RoomBatcherUntagObject()
     {
-        IMaterialBatcher2* Batcher = DALib::MaterialBatcher;
+        IMaterialBatcher2* Batcher = DALib::g_MaterialBatcher;
         if (Batcher == nullptr)
             return;
         Batcher->SetRecordTag(nullptr);
@@ -2042,7 +2042,7 @@ namespace
     {
         // Room fog active is FUN_00454700.
         int const bFog = (GfFogIsActive() && Object->bFog != 0) ? 1 : 0;
-        DALib::Pipeline->SetRenderState(D3DRS_FOGENABLE, bFog);
+        DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, bFog);
 
         // The override's 1/255 is DAT_005c89c8.
         if (!Object->IsVisible())
@@ -2081,7 +2081,7 @@ namespace
     void DACOM_API FRoomBatcherSink::BeginRecord(void* /*Material*/, void* Object, void* Room)
     {
         // LAB_0041a640. The record's two tags: the object and its room.
-        DALib::Pipeline->SetRenderState(D3DRS_FOGENABLE, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 0);
         if (Object != nullptr)
             ApplyObjectLighting(static_cast<FRoomRuntime*>(Room),
                                 static_cast<FRoomObject*>(Object));
@@ -2121,7 +2121,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
     if (RtcSlider::is_enabled("shadow_glare") && Data->bGlareLight)
     {
         // Engine slot 36 (+0x90): the instance position.
-        const Vector* InstancePos = DALib::Engine->GetInstancePosition(Instance);
+        const Vector* InstancePos = DALib::g_Engine->GetInstancePosition(Instance);
         Vector Pos = {InstancePos->x, InstancePos->y, InstancePos->z};
         Vector Direction;
         if (Data->bGlareLightWorldSpaceDir)
@@ -2142,7 +2142,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
         float Color[3] = {Data->GlareLightColor.x, Data->GlareLightColor.y,
                           Data->GlareLightColor.z};
         IFLAppearance* Appearance = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                           reinterpret_cast<void**>(&Appearance)) >= 0)
             Appearance->SetDirectionalLight(&Direction.x, Color);
         // FUN_00526a20: release and clear.
@@ -2152,7 +2152,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
     else
     {
         IFLAppearance* Appearance = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                           reinterpret_cast<void**>(&Appearance)) >= 0)
             Appearance->SetDirectionalLightEnabled(0);
         if (Appearance != nullptr)
@@ -2169,7 +2169,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
         {
             IFLAppearance* Appearance = nullptr;
             bool bHaveEnv = false;
-            if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+            if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                               reinterpret_cast<void**>(&Appearance)) >= 0)
             {
                 bHaveEnv = Appearance->GetOverrideMaterial(4, &EnvValue) >= 0;
@@ -2178,7 +2178,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
                 if (bHaveEnv)
                 {
                     const InstanceIndex EnvInstance = Object->GetEngineInstance();
-                    if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+                    if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                                       reinterpret_cast<void**>(&Appearance)) >= 0)
                     {
                         Appearance->SetInstanceValue(static_cast<int>(EnvInstance),
@@ -2190,13 +2190,13 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
             }
         }
         // Renderer slot 7.
-        DALib::Renderer->RenderInstance(Camera, Instance, 1.0f, kDrawPickSwitch, nullptr, EnvValue);
+        DALib::g_Renderer->RenderInstance(Camera, Instance, 1.0f, kDrawPickSwitch, nullptr, EnvValue);
     }
     else if (Mode == kRoomRenderStarsphere)
     {
         // Appearance slot 10; the QI result is tested for exactly 0 here.
         IFLAppearance* Appearance = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                           reinterpret_cast<void**>(&Appearance)) == 0)
             Appearance->DrawStarsphere(Camera, Instance);
         if (Appearance != nullptr)
@@ -2206,7 +2206,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
     {
         // Appearance slot 9.
         IFLAppearance* Appearance = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                           reinterpret_cast<void**>(&Appearance)) == 0)
             Appearance->DrawBackdrop(Camera, Instance);
         if (Appearance != nullptr)
@@ -2220,7 +2220,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
 
     // Appearance slot 7(0) again.
     IFLAppearance* Appearance = nullptr;
-    if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+    if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                       reinterpret_cast<void**>(&Appearance)) >= 0)
         Appearance->SetDirectionalLightEnabled(0);
     if (Appearance != nullptr)
@@ -2237,7 +2237,7 @@ void FRoomRuntime::DrawShadow(unsigned long A, unsigned long B, unsigned char bF
     if (!Room->bShadowLight)
         return;
     IFLAppearance* Appearance = nullptr;
-    if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+    if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                       reinterpret_cast<void**>(&Appearance)) >= 0)
     {
         // Appearance slot 12 with bFlag, else slot 11.
@@ -2321,13 +2321,13 @@ void FRoomRuntime::Draw()
     GfSetSceneAmbient(1.0f, 1.0f, 1.0f);
     EngineLightClearRegisteredList();
 
-    IRenderPipeline* Pipe = DALib::Pipeline;
+    IRenderPipeline* Pipe = DALib::g_Pipeline;
     int SavedDither = 0;
     Pipe->GetRenderState(D3DRS_DITHERENABLE, &SavedDither);
     Pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
 
     // Alchemy slots 29 / 30; object slot 9 per layer.
-    if (DALib::Alchemy->BeginDraw() >= 0)
+    if (DALib::g_Alchemy->BeginDraw() >= 0)
     {
         for (LayerIt = Layers.begin(); LayerIt != Layers.end(); ++LayerIt)
         {
@@ -2336,7 +2336,7 @@ void FRoomRuntime::Draw()
             });
         }
         G_GfScriptManager.DrawEffects(this, Camera); // FUN_00456740
-        DALib::Alchemy->EndDraw();
+        DALib::g_Alchemy->EndDraw();
     }
 
     Pipe->SetRenderState(D3DRS_DITHERENABLE, SavedDither);

@@ -1008,12 +1008,12 @@ void FClientShipGameobj::UpdateDrawLighting(FSpaceCamera* Camera)
 
 namespace
 {
-    // FUN_005462d0 -- QI DALib::Engine for IFLAppearance into a smart-pointer local (EH frame
+    // FUN_005462d0 -- QI DALib::g_Engine for IFLAppearance into a smart-pointer local (EH frame
     // LAB_005c0f38), then Slot4 (+0x10).
     bool GetAppearanceInstanceValue(int Id, void** Out)
     {
         IFLAppearance* Ifl = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
         {
             if (Ifl != nullptr)
                 Ifl->Release();
@@ -1029,7 +1029,7 @@ namespace
     void SetAppearanceDirectionalLight(float const* First, float const* Second)
     {
         IFLAppearance* Ifl = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
             Ifl->SetDirectionalLight(First, Second);
         if (Ifl != nullptr)
             Ifl->Release();
@@ -1039,7 +1039,7 @@ namespace
     void SetAppearanceDirectionalLightEnabled(unsigned char Flag)
     {
         IFLAppearance* Ifl = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
             Ifl->SetDirectionalLightEnabled(Flag);
         if (Ifl != nullptr)
             Ifl->Release();
@@ -1084,7 +1084,7 @@ unsigned* FClientShipGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera,
         Transform Copy;
         CopyTransform12(&Copy, &PilotXform);
         PilotMeshHolder.SetMatrix(&Copy);
-        DALib::Renderer->RenderInstance(Camera, PilotMeshHolder.EngineInstance, 1.0f, kDrawPickSwitch, nullptr, Extra);
+        DALib::g_Renderer->RenderInstance(Camera, PilotMeshHolder.EngineInstance, 1.0f, kDrawPickSwitch, nullptr, Extra);
     }
 
     SetAppearanceDirectionalLightEnabled(0);

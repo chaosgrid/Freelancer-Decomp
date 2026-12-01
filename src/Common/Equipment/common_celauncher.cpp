@@ -59,7 +59,7 @@ namespace
     // members). No guards.
     Vector BarrelPointWS(long Instance, Vector const& Local)
     {
-        Transform const Xform = *DALib::Engine->GetInstanceTransform(Instance);
+        Transform const Xform = *DALib::g_Engine->GetInstanceTransform(Instance);
         Vector Out;
         Acquire3DMathEngine()->TransformXform(Out, Xform, Local);
         return Out;
@@ -69,7 +69,7 @@ namespace
     // No guards.
     Vector BarrelDirWS(long Instance, Matrix const& HpOrient)
     {
-        Matrix const Ori = *DALib::Engine->GetInstanceOrientation(Instance);
+        Matrix const Ori = *DALib::g_Engine->GetInstanceOrientation(Instance);
         Matrix World;
         Acquire3DMathEngine()->MulMatrix(World, Ori, HpOrient);
         Vector Out;

@@ -20,7 +20,7 @@
 #include "../../include/server_sysdb.h"
 #include "../../include/server_basedb.h"
 #include "../../include/rpc_iclient.h"
-#include "../../include/rpc_iclient_args.h" // FServerSetReputationInfo / FServerCharSelectVerifiedInfo
+#include "../../include/rpc_iclient_args.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
 #include "../../include/common_physys.h"
 #include "../../include/server_createinfo.h" // FShipCreateRequest, Server_Acquire3DMathEngine (PlayerLaunch)
 #include "../../include/x86math.h"           // I3DMathEngine (PlayerLaunch)
@@ -270,12 +270,12 @@ void IServerImpl::PlayerLaunch(unsigned int ship_id, unsigned int session_id) {
         Req.Position.y = Req.Position.y - HpOffset.y;
         Req.Position.z = Req.Position.z - HpOffset.z;
 
-        FServerLaunchInfo Launch;
-        Launch.ShipId = ship_id;
-        Launch.LaunchObjId = LaunchObjId;
-        Launch.LaunchPosIndex = static_cast<unsigned int>(LaunchKind);
-        Launch.Orientation = Req.Orientation;
-        Launch.Position = Req.Position;
+        ServerLaunchInfo Launch;
+        Launch.shipID = ship_id;
+        Launch.launchObjID = LaunchObjId;
+        Launch.launchPosIndex = static_cast<unsigned int>(LaunchKind);
+        Launch.orientation = Req.Orientation;
+        Launch.position = Req.Position;
         g_pClientInterface->SendServerLaunch(session_id, Launch);
 
         if (!SinglePlayer()) {

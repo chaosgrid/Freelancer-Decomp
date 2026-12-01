@@ -6,7 +6,7 @@
 
 #include "NeuroNet/NavMap/nn_navmap.h"
 #include "Core/player_state.h" // GetPlayerStarSystemIdRetail (FUN_004c4830)
-#include "DALib.h"                  // DALib::Engine
+#include "DALib.h"                  // DALib::g_Engine
 #include "engine/engbase.h"         // IEngine
 #include "Interface/ui_sounds.h"           // PlayOrRewindUiSoundSlot (FUN_005645c0)
 #include "Interface/rich_text_win.h"          // RichTextWin : WinControl
@@ -94,7 +94,7 @@ namespace
 void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
 {
     // FUN_004963d0.
-    IEngine* const Engine = DALib::Engine;
+    IEngine* const Engine = DALib::g_Engine;
     double const Zoom = static_cast<double>(ZoomScale);
     double const PanX = static_cast<double>(PanOffset.x) * Zoom;
     double const PanY = static_cast<double>(PanOffset.y) * Zoom;

@@ -317,7 +317,7 @@ FGateTunnel::~FGateTunnel()
         FGateTunnelLayer* const Layer = &Layers[Index];
         if (Layer->Texture.Texture != nullptr)
         {
-            DALib::TextureLib->ReleaseTextureRecord(Layer->Texture.Texture);
+            DALib::g_TextureLib->ReleaseTextureRecord(Layer->Texture.Texture);
             Layer->Texture.Texture = nullptr;
         }
     }
@@ -703,7 +703,7 @@ void FGateTunnel::Draw(FSpaceCamera* Camera)
     Win3DDisable(kWin3DCullFace);
     Win3DSetDepthWrite(bWriteDepthBuffer);
     Win3DEnable(kWin3DBlend);
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     Pipe->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
     Pipe->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
 
@@ -809,7 +809,7 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
     }
 
     unsigned long TextureFrame[5];
-    DALib::TextureLib->GetTextureFrame(Layer->Texture.Texture, 0, TextureFrame);
+    DALib::g_TextureLib->GetTextureFrame(Layer->Texture.Texture, 0, TextureFrame);
 
     // The window [T0, T1] around the ship, clamped to [0, 1] (NaN
     // kept); the span is measured against the unrounded start.

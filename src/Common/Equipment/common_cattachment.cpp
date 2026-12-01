@@ -72,7 +72,7 @@ namespace
                                                  char const* ChildHp)
     {
         FEngineJointBlock* Result = nullptr;
-        ArchetypeIndex ParentHandle = DALib::Engine->GetInstanceArchetype(ParentInst);
+        ArchetypeIndex ParentHandle = DALib::g_Engine->GetInstanceArchetype(ParentInst);
         if (ParentHandle != InvalidArchetypeIndex)
         {
             FHardpointKey ParentKey;
@@ -80,16 +80,16 @@ namespace
             ParentKey.Crc = DACOM_CRC::GetCRC32(ParentHp);
             FHardpointData ParentData;
             // Retail tests only AL.
-            if ((unsigned char)DALib::Hardpoint->GetHardpoint(ParentHandle, &ParentKey, &ParentData) != 0)
+            if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(ParentHandle, &ParentKey, &ParentData) != 0)
             {
-                ArchetypeIndex ChildHandle = DALib::Engine->GetInstanceArchetype(ChildInst);
+                ArchetypeIndex ChildHandle = DALib::g_Engine->GetInstanceArchetype(ChildInst);
                 if (ChildHandle != InvalidArchetypeIndex)
                 {
                     FHardpointKey ChildKey;
                     ChildKey.Name = ChildHp;
                     ChildKey.Crc = DACOM_CRC::GetCRC32(ChildHp);
                     FHardpointData ChildData;
-                    if ((unsigned char)DALib::Hardpoint->GetHardpoint(ChildHandle, &ChildKey, &ChildData) != 0)
+                    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(ChildHandle, &ChildKey, &ChildData) != 0)
                     {
                         if (ChildData.Type == kJointTypeRev && ParentData.Type == kJointTypeRev)
                         {
@@ -140,7 +140,7 @@ namespace
                                 Joint.Min = ChildData.Min;
                                 Joint.Max = ChildData.Max;
                             }
-                            DALib::Engine->CreateJoint(ParentInst, ChildInst,
+                            DALib::g_Engine->CreateJoint(ParentInst, ChildInst,
                                                        reinterpret_cast<unsigned long const*>(&Joint));
                         }
                         else
@@ -151,16 +151,16 @@ namespace
                             FHardpointKey ParentConnectKey;
                             ParentConnectKey.Name = ParentHp;
                             ParentConnectKey.Crc = DACOM_CRC::GetCRC32(ParentHp);
-                            DALib::Hardpoint->ConnectHardpoints(ParentInst, &ParentConnectKey,
+                            DALib::g_Hardpoint->ConnectHardpoints(ParentInst, &ParentConnectKey,
                                                                 ChildInst, &ChildConnectKey);
                         }
-                        Result = DALib::Engine->GetInstanceRelative(ChildInst);
+                        Result = DALib::g_Engine->GetInstanceRelative(ChildInst);
                     }
                 }
-                DALib::Engine->ReleaseHandle(ChildHandle);
+                DALib::g_Engine->ReleaseHandle(ChildHandle);
             }
         }
-        DALib::Engine->ReleaseHandle(ParentHandle);
+        DALib::g_Engine->ReleaseHandle(ParentHandle);
         return Result;
     }
 }
@@ -217,7 +217,7 @@ CObject* CNonPhysAttachment::GetPhysicsOwner() const
     // FUN_062937c0: only -1 means "no instance".
     if (EngineInstanceId == -1)
         return nullptr;
-    return static_cast<CObject*>(DALib::Engine->GetInstanceUserData(EngineInstanceId));
+    return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(EngineInstanceId));
 }
 
 void CNonPhysAttachment::EnableCollisions(bool bEnable)
@@ -249,7 +249,7 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* Equip)
     // FUN_062938c0
     Archetype::AttachedEquipment* Arch = static_cast<Archetype::AttachedEquipment*>(Equip->Arch);
     EngineInstanceId = Arch->create_instance(nullptr);
-    DALib::Engine->UpdateInstance(EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(EngineInstanceId, 0, nullptr);
     if (EngineInstanceId == -1)
         return false;
 
@@ -265,16 +265,16 @@ bool CNonPhysAttachment::Connect(CAttachedEquip* Equip)
     }
 
     HpCrc = DACOM_CRC::GetCRC32(Equip->GetParentHPName().Value);
-    void* ParentUser = DALib::Engine->GetInstanceUserData(Equip->GetParentConnector(false));
-    DALib::Engine->SetInstanceUserData(EngineInstanceId, ParentUser);
+    void* ParentUser = DALib::g_Engine->GetInstanceUserData(Equip->GetParentConnector(false));
+    DALib::g_Engine->SetInstanceUserData(EngineInstanceId, ParentUser);
 
     AppendPartMapEntry(static_cast<CObject*>(ParentUser), HpCrc, EngineInstanceId, false);
 
-    InstanceIndex Child = DALib::Engine->GetRelatedInstance(EngineInstanceId, 0, -1);
+    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(EngineInstanceId, 0, -1);
     while (Child != InvalidInstanceIndex)
     {
-        DALib::Engine->SetInstanceUserData(Child, ParentUser);
-        Child = DALib::Engine->GetRelatedInstance(EngineInstanceId, 0, Child);
+        DALib::g_Engine->SetInstanceUserData(Child, ParentUser);
+        Child = DALib::g_Engine->GetRelatedInstance(EngineInstanceId, 0, Child);
     }
     bCollisions = 1;
     return true;
@@ -287,7 +287,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* Equip, bool bMakeDebris)
     if (bMakeDebris)
     {
         InstanceIndex Inst = EngineInstanceId;
-        CObject* ParentObj = static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Inst));
+        CObject* ParentObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Inst));
         if (ParentObj != nullptr)
         {
             // Erase the first PartMap entry whose PartId (hardpoint CRC) is HpCrc.
@@ -302,12 +302,12 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* Equip, bool bMakeDebris)
             }
         }
 
-        InstanceIndex ParentInst = DALib::Engine->GetInstanceParent(Inst);
-        DALib::Engine->DestroyJoint(ParentInst, Inst);
+        InstanceIndex ParentInst = DALib::g_Engine->GetInstanceParent(Inst);
+        DALib::g_Engine->DestroyJoint(ParentInst, Inst);
         Debris = CObject::Alloc(CObject::ClassEquipmentObj);
         Debris->open(Equip->Arch);
         IEngineInstance* const DebrisInstance = Debris;
-        DALib::Engine->SetInstanceTransform(Inst, DebrisInstance);
+        DALib::g_Engine->SetInstanceTransform(Inst, DebrisInstance);
 
         // Retail stores the CreateParms defaults and then overwrites them: what reaches
         // BuildIVP_Real is ZERO linear and angular damping (verified in the raw bytes), radix
@@ -416,7 +416,7 @@ bool CPhysAttachment::Connect(CAttachedEquip* Equip)
     EquipObject = CObject::Alloc(CObject::ClassEquipmentObj);
     EquipObject->open(Arch);
     Arch->create_instance(EquipObject);
-    DALib::Engine->UpdateInstance(EquipObject->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(EquipObject->EngineInstanceId, 0, nullptr);
 
     if (EquipObject == nullptr)
     {

@@ -14,7 +14,7 @@
 #include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
 #include "../include/server_basedb.h"
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // FServerSetReputationInfo / FPayloadServerActivateObject (add_player MP walk)
+#include "../include/rpc_iclient_args.h" // ServerSetReputationInfo / PayloadServerActivateObject (add_player MP walk)
 #include "../include/md5hash.h"      // MD5HASH_API: Server exports its implicit members like retail
 #include "server_internal.h"
 #include <windows.h>

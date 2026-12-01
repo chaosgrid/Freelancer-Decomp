@@ -142,7 +142,7 @@ namespace
         if (Control->MeshHolder.HasInstance())
         {
             const Transform* const Source =
-                DALib::Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance);
+                DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance);
             memcpy(OutXform, Source, 12 * sizeof(float));
         }
         else

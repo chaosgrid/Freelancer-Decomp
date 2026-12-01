@@ -1,5 +1,5 @@
 // Thorn_Deformable: the object a DEFORMABLE entity is bound to, a CharacterObject whose
-// animations (CharacterInfo scripts through DALib::Deform) and IK aims the script drives.
+// animations (CharacterInfo scripts through DALib::g_Deform) and IK aims the script drives.
 // RTTI .?AVThorn_Deformable@@.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptDeformable.cpp.

@@ -11,39 +11,39 @@
 #include <new>
 
 
-static void RpcContainerInitRecord(FRpcEquipWireRecord* Record) {
+static void RPCContainerInitRecord(RPCEquipWireRecord* record) {
     // Retail (06d8c78d, 06d8cffe, 06d9149f) zeroes all fields first, in this order.
-    Record->ArchId = 0;
-    Record->Count = 0;
-    Record->Status = 0.0f;
-    Record->Id = 0;
-    Record->bEquipped = 0;
-    Record->bMission = 0;
-    Record->HardpointSize = 0;
-    Record->Pad_0x12[0] = 0;
-    Record->Pad_0x12[1] = 0;
-    Record->Hardpoint = nullptr;
+    record->archID = 0;
+    record->count = 0;
+    record->status = 0.0f;
+    record->id = 0;
+    record->equipped = 0;
+    record->mission = 0;
+    record->hardpointSize = 0;
+    record->Pad_0x12[0] = 0;
+    record->Pad_0x12[1] = 0;
+    record->hardpoint = nullptr;
 }
 
 // 06d94230 -- the decoder's own splice into rec+0x26c (untested new(0x10)). Returns the node:
 // both decoders splice it in BEFORE reading the fields they then write into it.
-static FRpcCollisionGroupNode* RpcCollisionGroupListPushBack(FRpcCollisionGroupList* List,
+static RPCCollisionGroupNode* RPCCollisionGroupListPushBack(CRPCCollisionGroupList* list,
                                                              unsigned int Field_0x00,
                                                              unsigned int Field_0x04) {
-    List->Init();
-    FRpcCollisionGroupNode* Dummy = List->Head;
-    FRpcCollisionGroupNode* Tail = Dummy->Prev;
-    FRpcCollisionGroupNode* New = static_cast<FRpcCollisionGroupNode*>(
-        ::operator new(sizeof(FRpcCollisionGroupNode), std::nothrow));
-    New->Next = Dummy;
-    if (Tail == nullptr) {
-        Tail = New;
+    list->Init();
+    RPCCollisionGroupNode* dummy = list->m_Head;
+    RPCCollisionGroupNode* tail = dummy->prev;
+    RPCCollisionGroupNode* newNode = static_cast<RPCCollisionGroupNode*>(
+        ::operator new(sizeof(RPCCollisionGroupNode), std::nothrow));
+    newNode->next = dummy;
+    if (tail == nullptr) {
+        tail = newNode;
     }
-    New->Prev = Tail;
-    Dummy->Prev = New;
-    New->Prev->Next = New;
-    New->Id = Field_0x00;
-    New->HealthBits = Field_0x04;
-    ++List->Size;
-    return New;
+    newNode->prev = tail;
+    dummy->prev = newNode;
+    newNode->prev->next = newNode;
+    newNode->id = Field_0x00;
+    newNode->healthBits = Field_0x04;
+    ++list->m_Size;
+    return newNode;
 }

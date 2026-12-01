@@ -43,7 +43,7 @@ struct FMeshHolder
     // FUN_00420f70 — destroy the instance and release both material-cache slots.
     void Release();
 
-    // FUN_00420dd0 (thiscall on the holder, RET 8) - open Path as a DALib::Data FileSystem,
+    // FUN_00420dd0 (thiscall on the holder, RET 8) - open Path as a DALib::g_Data FileSystem,
     // resolve the material-cache entries for Path/AuxPath into +0x08/+0x0c, Archetype::Load the
     // FileSystem and, on success, replace the bound instance with CreateInstance(handle, 0).
     // Returns Archetype::Load's result. Caller: the star sphere layer load FUN_00552fd0.
@@ -122,7 +122,7 @@ struct FClientMeshHolder : FMeshHolder
 
     // FUN_0059ec80 (thiscall on the holder, RET 0xc) -- bind RelPath's archetype to Holder.
     // FindArchetype hit: FUN_00420d70 + CompoundInstanceAnalyze, then the handle is released.
-    // Miss: RelPath is opened as a DALib::Data FileSystem, FUN_00420f30(Holder, RelPath,
+    // Miss: RelPath is opened as a DALib::g_Data FileSystem, FUN_00420f30(Holder, RelPath,
     // MaterialPath) resolves both material-cache entries (MaterialPath may be null), then
     // Archetype::Load; with bRegisterCache the handle is kept in the Win3D model cache
     // (DAT_0067dcf4) instead of being released. Returns FUN_00420d60 (instance bound).

@@ -38,12 +38,12 @@ namespace
         M->E[2][2] = 1.0f;
     }
 
-    // DALib::Engine vt+0x8c SetInstancePosition then vt+0x6c UpdateInstance(inst, 0, 0), the
+    // DALib::g_Engine vt+0x8c SetInstancePosition then vt+0x6c UpdateInstance(inst, 0, 0), the
     // pair every WinControl slot below issues after moving its instance.
     void SetInstancePositionAndUpdate(InstanceIndex Instance, Vector* Position)
     {
-        DALib::Engine->SetInstancePosition(Instance, Position);
-        DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(Instance, Position);
+        DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
     }
 
     bool HasInstance(WinControl const* Control)
@@ -140,7 +140,7 @@ bool WinControl::HitTest(Vector const* Ray)
     Xform.Translation.z = 0.0f;
     if (MeshHolder.HasInstance())
     {
-        const void* const Source = DALib::Engine->GetInstanceTransform(MeshHolder.EngineInstance);
+        const void* const Source = DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance);
         memcpy(&Xform, Source, sizeof(Xform));
     }
     else
@@ -214,9 +214,9 @@ void WinControl::SetOrientation(Matrix const* NewOrientation)
     memmove(&Orientation, NewOrientation, sizeof(Orientation));
     if (MeshHolder.HasInstance())
     {
-        DALib::Engine->SetInstanceOrientation(MeshHolder.EngineInstance,
+        DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance,
                                               const_cast<Matrix*>(NewOrientation));
-        DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
     }
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
         Child->SetOrientation(NewOrientation);
@@ -495,13 +495,13 @@ bool WinControl::GetHardpointTransform(char const* Name, Transform* OutXform)
     // +0xa8 added.
     if (MeshHolder.HasInstance())
     {
-        const ArchetypeIndex Archetype = DALib::Engine->GetInstanceArchetype(MeshHolder.EngineInstance);
-        DALib::Engine->ReleaseHandle(Archetype);
+        const ArchetypeIndex Archetype = DALib::g_Engine->GetInstanceArchetype(MeshHolder.EngineInstance);
+        DALib::g_Engine->ReleaseHandle(Archetype);
         FHardpointKey Key;
         Key.Name = Name;
         Key.Crc = DACOM_CRC::GetCRC32(Name);
         unsigned char Blob[0x48];
-        if (static_cast<unsigned char>(DALib::Hardpoint->GetHardpoint(Archetype, &Key, Blob)) != 0)
+        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, Blob)) != 0)
         {
             // Blob +0x04 position, +0x10 orientation.
             Transform Local;
@@ -551,8 +551,8 @@ void WinControl::SetMesh(char const* Path, char const* MaterialPath)
         Xform.Translation.x = Offset.x + Position.x;
         Xform.Translation.y = Offset.y + Position.y;
         Xform.Translation.z = Offset.z + Position.z;
-        DALib::Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
-        DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
+        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
     }
     RefreshAttachment();
 }
@@ -654,8 +654,8 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             Xform.Translation.x = Position.x + Offset.x;
             Xform.Translation.y = Position.y + Offset.y;
             Xform.Translation.z = Position.z + Offset.z;
-            DALib::Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
-            DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+            DALib::g_Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
+            DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
         }
         return 1;
     case kWinPropFlag2d2:

@@ -186,11 +186,11 @@ void UiWinDeform::Draw()
         Win3DApplyCamera(AsCamera(&Camera));
         Win3DSetViewport(AsCamera(&Camera), kUiWinCpp, 0x29f);
 
-        DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-        DALib::Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
+        DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
 
-        DALib::Deform->SetLod(Body.Deformable, 0.0f, Zeros);
-        DALib::Deform->Draw(Body.Deformable, &Camera, Zeros, nullptr, &OutLod, 0);
+        DALib::g_Deform->SetLod(Body.Deformable, 0.0f, Zeros);
+        DALib::g_Deform->Draw(Body.Deformable, &Camera, Zeros, nullptr, &OutLod, 0);
 
         // The scene camera back.
         Win3DApplyCamera(AsCamera(Win3DGetCamera()));
@@ -243,12 +243,12 @@ void UiWinDeform::PoseBody()
     HudMatrixRotateRows01(&Rotation, 0.0f);
 
     if (Body.Deformable != nullptr)
-        DALib::Deform->SetHeight(Body.Deformable, PoseHeight);
+        DALib::g_Deform->SetHeight(Body.Deformable, PoseHeight);
 
     Vector Pose = {0.0f, 0.0f, PoseZ};
-    DALib::Deform->SetPosePos(Body.Deformable, &Pose);
+    DALib::g_Deform->SetPosePos(Body.Deformable, &Pose);
 
-    DALib::Deform->SetPoseOri(Body.Deformable, &Rotation);
+    DALib::g_Deform->SetPoseOri(Body.Deformable, &Rotation);
 }
 
 // DAT_0067da94.

@@ -38,64 +38,64 @@
 // Both types are operator new(0x220) (factories 06da00c0, 06da01c0), so the payload is the
 // 0x200-byte CHARACTER_ID; the dump slot (LAB_06dafab0) prints it as "   Character: ".
 //
-// Wire format { word Length; char Text[Length] }: strlen of the payload, no terminator and
+// Wire format { word length; char Text[length] }: strlen of the payload, no terminator and
 // no fixed run (unlike ch3 0x2d DBGCONSOLE's 128-byte block). The length is truncated to
 // 16 bits before both the cursor bump and the copy (unreachable for a 0x200-byte field).
 // ===========================================================================
-unsigned int FRpcCharacterIdPacket::Encode(unsigned char** BufferHolder, unsigned int Capacity,
-                                           unsigned int* OutLength) {
-    const char* Name = CharacterId;
+unsigned int CRPCCharacterIDPacket::Encode(unsigned char** bufferHolder, unsigned int capacity,
+                                           unsigned int* outLength) {
+    const char* name = m_CharacterID;
 
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
 
     // Unbounded strlen over the payload, as retail's.
-    unsigned int Length = 0;
-    while (Name[Length] != '\0') {
-        ++Length;
+    unsigned int length = 0;
+    while (name[length] != '\0') {
+        ++length;
     }
-    const unsigned short WireLength = (unsigned short)(Length & 0xffffu);
+    const unsigned short wireLength = (unsigned short)(length & 0xffffu);
 
-    Stream.PutWord(WireLength);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    stream.PutWord(wireLength);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    Stream.PutBytes(Name, (unsigned int)WireLength);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    stream.PutBytes(name, (unsigned int)wireLength);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-// LAB_06daf970 -- Decode (kDecodeOverrun 0x17).
+// LAB_06daf970 -- Decode (DECODE_OVERRUN 0x17).
 //
 // Retail bug, reproduced: the wire length is checked only against the input buffer, never
 // against the 0x200-byte payload, so a datagram longer than 0x220 bytes writes past the
 // packet (copy and terminator).
-unsigned int FRpcCharacterIdPacket::Decode(const unsigned char* Buffer, unsigned int Size,
-                                           unsigned int* OutLength) {
-    char* Name = CharacterId;
+unsigned int CRPCCharacterIDPacket::Decode(const unsigned char* buffer, unsigned int size,
+                                           unsigned int* outLength) {
+    char* name = m_CharacterID;
 
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    unsigned short WireLength = 0;
-    if (!Stream.GetWord(WireLength)) {                                 // 06daf9bb / 06daf9db
-        return Stream.GetError();
+    unsigned short wireLength = 0;
+    if (!stream.GetWord(wireLength)) {                                 // 06daf9bb / 06daf9db
+        return stream.GetError();
     }
-    const unsigned int Length = (unsigned int)WireLength;
-    if (!Stream.GetBytes(Name, Length)) {                              // 06daf9ee / 06dafa1b
-        return Stream.GetError();
+    const unsigned int length = (unsigned int)wireLength;
+    if (!stream.GetBytes(name, length)) {                              // 06daf9ee / 06dafa1b
+        return stream.GetError();
     }
-    Name[Length] = '\0';
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    name[length] = '\0';
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -104,52 +104,52 @@ unsigned int FRpcCharacterIdPacket::Decode(const unsigned char* Buffer, unsigned
 // REQCOLLISIONGROUPS -- LAB_06dacca0 (83 instructions) / LAB_06dacd70 (82).
 //
 // Both are operator new(0x2c): the 0x0c payload is one retail std::list header
-// (FRpcCollisionGroupList, rpc_containers.h), built by the packet constructor.
+// (CRPCCollisionGroupList, rpc_containers.h), built by the packet constructor.
 //
 // Each slot is one call, FUN_06d8f530 (encode) / FUN_06d8f5e0 (decode); both receive the
 // slot's three arguments but read none of them (everything goes through the packet).
 //
-// Wire format { word Count; { word Id; float Health; } Count times }:
-//   * Count is the list header's size (low word), but the loop is driven by the list
+// Wire format { word count; { word id; float health; } count times }:
+//   * count is the list header's size (low word), but the loop is driven by the list
 //     itself, not by that count; both kept as retail wrote them;
 //   * per node: the low word of the value's +0x00 only, and the health as a raw float
 //     (FLD/FSTP). No quantizer on this pair, unlike the
 //     CREATESHIP/CREATESOLAR header codec which sends the same node type through a
 //     255.0 scale.
 // ===========================================================================
-unsigned int FRpcCollisionGroupPacket::Encode(unsigned char** BufferHolder,
-                                              unsigned int Capacity, unsigned int* OutLength) {
-    const FRpcCollisionGroupList* List = &Wire;   // FUN_06d8f7d0
+unsigned int CRPCCollisionGroupPacket::Encode(unsigned char** bufferHolder,
+                                              unsigned int capacity, unsigned int* outLength) {
+    const CRPCCollisionGroupList* list = &m_Wire;   // FUN_06d8f7d0
 
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
 
     // FUN_06d8f530 begins here.
-    const unsigned short Count = (unsigned short)(List->Size & 0xffffu);
-    Stream.PutWord(Count);                                             // / 06d8f55b
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    const unsigned short count = (unsigned short)(list->m_Size & 0xffffu);
+    stream.PutWord(count);                                             // / 06d8f55b
+    if (stream.Failed()) {
+        return stream.GetError();
     }
     // A zero count skips the walk, as does an empty list. The dummy is dereferenced
     // untested; a non-zero count means it was built.
-    if (Count != 0) {
-        const FRpcCollisionGroupNode* Node = List->Head->Next;
-        while (Node != List->Head) {
-            Stream.PutWord((unsigned short)(Node->Id & 0xffffu));
-            if (Stream.Failed()) {
-                return Stream.GetError();
+    if (count != 0) {
+        const RPCCollisionGroupNode* node = list->m_Head->next;
+        while (node != list->m_Head) {
+            stream.PutWord((unsigned short)(node->id & 0xffffu));
+            if (stream.Failed()) {
+                return stream.GetError();
             }
             // FLD/FSTP of a single-precision slot is a bit-exact 4-byte move.
-            Stream.PutDword(Node->HealthBits);                         // / 06d8f5bc
-            if (Stream.Failed()) {
-                return Stream.GetError();
+            stream.PutDword(node->healthBits);                         // / 06d8f5bc
+            if (stream.Failed()) {
+                return stream.GetError();
             }
-            Node = Node->Next;
+            node = node->next;
         }
     }
 
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -162,104 +162,104 @@ unsigned int FRpcCollisionGroupPacket::Encode(unsigned char** BufferHolder,
 // bytes, then overwrites +0x04 fully but only the low word of +0x00, so the high half of
 // every decoded CollisionGroupDesc::Id is stack residue. The port zeroes it (safety fix,
 // docs/deviations.md "indeterminate stack bytes are written as zeros").
-unsigned int FRpcCollisionGroupPacket::Decode(const unsigned char* Buffer, unsigned int Size,
-                                              unsigned int* OutLength) {
-    FRpcCollisionGroupList* List = &Wire;   // FUN_06d8f7d0
+unsigned int CRPCCollisionGroupPacket::Decode(const unsigned char* buffer, unsigned int size,
+                                              unsigned int* outLength) {
+    CRPCCollisionGroupList* list = &m_Wire;   // FUN_06d8f7d0
 
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
     // FUN_06d8f5e0 begins here: erase(begin, end).
-    RpcCollisionGroupListAssign(List, nullptr, 0u);
-    unsigned short Count = 0;
-    if (!Stream.GetWord(Count)) {                                      // 06d8f606 / 06d8f629
-        return Stream.GetError();
+    RPCCollisionGroupListAssign(list, nullptr, 0u);
+    unsigned short count = 0;
+    if (!stream.GetWord(count)) {                                      // 06d8f606 / 06d8f629
+        return stream.GetError();
     }
-    for (unsigned int Index = 0; Index < (unsigned int)Count; ++Index) {
+    for (unsigned int index = 0; index < (unsigned int)count; ++index) {
         // COMMON.DLL list _Buynode; the node is used untested.
-        FRpcCollisionGroupNode* New =
-            static_cast<FRpcCollisionGroupNode*>(::operator new(sizeof(FRpcCollisionGroupNode),
+        RPCCollisionGroupNode* newNode =
+            static_cast<RPCCollisionGroupNode*>(::operator new(sizeof(RPCCollisionGroupNode),
                                                                std::nothrow));
-        FRpcCollisionGroupNode* Dummy = List->Head;
-        FRpcCollisionGroupNode* Tail = Dummy->Prev;
-        New->Next = Dummy;
-        New->Prev = Tail;
-        Dummy->Prev = New;
-        Tail->Next = New;
+        RPCCollisionGroupNode* dummy = list->m_Head;
+        RPCCollisionGroupNode* tail = dummy->prev;
+        newNode->next = dummy;
+        newNode->prev = tail;
+        dummy->prev = newNode;
+        tail->next = newNode;
         // Retail's FUN_06d85500 copies eight uninitialised bytes here.
-        New->Id = 0;
-        New->HealthBits = 0;
-        ++List->Size;
+        newNode->id = 0;
+        newNode->healthBits = 0;
+        ++list->m_Size;
 
-        unsigned short Id = 0;
-        if (!Stream.GetWord(Id)) {                                     // 06d8f68c / 06d8f6ac
-            return Stream.GetError();
+        unsigned short id = 0;
+        if (!stream.GetWord(id)) {                                     // 06d8f68c / 06d8f6ac
+            return stream.GetError();
         }
-        New->Id = (unsigned int)Id;                            // low word only
-        unsigned int Health = 0;
-        if (!Stream.GetDword(Health)) {                                // 06d8f6be / 06d8f6db
-            return Stream.GetError();
+        newNode->id = (unsigned int)id;                            // low word only
+        unsigned int health = 0;
+        if (!stream.GetDword(health)) {                                // 06d8f6be / 06d8f6db
+            return stream.GetError();
         }
-        New->HealthBits = Health;
+        newNode->healthBits = health;
     }
 
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-// 0x06dabbb0 / 0x06dabd00 -- ch2 0x45 SET_MISSION_MESSAGE, { dword Field_0x08; dword
-// TextSize; bytes }. The payload's LAST field leads on the wire; see the .cpp.
+// 0x06dabbb0 / 0x06dabd00 -- ch2 0x45 SET_MISSION_MESSAGE, { dword type; dword
+// textSize; bytes }. The payload's LAST field leads on the wire; see the .cpp.
 // ===========================================================================
 // ch2 0x45 FLPACKET_SERVER_SET_MISSION_MESSAGE -- LAB_06dabbb0 / LAB_06dabd00.
-// Vtable 06db516c (ctor 06d9d9b0, header 0x20045). Payload 0x0c {TextSize, TextBuffer,
-// Type}.
+// Vtable 06db516c (ctor 06d9d9b0, header 0x20045). Payload 0x0c {textSize, textBuffer,
+// type}.
 //
-// The wire order is not the struct order: Type (payload+0x08) goes out first, then the
+// The wire order is not the struct order: type (payload+0x08) goes out first, then the
 // size and that many bytes of the text. The decoder reads the size/bytes pair with
-// FUN_06da1620 (RpcGetSizedBlock, allocation before the second bounds check included).
+// FUN_06da1620 (RPCGetSizedBlock, allocation before the second bounds check included).
 // ===========================================================================
-unsigned int FPacket_FLPACKET_SERVER_SET_MISSION_MESSAGE::Encode(unsigned char** BufferHolder,
-                                                                 unsigned int Capacity,
-                                                                 unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
-    Stream.PutDword(Wire.Type);                                  // / 06dabc21
-    if (Stream.Failed()) {
-        return Stream.GetError();
+unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder,
+                                                                 unsigned int capacity,
+                                                                 unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
+    stream.PutDword(m_Wire.type);                                  // / 06dabc21
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    RpcPutSizedBlock(Stream, Wire.TextSize, Wire.TextBuffer);          // / 06dabc5a
-    if (Stream.Failed()) {
-        return Stream.GetError();                                      // / 06dabc6a
+    RPCPutSizedBlock(stream, m_Wire.textSize, m_Wire.textBuffer);          // / 06dabc5a
+    if (stream.Failed()) {
+        return stream.GetError();                                      // / 06dabc6a
     }
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-unsigned int FPacket_FLPACKET_SERVER_SET_MISSION_MESSAGE::Decode(const unsigned char* Buffer,
-                                                                 unsigned int Size,
-                                                                 unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
+                                                                 unsigned int size,
+                                                                 unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    unsigned int Scratch = 0;
-    if (!Stream.GetDword(Scratch)) {                                   // 06dabd47 / 06dabd62
-        return Stream.GetError();
+    unsigned int scratch = 0;
+    if (!stream.GetDword(scratch)) {                                   // 06dabd47 / 06dabd62
+        return stream.GetError();
     }
-    Wire.Type = Scratch;
+    m_Wire.type = scratch;
     // Retail quirk: the pointer is overwritten without freeing what the payload held (only
     // the destructor FUN_06d9d9e0 frees it), so a second decode leaks.
-    if (!RpcGetSizedBlock(Stream, Wire.TextSize, Wire.TextBuffer)) {
-        return Stream.GetError();                                      // FUN_06da1620
+    if (!RPCGetSizedBlock(stream, m_Wire.textSize, m_Wire.textBuffer)) {
+        return stream.GetError();                                      // FUN_06da1620
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -271,54 +271,54 @@ unsigned int FPacket_FLPACKET_SERVER_SET_MISSION_MESSAGE::Decode(const unsigned 
 // Vtable 06db3c70 (ctor 06d9ecfd, header 0x2003d). Payload 0x0c.
 //
 // Carries the same equipment/cargo list as ch2 0x24 / 0x25 and ch3 0x16 / 0x17, through
-// the same out-of-line bodies FUN_06da2240 / FUN_06da2480 (RpcPutEquipList /
-// RpcGetEquipList in rpc_wire_generic.cpp).
+// the same out-of-line bodies FUN_06da2240 / FUN_06da2480 (RPCPutEquipList /
+// RPCGetEquipList in rpc_wire_generic.cpp).
 //
-// Wire order: ObjectId (payload+0x08), then the byte at payload+0x04 (one byte both ways;
+// Wire order: m_ObjectID (payload+0x08), then the byte at payload+0x04 (one byte both ways;
 // its padding never travels), then the list at payload+0x00.
 // ===========================================================================
-unsigned int FPacket_FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE::Encode(unsigned char** BufferHolder,
-                                                                     unsigned int Capacity,
-                                                                     unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
-    Stream.PutDword(ObjectId);                                       // / 06d8f8b8
-    if (Stream.Failed()) {
-        return Stream.GetError();
+unsigned int CServerRemoteObjectCargoUpdatePacket::Encode(unsigned char** bufferHolder,
+                                                                     unsigned int capacity,
+                                                                     unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
+    stream.PutDword(m_ObjectID);                                       // / 06d8f8b8
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    Stream.PutByte(Flag);                                            // / 06d8f8f4
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    stream.PutByte(m_Flag);                                            // / 06d8f8f4
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    if (!RpcPutEquipList(Stream, &EquipHandle)) {                      // 06d8f902 FUN_06da2240
-        return FRpcMarshalStream::kEncodeOverflow;
+    if (!RPCPutEquipList(stream, &m_EquipHandle)) {                      // 06d8f902 FUN_06da2240
+        return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-unsigned int FPacket_FLPACKET_SERVER_REMOTEOBJECTCARGOUPDATE::Decode(const unsigned char* Buffer,
-                                                                     unsigned int Size,
-                                                                     unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+unsigned int CServerRemoteObjectCargoUpdatePacket::Decode(const unsigned char* buffer,
+                                                                     unsigned int size,
+                                                                     unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    unsigned int Scratch = 0;
-    if (!Stream.GetDword(Scratch)) {                                   // 06d8f9b7 / 06d8f9d6
-        return Stream.GetError();
+    unsigned int scratch = 0;
+    if (!stream.GetDword(scratch)) {                                   // 06d8f9b7 / 06d8f9d6
+        return stream.GetError();
     }
-    ObjectId = Scratch;
-    unsigned char ScratchByte = 0;
-    if (!Stream.GetByte(ScratchByte)) {                                       // 06d8f9e5 / 06d8fa02
-        return Stream.GetError();
+    m_ObjectID = scratch;
+    unsigned char scratchByte = 0;
+    if (!stream.GetByte(scratchByte)) {                                       // 06d8f9e5 / 06d8fa02
+        return stream.GetError();
     }
-    Flag = ScratchByte;
-    if (!RpcGetEquipList(Stream, &EquipHandle)) {                      // 06d8fa17 FUN_06da2480
-        return Stream.GetError();
+    m_Flag = scratchByte;
+    if (!RPCGetEquipList(stream, &m_EquipHandle)) {                      // 06d8fa17 FUN_06da2480
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }

@@ -23,7 +23,7 @@
 #include "common_id.h"        // CreateID
 #include "common_universe.h"  // Universe::ISystem
 #include "dacom.h"            // FDUMP
-#include "DALib.h"            // DALib::Pipeline
+#include "DALib.h"            // DALib::g_Pipeline
 #include "Common/Graphics/engine_light.h"     // EngineLightClearRegisteredList (FUN_004101e0)
 #include "common_cequip.h"
 #include "common_csys.h"      // Acquire3DMathEngine
@@ -1911,8 +1911,8 @@ void HudTargetableObjects::DrawContactMarkers()
     Win3DDisable(kWin3DDepthTest);
     Win3DDisable(kWin3DFog);
     EngineLightClearRegisteredList();  // FUN_004101e0
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);   // white
-    DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);    // none
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);   // white
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);    // none
     Win3DEnable(kWin3DBlend);                    // FUN_00421dd0
     Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);   // FUN_004220c0
 

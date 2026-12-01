@@ -8,6 +8,7 @@
 ;       class/method/arity, AGENTS.md); retail ?GetMOTD@PlayerDB@@QAEAAV?$basic_string@GU?$char_traits@G@std@@V?$allocator@G@2@@std@@XZ
 ;   @57 ServerLogf: FLServer's own function (.text:0040e330), exported from the local definition;
 ;       its declaration must mangle to ?ServerLogf@@YAHUErrorCode@@PBDZZ.
+;   @12, @23, @36, @53: the members of the port's CMD5Hash; retail's names spell MD5Hash.
 ; The ??_7 vftables are data in retail; forwarders carry no DATA attribute.
 NAME FLServer
 EXPORTS
@@ -22,7 +23,7 @@ EXPORTS
     ??0IClient@@QAE@XZ=Server.??0IClient@@QAE@XZ @9
     ??0IServerImpl@@QAE@ABU0@@Z=Server.??0IServerImpl@@QAE@ABU0@@Z @10
     ??0IServerImpl@@QAE@XZ=Server.??0IServerImpl@@QAE@XZ @11
-    ??0MD5Hash@@QAE@ABV0@@Z=DALib.??0MD5Hash@@QAE@ABV0@@Z @12
+    ??0CMD5Hash@@QAE@ABV0@@Z=DALib.??0CMD5Hash@@QAE@ABV0@@Z @12
     ??0PlayerDB@@QAE@ABV0@@Z=Server.??0PlayerDB@@QAE@ABV0@@Z @13
     ??4CAccount@@QAEAAV0@ABV0@@Z=Server.??4CAccount@@QAEAAV0@ABV0@@Z @14
     ??4CDPMsgList@@QAEAAV0@ABV0@@Z=DALib.??4CDPMsgList@@QAEAAV0@ABV0@@Z @15
@@ -33,7 +34,7 @@ EXPORTS
     ??4CRemotePhysicsSimulation@@QAEAAV0@ABV0@@Z=Common.??4CRemotePhysicsSimulation@@QAEAAV0@ABV0@@Z @20
     ??4IClient@@QAEAAV0@ABV0@@Z=Server.??4IClient@@QAEAAV0@ABV0@@Z @21
     ??4IServerImpl@@QAEAAU0@ABU0@@Z=Server.??4IServerImpl@@QAEAAU0@ABU0@@Z @22
-    ??4MD5Hash@@QAEAAV0@ABV0@@Z=DALib.??4MD5Hash@@QAEAAV0@ABV0@@Z @23
+    ??4CMD5Hash@@QAEAAV0@ABV0@@Z=DALib.??4CMD5Hash@@QAEAAV0@ABV0@@Z @23
     ??4PlayerDB@@QAEAAV0@ABV0@@Z=Server.??4PlayerDB@@QAEAAV0@ABV0@@Z @24
     ??APlayerDB@@QAEAAUPlayerData@@ABI@Z=Server.??APlayerDB@@QAEAAUPlayerData@@ABI@Z @25
     ??_7CAccount@@6B@=Server.??_7CAccount@@6B@ @26
@@ -46,7 +47,7 @@ EXPORTS
     ??_7IClient@@6B@=Server.??_7IClient@@6B@ @33
     ??_7IServerImpl@@6BIChatServer@@@=Server.??_7IServerImpl@@6BIChatServer@@@ @34
     ??_7IServerImpl@@6BIServer@@@=Server.??_7IServerImpl@@6BIServer@@@ @35
-    ??_7MD5Hash@@6B@=DALib.??_7MD5Hash@@6B@ @36
+    ??_7CMD5Hash@@6B@=DALib.??_7CMD5Hash@@6B@ @36
     ?CalcError@CDeadReckonedVector@@QAENABVVector@@@Z=Common.?CalcError@CDeadReckonedVector@@QAENABVVector@@@Z @37
     ?CalcPositionError@CRemotePhysicsSimulation@@QAENABVVector@@@Z=Common.?CalcPositionError@CRemotePhysicsSimulation@@QAENABVVector@@@Z @38
     ?DispatchQueue@CGunWrapper@@QAEXXZ=DALib.?DispatchQueue@CGunWrapper@@QAEXXZ @39
@@ -63,7 +64,7 @@ EXPORTS
     ?GetServerID@PlayerDB@@QAEIXZ=Server.?GetServerID@PlayerDB@@QAEIXZ @50
     ?GetServerSig@PlayerDB@@QAEPBDXZ=Server.?GetServerSig@PlayerDB@@QAEPBDXZ @51
     ?GetSimulationTime@CRemotePhysicsSimulation@@QAENXZ=Common.?GetSimulationTime@CRemotePhysicsSimulation@@QAENXZ @52
-    ?GetStatePtr@MD5Hash@@QAEPAEXZ=DALib.?GetStatePtr@MD5Hash@@QAEPAEXZ @53
+    ?GetStatePtr@CMD5Hash@@QAEPAEXZ=DALib.?GetStatePtr@CMD5Hash@@QAEPAEXZ @53
     ?IsFull@CPlayerGroup@@QAE_NXZ=Server.?IsFull@CPlayerGroup@@QAE_NXZ @54
     ?NormalizeProjectedPosition@CDeadReckonedVector@@QAEXXZ=Common.?NormalizeProjectedPosition@CDeadReckonedVector@@QAEXXZ @55
     ?NormalizeTrackedPosition@CDeadReckonedVector@@QAEXXZ=Common.?NormalizeTrackedPosition@CDeadReckonedVector@@QAEXXZ @56

@@ -92,8 +92,8 @@ void UiTextMsgButton::SetOrientation(Matrix const* NewOrientation)
     Identity.E[2][0] = 0.0f;
     Identity.E[2][1] = 0.0f;
     Identity.E[2][2] = 1.0f;
-    DALib::Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Identity);
-    DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Identity);
+    DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
 }
 
 void UiTextMsgButton::ApplyCaptionLayout()

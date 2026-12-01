@@ -212,7 +212,7 @@ void GfLightsApplyNearest(FGfLightWrapper* const* List, int Count, InstanceIndex
                           unsigned char Group, ICamera* Camera)
 {
     // FUN_005572b0 (cdecl).
-    const Vector* Pos = DALib::Engine->GetInstancePosition(Instance);
+    const Vector* Pos = DALib::g_Engine->GetInstancePosition(Instance);
     // Radius 10000.0f (DAT_005e129c), at most 4 lights, 0x40-entry arrays with the in/out count
     // seeded to 0x40.
     FEngineLight* Lights[0x40];

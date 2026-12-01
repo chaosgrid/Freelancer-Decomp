@@ -3,7 +3,7 @@
 //
 // Held by value in NN_MissionVendor (+0x35c, the video window's "MV_vidmaterial"). Not
 // polymorphic, 0x14 bytes, no RTTI. The strings are Common's malloc_strcpy copies, freed with
-// malloc_strfree; the texture records are DALib::TextureLib slot 12 lookups, released with
+// malloc_strfree; the texture records are DALib::g_TextureLib slot 12 lookups, released with
 // slot 14.
 //
 // Retail: freelancer.exe, Client\cmn\SwappedMaterial.cpp (0042cc10..0042d4f0).
@@ -33,7 +33,7 @@ struct FSwappedMaterial
 
     // FUN_0042d4c0 (thiscall, RET 4) -- copy MaterialName, capture the material's current
     // Dt_name (FUN_0042cd00) and clear bSwapped; returns what the capture returned (false when
-    // no material in DALib::MaterialLib's group 0 starts with the name).
+    // no material in DALib::g_MaterialLib's group 0 starts with the name).
     bool Init(char const* NewMaterialName);
 
     // FUN_0042d4f0 (thiscall, RET 8) -- undo an earlier swap, open UtfFile as a "UTF" file

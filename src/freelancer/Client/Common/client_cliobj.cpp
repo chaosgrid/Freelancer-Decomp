@@ -295,14 +295,14 @@ namespace Archetype
                 if (GroupOverride < 0)
                     GroupOverride = 0x80;
 
-                DALib::TextureLib->GetGenericSlot(4, &SavedGroup);
-                DALib::TextureLib->SetGenericSlot(4, static_cast<unsigned long>(GroupOverride));
+                DALib::g_TextureLib->GetGenericSlot(4, &SavedGroup);
+                DALib::g_TextureLib->SetGenericSlot(4, static_cast<unsigned long>(GroupOverride));
             }
 
-            GENRESULT const Result = DALib::TextureLib->LoadTextureGroup(Filesys, &Entry->TextureId);
+            GENRESULT const Result = DALib::g_TextureLib->LoadTextureGroup(Filesys, &Entry->TextureId);
 
             if (bRestoreGroup)
-                DALib::TextureLib->SetGenericSlot(4, SavedGroup);
+                DALib::g_TextureLib->SetGenericSlot(4, SavedGroup);
 
             // The texture id is not looked at.
             return Result >= 0;
@@ -312,25 +312,25 @@ namespace Archetype
         {
             if (Entry->TextureId != -1)
             {
-                DALib::TextureLib->GarbageCollect(Entry->TextureId);
+                DALib::g_TextureLib->GarbageCollect(Entry->TextureId);
                 Entry->TextureId = -1;
             }
 
             if (Entry->MaterialId != -1)
             {
-                DALib::MaterialLib->DeleteGroup(Entry->MaterialId);
+                DALib::g_MaterialLib->DeleteGroup(Entry->MaterialId);
                 Entry->MaterialId = -1;
             }
 
             if (Entry->MatAnimHandle != nullptr)
             {
-                DALib::MatAnimLibrary->UnloadAnimationGroup(Entry->MatAnimHandle);
+                DALib::g_MatAnimLibrary->UnloadAnimationGroup(Entry->MatAnimHandle);
                 Entry->MatAnimHandle = nullptr;
             }
 
             if (Entry->VMeshHandle != nullptr)
             {
-                DALib::VMeshLibrary->Unload(Entry->VMeshHandle);
+                DALib::g_VMeshLibrary->Unload(Entry->VMeshHandle);
                 Entry->VMeshHandle = nullptr;
             }
         }
@@ -352,19 +352,19 @@ namespace Archetype
             if (bInserted)
             {
                 // The DALib::OpenData-shaped descriptor, built inline.
-                FFileSystemAggDesc Desc;
+                FileSystemAggDesc Desc;
                 memset(&Desc, 0, sizeof(Desc));
-                Desc.Size = 0x34;
-                Desc.ComponentName = "FileSystem";
-                Desc.DataPath = Path;
-                Desc.Access = GENERIC_READ;
-                Desc.ShareMode = FILE_SHARE_READ;
-                Desc.Creation = OPEN_EXISTING;
-                Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                Desc.FindHandle = 0xffffffffu;
+                Desc.size = 0x34;
+                Desc.componentName = "FileSystem";
+                Desc.dataPath = Path;
+                Desc.access = GENERIC_READ;
+                Desc.shareMode = FILE_SHARE_READ;
+                Desc.creation = OPEN_EXISTING;
+                Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+                Desc.findHandle = 0xffffffffu;
 
                 IFileSystem* FsOut = nullptr;
-                GENRESULT const OpenResult = static_cast<IFileSystem*>(DALib::Data)->CreateInstance(
+                GENRESULT const OpenResult = static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(
                     reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut));
                 if (OpenResult < 0)
                 {
@@ -382,15 +382,15 @@ namespace Archetype
 
                     // The material load's RESULT is what the failure test reads.
                     GENRESULT MaterialResult = -1;
-                    if (DALib::MaterialLib != nullptr)
+                    if (DALib::g_MaterialLib != nullptr)
                         MaterialResult =
-                            DALib::MaterialLib->LoadFromFileSystem(Filesys, &Entry->MaterialId);
+                            DALib::g_MaterialLib->LoadFromFileSystem(Filesys, &Entry->MaterialId);
 
                     // These library null tests are retail's.
-                    if (DALib::MatAnimLibrary != nullptr)
-                        Entry->MatAnimHandle = DALib::MatAnimLibrary->LoadAnimationGroup(Filesys);
-                    if (DALib::VMeshLibrary != nullptr)
-                        Entry->VMeshHandle = DALib::VMeshLibrary->Load(Filesys, -1);
+                    if (DALib::g_MatAnimLibrary != nullptr)
+                        Entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(Filesys);
+                    if (DALib::g_VMeshLibrary != nullptr)
+                        Entry->VMeshHandle = DALib::g_VMeshLibrary->Load(Filesys, -1);
 
                     // Nothing loaded at all -> the entry leaves the cache (FUN_0041ba10 +
                     // FUN_0041b590 under the lock) and the result becomes null.
@@ -415,9 +415,9 @@ namespace Archetype
             // For a cache hit and a fresh load alike, with no library null test.
             if (bForceApply && Entry->MaterialId != -1)
             {
-                DALib::MaterialLib->ApplyVerifyGroup(
+                DALib::g_MaterialLib->ApplyVerifyGroup(
                     Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000u));
-                DALib::MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
+                DALib::g_MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
             }
 
             return Entry;
@@ -436,13 +436,13 @@ namespace Archetype
             bool bTexOk = LoadMaterialTextures(Filesys, Entry, Arg);
 
             GENRESULT MaterialResult = -1;
-            if (DALib::MaterialLib != nullptr)
-                MaterialResult = DALib::MaterialLib->LoadFromFileSystem(Filesys, &Entry->MaterialId);
+            if (DALib::g_MaterialLib != nullptr)
+                MaterialResult = DALib::g_MaterialLib->LoadFromFileSystem(Filesys, &Entry->MaterialId);
 
-            if (DALib::MatAnimLibrary != nullptr)
-                Entry->MatAnimHandle = DALib::MatAnimLibrary->LoadAnimationGroup(Filesys);
-            if (DALib::VMeshLibrary != nullptr)
-                Entry->VMeshHandle = DALib::VMeshLibrary->Load(Filesys, -1);
+            if (DALib::g_MatAnimLibrary != nullptr)
+                Entry->MatAnimHandle = DALib::g_MatAnimLibrary->LoadAnimationGroup(Filesys);
+            if (DALib::g_VMeshLibrary != nullptr)
+                Entry->VMeshHandle = DALib::g_VMeshLibrary->Load(Filesys, -1);
 
             // Erasing the node frees the entry (FUN_0041bd40 / FUN_0041bd10, FUN_0041b590).
             if (!bTexOk && MaterialResult < 0 && Entry->VMeshHandle == nullptr &&
@@ -458,9 +458,9 @@ namespace Archetype
 
         if (Entry != nullptr && bForceApply && Entry->MaterialId != -1)
         {
-            DALib::MaterialLib->ApplyVerifyGroup(
+            DALib::g_MaterialLib->ApplyVerifyGroup(
                 Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000u));
-            DALib::MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
+            DALib::g_MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
         }
         return Entry;
     }
@@ -503,9 +503,9 @@ namespace Archetype
             EnterCriticalSection(&GMaterialCacheLock.Cs);
             if (Entry->MaterialId != -1)
             {
-                DALib::MaterialLib->ApplyVerifyGroup(
+                DALib::g_MaterialLib->ApplyVerifyGroup(
                     Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000u));
-                DALib::MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
+                DALib::g_MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
             }
             LeaveCriticalSection(&GMaterialCacheLock.Cs);
             return 0;
@@ -572,13 +572,13 @@ namespace Archetype
         void UnloadMatHookUpsSimple(ArchetypeIndex Handle)
         {
             int LodCount = 0;
-            DALib::Renderer->GetArchetypeLodCount(Handle, &LodCount);
+            DALib::g_Renderer->GetArchetypeLodCount(Handle, &LodCount);
             for (int Index = 0; Index < LodCount; ++Index)
             {
-                DALib::Renderer->SetArchetypeLod(Handle, LodCount - Index - 1);
+                DALib::g_Renderer->SetArchetypeLod(Handle, LodCount - Index - 1);
 
                 void* MatHook = nullptr;
-                GENRESULT const Qi = DALib::Engine->QueryEngineComponent(
+                GENRESULT const Qi = DALib::g_Engine->QueryEngineComponent(
                     static_cast<int>(Handle),
                     Iids::MatHookUp, &MatHook);
                 if (Qi >= 0)
@@ -596,9 +596,9 @@ namespace Archetype
         void UnloadEngineComponents(long EngineIndex)
         {
             const ArchetypeIndex Handle = EngineIndex;
-            if (DALib::Engine->IsCompoundArchetype(Handle) != 0)
+            if (DALib::g_Engine->IsCompoundArchetype(Handle) != 0)
             {
-                DALib::Engine->EnumerateArchetypeChildren(
+                DALib::g_Engine->EnumerateArchetypeChildren(
                     Handle,
                     [](ArchetypeIndex Parent, ArchetypeIndex ChildHandle, int Zero, void* Ctx) -> int {
                         (void)Parent;
@@ -659,12 +659,12 @@ namespace Archetype
 
             // The call's result is not read.
             int LodCount = 0;
-            DALib::Renderer->GetArchetypeLodCount(MeshHandle, &LodCount);
+            DALib::g_Renderer->GetArchetypeLodCount(MeshHandle, &LodCount);
             if (LodCount == 0)
                 return 1;
 
             // The part name is the child record's first member; none -> "Root".
-            IEngine* const Engine2 = reinterpret_cast<IEngine*>(DALib::Engine2);
+            IEngine* const Engine2 = reinterpret_cast<IEngine*>(DALib::g_Engine2);
             char const* PartName =
                 static_cast<char const*>(Engine2->FindArchetypeChild(ParentOrNeg1, MeshHandle));
             if (PartName == nullptr)
@@ -732,7 +732,7 @@ namespace Archetype
                               "top lod specified more than the number of lods in the file???");
                         break;
                     }
-                    DALib::Renderer->SetArchetypeLodRange(MeshHandle, Index, 0.0f, 0.0f);   // +0x3c
+                    DALib::g_Renderer->SetArchetypeLodRange(MeshHandle, Index, 0.0f, 0.0f);   // +0x3c
                 }
                 Applied = Index;
             }
@@ -760,8 +760,8 @@ namespace Archetype
                 float const CurrentScaled = static_cast<float>(kArchLodRangeScale * Range);
                 if (Range > static_cast<double>(Ctx->MaxDistance))
                     Ctx->MaxDistance = static_cast<float>(Range);
-                DALib::Renderer->SetArchetypeLodRange(MeshHandle, Index, PriorScaled, CurrentScaled);
-                DALib::Renderer->SetArchetypeRootLodSelection(MeshHandle, reinterpret_cast<void*>(-1),
+                DALib::g_Renderer->SetArchetypeLodRange(MeshHandle, Index, PriorScaled, CurrentScaled);
+                DALib::g_Renderer->SetArchetypeRootLodSelection(MeshHandle, reinterpret_cast<void*>(-1),
                                         static_cast<unsigned long>(Ctx->Unused08));
                 PriorScaled = CurrentScaled;
                 ++Index;
@@ -816,9 +816,9 @@ namespace Archetype
             // A compound archetype runs FUN_00401ed0 over its children; otherwise on itself. The
             // answer is the context's maximum.
             const ArchetypeIndex Handle = EngineIndex;
-            if (DALib::Engine->IsCompoundArchetype(Handle) != 0)
+            if (DALib::g_Engine->IsCompoundArchetype(Handle) != 0)
             {
-                DALib::Engine->EnumerateArchetypeChildren(Handle, ApplyArchLodRanges, &Ctx);
+                DALib::g_Engine->EnumerateArchetypeChildren(Handle, ApplyArchLodRanges, &Ctx);
                 return Ctx.MaxDistance;
             }
             ApplyArchLodRanges(-1, Handle, 0, &Ctx);
@@ -3970,12 +3970,12 @@ namespace Archetype
         void HookUpInstanceMaterials(InstanceIndex Instance)
         {
             int Count = 0;
-            DALib::Renderer->GetInstanceLodCount(Instance, &Count);
+            DALib::g_Renderer->GetInstanceLodCount(Instance, &Count);
             for (int Index = 0; Index < Count; ++Index)
             {
-                DALib::Renderer->SetInstanceLod(Instance, Count - Index - 1);
+                DALib::g_Renderer->SetInstanceLod(Instance, Count - Index - 1);
                 void* Hook = nullptr;
-                if (DALib::Engine->QueryInstance(Instance, Iids::MatHookUp, &Hook) >= 0)
+                if (DALib::g_Engine->QueryInstance(Instance, Iids::MatHookUp, &Hook) >= 0)
                 {
                     IMatHookUp* const MatHook = static_cast<IMatHookUp*>(Hook);
                     MatHook->HookUpMaterials();
@@ -3992,11 +3992,11 @@ namespace Archetype
         HookUpInstanceMaterials(Instance);
         // The related-instance cursor starts from -1 and ends at -1.
         const InstanceIndex kNoInstance = -1;
-        InstanceIndex Related = DALib::Engine->GetRelatedInstance(Instance, 1, kNoInstance);
+        InstanceIndex Related = DALib::g_Engine->GetRelatedInstance(Instance, 1, kNoInstance);
         while (Related != kNoInstance)
         {
             HookUpInstanceMaterials(Related);
-            Related = DALib::Engine->GetRelatedInstance(Instance, 1, Related);
+            Related = DALib::g_Engine->GetRelatedInstance(Instance, 1, Related);
         }
     }
 }

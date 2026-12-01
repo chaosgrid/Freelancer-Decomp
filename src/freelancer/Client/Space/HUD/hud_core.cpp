@@ -342,7 +342,7 @@ void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
     // ZFUNC saved, forced to 8 around the flush and put back, whatever GetRenderState returned.
     // (Retail reads the saved value even when the call fails; the port starts it at 0 instead of
     // stack garbage.)
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     int Saved = 0;
     Pipe->GetRenderState(D3DRS_ZFUNC, &Saved);
     Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);

@@ -2,7 +2,7 @@
 // pose and the status interface, with their flags.
 //
 // Object size 0x14C; the IIDs are DACOM strings, not COM GUIDs. DALib holds the live manager in
-// DALib::Sound and freelancer drives it from sound_arch.cpp. What is private to the port
+// DALib::g_Sound and freelancer drives it from sound_arch.cpp. What is private to the port
 // stays in src/SoundManager/SoundManagerInternal.h. See docs/re/audio.md.
 //
 // Retail: soundmanager.dll.
@@ -18,7 +18,7 @@
 // (the DirectSound GUIDs, the instance/attached node layouts, the factory) stays in
 // src/SoundManager/SoundManagerInternal.h.
 //
-// DALib holds the live manager in DALib::Sound and freelancer drives it from
+// DALib holds the live manager in DALib::g_Sound and freelancer drives it from
 // sound_arch.cpp (docs/cross_dll_protocol.md).
 
 // The listener/source vectors this interface takes are plain 3-float records (x86math.h's
@@ -99,7 +99,7 @@ struct ISoundArchetype : IDAComponent
 struct ISoundSource : IDAComponent
 {
     // 3 +0x0C RET 0x4 -- FUN_004298b0. Refresh pass slot 4 runs first: on flag 0x4 without
-    // 0x10 it asks DALib::Sound for the tick (slot 44) and restamps this+0x14. The mixer
+    // 0x10 it asks DALib::g_Sound for the tick (slot 44) and restamps this+0x14. The mixer
     // never calls this one directly; it is slot 4's own first instruction.
     virtual unsigned long DACOM_API MarkStarted() = 0;
     // 4 +0x10 RET 0x4 -- FUN_004298f0: unless flag 0x10 is set, call slot 3, then return
@@ -124,7 +124,7 @@ struct ISoundSource : IDAComponent
     // 11 +0x2C RET 0x8 -- LAB_00429bd0: `ftol(this+0x20)` into the out-param. The mixer
     // clamps it to +/-10000 and hands it to IDirectSoundBuffer::SetPan, so it is a pan.
     virtual GENRESULT DACOM_API GetPan(long* Out) = 0;
-    // 12 +0x30 RET 0x8 -- LAB_00429d30: world position, resolved through DALib::Engine when
+    // 12 +0x30 RET 0x8 -- LAB_00429d30: world position, resolved through DALib::g_Engine when
     // the source is attached (this+0x60 != -1).
     virtual GENRESULT DACOM_API GetPosition(Vector* Out) = 0;
     // 13 +0x34 RET 0x8 -- LAB_00429bf0. The mixer defaults it to 10.0f before asking.

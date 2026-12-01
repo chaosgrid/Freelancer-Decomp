@@ -12,7 +12,7 @@
 #include "FLServer.h"           // GApp
 #include "ServerControl.h"      // LoadStringChecked
 
-#include "remoteclient.h"       // GetNumClients, GetClientStats, FClientStats
+#include "remoteclient.h"       // GetNumClients, GetClientStats, ClientStats
 #include "common_ini.h"         // INI_Reader
 #include "dacom.h"              // FDUMP
 
@@ -103,8 +103,8 @@ namespace
 	// .data:00427d98 / .data:00428528 — RemoteClient's per-client counters at the last and the
 	// previous 1 s sample (16 records of 0x78 bytes each); OnTimer zeroes both once, guarded by
 	// .data:00428cb0.
-	FClientStats GClientStats[0x10];
-	FClientStats GPrevClientStats[0x10];
+	ClientStats GClientStats[0x10];
+	ClientStats GPrevClientStats[0x10];
 	bool GbClientStatsCleared = false;
 
 	// .rdata:0041dea8 (1/1024: bytes to KB) and .rdata:0041deb0 (0.001: bits to kbit).
@@ -332,13 +332,13 @@ void CMainFrame::OnTimer(UINT_PTR IdEvent)
 		GetClientStats(GClientStats, &ClientCount);
 		for (int Index = 0; Index < ClientCount; ++Index)
 		{
-			const FClientStats& Stats = GClientStats[Index];
-			BytesSent += Stats.BytesSentGuaranteed;
-			BytesReceived += Stats.BytesReceivedGuaranteed;
-			TotalBytes += Stats.BytesSentGuaranteed;
-			TotalBytes += Stats.BytesReceivedGuaranteed;
-			PacketsReceived += Stats.PacketsReceivedGuaranteed;
-			PacketsSent += Stats.PacketsSentGuaranteed;
+			const ClientStats& Stats = GClientStats[Index];
+			BytesSent += Stats.bytesSentGuaranteed;
+			BytesReceived += Stats.bytesReceivedGuaranteed;
+			TotalBytes += Stats.bytesSentGuaranteed;
+			TotalBytes += Stats.bytesReceivedGuaranteed;
+			PacketsReceived += Stats.packetsReceivedGuaranteed;
+			PacketsSent += Stats.packetsSentGuaranteed;
 		}
 
 		if (BandwidthLog != NULL)
@@ -346,13 +346,13 @@ void CMainFrame::OnTimer(UINT_PTR IdEvent)
 			// Every one of the 16 slots, as the change since the previous sample.
 			for (int Index = 0; Index < 0x10; ++Index)
 			{
-				const FClientStats& Stats = GClientStats[Index];
-				const FClientStats& Prev = GPrevClientStats[Index];
+				const ClientStats& Stats = GClientStats[Index];
+				const ClientStats& Prev = GPrevClientStats[Index];
 				fprintf(BandwidthLog, ", %d, %d, %d, %d",
-					(int)(Stats.BytesSentGuaranteed - Prev.BytesSentGuaranteed),
-					(int)(Stats.BytesReceivedGuaranteed - Prev.BytesReceivedGuaranteed),
-					(int)(Stats.PacketsSentGuaranteed - Prev.PacketsSentGuaranteed),
-					(int)(Stats.PacketsReceivedGuaranteed - Prev.PacketsReceivedGuaranteed));
+					(int)(Stats.bytesSentGuaranteed - Prev.bytesSentGuaranteed),
+					(int)(Stats.bytesReceivedGuaranteed - Prev.bytesReceivedGuaranteed),
+					(int)(Stats.packetsSentGuaranteed - Prev.packetsSentGuaranteed),
+					(int)(Stats.packetsReceivedGuaranteed - Prev.packetsReceivedGuaranteed));
 			}
 			fprintf(BandwidthLog, "\n");
 			fflush(BandwidthLog);

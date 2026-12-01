@@ -778,7 +778,7 @@ void NN_MainButton::MakeScaledBackground(float Scale)
     Xform.Rotation.E[2][0] = 0.0f;
     Xform.Rotation.E[2][1] = 0.0f;
     Xform.Rotation.E[2][2] = 1.0f;
-    const Transform* const Current = DALib::Engine->GetInstanceTransform(Instance);
+    const Transform* const Current = DALib::g_Engine->GetInstanceTransform(Instance);
     Xform.Translation.x = Current->Translation.x;
     Xform.Translation.y = Current->Translation.y;
     Xform.Translation.z = Current->Translation.z;
@@ -787,8 +787,8 @@ void NN_MainButton::MakeScaledBackground(float Scale)
         G_NnMainButtonMath = Acquire3DMathEngine();
     }
     G_NnMainButtonMath->Scale(Xform.Rotation, Xform.Rotation, Scale);
-    DALib::Engine->SetInstanceMatrix(Instance, &Xform);
-    DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+    DALib::g_Engine->SetInstanceMatrix(Instance, &Xform);
+    DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
 }
 
 bool NN_MainButton::HasActivePanel() const
@@ -847,7 +847,7 @@ void NN_MainButton::SetGroupButtonMesh(int Mode)
         WinControl* const Control = Controls[Index];
         if (Control->MeshHolder.EngineInstance != InvalidInstanceIndex)
         {
-            memcpy(&Saved, DALib::Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance),
+            memcpy(&Saved, DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance),
                    sizeof(Saved));
         }
         strcpy(Control->MeshPath, Path);
@@ -856,8 +856,8 @@ void NN_MainButton::SetGroupButtonMesh(int Mode)
         const InstanceIndex Instance = Control->MeshHolder.EngineInstance;
         if (Instance != InvalidInstanceIndex)
         {
-            DALib::Engine->SetInstanceMatrix(Instance, &Saved);
-            DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+            DALib::g_Engine->SetInstanceMatrix(Instance, &Saved);
+            DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
         }
     }
 }

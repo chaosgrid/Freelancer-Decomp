@@ -20,35 +20,35 @@
 #endif
 
 // Retail DALib::OpenData AGGDESC size 0x34 @ 0x1610 — ReadFile DOS FileSystem factory.
-struct FFileSystemAggDesc
+struct FileSystemAggDesc
 {
-    unsigned long Size;
-    const char* ComponentName;
-    const char* BackendName;
-    const char* DataPath;
-    unsigned long Access;            // +0x10 GENERIC_READ (0x80000000)
-    unsigned long ShareMode;         // +0x14 FILE_SHARE_READ (1)
-    unsigned long Security;          // +0x18
-    unsigned long Creation;          // +0x1C OPEN_EXISTING (3)
-    unsigned long Flags;             // +0x20 0x08000080
-    unsigned long TemplateFile;      // +0x24
-    unsigned long Parent;            // +0x28
-    unsigned long Extra;             // +0x2C
-    unsigned long FindHandle;        // +0x30 0xFFFFFFFF or WIN32 find handle
+    unsigned long size;
+    const char* componentName;
+    const char* backendName;
+    const char* dataPath;
+    unsigned long access;            // +0x10 GENERIC_READ (0x80000000)
+    unsigned long shareMode;         // +0x14 FILE_SHARE_READ (1)
+    unsigned long security;          // +0x18
+    unsigned long creation;          // +0x1C OPEN_EXISTING (3)
+    unsigned long flags;             // +0x20 0x08000080
+    unsigned long templateFile;      // +0x24
+    unsigned long parent;            // +0x28
+    unsigned long extra;             // +0x2C
+    unsigned long findHandle;        // +0x30 0xFFFFFFFF or WIN32 find handle
 };
 
 using FatalErrorFnType = void(__cdecl*)(unsigned int, const char*);
 using CriticalWarningFnType = bool(__cdecl*)(unsigned int, const char*);
 
-DALIB_API extern FatalErrorFnType FatalErrorFn;
-DALIB_API extern CriticalWarningFnType CriticalWarningFn;
+DALIB_API extern FatalErrorFnType g_FatalErrorFn;  // retail: FatalErrorFn
+DALIB_API extern CriticalWarningFnType g_CriticalWarningFn;  // retail: CriticalWarningFn
 
 namespace DALib
 {
     // Startup phases (retail DALib.dll.c @ 0x1160): DACOM INI → SystemContainer QIs →
-    // Sound +0xA4(hwnd,0x113) / +0xAC / Streamer +0x0C desc 0x18 → Engine → FxEffectLibrary.
-    DALIB_API bool __cdecl Startup(HWND hwnd, const char* ini_path);
-    DALIB_API void __cdecl OpenData(const char* data_path);
+    // g_Sound +0xA4(hwnd,0x113) / +0xAC / g_Streamer +0x0C desc 0x18 → Engine → FxEffectLibrary.
+    DALIB_API bool __cdecl Startup(HWND hwnd, const char* iniPath);
+    DALIB_API void __cdecl OpenData(const char* dataPath);
     DALIB_API void __cdecl CloseData();
     DALIB_API void __cdecl Shutdown(HWND hwnd);
 }

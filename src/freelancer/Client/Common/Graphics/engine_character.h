@@ -1,4 +1,4 @@
-// EngineCharacter: a character "body" is one skeletal deformable (DALib::Deform) built from a
+// EngineCharacter: a character "body" is one skeletal deformable (DALib::g_Deform) built from a
 // Costume's four bodyparts, with up to four accessory meshes hung on its hardpoints.
 //
 // The talking head of the comm HUD (hud_comm.cpp) plays animations on it; UIWin uses the same
@@ -44,7 +44,7 @@ struct IFileSystem;
 struct FEngineCharacterPartPath
 {
     TString<0x80> Path;          // +0x00 length, +0x04 chars (<= 0x7f)
-    FDeformLodDesc Source;       // +0x84 {*DALib::Data, Path's chars, Fraction}
+    FDeformLodDesc Source;       // +0x84 {*DALib::g_Data, Path's chars, Fraction}
     int TypeId;                  // +0x90 the bodypart kind (0..3)
 };
 
@@ -61,7 +61,7 @@ struct FEngineCharacterBodyDesc
     // goes in front (the FUN_004ca2f0 shift, inlined). Full (8) -> nothing.
     void AddPart(int TypeId, char const* Path);
     // FUN_004ca220 (thiscall, RET 0xc) -- fill slot Index: the path (<= 0x7f chars, a null path
-    // stores ""), *DALib::Data and the path pointer in the pair, entry {1, &pair, 0, 0, 1}, the
+    // stores ""), *DALib::g_Data and the path pointer in the pair, entry {1, &pair, 0, 0, 1}, the
     // type. Count is the caller's business.
     void SetPart(int Index, int TypeId, char const* Path);
     // FUN_004ca2f0 (thiscall) -- move slots 0..6 up by one (7 is lost), re-pointing each moved
@@ -100,7 +100,7 @@ struct FEngineCharacterAccessoryLink
     // funclets).
     ~FEngineCharacterAccessoryLink();
 
-    // FUN_004c9e20 (thiscall, RET 4) -- MiscUtilLoadEngineInstance(Mesh, *DALib::Data, 0, 0,
+    // FUN_004c9e20 (thiscall, RET 4) -- MiscUtilLoadEngineInstance(Mesh, *DALib::g_Data, 0, 0,
     // &MaterialPaths, 0, 0), FindHardpoint(Bone, CharacterHardpoint), then IHardpoint slot 6
     // ConnectHardpoints(hardpoint, {CharacterHardpoint, crc}, instance, {AccessoryHardpoint,
     // crc}); either failure FDUMPs (line 0x4e). Returns the instance whatever happened.

@@ -16,169 +16,170 @@ namespace
 {
     // gundll.dll's class id and interface ids -- retail .data:065ca034 / 065ca024 / 065ca054 /
     // 065ca044 (bytes read from EXE\DALib.dll).
-    const GUID GCLSID_GunConnection = {0x76633332, 0x52a2, 0x4460, {0xb0, 0x89, 0x35, 0x41, 0xa8, 0x44, 0x3c, 0x9a}};
-    const GUID GIID_GunConnection = {0xeeeeee21, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-    const GUID GIID_GunHost = {0xeeeeee26, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
-    const GUID GIID_GunBrowser = {0xeeeeee27, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
+    const GUID g_CLSIDGunConnection = {0x76633332, 0x52a2, 0x4460, {0xb0, 0x89, 0x35, 0x41, 0xa8, 0x44, 0x3c, 0x9a}};
+    const GUID g_IIDGunConnection = {0xeeeeee21, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
+    const GUID g_IIDGunHost = {0xeeeeee26, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
+    const GUID g_IIDGunBrowser = {0xeeeeee27, 0x85ea, 0x40f7, {0x81, 0x57, 0xcd, 0x07, 0xa1, 0x38, 0xb4, 0x9f}};
     // Retail .rdata:065c7610 {00000001-0000-0000-C000-000000000046}.
-    const GUID GIID_ClassFactory = {0x00000001, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
+    const GUID g_IIDClassFactory = {0x00000001, 0x0000, 0x0000, {0xc0, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x46}};
 
     // Retail .rdata:065c7558 -- the cd-key used when the caller passes none: L"0".
-    const wchar_t GDefaultCdKey[] = L"0";
+    const wchar_t g_DefaultCDKey[] = L"0";
     // Retail .rdata:065c7548 -- u"CD-KEY".
-    const wchar_t GCdKeyName[] = L"CD-KEY";
+    const wchar_t g_CDKeyName[] = L"CD-KEY";
 
-    typedef HRESULT(__stdcall* FDllGetClassObject)(REFCLSID, REFIID, void**);
+    typedef HRESULT(__stdcall* DllGetClassObjectFn)(REFCLSID, REFIID, void**);
 
     // The 0x14-byte block the destructor allocates (.text:065c5928) and hands to the worker thread:
     // the wrapper's module and its three references, plus an "empty" flag that the allocation sets
     // to 1 and the hand-over clears.
-    struct FGunReleaseContext
+    struct GunReleaseContext
     {
-        HMODULE Module;             // +0x00
-        IGunConnection* Connection; // +0x04
-        IGunHost* Host;             // +0x08
-        IGunBrowser* Browser;       // +0x0c
-        bool bEmpty;                // +0x10
+        HMODULE module;             // +0x00
+        IGunConnection* connection; // +0x04
+        IGunHost* host;             // +0x08
+        IGunBrowser* browser;       // +0x0c
+        bool empty;                // +0x10
     };
 
     // Worker handles have module lifetime and are joined by Shutdown.
-    std::list<HANDLE> GGunThreads;
+    std::list<HANDLE> g_GunThreads;
 
     // The release sequence retail inlines twice -- in the destructor's CreateThread-failed path
     // (.text:065c59a1..065c5a00) and in the worker (.text:065c5ab1..065c5b10). Nothing is released
     // when the module no longer exports DllGetClassObject; the block is emptied either way.
-    void ReleaseGunContext(FGunReleaseContext* Context)
+    void ReleaseGunContext(GunReleaseContext* context)
     {
-        if (GetProcAddress(Context->Module, "DllGetClassObject") != nullptr)
+        if (GetProcAddress(context->module, "DllGetClassObject") != nullptr)
         {
-            if (Context->Host != nullptr)
+            if (context->host != nullptr)
             {
-                Context->Host->Release();
-                Context->Host = nullptr;
+                context->host->Release();
+                context->host = nullptr;
             }
-            if (Context->Browser != nullptr)
+            if (context->browser != nullptr)
             {
-                Context->Browser->Release();
-                Context->Browser = nullptr;
+                context->browser->Release();
+                context->browser = nullptr;
             }
-            if (Context->Connection != nullptr)
+            if (context->connection != nullptr)
             {
-                Context->Connection->Disconnect();
-                Context->Connection->Release();
-                Context->Connection = nullptr;
+                context->connection->Disconnect();
+                context->connection->Release();
+                context->connection = nullptr;
             }
-            FreeLibrary(Context->Module);
+            FreeLibrary(context->module);
         }
-        Context->Module = nullptr;
-        Context->Connection = nullptr;
-        Context->Host = nullptr;
-        Context->Browser = nullptr;
-        Context->bEmpty = true;
+        context->module = nullptr;
+        context->connection = nullptr;
+        context->host = nullptr;
+        context->browser = nullptr;
+        context->empty = true;
     }
 
     // Retail FUN_065c5a90 -- the worker thread. Releases only when COM initialised (S_OK or
     // S_FALSE); frees the block in every case.
-    DWORD __stdcall GunReleaseThread(void* Parameter)
+    DWORD __stdcall GunReleaseThread(void* parameter)
     {
-        FGunReleaseContext* const Context = static_cast<FGunReleaseContext*>(Parameter);
-        const HRESULT Hr = CoInitialize(nullptr);
-        if (Hr == S_OK || Hr == S_FALSE)
+        GunReleaseContext* const context = static_cast<GunReleaseContext*>(parameter);
+        const HRESULT hr = CoInitialize(nullptr);
+        if (hr == S_OK || hr == S_FALSE)
         {
-            if (Context != nullptr && !Context->bEmpty)
-                ReleaseGunContext(Context);
+            if (context != nullptr && !context->empty)
+                ReleaseGunContext(context);
             CoUninitialize();
         }
-        if (Context != nullptr)
-            delete Context;
+        if (context != nullptr)
+            delete context;
         return 0;
     }
 }
 
 // Retail .text:065c5840.
-CGunWrapper::CGunWrapper(const char* DllPath, GUID& Guid, const char* ServerNameIn, unsigned long PortIn,
-                         wchar_t* CdKey)
+CGunWrapper::CGunWrapper(const char* dllPath, GUID& guid, const char* serverNameIn, unsigned long portIn,
+                         wchar_t* cdKey)
 {
-    Module = nullptr;
-    Connection = nullptr;
-    Host = nullptr;
-    Browser = nullptr;
+    m_Module = nullptr;
+    m_Connection = nullptr;
+    m_Host = nullptr;
+    m_Browser = nullptr;
     Field_0x08 = 0;
-    ServerName = _strdup(ServerNameIn);
-    Port = PortIn;
-    Status = (IGunConnection::ConnectStatus)0;
-    RetryTime = 0;
+    m_ServerName = _strdup(serverNameIn);
+    m_Port = portIn;
+    m_Status = (IGunConnection::ConnectStatus)0;
+    m_RetryTime = 0;
 
-    Module = LoadLibraryA(DllPath);
-    if (Module == nullptr)
+    m_Module = LoadLibraryA(dllPath);
+    if (m_Module == nullptr)
         return;
-    FDllGetClassObject GetClassObject =
-        (FDllGetClassObject)(GetProcAddress(Module, "DllGetClassObject"));
-    if (GetClassObject == nullptr)
+    DllGetClassObjectFn getClassObject =
+        (DllGetClassObjectFn)(GetProcAddress(m_Module, "DllGetClassObject"));
+    if (getClassObject == nullptr)
         return;
 
-    IClassFactory* Factory = nullptr;
-    if (GetClassObject(GCLSID_GunConnection, GIID_ClassFactory, (void**)(&Factory)) != S_OK)
+    IClassFactory* factory = nullptr;
+    if (getClassObject(g_CLSIDGunConnection, g_IIDClassFactory, (void**)(&factory)) != S_OK)
         return;
     // Retail leaves the factory unreleased when CreateInstance fails (.text:065c58cb).
-    if (Factory->CreateInstance(nullptr, GIID_GunConnection, (void**)(&Connection)) != S_OK)
+    if (factory->CreateInstance(nullptr, g_IIDGunConnection, (void**)(&m_Connection)) != S_OK)
         return;
-    Factory->Release();
+    factory->Release();
 
-    if (Connection->Initialize(&Guid, CdKey != nullptr ? CdKey : (wchar_t*)GDefaultCdKey, 0,
-                               GCdKeyName) != 0)
+    if (m_Connection->Initialize(&guid, cdKey != nullptr ? cdKey : (wchar_t*)g_DefaultCDKey, 0,
+                               g_CDKeyName) != 0)
         return;
     // .text:065c5907: the caller's server name (not the _strdup copy) and the full 32-bit port.
-    Connection->Connect(ServerNameIn, (unsigned short)PortIn);
+    m_Connection->Connect(serverNameIn, (unsigned short)portIn);
 }
 
 // Retail .text:065c5b30.
-long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* Message)
+long __stdcall CGunWrapper::Read(Gun2::GUNQueueMessage* message)
 {
-    (void)Message;
+    (void)message;
     return 0;
 }
 
 // Retail .text:065c5920.
 CGunWrapper::~CGunWrapper()
 {
-    FGunReleaseContext* const Context = new FGunReleaseContext();
-    Context->Module = nullptr;
-    Context->Connection = nullptr;
-    Context->Host = nullptr;
-    Context->Browser = nullptr;
-    Context->bEmpty = true;
-    if (Context->bEmpty)
+    GunReleaseContext* const context = new GunReleaseContext();
+    context->module = nullptr;
+    context->connection = nullptr;
+    context->host = nullptr;
+    context->browser = nullptr;
+    context->empty = true;
+    // The flag is set just above; retail tests it again (065c5953).
+    if (context->empty)
     {
-        Context->bEmpty = false;
-        Context->Module = Module;
-        Context->Connection = Connection;
-        Context->Host = Host;
-        Context->Browser = Browser;
+        context->empty = false;
+        context->module = m_Module;
+        context->connection = m_Connection;
+        context->host = m_Host;
+        context->browser = m_Browser;
     }
-    Module = nullptr;
-    Connection = nullptr;
-    Host = nullptr;
-    Browser = nullptr;
+    m_Module = nullptr;
+    m_Connection = nullptr;
+    m_Host = nullptr;
+    m_Browser = nullptr;
 
-    DWORD ThreadId = 0;
-    const HANDLE Thread = CreateThread(nullptr, 0, &GunReleaseThread, Context, CREATE_SUSPENDED, &ThreadId);
-    if (Thread == nullptr)
+    DWORD threadID = 0;
+    const HANDLE thread = CreateThread(nullptr, 0, &GunReleaseThread, context, CREATE_SUSPENDED, &threadID);
+    if (thread == nullptr)
     {
-        if (!Context->bEmpty)
-            ReleaseGunContext(Context);
-        delete Context;
+        if (!context->empty)
+            ReleaseGunContext(context);
+        delete context;
     }
     else
     {
-        GGunThreads.push_back(Thread);
-        ResumeThread(Thread);
+        g_GunThreads.push_back(thread);
+        ResumeThread(thread);
     }
 
-    if (ServerName != nullptr)
+    if (m_ServerName != nullptr)
     {
-        free(ServerName);
-        ServerName = nullptr;
+        free(m_ServerName);
+        m_ServerName = nullptr;
     }
     Field_0x08 = 0;
 }
@@ -186,52 +187,52 @@ CGunWrapper::~CGunWrapper()
 // Retail .text:065c5b40 (+0x18).
 IGunConnection::ConnectStatus CGunWrapper::GetStatus()
 {
-    return Status;
+    return m_Status;
 }
 
 // Retail .text:065c5b50.
 void CGunWrapper::Update()
 {
-    if (Connection == nullptr)
+    if (m_Connection == nullptr)
         return;
-    IGunConnection::ConnectStatus Current = (IGunConnection::ConnectStatus)0;
-    Connection->GetStatus(&Current);
-    const int CurrentValue = (int)Current;
-    if (CurrentValue != 4 && Status == Current)
+    IGunConnection::ConnectStatus current = (IGunConnection::ConnectStatus)0;
+    m_Connection->GetStatus(&current);
+    const int currentValue = (int)current;
+    if (currentValue != 4 && m_Status == current)
         return;
-    Status = Current;
+    m_Status = current;
 
-    if (CurrentValue == 2)
+    if (currentValue == 2)
     {
-        if (Host == nullptr)
-            Connection->QueryInterface(GIID_GunHost, (void**)(&Host));
-        if (Browser == nullptr)
-            Connection->QueryInterface(GIID_GunBrowser, (void**)(&Browser));
+        if (m_Host == nullptr)
+            m_Connection->QueryInterface(g_IIDGunHost, (void**)(&m_Host));
+        if (m_Browser == nullptr)
+            m_Connection->QueryInterface(g_IIDGunBrowser, (void**)(&m_Browser));
         return;
     }
     // Signed compares: only 3 and 4 reconnect.
-    if (CurrentValue < 2 || CurrentValue > 4)
+    if (currentValue < 2 || currentValue > 4)
         return;
     // Unsigned compare.
-    if (timeGetTime() <= RetryTime)
+    if (timeGetTime() <= m_RetryTime)
         return;
 
-    Connection->Connect(ServerName, (unsigned short)Port);
-    Connection->GetStatus(&Current);
-    if ((int)Current == 4)
-        RetryTime = timeGetTime() + 10000;
+    m_Connection->Connect(m_ServerName, (unsigned short)m_Port);
+    m_Connection->GetStatus(&current);
+    if ((int)current == 4)
+        m_RetryTime = timeGetTime() + 10000;
     else
-        RetryTime = 0;
+        m_RetryTime = 0;
 }
 
 // Retail .text:065c57d0: joins and closes every worker thread.
 void CGunWrapper::Shutdown()
 {
-    for (std::list<HANDLE>::iterator It = GGunThreads.begin(); It != GGunThreads.end(); ++It)
+    for (std::list<HANDLE>::iterator it = g_GunThreads.begin(); it != g_GunThreads.end(); ++it)
     {
-        const HANDLE Thread = *It;
-        WaitForSingleObject(Thread, INFINITE);
-        CloseHandle(Thread);
+        const HANDLE thread = *it;
+        WaitForSingleObject(thread, INFINITE);
+        CloseHandle(thread);
     }
-    GGunThreads.clear();
+    g_GunThreads.clear();
 }

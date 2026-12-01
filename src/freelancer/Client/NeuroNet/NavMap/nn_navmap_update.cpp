@@ -29,7 +29,7 @@
 #include "server_pub.h"          // IServer
 #include "common_text.h"            // FmtStr
 #include "common_universe.h"
-#include "DALib.h"                  // DALib::Engine / Data
+#include "DALib.h"                  // DALib::g_Engine / g_Data
 #include "engine/engbase.h"         // IEngine
 
 #include <io.h>                     // _access
@@ -124,7 +124,7 @@ namespace
         strcat(Path, Name);
         strcat(Path, ".3db");
         char FullPath[0x104];
-        GetFileSysPath(FullPath, Path, DALib::Data);
+        GetFileSysPath(FullPath, Path, DALib::g_Data);
         if (_access(FullPath, 0) == -1)
             return;
         Item->Mesh.LoadFromPath(Path, kNavMapSpaceObjectsMat, true);
@@ -1156,7 +1156,7 @@ void NeuroNetNavMap::PlaceItems()
     float const FrameY = static_cast<float>(static_cast<double>(MapSize.y) * Zoom);
     float const FrameZ = static_cast<float>(static_cast<double>(MapSize.z) * Zoom);
 
-    IEngine* const Engine = DALib::Engine;
+    IEngine* const Engine = DALib::g_Engine;
     for (std::list<FNavMapItem*>::iterator It = Items.begin(); It != Items.end(); ++It)
     {
         FNavMapItem* const Item = *It;

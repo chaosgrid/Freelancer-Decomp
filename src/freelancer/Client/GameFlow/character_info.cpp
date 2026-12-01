@@ -6,7 +6,7 @@
 
 #include "GameFlow/character_info.h"
 
-#include "DALib.h"              // DALib::Anim
+#include "DALib.h"              // DALib::g_Anim
 #include "common_id.h"          // CreateID
 #include "common_reputation.h"  // CostumeDescriptions, GetCostumeDescriptions
 #include "common_misc.h"        // DAEngine_create_filesystem / DAEngine_release_filesystem
@@ -55,13 +55,13 @@ FCharacterInfoDb::FCharacterInfoDb()
 
 FCharacterInfoDb::~FCharacterInfoDb()
 {
-    // FUN_00434b90. No test of DALib::Anim, as retail.
+    // FUN_00434b90. No test of DALib::g_Anim, as retail.
     ScriptFiles.clear();
     Scripts.clear();
     Queued.clear();
     if (AnimScript != NoAnimScript())
     {
-        DALib::Anim->CloseScript(AnimScript);
+        DALib::g_Anim->CloseScript(AnimScript);
         AnimScript = NoAnimScript();
     }
 }
@@ -84,7 +84,7 @@ void* FCharacterInfoDb::AcquireScript(unsigned Id)
         {
             char const* Names[1];
             Names[0] = Script.Name.c_str();
-            DALib::Anim->AddScriptNames(AnimScript, File, Names, 1); // slot 30
+            DALib::g_Anim->AddScriptNames(AnimScript, File, Names, 1); // slot 30
             DAEngine_release_filesystem(&File);
         }
         else
@@ -114,7 +114,7 @@ void FCharacterInfoDb::ReleaseScript(unsigned Id)
     }
     char const* Names[1];
     Names[0] = Script.Name.c_str();
-    DALib::Anim->RemoveScriptNames(AnimScript, Names, 1); // slot 31
+    DALib::g_Anim->RemoveScriptNames(AnimScript, Names, 1); // slot 31
 }
 
 void* FCharacterInfoDb::AcquireScriptByName(char const* Name)
@@ -143,8 +143,8 @@ void FCharacterInfoDb::AddScript(char const* Name, std::string const* File)
 
 void FCharacterInfoDb::Load(CostumeDescriptions const* Descs)
 {
-    // FUN_00435100. No test of DALib::Anim and no release of a script already there.
-    AnimScript = DALib::Anim->CreateEmptyScript();
+    // FUN_00435100. No test of DALib::g_Anim and no release of a script already there.
+    AnimScript = DALib::g_Anim->CreateEmptyScript();
 
     // Every "anim =" file of CostumeDescriptions +0x00.
     for (std::list<std::string>::const_iterator FileIt = Descs->AnimationNames.begin();
@@ -180,7 +180,7 @@ void FCharacterInfoDb::Load(CostumeDescriptions const* Descs)
             FScriptEnumContext Context;
             Context.Db = this;
             Context.File = Stored;
-            DALib::Anim->EnumFsScripts(&AddEnumeratedScript, File,
+            DALib::g_Anim->EnumFsScripts(&AddEnumeratedScript, File,
                                        &Context);
             DAEngine_release_filesystem(&File);
         }
@@ -256,7 +256,7 @@ void FCharacterInfoDb::FlushQueuedScripts()
         DAEngine_create_filesystem(Path, &Fs, nullptr);
         if (Fs != nullptr)
         {
-            DALib::Anim->AddScriptNames(AnimScript, Fs, Names, Count);
+            DALib::g_Anim->AddScriptNames(AnimScript, Fs, Names, Count);
             DAEngine_release_filesystem(&Fs);
         }
         else
@@ -280,13 +280,13 @@ void LoadCharacterInfo()
 
 void ShutdownCharacterInfo()
 {
-    // FUN_00435500. No test of DALib::Anim.
+    // FUN_00435500. No test of DALib::g_Anim.
     G_CharacterInfoDb.ScriptFiles.clear();
     G_CharacterInfoDb.Scripts.clear();
     G_CharacterInfoDb.Queued.clear();
     if (G_CharacterInfoDb.AnimScript != NoAnimScript())
     {
-        DALib::Anim->CloseScript(G_CharacterInfoDb.AnimScript);
+        DALib::g_Anim->CloseScript(G_CharacterInfoDb.AnimScript);
         G_CharacterInfoDb.AnimScript = NoAnimScript();
     }
 }
@@ -310,14 +310,14 @@ void ResetCharacterScripts()
     {
         It->second.RefCount = 0;
     }
-    if (DALib::Anim == nullptr)
+    if (DALib::g_Anim == nullptr)
     {
         return;
     }
     if (G_CharacterInfoDb.AnimScript != NoAnimScript())
     {
-        DALib::Anim->CloseScript(G_CharacterInfoDb.AnimScript);
+        DALib::g_Anim->CloseScript(G_CharacterInfoDb.AnimScript);
         G_CharacterInfoDb.AnimScript = NoAnimScript();
     }
-    G_CharacterInfoDb.AnimScript = DALib::Anim->CreateEmptyScript();
+    G_CharacterInfoDb.AnimScript = DALib::g_Anim->CreateEmptyScript();
 }

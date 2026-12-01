@@ -467,7 +467,7 @@ void CliExplosionAttachLocalXform(FGameLight* ExplosionFx, int EngineIndex, Tran
     std::memcpy(&ExplosionFx->LocalXform, LocalXform, sizeof(Transform));
 
     const float* const InstRaw = (const float*)
-        DALib::Engine->GetInstanceTransform(EngineIndex);
+        DALib::g_Engine->GetInstanceTransform(EngineIndex);
 
     // DAT_006789c0.
     if (G_GameLightMath == nullptr)
@@ -983,7 +983,7 @@ void FCliLauncherFx::PlayMuzzleFx()
     // The use-animation, when there is one.
     if (AnimJointIndex.Value != -1)
     {
-        DALib::Anim->EvalPlayback(
+        DALib::g_Anim->EvalPlayback(
             static_cast<unsigned long>(AnimJointIndex.Value), 0, 0.0f, 1.0f, nullptr,
             AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
         AnimDB::Add(AnimJointIndex.Value);
@@ -1621,8 +1621,8 @@ FLauncherAnimHandle::~FLauncherAnimHandle()
     if (Value == -1)
         return;
 
-    DALib::Anim->StopPlayback(static_cast<unsigned long>(Value));        // vt+0x38
-    DALib::Anim->DestroyScript(reinterpret_cast<void*>(
+    DALib::g_Anim->StopPlayback(static_cast<unsigned long>(Value));        // vt+0x38
+    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
         static_cast<uintptr_t>(static_cast<unsigned long>(Value))));    // vt+0x28
     Value = -1;
 }
@@ -1739,8 +1739,8 @@ FCliLauncherFx::~FCliLauncherFx()
     AnimDB::Rem(AnimJointIndex.Value);
     if (AnimJointIndex.Value != -1)
     {
-        DALib::Anim->StopPlayback(static_cast<unsigned long>(AnimJointIndex.Value));
-        DALib::Anim->DestroyScript(reinterpret_cast<void*>(
+        DALib::g_Anim->StopPlayback(static_cast<unsigned long>(AnimJointIndex.Value));
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
             static_cast<uintptr_t>(static_cast<unsigned long>(AnimJointIndex.Value))));
         AnimJointIndex.Value = -1;
     }
@@ -1758,8 +1758,8 @@ void FCliLauncherFx::DropOnDestroying()
     AnimDB::Rem(AnimJointIndex.Value);
     if (AnimJointIndex.Value != -1)
     {
-        DALib::Anim->StopPlayback(static_cast<unsigned long>(AnimJointIndex.Value));
-        DALib::Anim->DestroyScript(reinterpret_cast<void*>(
+        DALib::g_Anim->StopPlayback(static_cast<unsigned long>(AnimJointIndex.Value));
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
             static_cast<uintptr_t>(static_cast<unsigned long>(AnimJointIndex.Value))));
         AnimJointIndex.Value = -1;
     }
@@ -1950,7 +1950,7 @@ namespace
         {
             int const ScriptIndex = LaunchArch->AnimIndex;
             long const RootIndex = Launch->GetRootIndex();
-            Wrapper->AnimJointIndex.Value = static_cast<int>(DALib::Anim->PlayScript(
+            Wrapper->AnimJointIndex.Value = static_cast<int>(DALib::g_Anim->PlayScript(
                 AsOpaqueDword(ScriptIndex), RootIndex,
                 UseAnimation, nullptr, nullptr));
         }
@@ -2038,10 +2038,10 @@ FCliLauncherFx* CliGunEquipFxConstruct(CEquip* Equip, FClientGameobj* Host)
     CliLauncherFxBaseFill(Wrapper, Equip, Host);
     Wrapper->TurretVoice = nullptr;
     // The gun companion's turret sound (+0x84, companion not tested) must be non-empty and
-    // DALib::Sound live.
+    // DALib::g_Sound live.
     ID_String const* const TurretSound =
         &static_cast<Archetype::FCliGun const*>(Wrapper->Equip->Arch->Companion)->TurretSound;
-    if (!TurretSound->IsEmpty() && DALib::Sound != nullptr)
+    if (!TurretSound->IsEmpty() && DALib::g_Sound != nullptr)
     {
         // Look up and Acquire; the result is not read.
         PreloadClientSoundArch(TurretSound);

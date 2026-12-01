@@ -49,13 +49,13 @@ namespace
     // The seven render states both halves of Draw set.
     void UiFastTableSetDrawStates()
     {
-        DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
-        DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-        DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-        DALib::Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-        DALib::Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-        DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
     }
 
     // The Font::String copy FUN_00590b40 inlines.
@@ -723,12 +723,12 @@ bool UiFastTable::Relayout()
     std::vector<int> PixCols(static_cast<unsigned>(ColCount + 1));
 
     float M[16];
-    DALib::Pipeline->GetProjection(M);
+    DALib::g_Pipeline->GetProjection(M);
     int ViewX = 0;
     int ViewY = 0;
     int ViewW = 0;
     int ViewH = 0;
-    DALib::Pipeline->GetViewportRect(&ViewX, &ViewY, &ViewW, &ViewH);
+    DALib::g_Pipeline->GetViewportRect(&ViewX, &ViewY, &ViewW, &ViewH);
 
     Transform const& Xform = Placement;
 

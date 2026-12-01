@@ -68,7 +68,7 @@ namespace
     Transform const* InstanceTransform(InstanceIndex Instance)
     {
         // IEngine slot 40 (+0xa0) returns the instance's 12-float transform.
-        return DALib::Engine->GetInstanceTransform(Instance);
+        return DALib::g_Engine->GetInstanceTransform(Instance);
     }
 
     // DAT_006127b8 -- the slack PickSubTarget hands FHudSpherePick::Test (0x3ecccccd).
@@ -164,7 +164,7 @@ FHudInstanceBounds::FHudInstanceBounds(InstanceIndex Instance, Transform const* 
     // FUN_004e65d0: the root part's sphere.
     float Radius = 0.0f;
     Vector Center;
-    DALib::Engine->GetInstanceExtent(Instance, 0, &Radius, &Center);
+    DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &Center);
     Transform const* const InstanceXform = InstanceTransform(Instance);
     Vector World;
     HudTargetMath()->TransformXform(World, *InstanceXform, Center);
@@ -198,7 +198,7 @@ void FHudInstanceBounds::ExpandChildren(InstanceIndex Instance, Transform const*
                                         bool bIncludeShieldParts)
 {
     // FUN_004e69c0.
-    InstanceIndex Child = DALib::Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
+    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
     while (Child != InvalidInstanceIndex)
     {
         if (bIncludeShieldParts || !IsShieldPart(Child))
@@ -247,7 +247,7 @@ void FHudInstanceBounds::ExpandChildren(InstanceIndex Instance, Transform const*
 
             ExpandChildren(Child, Xform, bIncludeShieldParts);
         }
-        Child = DALib::Engine->GetRelatedInstance(Instance, 1, Child);
+        Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, Child);
     }
 }
 
@@ -255,7 +255,7 @@ float FHudInstanceBounds::GetPartSphere(InstanceIndex Instance, Vector* OutCente
 {
     // FUN_004e68d0.
     float Radius = 0.0f;
-    DALib::Engine->GetInstanceExtent(Instance, 0, &Radius, OutCenter);
+    DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, OutCenter);
     Transform const* const Xform = InstanceTransform(Instance);
     Vector World;
     HudTargetMath()->TransformXform(World, *Xform, *OutCenter);
@@ -268,7 +268,7 @@ bool FHudInstanceBounds::IsShieldPart(InstanceIndex Instance) const
     // FUN_004e6960: the instance's user data is its CObject; retail inlines inst_to_part and
     // is_shield_part over the +0x68..+0x6c part map (no null test on the user data).
     CObject const* const Object = static_cast<CObject const*>(
-        DALib::Engine->GetInstanceUserData(Instance));
+        DALib::g_Engine->GetInstanceUserData(Instance));
     long const EngineInst = Instance;
     return Object->is_shield_part(Object->inst_to_part(EngineInst));
 }
@@ -360,20 +360,20 @@ bool FHudSpherePick::Test(InstanceIndex Instance, float Slack)
 {
     // FUN_00422e30: every child first.
     bool bHit = false;
-    InstanceIndex Child = DALib::Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
+    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
     while (Child != InvalidInstanceIndex)
     {
         if (Test(Child, Slack))
         {
             bHit = true;
         }
-        Child = DALib::Engine->GetRelatedInstance(Instance, 1, Child);
+        Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, Child);
     }
 
     // Then this instance's extent-flag-1 sphere.
     float Radius;
     Vector Center;
-    DALib::Engine->GetInstanceExtent(Instance, 1, &Radius, &Center);
+    DALib::g_Engine->GetInstanceExtent(Instance, 1, &Radius, &Center);
     Transform const* const Xform = InstanceTransform(Instance);
     Vector RayPoint;
     Vector SurfacePoint;

@@ -509,14 +509,14 @@ bool CExternalEquip::GetHardPointInfo(HardpointInfo& Info) const
     if (GetParentConnector(false) == kInvalidEngineInstance)
         return false;
 
-    ArchetypeIndex Handle = DALib::Engine->GetInstanceArchetype(GetParentConnector(false));
+    ArchetypeIndex Handle = DALib::g_Engine->GetInstanceArchetype(GetParentConnector(false));
 
     FHardpointKey Key;
     Key.Name = HardpointName.Value;
     Key.Crc = DACOM_CRC::GetCRC32(HardpointName.Value);
-    unsigned long Hit = DALib::Hardpoint->GetHardpoint(Handle, &Key, &Info);
+    unsigned long Hit = DALib::g_Hardpoint->GetHardpoint(Handle, &Key, &Info);
 
-    DALib::Engine->ReleaseHandle(Handle);
+    DALib::g_Engine->ReleaseHandle(Handle);
 
     return Hit != 0;
 }
@@ -534,7 +534,7 @@ bool CExternalEquip::GetConnectionPosition(Vector* OutPos, Matrix* OutMatrix) co
     if (!GetHardPointInfo(Buf))
         return false;
 
-    Transform const* XformPtr = DALib::Engine->GetInstanceTransform(ConnectionIndex);
+    Transform const* XformPtr = DALib::g_Engine->GetInstanceTransform(ConnectionIndex);
 
     if (OutPos != nullptr)
     {
@@ -573,7 +573,7 @@ bool CExternalEquip::GetCenterOfMass(Vector& Out) const
     if (IsConnected())
     {
         long const ConnIdx = GetParentConnector(false);
-        const Vector* Pos = DALib::Engine->GetInstancePosition(ConnIdx);
+        const Vector* Pos = DALib::g_Engine->GetInstancePosition(ConnIdx);
         Out.x = Pos->x;
         Out.y = Pos->y;
         Out.z = Pos->z;

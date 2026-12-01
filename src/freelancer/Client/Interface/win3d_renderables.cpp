@@ -43,9 +43,9 @@ namespace
 
     IRenderPipeline* GetPipe()
     {
-        if (DALib::Pipeline == nullptr)
+        if (DALib::g_Pipeline == nullptr)
             return nullptr;
-        return DALib::Pipeline;
+        return DALib::g_Pipeline;
     }
 
     void ResetImmedBatchDirty()
@@ -92,7 +92,7 @@ namespace
         int State;
         int Saved;
 
-        explicit FImmedStateSaver(int InState) : Pipe(DALib::Pipeline), State(InState), Saved(0)
+        explicit FImmedStateSaver(int InState) : Pipe(DALib::g_Pipeline), State(InState), Saved(0)
         {
             Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
             Pipe->SetRenderState((D3DRENDERSTATETYPE)State, 0);
@@ -130,9 +130,9 @@ namespace
             Win3DDisable(kWin3DCullFace);
             Win3DDisable(kWin3DDepthTest);
             Win3DDisable(kWin3DFog);
-            DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+            DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
             Win3DSetOrtho2DForCamera(WinCamera);
-            DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+            DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
             Win3DEnable(kWin3DBlend);
             Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
         }
@@ -150,13 +150,13 @@ namespace
         Desc.SrcCount = static_cast<unsigned int>(Batch->VertCount);
 
         for (FImmedStatePair const* Pair = kImmedRsOn; Pair->State != 0; ++Pair)
-            DALib::Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value);
+            DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value);
         {
             FImmedStateSaver LightingSaver(0x89);
             for (FImmedStatePair const* Pair = kImmedTss; Pair->State != 0; ++Pair)
-                DALib::Pipeline->SetTextureStageState(0, Pair->State, Pair->Value);
+                DALib::g_Pipeline->SetTextureStageState(0, Pair->State, Pair->Value);
             for (FImmedStatePair const* Pair = kImmedTss; Pair->State != 0; ++Pair)
-                DALib::Pipeline->SetTextureStageState(1, Pair->State, Pair->Value);
+                DALib::g_Pipeline->SetTextureStageState(1, Pair->State, Pair->Value);
 
             // The first non-zero result skips the rest; the draw's own result is not read.
             unsigned int VbOffset = 0;
@@ -176,7 +176,7 @@ namespace
 
             // The perspective again after an ortho flush; the saver restores RS 0x89 last.
             for (FImmedStatePair const* Pair = kImmedRsOff; Pair->State != 0; ++Pair)
-                DALib::Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value);
+                DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value);
             if (Batch->bOrtho != 0)
                 Win3DApplyCamera(AsCamera(WinCamera));
         }
@@ -191,13 +191,13 @@ namespace
         Batch->VertCount = 0;
         Batch->IndexCount = 0;
         if (Batch->Vb == nullptr)
-            DALib::Pipeline->QueryInterface(Iids::RPVertexBuffer,
+            DALib::g_Pipeline->QueryInterface(Iids::RPVertexBuffer,
                                             reinterpret_cast<void**>(&Batch->Vb));
         if (Batch->Ib == nullptr)
-            DALib::Pipeline->QueryInterface(Iids::RPIndexBuffer,
+            DALib::g_Pipeline->QueryInterface(Iids::RPIndexBuffer,
                                             reinterpret_cast<void**>(&Batch->Ib));
         if (Batch->Draw == nullptr)
-            DALib::Pipeline->QueryInterface(Iids::RPDraw, reinterpret_cast<void**>(&Batch->Draw));
+            DALib::g_Pipeline->QueryInterface(Iids::RPDraw, reinterpret_cast<void**>(&Batch->Draw));
     }
 
     // FUN_005a2e80 (thiscall).

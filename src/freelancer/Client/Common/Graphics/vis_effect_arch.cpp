@@ -676,27 +676,27 @@ namespace
     }
 
     // FUN_0042e290 (cdecl) -- once (DAT_00667e14), with an FxRuntime: IFxRuntime +0x10 and
-    // +0x0c get DALib::Alchemy, +0x14 gets DALib::FxEffectLibrary.
+    // +0x0c get DALib::g_Alchemy, +0x14 gets DALib::g_FxEffectLibrary.
     void VisEffectBindFxRuntime()
     {
         if (G_bFxRuntimeBound)
             return;
         G_bFxRuntimeBound = true;
-        if (DALib::FxRuntime == nullptr)
+        if (DALib::g_FxRuntime == nullptr)
             return;
-        DALib::FxRuntime->BindUnknown(DALib::Alchemy);
-        DALib::FxRuntime->BindAlchemy(DALib::Alchemy);
-        DALib::FxRuntime->BindEffectLibrary(DALib::FxEffectLibrary);
+        DALib::g_FxRuntime->BindUnknown(DALib::g_Alchemy);
+        DALib::g_FxRuntime->BindAlchemy(DALib::g_Alchemy);
+        DALib::g_FxRuntime->BindEffectLibrary(DALib::g_FxEffectLibrary);
     }
 
-    // FUN_0042e2f0 (cdecl) -- DALib::Alchemy vt+0x24 (ClearNodeLibrary) and
-    // DALib::FxEffectLibrary vt+0x24 (ClearEffects), each when present; the bind latch drops.
+    // FUN_0042e2f0 (cdecl) -- DALib::g_Alchemy vt+0x24 (ClearNodeLibrary) and
+    // DALib::g_FxEffectLibrary vt+0x24 (ClearEffects), each when present; the bind latch drops.
     void VisEffectUnbindFxRuntime()
     {
-        if (DALib::Alchemy != nullptr)
-            DALib::Alchemy->ClearNodeLibrary();
-        if (DALib::FxEffectLibrary != nullptr)
-            DALib::FxEffectLibrary->ClearEffects();
+        if (DALib::g_Alchemy != nullptr)
+            DALib::g_Alchemy->ClearNodeLibrary();
+        if (DALib::g_FxEffectLibrary != nullptr)
+            DALib::g_FxEffectLibrary->ClearEffects();
         G_bFxRuntimeBound = false;
     }
 
@@ -977,29 +977,29 @@ int AleLibLoad(char const* AleName)
     if (Handle != -1)
         return Handle;
 
-    if (DALib::Alchemy == nullptr)
+    if (DALib::g_Alchemy == nullptr)
         return Handle;
 
     // The DALib::OpenData-shaped FileSystem desc (as FUN_00420dd0 builds it).
-    FFileSystemAggDesc Desc;
+    FileSystemAggDesc Desc;
     memset(&Desc, 0, sizeof(Desc));
-    Desc.Size = 0x34;
-    Desc.ComponentName = "FileSystem";
-    Desc.DataPath = AleName;
-    Desc.Access = GENERIC_READ;
-    Desc.ShareMode = FILE_SHARE_READ;
-    Desc.Creation = OPEN_EXISTING;
-    Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.FindHandle = 0xffffffffu;
+    Desc.size = 0x34;
+    Desc.componentName = "FileSystem";
+    Desc.dataPath = AleName;
+    Desc.access = GENERIC_READ;
+    Desc.shareMode = FILE_SHARE_READ;
+    Desc.creation = OPEN_EXISTING;
+    Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    Desc.findHandle = 0xffffffffu;
 
     IFileSystem* FsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::Data)
+    if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
     {
         IFileSystem* const Filesys = FsOut;
         // Neither result is read.
-        DALib::Alchemy->LoadNodeLibrary(Filesys);
-        DALib::FxEffectLibrary->LoadAle(Filesys);
+        DALib::g_Alchemy->LoadNodeLibrary(Filesys);
+        DALib::g_FxEffectLibrary->LoadAle(Filesys);
 
         Handle = G_AleLibNextHandle;
         G_AleLibNextHandle += 1;

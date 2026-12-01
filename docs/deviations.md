@@ -108,7 +108,7 @@ Module: FLServer (`src/FLServer/FLServerView.cpp`, `CFLServerView::OnDestroy`, l
 Status: permanent. Needed with the current DirectPlay, which also answers over IPv6. IPv6 hosts are not supported.
 Module: DALib (`src/DALib/CDPClient.cpp`, `DPN_MSGID_ENUM_HOSTS_RESPONSE` case of the message handler `CDPClient::HandleClientMsg`).
 
-**Retail.** `EnumerateHosts` (.text:065c2870) builds a TCP/IP host address with no hostname and calls `IDirectPlay8Client::EnumHosts`. The handler queues every `ENUM_HOSTS_RESPONSE`. DirectPlay 8.1 was IPv4-only, so every sender was IPv4. The client stores the sender's `hostname` and parses it with `inet_addr` (`CLoginMgr`, 005acea9..005acf78). `FRemoteServerImpl::Connect` rebuilds `x-directplay:/hostname=<host>;port=<n>`.
+**Retail.** `EnumerateHosts` (.text:065c2870) builds a TCP/IP host address with no hostname and calls `IDirectPlay8Client::EnumHosts`. The handler queues every `ENUM_HOSTS_RESPONSE`. DirectPlay 8.1 was IPv4-only, so every sender was IPv4. The client stores the sender's `hostname` and parses it with `inet_addr` (`CLoginMgr`, 005acea9..005acf78). `CRemoteServerImpl::Connect` rebuilds `x-directplay:/hostname=<host>;port=<n>`.
 **Port.** The handler reads the sender's `hostname` and does not queue an answer whose host contains `:` (`wcschr(SenderHost, L':')`). The current dpnet.dll enumerates over IPv4 and IPv6. A link-local `fe80::…` sender (no scope id) breaks `inet_addr` and Connect. The IPv4 answer of the same host arrives on the next retry.
 **Why.** An explicit IPv4 broadcast hostname on the enumeration address did not stop the IPv6 answers. The port drops them in its own handler, which does not depend on the system.
 
@@ -186,9 +186,9 @@ Known places in rpclocal:
 - `DAMAGEOBJECT`: the upper half of the record id (`06d9081d`, `DamageEntry::SubObjId` is a `ushort`).
 - `CollisionGroupDesc::Id`, upper half on decoding (`rpc_wire_varlen.cpp`). The nodes are built from eight uninitialised stack bytes: `FUN_06d85500` from the slot `ESP+0x14`, and only the word `06d8f6af` is written.
 - The upper halves of the `CollisionGroupDesc` and damage list nodes (`06da47d5`, `06da490b`).
-- `RpcIdBlockFromWire` (`rpc_containers.cpp`): the eight costume ids, which retail leaves as heap contents.
+- `RPCIDBlockFromWire` (`rpc_containers.cpp`): the eight costume ids, which retail leaves as heap contents.
 - `DeliverCreateGuided` (`rpc_payload_ch2.cpp`): `+0x26` and `+0x36` of the stack record.
-- `FPacket_FLPACKET_SERVER_SETMISSIONOBJECTIVES::Decode` (`rpc_wire_ch2.cpp`): bytes 0..3 of each objective record, which retail leaves as heap contents.
+- `CServerSetMissionObjectivesPacket::Decode` (`rpc_wire_ch2.cpp`): bytes 0..3 of each objective record, which retail leaves as heap contents.
 - `MarshalCharacterInfo` (`rpc_payload_ch2.cpp`): before the first record retail's copy pointer is unwritten. The port treats it as null, which `FUN_06d955c0` skips.
 
 Known places in Server.dll:
@@ -343,7 +343,7 @@ Known places in further modules:
 - RendComp.dll: `AcquireMathEngine` (`src/RendComp/RendComp.cpp`, `FUN_06c34e60`): the out slot; `FLodSet::Resize` (`src/RendComp/RenderManager.cpp`, `FUN_06c31f30`): the switch floats; `FRenderManager::FRenderManager` (same file): the engine pointer; the sphere mesh's `Draw` (`src/RendComp/SphereMeshPlugin.cpp`): `+0x18` of the material context.
 - RP9.dll: `FMgsdbDatabase::FMgsdbDatabase` (`src/RP9/Mgsdb.cpp`): the scanner fields, counters and copied structures; `FDirectX9::GetTextureFormat`, `FDirectX9::GetTextureDim` (same file): the surface descriptor, read when the call fails or the handle tag is neither 0 nor 1.
 
-Known places in RemoteServer.dll (`src/RemoteServer/RemoteServer_serverchannel.cpp`, `RpcReceiveServerChannel`): the padding and byte `+0x47` of each element of `CREATELOOT`; `+0x0c`, the padding and the rest of the display name of `SETREPUTATION`; the relation pointer of an empty `SETGROUPFEELINGS` list and its padding; `Pad0e` of `CREATEMINE`; bytes `+5..+7` of `SETMISSIONOBJECTIVESTATE`; `+0x1c` and the padding of `REPLACEMISSIONOBJECTIVE`; the entry pointer of `SETMISSIONOBJECTIVES` with a count of 0 (null); the word `+0x06` of `REPAIROBJECT`.
+Known places in RemoteServer.dll (`src/RemoteServer/RemoteServer_serverchannel.cpp`, `RPCHandleServerPacket`): the padding and byte `+0x47` of each element of `CREATELOOT`; `+0x0c`, the padding and the rest of the display name of `SETREPUTATION`; the relation pointer of an empty `SETGROUPFEELINGS` list and its padding; `Pad0e` of `CREATEMINE`; bytes `+5..+7` of `SETMISSIONOBJECTIVESTATE`; `+0x1c` and the padding of `REPLACEMISSIONOBJECTIVE`; the entry pointer of `SETMISSIONOBJECTIVES` with a count of 0 (null); the word `+0x06` of `REPAIROBJECT`.
 
 Known places in Thorn.dll (`src/Thorn/`):
 

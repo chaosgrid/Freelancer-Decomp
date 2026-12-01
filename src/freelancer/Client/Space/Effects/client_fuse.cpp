@@ -589,7 +589,7 @@ void StartEffectAction::Trigger(unsigned SourceId, unsigned short SubObjId)
         }
         else if (bFound)
         {
-            const float* const InstanceRaw = (const float*)DALib::Engine->GetInstanceTransform(
+            const float* const InstanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
             Transform World;
             FuseMath()->MulTransform(World, *reinterpret_cast<Transform const*>(InstanceRaw),

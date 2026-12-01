@@ -160,7 +160,7 @@ void IClientImpl::SendServerSetCargo(unsigned int /*ClientId*/, const EquipDescV
 {
 }
 
-void IClientImpl::SendServerRepairObject(unsigned int /*ClientId*/, const FServerRepairObjectInfo& /*Info*/)
+void IClientImpl::SendServerRepairObject(unsigned int /*ClientId*/, const ServerRepairObjectInfo& /*Info*/)
 {
 }
 
@@ -980,40 +980,40 @@ void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const
 
 // LAB_0053bd40 -- ch1 UPDATEOBJECT: PhySys::RCSet (a failed CSimple narrow passes null); a
 // CShip also takes the throttle and the state byte (+0x1a0).
-void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const FCommonUpdateObjectInfo& Info)
+void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const CommonUpdateObjectInfo& Info)
 {
-    FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, 0);
+    FClientGameobj* const Go = ClientObjDb_FindObject(Info.objectID, 0);
     if (Go == nullptr)
     {
         return;
     }
     CSimple* const Simple = static_cast<CSimple*>(NarrowGameobj(Go, CObject::ClassSimple));
-    PhySys::RCSet(Simple, Info.Position, Info.Orientation, static_cast<double>(Info.Timestamp));
+    PhySys::RCSet(Simple, Info.position, Info.orientation, static_cast<double>(Info.timestamp));
     CShip* const Ship = static_cast<CShip*>(NarrowGameobj(Go, CObject::ClassShip));
     if (Ship == nullptr)
     {
         return;
     }
-    Ship->set_throttle(Info.Throttle);
-    Ship->BehaviorIndex = static_cast<int>(Info.State);
+    Ship->set_throttle(Info.throttle);
+    Ship->BehaviorIndex = static_cast<int>(Info.state);
 }
 
 // FUN_0053bc80 -- ch2 DESTROYOBJECT. The player's ship asks for a zero hull status on type 1
 // and captures the camera view (FUN_0054b900); any other gameobj is owned by this connection
 // and its CSimple (not tested) re-connects to the client ObjDB. Then slot 103 and, outside
 // single player for type 0, the gameobj is unregistered and deleted.
-void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const FServerDestroyObjectInfo& Info)
+void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const ServerDestroyObjectInfo& Info)
 {
     // Retail reads the destroy type as the whole dword at +0x04, i.e. Field_0x04 together
     // with the three pad bytes after it.
     unsigned int DestroyType = 0;
     memcpy(&DestroyType, reinterpret_cast<unsigned char const*>(&Info) + 4, sizeof(DestroyType));
-    FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, 0);
+    FClientGameobj* const Go = ClientObjDb_FindObject(Info.objectID, 0);
     if (Go == nullptr)
     {
         return;
     }
-    if (IsPlayerShipId(Info.ObjectId))
+    if (IsPlayerShipId(Info.objectID))
     {
         if (DestroyType == DESTROY_FUSE)
         {
@@ -1038,16 +1038,16 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const FServ
 
 // FUN_0053d940 -- ch2 ACTIVATEOBJECT; the body is TradeLaneSPObjActivate (tradelane_fx.cpp).
 // Retail reads the argument with no null test.
-void IClientImpl::SendServerActivateObject(unsigned int /*ClientId*/, const FPayloadServerActivateObject& Info)
+void IClientImpl::SendServerActivateObject(unsigned int /*ClientId*/, const PayloadServerActivateObject& Info)
 {
-    TradeLaneSPObjActivate(Info.ObjectId, Info.bActivate != 0, Info.ActivateParam);
+    TradeLaneSPObjActivate(Info.objectID, Info.activate != 0, Info.activateParam);
 }
 
 // LAB_0053d500 -- ch2 SYSTEM_SWITCH_OUT.
-void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const FServerSystemSwitchOutInfo& Info)
+void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const ServerSystemSwitchOutInfo& Info)
 {
     FClientShipGameobj* const Ship =
-        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.ShipId, static_cast<int>(EClientGameobjKind::Ship)));
+        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
     if (Ship == nullptr)
     {
         return;
@@ -1055,7 +1055,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const FSe
 
     // A missing gate is an ERROR. Retail goes on and reads the gate (0053d55a); the port stops
     // after the ERROR.
-    FClientGameobj* const Gate = ClientObjDb_FindObject(Info.GateId, static_cast<int>(EClientGameobjKind::Solar));
+    FClientGameobj* const Gate = ClientObjDb_FindObject(Info.gateID, static_cast<int>(EClientGameobjKind::Solar));
     if (Gate == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kIClientSCpp, 0x54e,
@@ -1079,8 +1079,8 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const FSe
         if (Behavior != nullptr)
         {
             unsigned int Block[3];
-            Block[0] = Info.GateId;
-            Block[2] = Info.ShipId;
+            Block[0] = Info.gateID;
+            Block[2] = Info.shipID;
             unsigned GateType = 0;
             Gate->get_type(GateType);
             Block[1] = GateType;
@@ -1117,10 +1117,10 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const FSe
 // LAB_0053d680 -- ch2 SYSTEM_SWITCH_IN. Retail looks the ship up in every bucket (0053d68e) and
 // runs the ship methods on whatever it finds; the port takes it from the ship bucket, as
 // SystemSwitchOut does.
-void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const FPayloadServerSystemSwitchIn& Info)
+void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const PayloadServerSystemSwitchIn& Info)
 {
     FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(
-        ClientObjDb_FindObject(Info.ShipId, static_cast<int>(EClientGameobjKind::Ship)));
+        ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
     if (Ship == nullptr)
     {
         return;
@@ -1129,16 +1129,16 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const FPay
     // Retail converts the orientation on both paths.
     Matrix Orient;
     IClientSMath()->QuaternionToMatrix(Orient,
-                                       Info.Orientation);
+                                       Info.orientation);
 
     // Jump type bits 0x40 or 0x800 -> the jump in; otherwise the airlock.
-    if ((Info.JumpObjTypeBits & OBJ_JUMP_GATE) != 0 || (Info.JumpObjTypeBits & OBJ_JUMP_HOLE) != 0)
+    if ((Info.jumpObjTypeBits & OBJ_JUMP_GATE) != 0 || (Info.jumpObjTypeBits & OBJ_JUMP_HOLE) != 0)
     {
-        Ship->BeginJumpIn(&Info.Position, &Orient);
+        Ship->BeginJumpIn(&Info.position, &Orient);
     }
     else
     {
-        Ship->AirlockIn(Info.Position, Orient);
+        Ship->AirlockIn(Info.position, Orient);
     }
 }
 
@@ -1148,16 +1148,16 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const FPay
 // a LAND whose dock is not a solar, and drops one that would take the player's ship into a base
 // the universe does not have (SetPlayerBaseIdRetail, FUN_004c4910, reads its system through the
 // null base).
-void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const FServerLandInfo& Info)
+void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo& Info)
 {
     FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(
-        ClientObjDb_FindObject(Info.ShipId, static_cast<int>(EClientGameobjKind::Ship)));
+        ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
     if (Ship == nullptr)
     {
         return;
     }
 
-    FClientGameobj* const Dock = ClientObjDb_FindObject(Info.DockId, 0);
+    FClientGameobj* const Dock = ClientObjDb_FindObject(Info.dockID, 0);
     if (Dock != nullptr && Dock->ManagerKind != EClientGameobjKind::Solar)
     {
         return;
@@ -1167,7 +1167,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const FServerLandInf
         unsigned const EnterBase =
             (Dock != nullptr)
                 ? static_cast<CEqObj*>(NarrowGameobj(Dock, CObject::ClassSolar))->DockingPointBaseId
-                : Info.BaseId;
+                : Info.baseID;
         if ((EnterBase & 0x3fffffffu) != 0 && Universe::get_base(EnterBase) == nullptr)
         {
             return;
@@ -1196,7 +1196,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const FServerLandInf
         PhySys::RCEnd(static_cast<CSimple*>(NarrowObject(Obj, CObject::ClassSimple)));
     }
 
-    Ship->RequestLand(Dock, &Info.BaseId);
+    Ship->RequestLand(Dock, &Info.baseID);
 }
 
 // LAB_0053d7e0 -- ch2 LAUNCH. Retail looks the launch object up in every bucket after the beam
@@ -1205,21 +1205,21 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const FServerLandInf
 // LaunchAction on its untested CEqObj (common 062afda0 reads BaseObj->TypeBits) and the camera
 // reads it again. The port looks it up first and drops a LAUNCH of the character's ship whose
 // launch object is not a solar it has.
-void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const FServerLaunchInfo& Info)
+void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunchInfo& Info)
 {
     FClientShipGameobj* const Ship =
-        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.ShipId, static_cast<int>(EClientGameobjKind::Ship)));
+        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
     if (Ship == nullptr)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Launch (): launching object %d not found.",
-              kIClientSCpp, 0x5c4, Info.ShipId);
+              kIClientSCpp, 0x5c4, Info.shipID);
         return;
     }
 
     FClientGameobj* LaunchGo = nullptr;
-    if (Info.LaunchObjId != 0)
+    if (Info.launchObjID != 0)
     {
-        LaunchGo = ClientObjDb_FindObject(Info.LaunchObjId, 0);
+        LaunchGo = ClientObjDb_FindObject(Info.launchObjID, 0);
         if ((LaunchGo == nullptr || LaunchGo->ManagerKind != EClientGameobjKind::Solar) &&
             Ship->get_id() == GetPlayerCharacterId())
         {
@@ -1229,26 +1229,26 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const FServerLaunc
 
     // The ship's object (no null test) is beamed to the launch position -- outside single
     // player when launching from a dock, always when not.
-    if (Info.LaunchObjId != 0)
+    if (Info.launchObjID != 0)
     {
         if (!SinglePlayer())
         {
             Matrix Orient;
             IClientSMath()->QuaternionToMatrix(
                 Orient,
-                Info.Orientation);
-            NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.Position, Orient, false);
+                Info.orientation);
+            NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.position, Orient, false);
         }
         Ship->LaunchFromDock(LaunchGo,
-                             static_cast<int>(Info.LaunchPosIndex));
+                             static_cast<int>(Info.launchPosIndex));
     }
     else
     {
         Matrix Orient;
         IClientSMath()->QuaternionToMatrix(
             Orient,
-            Info.Orientation);
-        NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.Position, Orient, false);
+            Info.orientation);
+        NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.position, Orient, false);
     }
 
     SetPlayerLaunchAcknowledged(true); // DAT_00678b96
@@ -1262,23 +1262,23 @@ void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*ClientId*/, boo
 }
 
 // LAB_0053d9d0 -- ch2 REQUEST_SPACE_SCRIPT. The first argument is never read.
-void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const FServerRequestSpaceScriptInfo& Info)
+void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const ServerRequestSpaceScriptInfo& Info)
 {
-    FClientGameobj* const Object = ClientObjDb_FindObject(Info.ObjectId, 0);
+    FClientGameobj* const Object = ClientObjDb_FindObject(Info.objectID, 0);
     if (Object == nullptr)
     {
         return;
     }
 
     // Mode 1: the script camera (FUN_0054bb10) keeps the transform it has.
-    if (Info.CameraMode == kRequestSpaceScriptCameraKeepTransform)
+    if (Info.cameraMode == REQUEST_SPACE_SCRIPT_CAMERA_KEEP_TRANSFORM)
     {
-        SetupSpaceScriptCamera(Object, nullptr, Info.Name);
+        SetupSpaceScriptCamera(Object, nullptr, Info.name);
         return;
     }
 
     // Mode 2: identity orientation at the given position. Any other mode does nothing.
-    if (Info.CameraMode != kRequestSpaceScriptCameraIdentity)
+    if (Info.cameraMode != REQUEST_SPACE_SCRIPT_CAMERA_IDENTITY)
     {
         return;
     }
@@ -1292,10 +1292,10 @@ void IClientImpl::SendServerRequestSpaceScript(unsigned int /*ClientId*/, const 
     Transform[6] = 0.0f;
     Transform[7] = 0.0f;
     Transform[8] = 1.0f;
-    memcpy(&Transform[9], &Info.PosXBits, sizeof(float));
-    memcpy(&Transform[10], &Info.PosYBits, sizeof(float));
-    memcpy(&Transform[11], &Info.PosZBits, sizeof(float));
-    SetupSpaceScriptCamera(Object, Transform, Info.Name);
+    memcpy(&Transform[9], &Info.posXBits, sizeof(float));
+    memcpy(&Transform[10], &Info.posYBits, sizeof(float));
+    memcpy(&Transform[11], &Info.posZBits, sizeof(float));
+    SetupSpaceScriptCamera(Object, Transform, Info.name);
 }
 
 // LAB_0053bdd0 -- ch2 DAMAGEOBJECT. The gameobj takes the damage (slot 102); for the player's
@@ -1364,23 +1364,23 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
 // FUN_0053c5d0 -- ch2 ITEMTRACTORED. The tractoring ship's equipment-FX wrapper
 // (FUN_00533100) lets the tractor drop the loot (FUN_0052f9a0). Then, outside single player,
 // the loot (CLoot; retail does not test it) loses the units.
-void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const FPayloadServerItemTractored& Info)
+void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const PayloadServerItemTractored& Info)
 {
-    FClientGameobj* const Tractoring = ClientObjDb_FindObject(Info.ShipId, 0);
+    FClientGameobj* const Tractoring = ClientObjDb_FindObject(Info.shipID, 0);
     if (Tractoring != nullptr)
     {
-        FClientEquip* const Wrapper = Tractoring->FindEquipFx(Info.TractorEquipId);
+        FClientEquip* const Wrapper = Tractoring->FindEquipFx(Info.tractorEquipID);
         if (Wrapper != nullptr)
         {
-            CliTractorEquipFxDropLoot(Wrapper, Info.LootId,
-                                      static_cast<int>(Info.UnitsTaken));
+            CliTractorEquipFxDropLoot(Wrapper, Info.lootID,
+                                      static_cast<int>(Info.unitsTaken));
         }
     }
     if (SinglePlayer())
     {
         return;
     }
-    FClientGameobj* const LootGo = ClientObjDb_FindObject(Info.LootId, 0);
+    FClientGameobj* const LootGo = ClientObjDb_FindObject(Info.lootID, 0);
     if (LootGo == nullptr)
     {
         return;
@@ -1391,40 +1391,40 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const FPayl
     {
         return;
     }
-    Loot->Units -= Info.UnitsTaken;
+    Loot->Units -= Info.unitsTaken;
 }
 
 // LAB_0053c660 -- ch2 USE_ITEM. Outside single player the gameobj's cargo stack shrinks
 // (retail does not test the narrowed CEqObj). Then, for the player's ship, the player's own
 // item (DAT_00672960) through FUN_004c4320.
-void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const FPayloadServerUseItem& Info)
+void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServerUseItem& Info)
 {
     if (!SinglePlayer())
     {
-        FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, 0);
+        FClientGameobj* const Go = ClientObjDb_FindObject(Info.objectID, 0);
         if (Go != nullptr)
         {
             // Retail uses the narrow untested (0053c69f..0053c6a7); the port skips the step for a
             // gameobj that is no equipped object.
             CEqObj* const Eq = static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj));
             CECargo* const Cargo =
-                (Eq != nullptr) ? CECargo::cast(Eq->EquipManager.FindByID(Info.EquipId)) : nullptr;
+                (Eq != nullptr) ? CECargo::cast(Eq->EquipManager.FindByID(Info.equipID)) : nullptr;
             if (Cargo != nullptr)
             {
-                Cargo->RemoveFromStack(Info.Count);
+                Cargo->RemoveFromStack(Info.count);
             }
         }
     }
-    if (!IsPlayerShipId(Info.ObjectId))
+    if (!IsPlayerShipId(Info.objectID))
     {
         return;
     }
-    EquipDesc* const Desc = GetPlayerEquipDescListRetail().find_equipment_item(Info.EquipId);
+    EquipDesc* const Desc = GetPlayerEquipDescListRetail().find_equipment_item(Info.equipID);
     if (Desc == nullptr)
     {
         return;
     }
-    int const Count = static_cast<int>(Info.Count);
+    int const Count = static_cast<int>(Info.count);
     if (Desc->Count > Count)
     {
         RemovePlayerEquipRetail(1, Desc->Id, Count);
@@ -1460,7 +1460,7 @@ void IClientImpl::SendServerSendNNMessage(unsigned int /*ClientId*/, unsigned in
 // it.
 void IClientImpl::SendServerLoadHint(const unsigned int& /*ClientId*/, BaseHint* Hint)
 {
-    if (Hint->Kind == kLoadHintKindCostume)
+    if (Hint->Kind == LOAD_HINT_KIND_COSTUME)
     {
         Costume Copy;
         memcpy(&Copy, &static_cast<CostumeHint*>(Hint)->Cost, sizeof(Copy));
@@ -1470,18 +1470,18 @@ void IClientImpl::SendServerLoadHint(const unsigned int& /*ClientId*/, BaseHint*
 
 // FUN_0053da90 -- ch2 SETGROUPFEELINGS: the relations copied, the name into a TString<16>
 // (clamped to 15), Reputation::set.
-void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const FServerSetGroupFeelingsInfo& Info)
+void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const ServerSetGroupFeelingsInfo& Info)
 {
     // Untested; a zero count still allocates.
     Reputation::Relation* const Copy = static_cast<Reputation::Relation*>(
-        ::operator new(static_cast<unsigned int>(Info.RelationCount) * sizeof(Reputation::Relation)));
-    for (unsigned int Index = 0; Index < static_cast<unsigned int>(Info.RelationCount); ++Index)
+        ::operator new(static_cast<unsigned int>(Info.relationCount) * sizeof(Reputation::Relation)));
+    for (unsigned int Index = 0; Index < static_cast<unsigned int>(Info.relationCount); ++Index)
     {
-        Copy[Index] = Info.Relations[Index];
+        Copy[Index] = Info.relations[Index];
     }
     TString<16> Name;
-    Name = Info.Name;
-    Reputation::set(Name, Copy, Info.RelationCount);
+    Name = Info.name;
+    Reputation::set(Name, Copy, Info.relationCount);
     ::operator delete(Copy);
 }
 
@@ -1572,35 +1572,35 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
 // FUN_0053e090 -- ch2 BURNFUSE: retail uses the gameobj as an EquippedObj with no class test
 // (slot 112 / 113 at 0053e0d0); the port ignores the fuse for a gameobj that is not one. Lit:
 // slot 112, else slot 113; both results are dropped.
-void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const FServerBurnFuseInfo& Info)
+void IClientImpl::SendServerBurnFuse(const unsigned int& /*ClientId*/, const ServerBurnFuseInfo& Info)
 {
-    FClientGameobj* const Found = ClientObjDb_FindObject(Info.ObjectId, 0);
+    FClientGameobj* const Found = ClientObjDb_FindObject(Info.objectID, 0);
     if (Found == nullptr || !IsEquippedGameobj(Found))
     {
         return;
     }
     FClientEquippedObj* const Equipped = static_cast<FClientEquippedObj*>(Found);
     ID_String FuseId;
-    FuseId.Id = Info.FuseId;
-    if (Info.bLit != 0)
+    FuseId.Id = Info.fuseID;
+    if (Info.lit != 0)
     {
-        Equipped->LightFuse(Info.SourceId, &FuseId, Info.SubObjId, Info.AtT, Info.Lifetime);
+        Equipped->LightFuse(Info.sourceID, &FuseId, Info.subObjID, Info.atT, Info.lifetime);
         return;
     }
-    Equipped->UnLightFuse(&FuseId, Info.SubObjId, Info.AtT);
+    Equipped->UnLightFuse(&FuseId, Info.subObjID, Info.atT);
 }
 
 // LAB_0053e100 -- ch2 SET_CAMERA: the static camera (FUN_0054bb50). Fov and Aspect are not
 // read.
-void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const FPayloadServerSetCamera& Info)
+void IClientImpl::SendServerSetCamera(const unsigned int& /*ClientId*/, const PayloadServerSetCamera& Info)
 {
     Matrix Orientation;
-    IClientSMath()->QuaternionToMatrix(Orientation, Info.Orient);
+    IClientSMath()->QuaternionToMatrix(Orientation, Info.orient);
     float Csys[12];
     memcpy(Csys, &Orientation, 9 * sizeof(float));
-    Csys[9] = Info.Position.x;
-    Csys[10] = Info.Position.y;
-    Csys[11] = Info.Position.z;
+    Csys[9] = Info.position.x;
+    Csys[10] = Info.position.y;
+    Csys[11] = Info.position.z;
     SetStaticCameraTransform(Csys);
 }
 
@@ -1772,7 +1772,7 @@ void IClientImpl::SendCommonRequestRankLevel(unsigned int /*ClientId*/, unsigned
 // its behavior manager). Kinds 0..4 build the op and set it; 5 sets the idle directive with no
 // op and zeroes the current behavior's throttle and cruise. The IDirectiveInfo is {1, 0, type}
 // (type 0x14 delay, 7 dock, 0x11 follow, 2 goto, 6 idle), for cancel {0, 0, -1}.
-void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const FPayloadServerSetDirective& Info)
+void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const PayloadServerSetDirective& Info)
 {
     IObjRW* const PlayerObj = GetPlayerObjRW();
     if (PlayerObj == nullptr)
@@ -1783,78 +1783,78 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
     CEqObj* const PlayerEq = static_cast<CEqObj*>(NarrowGameobj(Player, CObject::ClassShip));
     IBehaviorManager* const Behavior = PlayerEq->get_behavior_interface();
 
-    switch (Info.DirectiveKind)
+    switch (Info.directiveKind)
     {
-    case kDirectiveKindCancel:
+    case DIRECTIVE_KIND_CANCEL:
     {
         pub::AI::DirectiveCancelOp Op;
         Behavior->set_current_directive(MakeDirectiveInfo(0u, 0xffffffffu), &Op);
         break;
     }
-    case kDirectiveKindDelay:
+    case DIRECTIVE_KIND_DELAY:
     {
         pub::AI::DirectiveDelayOp Op;
-        Op.DelaySeconds = Info.DelaySeconds;
+        Op.DelaySeconds = Info.delaySeconds;
         Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_DELAY), &Op);
         break;
     }
-    case kDirectiveKindDock:
+    case DIRECTIVE_KIND_DOCK:
     {
         pub::AI::DirectiveDockOp Op;
-        Op.DockObjectId = Info.DockObjectId;
-        Op.NextRingId = Info.DockSecondaryObjectId;
-        Op.bHasDockPortIndex = Info.bDockApproachCleared;
-        Op.DockPortIndex = Info.DockPortIndex;
-        Op.TetherObjectId = static_cast<int32_t>(Info.ProxTargetId);
-        Op.TetherNearRange = Info.ProxNearDist;
-        Op.TetherFarRange = Info.ProxFarDist;
+        Op.DockObjectId = Info.dockObjectID;
+        Op.NextRingId = Info.dockSecondaryObjectID;
+        Op.bHasDockPortIndex = Info.dockApproachCleared;
+        Op.DockPortIndex = Info.dockPortIndex;
+        Op.TetherObjectId = static_cast<int32_t>(Info.proxTargetID);
+        Op.TetherNearRange = Info.proxNearDist;
+        Op.TetherFarRange = Info.proxFarDist;
         Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_DOCK), &Op);
         break;
     }
-    case kDirectiveKindFollow:
+    case DIRECTIVE_KIND_FOLLOW:
     {
         pub::AI::DirectiveFollowOp Op;
-        Op.TargetId = Info.FollowTargetId;
-        Op.FollowDistance = Info.FollowDistance;
-        Op.FollowOffsetX = Info.FollowOffset.x;
-        Op.FollowOffsetY = Info.FollowOffset.y;
-        Op.FollowOffsetZ = Info.FollowOffset.z;
-        Op.EngageRange = Info.FollowEngageRange;
+        Op.TargetId = Info.followTargetID;
+        Op.FollowDistance = Info.followDistance;
+        Op.FollowOffsetX = Info.followOffset.x;
+        Op.FollowOffsetY = Info.followOffset.y;
+        Op.FollowOffsetZ = Info.followOffset.z;
+        Op.EngageRange = Info.followEngageRange;
         Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_FOLLOW), &Op);
         break;
     }
-    case kDirectiveKindGoto:
+    case DIRECTIVE_KIND_GOTO:
     {
         pub::AI::DirectiveGotoOp Op;
-        Op.GotoKind = Info.GotoMode;
-        Op.Destination = Info.GotoDestination;
-        Op.TargetId = Info.GotoTargetId;
-        Op.SplineP1X = Info.SplineP1.XBits;
-        Op.SplineP1Y = Info.SplineP1.YBits;
-        Op.SplineP1Z = Info.SplineP1.ZBits;
-        Op.SplineP2X = Info.SplineP2.XBits;
-        Op.SplineP2Y = Info.SplineP2.YBits;
-        Op.SplineP2Z = Info.SplineP2.ZBits;
-        Op.SplineP0X = Info.SplineP0.XBits;
-        Op.SplineP0Y = Info.SplineP0.YBits;
-        Op.SplineP0Z = Info.SplineP0.ZBits;
-        Op.SplineP3X = Info.SplineP3.XBits;
-        Op.SplineP3Y = Info.SplineP3.YBits;
-        Op.SplineP3Z = Info.SplineP3.ZBits;
-        Op.ArrivalRange = Info.GotoRange;
-        Op.MaxSpeed = Info.GotoSpeed;
-        Op.bFlyThrough = Info.bGotoFlyThrough;
+        Op.GotoKind = Info.gotoMode;
+        Op.Destination = Info.gotoDestination;
+        Op.TargetId = Info.gotoTargetID;
+        Op.SplineP1X = Info.splineP1.xBits;
+        Op.SplineP1Y = Info.splineP1.yBits;
+        Op.SplineP1Z = Info.splineP1.zBits;
+        Op.SplineP2X = Info.splineP2.xBits;
+        Op.SplineP2Y = Info.splineP2.yBits;
+        Op.SplineP2Z = Info.splineP2.zBits;
+        Op.SplineP0X = Info.splineP0.xBits;
+        Op.SplineP0Y = Info.splineP0.yBits;
+        Op.SplineP0Z = Info.splineP0.zBits;
+        Op.SplineP3X = Info.splineP3.xBits;
+        Op.SplineP3Y = Info.splineP3.yBits;
+        Op.SplineP3Z = Info.splineP3.zBits;
+        Op.ArrivalRange = Info.gotoRange;
+        Op.MaxSpeed = Info.gotoSpeed;
+        Op.bFlyThrough = Info.gotoFlyThrough;
         Op.Field_59 = Info.Field_0x8d;
-        Op.bGotoCruise = Info.bGotoCruise;
-        Op.bGotoNoCruise = Info.bGotoNoCruise;
-        Op.TetherObjectId = Info.ProxTargetId;
-        Op.TetherNearRange = Info.ProxNearDist;
-        Op.TetherFarRange = Info.ProxFarDist;
-        Op.bDisableAvoidance = Info.bGotoDisableAvoidance;
+        Op.bGotoCruise = Info.gotoCruise;
+        Op.bGotoNoCruise = Info.gotoNoCruise;
+        Op.TetherObjectId = Info.proxTargetID;
+        Op.TetherNearRange = Info.proxNearDist;
+        Op.TetherFarRange = Info.proxFarDist;
+        Op.bDisableAvoidance = Info.gotoDisableAvoidance;
         Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_GOTO), &Op);
         break;
     }
-    case kDirectiveKindIdle:
+    case DIRECTIVE_KIND_IDLE:
     {
         Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_IDLE), nullptr);
         Behavior->update_current_behavior_throttle(0.0f);

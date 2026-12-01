@@ -14,11 +14,11 @@
 // ---------------------------------------------------------------------------
 // CPlayerAccount — player authentication/account hash manager
 // Layout: vtable+0, HashNamePtr+4, HashVerifyPtr+8 → sizeof == 0x0C
-// HashNamePtr and HashVerifyPtr point to heap-allocated MD5Hash objects (sizeof 0xDC each)
+// HashNamePtr and HashVerifyPtr point to heap-allocated CMD5Hash objects (sizeof 0xDC each)
 // Static: g_dwAccountIndex at RVA 0x19CEB4
 // ---------------------------------------------------------------------------
 
-class MD5Hash; // md5hash.h (DALib)
+class CMD5Hash; // md5hash.h (DALib)
 
 class COMMON_API CPlayerAccount
 {
@@ -57,8 +57,8 @@ public:
 protected:
     void TossHashes();
 
-    MD5Hash* HashName;      // +0x04 (heap, sizeof 0xDC)
-    MD5Hash* HashVerify;    // +0x08 (heap, sizeof 0xDC)
+    CMD5Hash* HashName;      // +0x04 (heap, sizeof 0xDC)
+    CMD5Hash* HashVerify;    // +0x08 (heap, sizeof 0xDC)
 
     static unsigned long g_dwAccountIndex;
 };

@@ -13,7 +13,7 @@
 #include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
 #include "../include/server_basedb.h"
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // FServerSetReputationInfo / FPayloadServerActivateObject (add_player MP walk)
+#include "../include/rpc_iclient_args.h" // ServerSetReputationInfo / PayloadServerActivateObject (add_player MP walk)
 #include "../include/md5hash.h"      // MD5HASH_API: Server exports its implicit members like retail
 #include "server_internal.h"
 #include <windows.h>
@@ -206,11 +206,11 @@ bool CPlayerGroup::DelMember(unsigned int PlayerId) {
     Leaver.group_mission_set_by = 0;
     g_pClientInterface->SendServerMiscObjUpdateMission(PlayerId, 0, 0);
 
-    FServerSetMissionObjectivesInfo NoObjectives;
-    NoObjectives.MissionId = 0;
-    NoObjectives.Entries = nullptr;
-    NoObjectives.Count = 0;
-    NoObjectives.MissionType = 0;
+    ServerSetMissionObjectivesInfo NoObjectives;
+    NoObjectives.missionID = 0;
+    NoObjectives.entries = nullptr;
+    NoObjectives.count = 0;
+    NoObjectives.missionType = 0;
     g_pClientInterface->SendServerSetMissionObjectives(PlayerId, NoObjectives);
 
     Players.SendGroupID(PlayerId, 0);
@@ -322,19 +322,19 @@ void CPlayerGroup::DeliverChat(unsigned long MsgType, const void* MsgData) {
 // CPlayerGroup::SetMissionObjectives -- retail 0x06d5bfd0: IClient slot 72
 // (FLPACKET_SERVER_SETMISSIONOBJECTIVES) per member, the member id passed by reference to
 // the set node's own value; no IClient null test. CMissionObjectives IS the 0x40-byte
-// FServerSetMissionObjectivesInfo (rpc_iclient_args.h); server_pub.h still declares it
+// ServerSetMissionObjectivesInfo (rpc_iclient_args.h); server_pub.h still declares it
 // as a one-pointer placeholder, so the reference is reinterpreted.
 void CPlayerGroup::SetMissionObjectives(CMissionObjectives& Objs) {
     std::set<unsigned int>::const_iterator It = m_Members.begin();
     for (; It != m_Members.end(); ++It) {
         g_pClientInterface->SendServerSetMissionObjectives(
-            *It, reinterpret_cast<const FServerSetMissionObjectivesInfo&>(Objs));
+            *It, reinterpret_cast<const ServerSetMissionObjectivesInfo&>(Objs));
     }
 }
 
 // CPlayerGroup::SetMissionMessage -- retail 0x06d5c050: IClient slot 70
 // (FLPACKET_SERVER_SET_MISSION_MESSAGE), same shape as SetMissionObjectives.
-void CPlayerGroup::SetMissionMessage(CSetMissionMessage& Msg) {
+void CPlayerGroup::SetMissionMessage(SetMissionMessageInfo& Msg) {
     std::set<unsigned int>::const_iterator It = m_Members.begin();
     for (; It != m_Members.end(); ++It) {
         g_pClientInterface->SendServerSetMissionMessage(*It, Msg);

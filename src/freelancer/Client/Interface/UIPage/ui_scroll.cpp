@@ -154,7 +154,7 @@ UiScroll::UiScroll()
     if (!G_bScrollShapesLoaded)
     {
         G_bScrollShapesLoaded = true;
-        G_UiShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::Data);
+        G_UiShapeDB.Load("Interface\\UI\\UITextures.ini", DALib::g_Data);
         G_ScrollArrowShape = ScrollShapeFind("HUD_sliderarrow");
         G_ScrollTopBottomShape = ScrollShapeFind("HUD_slidertextopbottom");
         G_ScrollMidShape = ScrollShapeFind("HUD_slidertexmid");
@@ -526,13 +526,13 @@ void UiScroll::Update()
 void UiScroll::BeginDraw()
 {
     Win3DBindModelview(nullptr, &Placement);
-    DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-    DALib::Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+    DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 }
 
 void UiScroll::DrawArrowVertical(FScrollHitRect const* Rect, bool bDraw, bool bUp)

@@ -4,7 +4,7 @@ This page documents how the game client (`freelancer.exe`) reads the parts of th
 
 **File location / how it is found.** The system file is the file named by `file =` in the matching `[system]` block of `universe.ini`. `Universe::get_filename` resolves it relative to the directory of `universe.ini` (see [world-data.md](world-data.md) and [systems-and-bases.md](systems-and-bases.md)). The client opens it when the player enters a system (`StarSysEnter`, [star_sys.cpp:826](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L826)).
 
-Files that the system file points at are resolved against the data path (`GetFileSysPath(.., DALib::Data)`, `[Freelancer] data path` in [freelancer-ini.md](freelancer-ini.md)). These are `[Asteroids] file`, `[Nebula] file` and `[Object] ring`. Absolute paths are accepted there. `[TexturePanels] file` entries are resolved with `GetFullFilename`, which always joins the data path and has no shortcut for absolute paths. `solar\StarArch.ini` is a literal name, also under the data path.
+Files that the system file points at are resolved against the data path (`GetFileSysPath(.., DALib::g_Data)`, `[Freelancer] data path` in [freelancer-ini.md](freelancer-ini.md)). These are `[Asteroids] file`, `[Nebula] file` and `[Object] ring`. Absolute paths are accepted there. `[TexturePanels] file` entries are resolved with `GetFullFilename`, which always joins the data path and has no shortcut for absolute paths. `solar\StarArch.ini` is a literal name, also under the data path.
 
 Every reader uses `INI_Reader` ([parsers.md](parsers.md)). Every file may therefore be text or BINI, header and key names are case-insensitive, and repeated keys and sections are all delivered in file order.
 

@@ -333,29 +333,12 @@ struct XSetManeuver {
 static_assert(sizeof(XSetManeuver) == 0xc, "XSetManeuver sizeof 0xc");
 
 // ---------------------------------------------------------------------------
-// CDAPacket — the RPC packet base, 0x20 bytes, from the packet constructors the rpclocal
-// registry installs (e.g. FUN_06d9c860). The vtable has 4 slots { dtor, codec A, codec B,
-// dump }. Both dispatchers route on +0x0c; a concrete packet's payload starts at +0x20 and
-// its size is its operator new argument (0x24..0xec). Registry:
+// CDAPacket — the RPC packet base, 0x20 bytes, defined in src/include/rpc_packet.h. The
+// IServer / IClient interfaces only pass pointers to it. Registry:
 // src/rpclocal/rpc_packet_registry.cpp (protocol: docs/re/rpclocal.md).
 // A class in retail (`PAV` in ?PushToServer@IServerImpl@@UAEXPAVCDAPacket@@@Z).
 // ---------------------------------------------------------------------------
-class CDAPacket {
-public:
-    void* VTable;             // +0x00  packet-class vtable (4 slots)
-    unsigned int UsageCount;   // +0x04  ctor sets 1
-    unsigned int Unused08;     // +0x08  zeroed by ctor; nothing reads it (queued packets sit in deques)
-    unsigned int PacketId;     // +0x0c  Channel << 16 | Opcode
-    unsigned int ProcessedBytes;      // +0x10  zeroed by ctor (FLSDK: processedBytes)
-    unsigned int BufferCapacity;      // +0x14  marshal buffer capacity (FLSDK: bufferCapacity)
-    unsigned char* BufferCursor;      // +0x18  marshal cursor pointer (FLSDK: bufferCursor)
-    unsigned int SerializationError;  // +0x1c  zeroed by ctor (FLSDK: serializationError)
-    // Payload starts at +0x20 and belongs to the derived packet class.
-
-    unsigned int GetChannel() const { return PacketId >> 16; }
-    unsigned int GetOpcode() const { return PacketId & 0xfff; }
-};
-static_assert(sizeof(CDAPacket) == 0x20, "CDAPacket base sizeof 0x20");
+class CDAPacket;
 
 // Defined in common_goods.h; EquipDescList is a class in retail.
 class EquipDescList;

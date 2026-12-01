@@ -483,7 +483,7 @@ INI_Reader::~INI_Reader()
 
 bool INI_Reader::open(char const* Path, bool bFatal)
 {
-    // .text:0630f9b0. No null check of Path or of the DALib FatalErrorFn pointer. Neither of
+    // .text:0630f9b0. No null check of Path or of DALib's g_FatalErrorFn pointer. Neither of
     // the reader's own maps is closed first: whatever they still hold is overwritten.
     RefreshLoadingProgress();
 
@@ -491,7 +491,7 @@ bool INI_Reader::open(char const* Path, bool bFatal)
     if (!Temp.open(Path))
     {
         if (bFatal)
-            FatalErrorFn(200, Path);
+            g_FatalErrorFn(200, Path);
         return false;
     }
 

@@ -251,66 +251,66 @@ void BestPathObjectivesChanged()
     }
 }
 
-void BestPathReplaceObjective(FServerReplaceMissionObjectiveInfo const* Info)
+void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* Info)
 {
     // FUN_005a5b60: retail takes the mission with operator[] (an unknown id gets an empty path)
     // and writes the record at the byte index with no bounds test. The port changes only a record
     // that exists.
-    std::map<unsigned, FBestPath>::iterator const It = G_BestPaths.find(Info->MissionId);
+    std::map<unsigned, FBestPath>::iterator const It = G_BestPaths.find(Info->missionID);
     if (It == G_BestPaths.end())
         return;
-    if (Info->ObjectiveIndex >= It->second.Waypoints.size())
+    if (Info->objectiveIndex >= It->second.Waypoints.size())
         return;
     FBestPathWaypoint* const Records = It->second.Waypoints.data();
-    Records[Info->ObjectiveIndex].Marker = Info->Text;
-    Records[Info->ObjectiveIndex].ObjectiveState = Info->ObjectiveType;
+    Records[Info->objectiveIndex].Marker = Info->text;
+    Records[Info->objectiveIndex].ObjectiveState = Info->objectiveType;
 }
 
-void BestPathSetObjectives(FServerSetMissionObjectivesInfo const* Info)
+void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* Info)
 {
     // LAB_005a5bc0.
     G_BestPaths.clear();                     // FUN_004c5a80
 
     // An empty title while the player has waypoints and a mission type of 7 or 8 returns at
     // once -- without FUN_004bcbf0.
-    unsigned const TitleMadLib = Info->TextA.MadLibId;
+    unsigned const TitleMadLib = Info->textA.MadLibId;
     if ((TitleMadLib == 0 || TitleMadLib == 1) && GetPlayerWaypointCountRetail() > 0 &&
-        (Info->MissionType == 7 || Info->MissionType == 8))
+        (Info->missionType == 7 || Info->missionType == 8))
         return;
 
     // No records -> straight to FUN_004bcbf0 with the map left empty.
-    if (Info->Count != 0)
+    if (Info->count != 0)
     {
         std::pair<std::map<unsigned, FBestPath>::iterator, bool> const Inserted =
-            G_BestPaths.insert(std::make_pair(Info->MissionId, FBestPath()));
+            G_BestPaths.insert(std::make_pair(Info->missionID, FBestPath()));
         FBestPath& Path = Inserted.first->second;
 
-        Path.Waypoints.reserve(Info->Count);
+        Path.Waypoints.reserve(Info->count);
 
-        for (unsigned Index = 0; Index < Info->Count; ++Index)
+        for (unsigned Index = 0; Index < Info->count; ++Index)
         {
             FBestPathWaypoint Record;
-            Record.Marker = Info->Entries[Index].Text;
-            Record.ObjectiveState = Info->Entries[Index].State;
+            Record.Marker = Info->entries[Index].text;
+            Record.ObjectiveState = Info->entries[Index].state;
             Path.Waypoints.push_back(Record);
         }
 
-        Path.Title = Info->TextA;
-        Path.MissionType = Info->MissionType;
-        Path.Text = Info->TextB;
+        Path.Title = Info->textA;
+        Path.MissionType = Info->missionType;
+        Path.Text = Info->textB;
     }
 
     BestPathObjectivesChanged(); // FUN_004bcbf0
 }
 
-void BestPathSetObjectiveState(FServerMissionObjectiveStateInfo const* Info)
+void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* Info)
 {
     // LAB_005a5e80.
-    std::map<unsigned, FBestPath>::iterator const It = G_BestPaths.find(Info->MissionId);
+    std::map<unsigned, FBestPath>::iterator const It = G_BestPaths.find(Info->missionID);
     if (It == G_BestPaths.end())
         return;
     // Retail does not test the index (005a5e80); the port changes only a record that exists.
-    if (Info->ObjectiveIndex >= It->second.Waypoints.size())
+    if (Info->objectiveIndex >= It->second.Waypoints.size())
         return;
-    It->second.Waypoints.data()[Info->ObjectiveIndex].ObjectiveState = Info->State;
+    It->second.Waypoints.data()[Info->objectiveIndex].ObjectiveState = Info->state;
 }

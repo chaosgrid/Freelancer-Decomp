@@ -1,5 +1,5 @@
 // The packet registration and base-class members that RemoteServer defines itself because
-// rpclocal does not export them: FPacketSerializer::RegisterType, the packet base's encode and
+// rpclocal does not export them: CPacketFactory::RegisterType, the packet base's encode and
 // decode, and the channel registrators.
 //
 // Retail: RemoteServer.dll.
@@ -11,47 +11,47 @@
 #include "common_ini.h"
 #include "common_physys.h"
 
-int RegisterChannel1Packets(FPacketSerializer* Serializer) {
-    return RpcRegisterCommonScalarPackets(Serializer);
+int RegisterCommonPackets(CPacketFactory* packetFactory) {
+    return RPCRegisterCommonPackets(packetFactory);
 }
 
-// Serializer and packet-base members that RemoteServer defines itself (rpclocal does not export
+// Packet factory and packet-base members that RemoteServer defines itself (rpclocal does not export
 // them).
 
-int FPacketSerializer::RegisterType(unsigned int PacketId, const char* Name, FPacketFactoryFn Factory) {
-    std::map<unsigned int, FPacketTypeInfo*>::iterator It = Types.lower_bound(PacketId);
-    if (It != Types.end() && It->first == PacketId) {
-        return 0x42; // kPacketRegisterDuplicate
+int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory) {
+    std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.lower_bound(packetID);
+    if (it != m_Types.end() && it->first == packetID) {
+        return 0x42; // PACKET_REGISTER_DUPLICATE
     }
-    FPacketTypeInfo* Info = new FPacketTypeInfo;
-    Info->Factory = Factory;
-    Info->Name = Name;
-    Types.insert(It, std::map<unsigned int, FPacketTypeInfo*>::value_type(PacketId, Info));
+    PacketTypeInfo* info = new PacketTypeInfo;
+    info->factory = factory;
+    info->name = name;
+    m_Types.insert(it, std::map<unsigned int, PacketTypeInfo*>::value_type(packetID, info));
     return 0;
 }
 
-FPacketBase::FPacketBase(unsigned int InPacketId) : PacketId(InPacketId) {
-    MarshalCursor = 0;
-    MarshalError = 0;
+CDAPacket::CDAPacket(unsigned int inPacketID) : m_PacketID(inPacketID) {
+    m_MarshalCursor = 0;
+    m_MarshalError = 0;
     Field_0x08 = nullptr;
 }
-FPacketBase::~FPacketBase() {}
-void FPacketBase::Dump(std::ostream& Out) const {}
-unsigned int FPacketBase::Encode(unsigned char** BufferHolder, unsigned int Capacity, unsigned int* OutLength) {
+CDAPacket::~CDAPacket() {}
+void CDAPacket::Dump(std::ostream& out) const {}
+unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
     // Retail 06bebec0.
-    FRpcWireStream Stream(*this, BufferHolder, Capacity);
-    Stream.PutHeader();
-    return Stream.FinishEncodeSuccess(OutLength);
+    CRPCWireStream stream(*this, bufferHolder, capacity);
+    stream.PutHeader();
+    return stream.FinishEncodeSuccess(outLength);
 }
-unsigned int FPacketBase::Decode(const unsigned char* Buffer, unsigned int Size, unsigned int* OutLength) {
-    FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    return Stream.Finish(OutLength, false);
-}
-
-int RegisterChannel3Packets(FPacketSerializer* Serializer) {
-    return RpcRegisterClientScalarPackets(Serializer);
+unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, unsigned int* outLength) {
+    CRPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    return stream.Finish(outLength, false);
 }
 
-int RegisterChannel2Packets(FPacketSerializer* Serializer) {
-    return RpcRegisterServerPackets(Serializer);
+int RegisterClientPackets(CPacketFactory* packetFactory) {
+    return RPCRegisterClientPackets(packetFactory);
+}
+
+int RegisterServerPackets(CPacketFactory* packetFactory) {
+    return RPCRegisterServerPackets(packetFactory);
 }

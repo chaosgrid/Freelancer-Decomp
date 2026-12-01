@@ -878,7 +878,7 @@ float FClientSolarGameobj::GetPhysicalRadius(Vector& Center)
     {
         float Radius = 0.0f;
         long const Inst = get_index();
-        DALib::Engine->GetInstanceExtent(Inst, 0u,
+        DALib::g_Engine->GetInstanceExtent(Inst, 0u,
                                          &Radius, &Center);
         Transform const& Xform = reinterpret_cast<Transform const&>(get_orientation());
         if (G_SolarMath == nullptr)
@@ -1095,7 +1095,7 @@ void FClientSolarGameobj::ReadIni(INI_Reader& Reader)
             // FUN_0050c630 (a listed star).
             StarSphere = StarSphereCreateListed(this);
             char Path[0x104];
-            GetFileSysPath(Path, "solar\\stararch.ini", DALib::Data);
+            GetFileSysPath(Path, "solar\\stararch.ini", DALib::g_Data);
             StarSphere->Load(Path, Reader.get_value_string());
         }
     }

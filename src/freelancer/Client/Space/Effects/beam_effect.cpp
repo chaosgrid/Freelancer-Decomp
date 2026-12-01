@@ -317,7 +317,7 @@ unsigned char FBeamEffect::BuildGeometry(FSpaceCamera* Cam)
     if (Watched != nullptr && reinterpret_cast<uintptr_t>(Watched) - 8u != 0u &&
         This->EngineIndex != -1)
     {
-        const float* const InstanceRaw = (const float*)DALib::Engine->GetInstanceTransform(
+        const float* const InstanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
             This->EngineIndex);
         EffectMath()->MulTransform(StackXform, *reinterpret_cast<Transform const*>(InstanceRaw),
                                    This->LocalXform);

@@ -494,7 +494,7 @@ InstanceIndex GfEngineInstanceAncestor(InstanceIndex Instance, int Levels)
         int Remaining = Levels;
         do
         {
-            Current = DALib::Engine->GetInstanceParent(Current);
+            Current = DALib::g_Engine->GetInstanceParent(Current);
             --Remaining;
         } while (Remaining != 0);
     }
@@ -612,7 +612,7 @@ static bool IsScriptPathSeparator(char Value)
 }
 
 // True when Path names a file outside the data folder as ReadFile resolves it. ThornScriptLoad
-// hands the name to the data file system (DALib::Data), whose root is the data folder; retail
+// hands the name to the data file system (DALib::g_Data), whose root is the data folder; retail
 // ReadFile joins the two (06b74514..06b7462c, the same code as 06b75420): a name with a leading
 // '\' or '/' or a ':' as its second character is used as it is; otherwise the root comes first,
 // one leading ".\" is dropped, and every leading ".." (two dots, with or without a separator

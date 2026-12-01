@@ -102,7 +102,7 @@ The comments in the port refer to some ranges of `.text` of the original that ar
 | `0x005753ac..0x0057542f` | `TextMsgButton::SetFlagsE4E5`, `Init` |
 | `0x0059a69e..0x0059a75f` | `UIListBox` debug frame of slot 13 (reads an unchanging `.bss` byte, equivalent to absent) |
 | `0x005a1cb8..0x005a1d3f` | `TextWin::SetFont` |
-| `0x005b089a..0x005b09af` | `DALib::FatalErrorFn` handler |
+| `0x005b089a..0x005b09af` | `g_FatalErrorFn` handler |
 | `0x005b8220..0x005b82cf` | not code: 11 `DIOBJECTDATAFORMAT` records from `dinput8.lib` |
 
 ## Where problems on the frame come from

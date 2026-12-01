@@ -61,8 +61,8 @@ struct FVisEffectArch
 // Client\cmn\ALELib.cpp: .ale files by name (map DAT_00616440, compared with stricmp), each
 // with a use count and the handle handed out from DAT_006101d0 (starts at 1).
 // FUN_00401160 -- empty name -> -1; known name -> ++count, its handle; otherwise, with
-// DALib::Alchemy present, open the file through DALib::Data, Alchemy LoadNodeLibrary +
-// FxEffectLibrary LoadAle, and register it with count 1 and a fresh handle. -1 on failure.
+// DALib::g_Alchemy present, open the file through DALib::g_Data, g_Alchemy LoadNodeLibrary +
+// g_FxEffectLibrary LoadAle, and register it with count 1 and a fresh handle. -1 on failure.
 int AleLibLoad(char const* AleName);
 // FUN_00401300 -- -1 for handle -1 or an unknown handle; otherwise --count (an ERROR FDUMP
 // when it drops below zero) and the new count. Nothing is unloaded at zero.

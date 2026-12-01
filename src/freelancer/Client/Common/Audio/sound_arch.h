@@ -190,7 +190,7 @@ unsigned GetClientSoundArchId(Archetype::ISound* Arch);
 
 // FUN_0042b5e0 (cdecl): create Arch's ISoundManager wav archetype. The name comes from Arch
 // slot 1, the flags from slots 10/13 and the [AUDIO]/PITCH_BEND_SOUNDS options; ParentFs is
-// the IFileSystem the name lives in (a voice profile's .utf), null for DALib::Data.
+// the IFileSystem the name lives in (a voice profile's .utf), null for DALib::g_Data.
 // Returns the SM archetype id or -1. Callers: SoundImpl Acquire (FUN_0042b840) and
 // VoiceMsg::Acquire (FUN_00431220).
 int CreateSoundArchWav(Archetype::ISound* Arch, IFileSystem* ParentFs);

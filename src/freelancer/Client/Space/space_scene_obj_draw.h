@@ -36,7 +36,7 @@ double SpaceEffectPerfOneMinus();
 void SpaceApplyObjectLighting(Vector const* Pos3, float Radius, ICamera* Camera, unsigned NebulaBits,
                               unsigned FogFactorBits, unsigned char Flag);
 
-// FUN_00533880 / FUN_00533930 -- DALib::Engine QI for IFLAppearance, then Slot3 (InstId,
+// FUN_00533880 / FUN_00533930 -- DALib::g_Engine QI for IFLAppearance, then Slot3 (InstId,
 // Value) / Slot8 (Index, Out); true when the call returned >= 0, false when the QI failed.
 // Callers: the draw submits above and the Ship draw LAB_00546050.
 bool SetAppearanceInstanceValue(InstanceIndex InstId, void* ArchPath);

@@ -463,7 +463,7 @@ ZONE::~ZONE()
 {
     if (MeshHandle != -1)
     {
-        DALib::Engine->ReleaseHandle(MeshHandle);
+        DALib::g_Engine->ReleaseHandle(MeshHandle);
         MeshHandle = -1;
     }
     // FUN_06391d5a is free().

@@ -1,5 +1,5 @@
 // Thorn_Compound: the object a COMPOUND entity is bound to. One engine instance (a room prop's
-// or the player's ship) with motions played through DALib::Anim, hardpoint connections and a
+// or the player's ship) with motions played through DALib::g_Anim, hardpoint connections and a
 // transform relative to the script frame with a fixed offset. RTTI .?AVThorn_Compound@@.
 //
 // Retail: freelancer.exe, Client\Gf\ScriptCompound.cpp.

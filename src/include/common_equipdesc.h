@@ -130,7 +130,7 @@ struct COMMON_API EquipDescVector
     // 0x06269110 ??1EquipDescVector@@QAE@XZ (ICF-shared with the VC6 vector dtors and
     // ??1?$weighted_vector@I@@QAE@XZ): operator delete(Begin), then Begin/End/Cap = 0.
     // The buffer always comes from ::operator new (this struct's own members, Server's
-    // pub::GetLoadout, rpclocal's RpcEquipVectorFromHandle / push-back).
+    // pub::GetLoadout, RemoteCommon's RPCServerEquipVectorFromHandle / push-back).
     ~EquipDescVector();
 
     // 0x06263d90 -- VC6 vector assignment: reuses the buffer when Other fits in size()

@@ -50,7 +50,7 @@ struct FEquipFxListNode
     FClientEquip* Wrapper;    // +0x08
 };
 
-// FUN_00532170 -- IFLAppearance from DALib::Engine, RemoveInstanceValue(Key) when the query
+// FUN_00532170 -- IFLAppearance from DALib::g_Engine, RemoveInstanceValue(Key) when the query
 // succeeded, released either way; answers whether the removal succeeded. Callers: the cloak
 // notify, the equipped object's LOD pick; the cloak destructor FUN_00531f30 inlines the same body.
 bool RemoveAppearanceInstanceValue(int Key);

@@ -15,10 +15,10 @@ using CmnCobject::CopyMatrix9;
 
 namespace
 {
-    // IEngine +0x6c, as update_tree calls it: no test on DALib::Engine.
+    // IEngine +0x6c, as update_tree calls it: no test on DALib::g_Engine.
     void UpdateEngineInstance(long Instance)
     {
-        DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
     }
 }
 

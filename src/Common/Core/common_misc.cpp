@@ -11,7 +11,7 @@
 #include "x86math.h" // I3DMathEngine
 #include "common_reputation.h" // Reputation::Vibe::FreeDynamic (CleanUpDatabases)
 #include "readfile.h"      // IFileSystem, FFileSystemDesc (DAEngine_create_filesystem)
-#include "DALib.h"         // DALib::Data for filesystem ops
+#include "DALib.h"         // DALib::g_Data for filesystem ops
 #include "dacom.h"         // FDUMP
 #include "x87_trig.h"      // retail's inline FSIN / FCOS / FPTAN / FPATAN (random_*, get_projected_bounding_sphere)
 #include "Core/common_dacom_stricmp.h"
@@ -859,7 +859,7 @@ void __cdecl CleanUpDatabases()
 void __cdecl GetFileSysPath(char* Dest, char const* RelOrAbs, IFileSystem* Filesys)
 {
     // FUN_06302df0. An absolute path ('\\' first, or ':' second) is copied as is; otherwise it
-    // is joined to the file system's root (Filesys, else DALib::Data).
+    // is joined to the file system's root (Filesys, else DALib::g_Data).
     if (RelOrAbs == nullptr)
     {
         *Dest = '\0';
@@ -885,7 +885,7 @@ void __cdecl GetFileSysPath(char* Dest, char const* RelOrAbs, IFileSystem* Files
 
     IFileSystem* Resolved = Filesys;
     if (Resolved == nullptr)
-        Resolved = DALib::Data;
+        Resolved = DALib::g_Data;
     if (Resolved == nullptr)
     {
         *Dest = '\0';
@@ -899,8 +899,8 @@ void __cdecl GetFileSysPath(char* Dest, char const* RelOrAbs, IFileSystem* Files
 
 char const* __cdecl GetFullFilename(char const* RelOrAbs)
 {
-    // FUN_06302ea0. No absolute-path short-circuit and no null check of DALib::Data.
-    IFileSystem* Filesys = DALib::Data;
+    // FUN_06302ea0. No absolute-path short-circuit and no null check of DALib::g_Data.
+    IFileSystem* Filesys = DALib::g_Data;
     char RootDir[kPathChars];
     char Joined[kPathChars];
     CallIfsGetRootPath(Filesys, RootDir, kPathChars);
@@ -938,7 +938,7 @@ bool __cdecl GetScreenShotPath(char* const Dest)
 void __cdecl DAEngine_create_filesystem(char const* Path, IFileSystem** Out,
                                         char const* Implementation)
 {
-    // FUN_06303140. No null checks of Out or DALib::Data, and no retry: a "FileSystem" path
+    // FUN_06303140. No null checks of Out or DALib::g_Data, and no retry: a "FileSystem" path
     // that is a UTF file is resolved by the DOS file system itself (ReadFile re-enters
     // ICOManager with Parent = the DOS object), not here.
     *Out = nullptr;
@@ -948,7 +948,7 @@ void __cdecl DAEngine_create_filesystem(char const* Path, IFileSystem** Out,
         return;
     }
 
-    IFileSystem* Filesys = DALib::Data;
+    IFileSystem* Filesys = DALib::g_Data;
     FFileSystemDesc Desc;
     memset(&Desc, 0, sizeof(Desc));
     Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
@@ -1138,8 +1138,8 @@ namespace
 void __cdecl ComputeExplosiveImpulses(long EngineHandle, Vector& OutLinear, Vector& OutAngular1, Vector& OutAngular2)
 {
     const InstanceIndex Instance = EngineHandle;
-    const InstanceIndex Parent = DALib::Engine->GetInstanceParent(Instance);
-    FEngineJointBlock const* const Relative = DALib::Engine->GetInstanceRelative(Instance);
+    const InstanceIndex Parent = DALib::g_Engine->GetInstanceParent(Instance);
+    FEngineJointBlock const* const Relative = DALib::g_Engine->GetInstanceRelative(Instance);
     int const Type = (int)Relative->Type;
     // The parent and the child position, the two vectors that follow the type.
     Vector const* const Items = &Relative->ParentPos;
@@ -1148,26 +1148,26 @@ void __cdecl ComputeExplosiveImpulses(long EngineHandle, Vector& OutLinear, Vect
     if (Type > 0 && Type <= 4)
     {
         // Items[1] by the instance's orientation, plus its position.
-        Matrix const* const Orient = DALib::Engine->GetInstanceOrientation(Instance);
+        Matrix const* const Orient = DALib::g_Engine->GetInstanceOrientation(Instance);
         Vector Local;
         Acquire3DMathEngine()->TransformMatrix(Local, *Orient, Items[1]);
         OutAngular2.x = Local.x;
         OutAngular2.y = Local.y;
         OutAngular2.z = Local.z;
-        const Vector* Pos = DALib::Engine->GetInstancePosition(Instance);
+        const Vector* Pos = DALib::g_Engine->GetInstancePosition(Instance);
         OutAngular2.x = Pos->x + OutAngular2.x;
         OutAngular2.y = Pos->y + OutAngular2.y;
         OutAngular2.z = Pos->z + OutAngular2.z;
 
         // Items[0] by the parent's orientation.
-        Matrix const* const ParentOrient = DALib::Engine->GetInstanceOrientation(Parent);
+        Matrix const* const ParentOrient = DALib::g_Engine->GetInstanceOrientation(Parent);
         Acquire3DMathEngine()->TransformMatrix(Local, *ParentOrient, Items[0]);
         OutAngular1.x = Local.x;
         OutAngular1.y = Local.y;
         OutAngular1.z = Local.z;
         NormalizeExplosionVector(OutAngular1);
 
-        Pos = DALib::Engine->GetInstancePosition(Instance);
+        Pos = DALib::g_Engine->GetInstancePosition(Instance);
         OutLinear.x = OutAngular2.x - Pos->x;
         OutLinear.y = OutAngular2.y - Pos->y;
         OutLinear.z = OutAngular2.z - Pos->z;
@@ -1175,13 +1175,13 @@ void __cdecl ComputeExplosiveImpulses(long EngineHandle, Vector& OutLinear, Vect
         return;
     }
 
-    const Vector* const Pos = DALib::Engine->GetInstancePosition(Instance);
+    const Vector* const Pos = DALib::g_Engine->GetInstancePosition(Instance);
     OutAngular2.x = Pos->x;
     OutAngular2.y = Pos->y;
     OutAngular2.z = Pos->z;
 
     // Items[1] by the parent's orientation.
-    Matrix const* const ParentOrient = DALib::Engine->GetInstanceOrientation(Parent);
+    Matrix const* const ParentOrient = DALib::g_Engine->GetInstanceOrientation(Parent);
     Vector Local;
     Acquire3DMathEngine()->TransformMatrix(Local, *ParentOrient, Items[1]);
     OutAngular1.x = Local.x;

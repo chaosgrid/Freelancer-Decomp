@@ -207,7 +207,7 @@ CObject::~CObject()
     RemoveFromClassList(this);
     // The field is not reset.
     if (EngineInstanceId != -1)
-        DALib::Engine->DestroyInstance(EngineInstanceId);
+        DALib::g_Engine->DestroyInstance(EngineInstanceId);
     // CBase::notify_of_destruction is the ICF body at 062ed730.
     for (std::list<CBase*>::iterator It = Advisors.begin(); It != Advisors.end(); ++It)
         (*It)->notify_of_destruction(this);
@@ -477,7 +477,7 @@ float CObject::get_physical_radius_r(Vector& OutCenter) const
     // Otherwise the engine extent (IEngine +0x88), centre transformed to world by the math
     // singleton (DAT_063fc41c) slot +0x28. No null tests.
     float Radius = 0.0f;
-    DALib::Engine->GetInstanceExtent(EngineInstanceId, 0, &Radius, &OutCenter);
+    DALib::g_Engine->GetInstanceExtent(EngineInstanceId, 0, &Radius, &OutCenter);
     I3DMathEngine* const Math = Acquire3DMathEngine();
     Vector World;
     // this+0x08: Orientation followed by WorldPosition, one Transform.
@@ -502,10 +502,10 @@ namespace
     {
         // IEngine passes instance handles as pointer-sized values.
         const InstanceIndex InstHandle = Inst;
-        long Child = DALib::Engine->GetRelatedInstance(InstHandle, 1, (intptr_t)-1);
+        long Child = DALib::g_Engine->GetRelatedInstance(InstHandle, 1, (intptr_t)-1);
         while (Child != -1)
         {
-            CObject* const Obj = static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Child));
+            CObject* const Obj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Child));
             if (Obj == Parent)
             {
                 CollectHierarchyObjects(Parent, Child, Set);
@@ -515,7 +515,7 @@ namespace
                 Set.Insert(Obj);
                 CollectHierarchyObjects(Obj, Obj->EngineInstanceId, Set);
             }
-            Child = DALib::Engine->GetRelatedInstance(InstHandle, 1, Child);
+            Child = DALib::g_Engine->GetRelatedInstance(InstHandle, 1, Child);
         }
     }
 }

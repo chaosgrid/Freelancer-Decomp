@@ -438,7 +438,7 @@ void CEqObj::init_docking_points(unsigned int BaseId)
         int AnimChannel = -1;
         if (Sphere.AnimName.c_str()[0] != '\0')
         {
-            AnimChannel = DALib::Anim->PlayScript(AsOpaqueDword(Arch->get_script_index()),
+            AnimChannel = DALib::g_Anim->PlayScript(AsOpaqueDword(Arch->get_script_index()),
                                                  this->EngineInstanceId,
                                                  Sphere.AnimName.c_str(), nullptr, nullptr);
             if (AnimChannel == -1)
@@ -927,7 +927,7 @@ void CEqObj::compute_explosion_dmg_bounding_sphere(float& OutRadius, Vector& Out
 {
     // FUN_062abde0. Same scheme as CArchGroup::GetBoundingSphere, over the root group's
     // instances. Gathered in world space; only the final centre goes back to object space.
-    // No null tests (DALib::Engine, the math engine).
+    // No null tests (DALib::g_Engine, the math engine).
     struct FChildSphere
     {
         Vector Center;   // +0x00 world centre of a root-group child
@@ -941,7 +941,7 @@ void CEqObj::compute_explosion_dmg_bounding_sphere(float& OutRadius, Vector& Out
     // IEngine +0x88 extent; the AABB starts as the root sphere.
     float RootRadius;
     Vector RootLocal;
-    DALib::Engine->GetInstanceExtent(Instance, 1, &RootRadius, &RootLocal);
+    DALib::g_Engine->GetInstanceExtent(Instance, 1, &RootRadius, &RootLocal);
     Vector RootWorld;
     Math->TransformXform(RootWorld, Xform, RootLocal);
     float MinX = RootWorld.x - RootRadius;
@@ -954,18 +954,18 @@ void CEqObj::compute_explosion_dmg_bounding_sphere(float& OutRadius, Vector& Out
     // Every related instance (IEngine +0xd8) in the root group. Bounds fold on the unrounded
     // value; equal or NaN replaces.
     std::vector<FChildSphere> Children;
-    for (long Child = DALib::Engine->GetRelatedInstance(Instance, 0, InvalidInstanceIndex);
+    for (long Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, InvalidInstanceIndex);
          Child != -1;
-         Child = DALib::Engine->GetRelatedInstance(Instance, 0, Child))
+         Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, Child))
     {
         if (inst_to_subobj_id(Child) != SUBOBJ_ID_ROOT)
             continue;
 
         float ChildRadius;
         Vector ChildLocal;
-        DALib::Engine->GetInstanceExtent(Child, 1, &ChildRadius, &ChildLocal);
+        DALib::g_Engine->GetInstanceExtent(Child, 1, &ChildRadius, &ChildLocal);
         Transform const& ChildXform =
-            *DALib::Engine->GetInstanceTransform(Child);
+            *DALib::g_Engine->GetInstanceTransform(Child);
         FChildSphere Sphere;
         Math->TransformXform(Sphere.Center, ChildXform, ChildLocal);
         Sphere.Radius = ChildRadius;
@@ -1254,13 +1254,13 @@ unsigned short CEqObj::inst_to_subobj_id(long Instance) const
 void CEqObj::flush_animations()
 {
     // FUN_062aad30. DestroyScript (IAnimation2 slot 10), not StopPlayback as in
-    // CShip::flush_animations. No null test on DALib::Anim. The vector keeps its capacity.
+    // CShip::flush_animations. No null test on DALib::g_Anim. The vector keeps its capacity.
     for (std::vector<DockAnimInfo>::iterator It = DockingPoints.begin(); It != DockingPoints.end(); ++It)
     {
         if (It->AnimChannel != -1)
         {
             AnimDB::Rem(It->AnimChannel);
-            DALib::Anim->DestroyScript(reinterpret_cast<void*>(It->AnimChannel));
+            DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(It->AnimChannel));
         }
     }
     DockingPoints.clear();
@@ -1269,7 +1269,7 @@ void CEqObj::flush_animations()
 void CEqObj::update_docking_animations(float Dt)
 {
     // FUN_062aab50. Dt is never read. Anim slot 0x40 (GetStoredDuration) and slot 0x14 (see the
-    // note in CShip::open_bay). No null test on DALib::Anim.
+    // note in CShip::open_bay). No null test on DALib::g_Anim.
     (void)Dt;
 
     for (std::vector<DockAnimInfo>::iterator It = DockingPoints.begin(); It != DockingPoints.end(); ++It)
@@ -1278,8 +1278,8 @@ void CEqObj::update_docking_animations(float Dt)
         if (Entry.AnimChannel == -1)
             continue;
 
-        float const Duration = DALib::Anim->GetStoredDuration(Entry.AnimChannel);
-        float const Position = DALib::Anim->GetScriptDuration(reinterpret_cast<void*>(Entry.AnimChannel));
+        float const Duration = DALib::g_Anim->GetStoredDuration(Entry.AnimChannel);
+        float const Position = DALib::g_Anim->GetScriptDuration(reinterpret_cast<void*>(Entry.AnimChannel));
 
         if (Entry.bActive)
         {
@@ -1290,13 +1290,13 @@ void CEqObj::update_docking_animations(float Dt)
                 {
                     unsigned char Flag = 1;
                     notify(INotify::DockAnimEnded, &Flag);
-                    DALib::Anim->EvalPlayback(Entry.AnimChannel, 0, 0.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                    DALib::g_Anim->EvalPlayback(Entry.AnimChannel, 0, 0.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                               AsOpaqueDword(1.0f), nullptr);
                     AnimDB::Add(Entry.AnimChannel);
                 }
                 else if (Duration <= Entry.LastDuration)
                 {
-                    DALib::Anim->EvalPlayback(Entry.AnimChannel, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                    DALib::g_Anim->EvalPlayback(Entry.AnimChannel, 0, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                               AsOpaqueDword(1.0f), nullptr);
                 }
             }
@@ -1307,13 +1307,13 @@ void CEqObj::update_docking_animations(float Dt)
             {
                 unsigned char Flag = 0;
                 notify(INotify::DockAnimEnded, &Flag);
-                DALib::Anim->EvalPlayback(Entry.AnimChannel, 1, -1.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                DALib::g_Anim->EvalPlayback(Entry.AnimChannel, 1, -1.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                           AsOpaqueDword(1.0f), nullptr);
                 AnimDB::Add(Entry.AnimChannel);
             }
             else if (Duration >= Entry.LastDuration)
             {
-                DALib::Anim->EvalPlayback(Entry.AnimChannel, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
+                DALib::g_Anim->EvalPlayback(Entry.AnimChannel, 1, -2.0f, 1.0f, nullptr, AsOpaqueDword(1.0f),
                                           AsOpaqueDword(1.0f), nullptr);
             }
         }

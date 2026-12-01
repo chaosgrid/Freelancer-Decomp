@@ -53,7 +53,7 @@ FButtonMontageTile* FindButtonMontageTile(std::string Name);
 void ClearButtonMontage();
 
 // FUN_00559900 (cdecl) in its retail form -- false without a tile or without its shape; else
-// the shape's texture frame (DALib::TextureLib slot 22, frame 0), its UV rect replaced by the
+// the shape's texture frame (DALib::g_TextureLib slot 22, frame 0), its UV rect replaced by the
 // tile's square inset by 1/256 (DAT_005d748c) and mirrored per Mode (0 plain, 1 horizontal,
 // 2 vertical, 3 both; other values keep the frame's rect), the "buttons" material key
 // (FUN_00402d30), the batch node for the frame (FUN_00402e30, blend 2, find), and one icon of

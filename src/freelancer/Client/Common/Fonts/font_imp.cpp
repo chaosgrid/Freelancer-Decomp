@@ -540,7 +540,7 @@ int FontImp::GetCharWidths(wchar_t const* Text, int Len, int* OutWidths)
 
 int LoadFonts(char const* Path, IFileSystem* Filesys)
 {
-    // FUN_00417800 (from FUN_005b0c30 with DALib::Data).
+    // FUN_00417800 (from FUN_005b0c30 with DALib::g_Data).
     char FullPath[MAX_PATH];
     int Count = 0;
     GetFileSysPath(FullPath, Path, Filesys);

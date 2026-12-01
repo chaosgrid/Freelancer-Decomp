@@ -12,7 +12,7 @@
 #include "common_misc.h"   // GetFileSysPath
 #include "dacom.h"
 #include "render/IRenderPipeline.h"
-#include "render/shading.h"      // ITextureLibrary2 (DALib::TextureLib slot 22)
+#include "render/shading.h"      // ITextureLibrary2 (DALib::g_TextureLib slot 22)
 #include "Space/Cameras/space_camera.h"        // AsCamera
 #include "Interface/win3d.h"               // Win3DGetCamera (DAT_0067dbf8)
 
@@ -41,7 +41,7 @@ void LoadButtonMontage()
         return;
     G_bButtonMontageLoaded = true;
 
-    G_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::Data); // FUN_00425b30
+    G_ButtonShapeDB.Load("Interface\\ButtonTextures.ini", DALib::g_Data); // FUN_00425b30
 
     // Four inlined ShapeDB finds (cmn\shapedb.h:0xf2 on a miss; the last one through
     // FUN_00512660, the same cached find).
@@ -52,7 +52,7 @@ void LoadButtonMontage()
     G_ButtonShapeTalkElement = G_ButtonShapeDB.Find("HUD_talkelement", kShapeDbHeaderLower);
 
     char Path[0x100];
-    GetFileSysPath(Path, "interface\\ButtonMontage.ini", DALib::Data);
+    GetFileSysPath(Path, "interface\\ButtonMontage.ini", DALib::g_Data);
     INI_Reader Reader;
     if (!Reader.open(Path, false) || !Reader.read_header())
         return;
@@ -172,7 +172,7 @@ bool NnMontageDrawTileAt(FButtonMontageTile const* Tile, float const* Position,
 
     // Frame 0 of the shape's texture record (handle, u0, v0, u1, v1).
     unsigned long Frame[5];
-    DALib::TextureLib->GetTextureFrame(Tile->Shape->Texture, 0, Frame);
+    DALib::g_TextureLib->GetTextureFrame(Tile->Shape->Texture, 0, Frame);
 
     double const Inset = static_cast<double>(0.00390625f);   // DAT_005d748c
     float const Low0 = static_cast<float>(static_cast<double>(Tile->U) + Inset);
@@ -231,15 +231,15 @@ void NnMontageFlushButtons()
 {
     // FUN_00559c20. Two render-state savers (EH-tracked in retail) around FUN_00403ea0, which
     // finds the "buttons" container by its key; no null check anywhere.
-    IRenderPipeline* const Pipe17 = DALib::Pipeline;
+    IRenderPipeline* const Pipe17 = DALib::g_Pipeline;
     int Saved17 = 0;
     Pipe17->GetRenderState(D3DRS_ZFUNC, &Saved17);
     Pipe17->SetRenderState(D3DRS_ZFUNC, 8);
-    IRenderPipeline* const Pipe0E = DALib::Pipeline;
+    IRenderPipeline* const Pipe0E = DALib::g_Pipeline;
     int Saved0E = 0;
     Pipe0E->GetRenderState(D3DRS_ZWRITEENABLE, &Saved0E);
     Pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    ScreenQuadFlush(DALib::Pipeline, G_ButtonsMaterialKey);
+    ScreenQuadFlush(DALib::g_Pipeline, G_ButtonsMaterialKey);
     Pipe0E->SetRenderState(D3DRS_ZWRITEENABLE, Saved0E);
     Pipe17->SetRenderState(D3DRS_ZFUNC, Saved17);
 }

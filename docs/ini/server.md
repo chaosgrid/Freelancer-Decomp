@@ -18,7 +18,7 @@ This page lists every place where the dedicated server (`FLServer.exe`) and the 
 
 | Section | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|---|
-| `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::Data`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L794](../../src/FLServer/FLServer.cpp#L794) |
+| `[Freelancer]` | `Data path` | str (whole value) | none | Data directory; opened with `DALib::OpenData` as the game's data root (`DALib::g_Data`). The file in `bin\` spells it `data path`; matching is case-insensitive. | [L794](../../src/FLServer/FLServer.cpp#L794) |
 | `[Freelancer]` | `AppGUID` | GUID text `{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}` | all zero | Application GUID that the server's connection to the list server names; `FLServer.exe` uses it for nothing else. A list server hosts its session with this GUID (the stock value is `{A690F026-26F0-4E57-ACA0-ECF868E48D21}`). Parsed by `ParseGUID` (the all-zero text gives a zero GUID). | [L799](../../src/FLServer/FLServer.cpp#L799) |
 | `[ListServer]` | `hostname` | str (whole value) | `localhost` | Host name or address of the Gun (list) server the server reports to. The connection is made by the list server library `gundll.dll` (see [gundll.md](../re/gundll.md)); a replacement list server needs only this key changed. | [L810](../../src/FLServer/FLServer.cpp#L810) |
 | `[ListServer]` | `port` | float truncated to int (`[0]`) | 39304 (0x9988) | UDP port of the list server (DirectPlay 8). Not range-checked; the library uses its low 16 bits. | [L814](../../src/FLServer/FLServer.cpp#L814) |

@@ -544,7 +544,7 @@ namespace
         if (Bb->Shape != nullptr)
         {
             void* const Handle = Bb->Shape->GetGpuHandle(0);
-            if (DALib::Pipeline->IsTexture(Handle) != 0)
+            if (DALib::g_Pipeline->IsTexture(Handle) != 0)
                 Bb->Shape = nullptr;
         }
     }
@@ -818,7 +818,7 @@ void FCliAsteroid::LoadFieldIni(char const* FieldIniRel)
     INI_Reader Reader;
 
     char FieldIniPath[MAX_PATH] = {};
-    GetFileSysPath(FieldIniPath, FieldIniRel, DALib::Data);
+    GetFileSysPath(FieldIniPath, FieldIniRel, DALib::g_Data);
 
     CubeSize = 0xfa;
     EmptyCubeFreq = 0.0f;
@@ -1832,8 +1832,8 @@ void FCliAsteroid::DrawFarPiece(FSpaceCamera* Cam, int PieceIndex)
         Win3DSetBlendFunc(kWin3DBlendSrcAlpha, kWin3DBlendInvSrcAlpha);
 
         int SavedRs18 = 0;
-        DALib::Pipeline->GetRenderState(D3DRS_ALPHAREF, &SavedRs18);
-        DALib::Pipeline->SetRenderState(D3DRS_ALPHAREF, 5);
+        DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &SavedRs18);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 5);
 
         // The own band when piece < count (+0x154) + base (+0x158); otherwise the first
         // exclusion band that holds it, read unchecked. No band -- nothing drawn.
@@ -1861,7 +1861,7 @@ void FCliAsteroid::DrawFarPiece(FSpaceCamera* Cam, int PieceIndex)
         Win3DEnable(kWin3DDepthTest);
         Win3DSetDepthWrite(1);
         Win3DEnable(kWin3DCullFace);
-        DALib::Pipeline->SetRenderState(D3DRS_ALPHAREF, SavedRs18);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, SavedRs18);
     }
 
     Cam->ZNear = SavedNear;
@@ -2076,7 +2076,7 @@ namespace
                 IRenderableMesh* RMesh = nullptr;
 
                 int const EngineIndex = static_cast<int>(Arch->EngineIndex);
-                if (DALib::Engine->QueryEngineComponent(EngineIndex, Iids::Mesh,
+                if (DALib::g_Engine->QueryEngineComponent(EngineIndex, Iids::Mesh,
                                                         reinterpret_cast<void**>(&Mesh)) < 0)
                 {
                     FDUMP(kFdumpError, "%s(%d) : *** ERROR: IMesh query failed, on asteroid arch (%s)",
@@ -2095,16 +2095,16 @@ namespace
 
                     // The LOD clamped to [0, count - 1] and kept for the next archetype.
                     int LodCount = 0;
-                    DALib::Renderer->GetArchetypeLodCount(
+                    DALib::g_Renderer->GetArchetypeLodCount(
                         static_cast<intptr_t>(EngineIndex), &LodCount);
                     if (Lod + 1 > LodCount)
                         Lod = LodCount - 1;
                     if (Lod < 0)
                         Lod = 0;
-                    DALib::Renderer->SetArchetypeLod(
+                    DALib::g_Renderer->SetArchetypeLod(
                         static_cast<intptr_t>(EngineIndex), Lod);
 
-                    if (DALib::Engine->QueryEngineComponent(
+                    if (DALib::g_Engine->QueryEngineComponent(
                             EngineIndex, Iids::RenderableMesh,
                             reinterpret_cast<void**>(&RMesh)) < 0)
                     {
@@ -2284,7 +2284,7 @@ namespace
     // picks the blend states.
     bool AsteroidUploadMesh(FCliAsteroid* Field, FVertexMemoryLock* Desc, int Line)
     {
-        IVertexBufferManager* const VbMgr = DALib::VertexBuffer;
+        IVertexBufferManager* const VbMgr = DALib::g_VertexBuffer;
         if (VbMgr->LockVertexMemory(Field->MeshDesc.SrcFvf, Field->MeshDesc.SrcCount, Desc) < 0)
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
@@ -2298,7 +2298,7 @@ namespace
         {
             Field->Material->Bind(nullptr);
         }
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         BillboardApplyRenderStates(Pipe, kRsAsteroidCull);
         if (Field->MaxAlpha < 1.0f)
         {
@@ -2318,7 +2318,7 @@ namespace
     // SetView.
     void AsteroidBindCubeTransform(Transform const& CubeXform, Transform const& ViewXform)
     {
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         int Combined = 1;
         Pipe->GetPipelineState(Render::PipelineStateViewspaceLights, &Combined);
         if (Combined != 0)
@@ -2341,7 +2341,7 @@ namespace
     void AsteroidDrawCube(FCliAsteroid* Field, float const* Material, unsigned char* bBlendState,
                           const FVertexMemoryLock* Desc)
     {
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         if (G_AsteroidAlphaSwitch != 0)
         {
             if (Material[3] < 1.0)
@@ -2496,7 +2496,7 @@ namespace
             }
         }
 
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         int Saved18 = 0;
         Pipe->GetRenderState(D3DRS_ALPHAREF, &Saved18);
         unsigned Drawn = 0;

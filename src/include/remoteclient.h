@@ -1,7 +1,7 @@
 // RemoteClient.dll's public exports: the server-side half of the transport (client statistics, the
 // error callback, the IClient and IChatClient getters).
 //
-// FClientStats: only the final five words are written by RemoteClient.dll; the caller owns the
+// ClientStats: only the final five words are written by RemoteClient.dll; the caller owns the
 // preceding part of each record.
 //
 // Retail: RemoteClient.dll.
@@ -23,23 +23,22 @@ class IChatClient;
 
 // Only the final five words are written by RemoteClient.dll (06b39b10).
 // The caller owns the preceding part of each statistics record.
-struct FClientStats
+struct ClientStats  // retail: client_stats_t
 {
     unsigned char Field_0x00[0x64];
-    unsigned long BytesSentGuaranteed;
-    unsigned long BytesReceivedGuaranteed;
-    unsigned long PacketsSentGuaranteed;
-    unsigned long PacketsReceivedGuaranteed;
-    unsigned long ThroughputBps;
+    unsigned long bytesSentGuaranteed;
+    unsigned long bytesReceivedGuaranteed;
+    unsigned long packetsSentGuaranteed;
+    unsigned long packetsReceivedGuaranteed;
+    unsigned long throughputBPS;
 };
-typedef FClientStats client_stats_t;
 
 // ErrorCode is the public name in retail's exported logging callback signature.
 struct ErrorCode
 {
-    unsigned int Value;
+    unsigned int value;
 };
-typedef int (__cdecl* FRemoteClientLogFunction)(ErrorCode Code, const char* Format, ...);
+typedef int (__cdecl* RemoteClientLogFunction)(ErrorCode code, const char* format, ...);
 
 extern "C"
 {
@@ -48,13 +47,13 @@ extern "C"
     REMOTECLIENT_GETTER_API IChatClient* GetChatClientInterface();
 }
 
-REMOTECLIENT_API void SetRemoteClientResponseData(bool bAllowPvp, bool bAllowNewPlayers,
-    int ServerVersion, const wchar_t* Description, unsigned int ServerId,
-    const char* ServerSignature);
+REMOTECLIENT_API void SetRemoteClientResponseData(bool allowPvp, bool allowNewPlayers,
+    int serverVersion, const wchar_t* description, unsigned int serverID,
+    const char* serverSignature);
 REMOTECLIENT_API int GetNumClients();
-REMOTECLIENT_API int GetClientStats(FClientStats* Stats, int* Count);
-REMOTECLIENT_API void SetRemoteClientSessionName(const wchar_t* Name);
-REMOTECLIENT_API void SetRemoteClientPassword(const wchar_t* Password);
-REMOTECLIENT_API void GetRemoteClientPort(std::vector<unsigned long>& Ports);
-REMOTECLIENT_API void ForceClientLogout(unsigned int ClientId);
-REMOTECLIENT_API void SetServerLogFunction(FRemoteClientLogFunction Function);
+REMOTECLIENT_API int GetClientStats(ClientStats* stats, int* count);
+REMOTECLIENT_API void SetRemoteClientSessionName(const wchar_t* name);
+REMOTECLIENT_API void SetRemoteClientPassword(const wchar_t* password);
+REMOTECLIENT_API void GetRemoteClientPort(std::vector<unsigned long>& ports);
+REMOTECLIENT_API void ForceClientLogout(unsigned int clientID);
+REMOTECLIENT_API void SetServerLogFunction(RemoteClientLogFunction function);

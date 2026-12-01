@@ -160,11 +160,11 @@ Observer::~Observer()
 //   IServer::SetTarget takes. A `PUSH EAX` at .text:06cf591c shifts ESP mid-build, so
 //   the store that looks like it hits +0x08 actually writes SubObjId at +0x04.
 //
-// IClient +0x0dc SendServerDestroyObject (ch2 op 0x06, 0x28): FServerDestroyObjectInfo,
+// IClient +0x0dc SendServerDestroyObject (ch2 op 0x06, 0x28): ServerDestroyObjectInfo,
 //   +0x00 object id, byte +0x04 kind (always 0 here) plus pad. A `PUSH EDX` at
 //   .text:06cf5cad shifts ESP, so the id goes first despite the face-value offsets.
 //
-// IClient +0x0d8 SendCommonUpdateObject (ch1 op 0x01, 0x4c): FCommonUpdateObjectInfo,
+// IClient +0x0d8 SendCommonUpdateObject (ch1 op 0x01, 0x4c): CommonUpdateObjectInfo,
 //   +0x00 id, +0x04..+0x10 quaternion, +0x14..+0x1c position, +0x20 (float) ElapsedTime,
 //   +0x24 CShip::Throttle (+0x29c; moved as a dword but a float), +0x28 byte seeded 0xff
 //   and replaced by get_behavior_id() (vt+0x148) only for ships.
@@ -461,9 +461,9 @@ void Observer::update(double Dt)
 
         if (!should_be_visible(Obj)) {
             // Clearing the flag lets the next frame's phase 2 create it again.
-            FServerDestroyObjectInfo Msg;
-            Msg.ObjectId = Obj->get_id();
-            Msg.DestroyType = 0u;               // retail stores a dword 0 at +0x04
+            ServerDestroyObjectInfo Msg;
+            Msg.objectID = Obj->get_id();
+            Msg.destroyType = 0u;               // retail stores a dword 0 at +0x04
             Msg.Pad_0x05[0] = 0u;
             Msg.Pad_0x05[1] = 0u;
             Msg.Pad_0x05[2] = 0u;
@@ -517,18 +517,18 @@ void Observer::update(double Dt)
         Quaternion Orient;
         Server_MatrixToQuat(Orient, Obj->get_orientation());
 
-        FCommonUpdateObjectInfo Msg;
-        Msg.ObjectId = Obj->get_id();
-        Msg.Throttle = 0.0f;         // the non-ship default
+        CommonUpdateObjectInfo Msg;
+        Msg.objectID = Obj->get_id();
+        Msg.throttle = 0.0f;         // the non-ship default
         Msg.Pad_0x29[0] = 0u;
         Msg.Pad_0x29[1] = 0u;
         Msg.Pad_0x29[2] = 0u;
-        Msg.Orientation = Orient;
-        Msg.Position = Position;
+        Msg.orientation = Orient;
+        Msg.position = Position;
         // The observer clock crosses the wire narrowed to a float.
-        Msg.Timestamp = static_cast<float>(ElapsedTime);
+        Msg.timestamp = static_cast<float>(ElapsedTime);
         // Only the ship path replaces this.
-        Msg.State = 0xffu;
+        Msg.state = 0xffu;
 
         CObject* const Raw = Obj->cobj();
         CShip* const Ship =
@@ -536,9 +536,9 @@ void Observer::update(double Dt)
              (static_cast<unsigned int>(Raw->ObjectClass) & CObject::ClassShip) == CObject::ClassShip)
                 ? static_cast<CShip*>(Raw) : nullptr;
         if (Ship != nullptr) {
-            Msg.Throttle = Ship->Throttle;   // CShip+0x29c
+            Msg.throttle = Ship->Throttle;   // CShip+0x29c
             // get_behavior_id (vt+0x148), stored as a byte.
-            Msg.State =
+            Msg.state =
                 static_cast<unsigned char>(Obj->get_behavior_id());
         }
 
@@ -761,7 +761,7 @@ void ObjectList::tick(float Dt, ObjectList* Deferred)
 // FUN_06cf65b0 (thiscall on the view); only caller StarSystem::sp_obj_update. The update
 // goes to the client only once the object was created there, but the simulation is
 // always fed.
-void Observer::send_object_update(FCommonUpdateObjectInfo const* Rec)
+void Observer::send_object_update(CommonUpdateObjectInfo const* Rec)
 {
     if (SinglePlayer())
         return;
@@ -769,14 +769,14 @@ void Observer::send_object_update(FCommonUpdateObjectInfo const* Rec)
     for (SystemTrackedNode* Node = this->Tracked.Head->Next; Node != this->Tracked.Head; Node = Node->Next)
     {
         SystemTrackedObject* const Tracked = Node->Data;
-        if (Tracked->Object->get_id() != Rec->ObjectId)
+        if (Tracked->Object->get_id() != Rec->objectID)
             continue;
 
         if (Tracked->bCreatedOnClient)
             ::g_pClientInterface->SendCommonUpdateObject(PlayerId, *Rec);
 
-        Tracked->Simulation.RemoteUpdate(Rec->Position, Rec->Orientation,
-                                         static_cast<double>(Rec->Timestamp));
+        Tracked->Simulation.RemoteUpdate(Rec->position, Rec->orientation,
+                                         static_cast<double>(Rec->timestamp));
         return;
     }
 }
@@ -878,15 +878,15 @@ bool Observer::on_object_destroyed(GameObject* Obj, int Kind)
 
     // Built BEFORE the search and reused on every exit. Retail stores Kind as a whole
     // dword, so its upper three bytes land in the pad.
-    FServerDestroyObjectInfo Wire;
-    Wire.ObjectId = Obj->get_id();
+    ServerDestroyObjectInfo Wire;
+    Wire.objectID = Obj->get_id();
     unsigned int const KindDword = (unsigned int)Kind;
-    Wire.DestroyType = static_cast<unsigned char>(KindDword & 0xffu);
+    Wire.destroyType = static_cast<unsigned char>(KindDword & 0xffu);
     Wire.Pad_0x05[0] = static_cast<unsigned char>((KindDword >> 8) & 0xffu);
     Wire.Pad_0x05[1] = static_cast<unsigned char>((KindDword >> 16) & 0xffu);
     Wire.Pad_0x05[2] = static_cast<unsigned char>((KindDword >> 24) & 0xffu);
 
-    SystemTrackedNode* const Node = find_by_id(Wire.ObjectId);
+    SystemTrackedNode* const Node = find_by_id(Wire.objectID);
 
     if (Node == nullptr) {
         // Not tracked. Retail still tells the client when the object belonged to this very
@@ -1169,9 +1169,9 @@ void Observer::on_object_left_system(unsigned int const* ObjId, unsigned int con
 
     // Sent when EITHER the dropped record had been created on the client OR bShipGone is set.
     if (bWasCreatedOnClient || bShipGone != 0) {
-        FServerSystemSwitchOutInfo Wire;
-        Wire.ShipId = *ObjId;
-        Wire.GateId = *Destination;
+        ServerSystemSwitchOutInfo Wire;
+        Wire.shipID = *ObjId;
+        Wire.gateID = *Destination;
         g_pClientInterface->SendServerSystemSwitchOut(PlayerId, Wire);
     }
 }
@@ -1198,14 +1198,14 @@ void Observer::on_object_landed(unsigned int const* ObjId, unsigned int const* A
     }
 
     // Built before either test.
-    FServerLandInfo Wire;
-    Wire.ShipId = *ObjId;
-    Wire.DockId = *Arg2;
-    Wire.BaseId = *Arg3;
+    ServerLandInfo Wire;
+    Wire.shipID = *ObjId;
+    Wire.dockID = *Arg2;
+    Wire.baseID = *Arg3;
 
     // A record never created on the client only goes out for this player's own ship.
     PlayerData& Owner = Players[PlayerId];
-    if (!bWasCreatedOnClient && Wire.ShipId != Owner.ship_object_id)
+    if (!bWasCreatedOnClient && Wire.shipID != Owner.ship_object_id)
         return;
 
     // Outside single player, the player's own ship landing autosaves the slot.

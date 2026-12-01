@@ -15,7 +15,7 @@
 #include "DALib.h"
 #include "dacom.h"
 #include "engine/engbase.h"
-#include "readfile.h" // IFileSystem : IComponentFactory (DALib::Data into FDeformLodDesc)
+#include "readfile.h" // IFileSystem : IComponentFactory (DALib::g_Data into FDeformLodDesc)
 
 #include <stdint.h>
 #include <string.h>
@@ -185,7 +185,7 @@ void FEngineCharacterBodyDesc::SetPart(int Index, int TypeId, char const* Path)
     // FUN_004ca220.
     FEngineCharacterPartPath& Record = Part[Index];
     Record.Path = Path; // null -> "", else <= 0x7f chars
-    Record.Source.FileSystem = DALib::Data;
+    Record.Source.FileSystem = DALib::g_Data;
     Record.Source.Name = Record.Path.Data;
     FDeformPartDesc& Slot = Entry[Index];
     Slot.Lods = &Record.Source;
@@ -226,7 +226,7 @@ void* FEngineCharacterBodyDesc::CreateDeformable()
         Materials[Index] = Archetype::ResolveMaterialEntry(PathText, true, 0xffffffffu);
     }
 
-    if (DALib::Deform->CreateAlias(&Instance, reinterpret_cast<FDeformPartTable*>(this), nullptr,
+    if (DALib::g_Deform->CreateAlias(&Instance, reinterpret_cast<FDeformPartTable*>(this), nullptr,
                                    nullptr, nullptr) != 0)
     {
         FDUMP(kFdumpWarning,
@@ -271,7 +271,7 @@ FEngineCharacterAccessoryLink::~FEngineCharacterAccessoryLink()
 InstanceIndex FEngineCharacterAccessoryLink::Connect(long Bone)
 {
     // FUN_004c9e20.
-    const InstanceIndex Instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::Data, nullptr, nullptr,
+    const InstanceIndex Instance = MiscUtilLoadEngineInstance(Mesh.Data, DALib::g_Data, nullptr, nullptr,
                                                       &MaterialPaths, nullptr, nullptr);
     long Hardpoint = -1;
     bool bFailed = true;
@@ -283,7 +283,7 @@ InstanceIndex FEngineCharacterAccessoryLink::Connect(long Bone)
         FHardpointKey CharacterKey;
         CharacterKey.Name = CharacterHardpoint.Data;
         CharacterKey.Crc = DACOM_CRC::GetCRC32(CharacterHardpoint.Data);
-        bFailed = DALib::Hardpoint->ConnectHardpoints(Hardpoint,
+        bFailed = DALib::g_Hardpoint->ConnectHardpoints(Hardpoint,
                                                      &CharacterKey, Instance,
                                                      &AccessoryKey) != 0;
     }
@@ -333,7 +333,7 @@ void FEngineCharacterBody::StopAnimations()
     // FUN_004c9a30.
     if (Deformable == nullptr)
         return;
-    DALib::Deform->DestroyAll(Deformable);
+    DALib::g_Deform->DestroyAll(Deformable);
     for (int Index = 0; Index < 4; ++Index)
     {
         if (AnimIds[Index] != -1)
@@ -352,7 +352,7 @@ void FEngineCharacterBody::Reset()
         Accessories[Index].Release(); // FUN_00420f70
     if (Deformable != nullptr)
     {
-        DALib::Deform->Destroy(Deformable);
+        DALib::g_Deform->Destroy(Deformable);
         Deformable = nullptr;
     }
 }
@@ -362,7 +362,7 @@ long FEngineCharacterBody::GetRootBone() const
     // FUN_004ca480.
     int Bone = -1;
     if (Deformable != nullptr)
-        DALib::Deform->GetFirstBone(Deformable, &Bone);
+        DALib::g_Deform->GetFirstBone(Deformable, &Bone);
     return Bone;
 }
 
@@ -371,8 +371,8 @@ Transform* FEngineCharacterBody::GetRootTransform(Transform* Out) const
     // FUN_004cba10. The bone lookup is inlined (the same body as FUN_004ca480).
     int Bone = -1;
     if (Deformable != nullptr)
-        DALib::Deform->GetFirstBone(Deformable, &Bone);
-    const Transform* const Source = DALib::Engine->GetInstanceTransform(Bone);
+        DALib::g_Deform->GetFirstBone(Deformable, &Bone);
+    const Transform* const Source = DALib::g_Engine->GetInstanceTransform(Bone);
     memcpy(Out, Source, sizeof(Transform));
     return Out;
 }
@@ -385,21 +385,21 @@ void FEngineCharacterBody::Advance(float Dt)
     float const Scaled = Dt * AnimRate;
 
     int Bone = -1;
-    DALib::Deform->GetFirstBone(Deformable, &Bone);
-    DALib::Anim->MixerWalk(static_cast<unsigned long>(Bone), Scaled);
+    DALib::g_Deform->GetFirstBone(Deformable, &Bone);
+    DALib::g_Anim->MixerWalk(static_cast<unsigned long>(Bone), Scaled);
 
     // The bone read again (the same test as FUN_004ca480), then UpdateInstance with the scaled
     // time as its third argument.
     int Root = -1;
     if (Deformable != nullptr)
-        DALib::Deform->GetFirstBone(Deformable, &Root);
+        DALib::g_Deform->GetFirstBone(Deformable, &Root);
     void* TimeArg = nullptr;
     memcpy(&TimeArg, &Scaled, sizeof(Scaled));
-    DALib::Engine->UpdateInstance(Root, 0, TimeArg);
+    DALib::g_Engine->UpdateInstance(Root, 0, TimeArg);
 
     // No playback left -> every slot emptied (no id test here, unlike StopAnimations).
     int Running = 0;
-    DALib::Deform->GetListCount(Deformable, &Running);
+    DALib::g_Deform->GetListCount(Deformable, &Running);
     if (Running != 0)
         return;
 
@@ -459,7 +459,7 @@ bool FEngineCharacterBody::IsPlaybackIdle() const
 {
     // FUN_00560a80. Retail does not test Deformable for null.
     int Running = 0;
-    DALib::Deform->GetListCount(Deformable, &Running);
+    DALib::g_Deform->GetListCount(Deformable, &Running);
     return Running == 0;
 }
 
@@ -493,7 +493,7 @@ bool FEngineCharacterBody::PlayAnimation(char const* Name, unsigned Arg2, float 
 
     void* const Script = GetCharacterInfoDb()->AcquireScriptByName(AnimNames[Slot].Data);
 
-    GENRESULT const Result = DALib::Deform->Play(Deformable, &AnimIds[Slot], Script,
+    GENRESULT const Result = DALib::g_Deform->Play(Deformable, &AnimIds[Slot], Script,
                                                  const_cast<char*>(Name), DwordArg(Arg2),
                                                  DwordArg(Arg3), DwordArg(Arg4), DwordArg(1.0f),
                                                  DwordArg(static_cast<unsigned>(Arg5)),

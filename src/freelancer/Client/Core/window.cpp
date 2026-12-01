@@ -110,11 +110,11 @@ namespace
 {
     void ReleaseRenderDeviceForDeactivate()
     {
-        // DALib::Pipeline slot 14 (+0x38) — what LAB_005b26b0 calls before handing the
+        // DALib::g_Pipeline slot 14 (+0x38) — what LAB_005b26b0 calls before handing the
         // deactivation on to DefWindowProc.
-        if (DALib::Pipeline == nullptr)
+        if (DALib::g_Pipeline == nullptr)
             return;
-        DALib::Pipeline->DestroyGpuResources();
+        DALib::g_Pipeline->DestroyGpuResources();
     }
 
     // LAB_005b2570 state.
@@ -267,7 +267,7 @@ LRESULT CALLBACK ClientWndProc(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam
         OnActivateApp(wparam == 1);
         if (!G_bAppActive && g_display.fullscreen != 0)
         {
-            // DALib::Pipeline slot 14 (+0x38) — release the device while minimised.
+            // DALib::g_Pipeline slot 14 (+0x38) — release the device while minimised.
             ReleaseRenderDeviceForDeactivate();
         }
         break;

@@ -119,7 +119,7 @@ namespace
         }
 
         long const Connector = Gun.GetParentConnector(false);
-        const Matrix* const Ori = DALib::Engine->GetInstanceOrientation(
+        const Matrix* const Ori = DALib::g_Engine->GetInstanceOrientation(
             Connector);
         Matrix ConnectorOri(Ori->E[0][0], Ori->E[0][1], Ori->E[0][2], Ori->E[1][0], Ori->E[1][1], Ori->E[1][2], Ori->E[2][0], Ori->E[2][1], Ori->E[2][2]);
         Matrix Combined;
@@ -165,7 +165,7 @@ void CEGun::JointChannel::Bind(CEGun* NewOwner, long Instance)
         if (fabs((double)Rel->Min - Rel->Max) >= 6.2831854820251465)
             bLimited = 0;
     }
-    if (DALib::Engine->GetJointParams(EngineIndex, 0, &Current) != 0)
+    if (DALib::g_Engine->GetJointParams(EngineIndex, 0, &Current) != 0)
         return;
 
     // No null guards on the owner chain.
@@ -213,8 +213,8 @@ void CEGun::JointChannel::Tick(float Dt)
         Next = Next + kGunTwoPi;
 
     // Set, then read back into the same local; results ignored, no guards.
-    DALib::Engine->SetJointParams(EngineIndex, 0, &Next);
-    DALib::Engine->GetJointParams(EngineIndex, 0, &Next);
+    DALib::g_Engine->SetJointParams(EngineIndex, 0, &Next);
+    DALib::g_Engine->GetJointParams(EngineIndex, 0, &Next);
 
     // Settled when the move was below 1e-4 (DAT_0639c2b8); NaN is not settled.
     bSettled = (fabs((double)(Current) - (double)(Next)) < 1.0e-4) ? 1 : 0;
@@ -551,13 +551,13 @@ static void BindTurretJoints(CEGun& Gun, long Root)
     if (InstanceRelative(Root)->Type == kJointTypeRev)
         Gun.Yaw.Bind(&Gun, Root);
 
-    long Child = DALib::Engine->GetRelatedInstance(RootInst, 1, InvalidInstanceIndex);
+    long Child = DALib::g_Engine->GetRelatedInstance(RootInst, 1, InvalidInstanceIndex);
     while (Child != kInvalidEngineInstance)
     {
         FEngineJointBlock const* const ChildRel = InstanceRelative(Child);
         if (ChildRel != nullptr && ChildRel->Type == kJointTypeRev)
             Gun.Pitch.Bind(&Gun, Child);
-        Child = DALib::Engine->GetRelatedInstance(RootInst, 1, Child);
+        Child = DALib::g_Engine->GetRelatedInstance(RootInst, 1, Child);
     }
 }
 
@@ -587,7 +587,7 @@ void CEGun::ComputeTurretFrame()
     // pitch the root's raw instance orientation. No null tests anywhere.
     long const Root = GetRootIndex();
     long const Conn = GetParentConnector(false);
-    Matrix const ConnOri = *DALib::Engine->GetInstanceOrientation(Conn);
+    Matrix const ConnOri = *DALib::g_Engine->GetInstanceOrientation(Conn);
 
     // Bound yaw: the root's relative axis; unbound: (0,1,0) through the rest orientation. Either
     // way it then goes through ConnOri.
@@ -613,14 +613,14 @@ void CEGun::ComputeTurretFrame()
     Vector PitchAxisWS;
     if (Pitch.EngineIndex != kInvalidEngineInstance)
     {
-        const InstanceIndex Parent = DALib::Engine->GetInstanceParent((long)Pitch.EngineIndex);
-        Matrix const ParentOri = *DALib::Engine->GetInstanceOrientation(Parent);
+        const InstanceIndex Parent = DALib::g_Engine->GetInstanceParent((long)Pitch.EngineIndex);
+        Matrix const ParentOri = *DALib::g_Engine->GetInstanceOrientation(Parent);
         FEngineJointBlock const* const Rel = InstanceRelative(Pitch.EngineIndex);
         Acquire3DMathEngine()->TransformMatrix(PitchAxisWS, ParentOri, Rel->Axis);
     }
     else
     {
-        Matrix const RootOri = *DALib::Engine->GetInstanceOrientation(Root);
+        Matrix const RootOri = *DALib::g_Engine->GetInstanceOrientation(Root);
         Vector Right;
         Right.x = 1.0f;
         Right.y = 0.0f;
@@ -655,7 +655,7 @@ void CEGun::DecomposeJointMotion(Vector const& Dir, float& OutYaw, float& OutPit
     // and pitch = atan(y / hypot(x, z)) through x87 FPATAN (math engine DAT_063fc184). No null
     // tests.
     long Conn = GetParentConnector(false);
-    const Matrix* Ori = DALib::Engine->GetInstanceOrientation(Conn);
+    const Matrix* Ori = DALib::g_Engine->GetInstanceOrientation(Conn);
     Matrix ConnOri(Ori->E[0][0], Ori->E[0][1], Ori->E[0][2], Ori->E[1][0], Ori->E[1][1], Ori->E[1][2], Ori->E[2][0], Ori->E[2][1], Ori->E[2][2]);
 
     I3DMathEngine* Math = Acquire3DMathEngine();
@@ -689,8 +689,8 @@ Vector CEGun::GetTurretOrigin() const
     {
         // The pitch joint's world position minus its oriented relative child position.
         const InstanceIndex PitchInst = (long)Pitch.EngineIndex;
-        Matrix const PitchOri = *DALib::Engine->GetInstanceOrientation(PitchInst);
-        Vector const PitchPos = *DALib::Engine->GetInstancePosition(PitchInst);
+        Matrix const PitchOri = *DALib::g_Engine->GetInstanceOrientation(PitchInst);
+        Vector const PitchPos = *DALib::g_Engine->GetInstancePosition(PitchInst);
         FEngineJointBlock const* const Rel = InstanceRelative(Pitch.EngineIndex);
         Vector Offset;
         Acquire3DMathEngine()->TransformMatrix(Offset, PitchOri, Rel->ChildPos);
@@ -701,8 +701,8 @@ Vector CEGun::GetTurretOrigin() const
         return Origin;
     }
     if (Yaw.EngineIndex != kInvalidEngineInstance)
-        return *DALib::Engine->GetInstancePosition((long)Yaw.EngineIndex);
-    return *DALib::Engine->GetInstancePosition(GetRootIndex());
+        return *DALib::g_Engine->GetInstancePosition((long)Yaw.EngineIndex);
+    return *DALib::g_Engine->GetInstancePosition(GetRootIndex());
 }
 
 bool CEGun::IsJointInMotion() const
@@ -915,7 +915,7 @@ bool CEGun::ComputeTgtLeadPosition(Vector& Out) const
     }
 
     // The shooter is barrel 0's object (looked up unconditionally), else the owner.
-    CObject* Shooter = (CObject*)(DALib::Engine->GetInstanceUserData(
+    CObject* Shooter = (CObject*)(DALib::g_Engine->GetInstanceUserData(
         (long)(Barrels[0].EngineIndex)));
     if (Shooter == nullptr)
         Shooter = Owner;

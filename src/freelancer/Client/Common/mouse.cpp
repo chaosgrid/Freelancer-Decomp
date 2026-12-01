@@ -716,11 +716,11 @@ namespace
         int Saved;
     };
 
-    // Build the saver from the current DALib::Pipeline, then force Value through the saver's own
+    // Build the saver from the current DALib::g_Pipeline, then force Value through the saver's own
     // pipeline and state, as retail does after every GetRenderState.
     void RenderStateSaveAndSet(FRenderStateSave* Save, int State, int Value)
     {
-        Save->Pipeline = DALib::Pipeline;
+        Save->Pipeline = DALib::g_Pipeline;
         Save->State = State;
         Save->Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, &Save->Saved);
         Save->Pipeline->SetRenderState((D3DRENDERSTATETYPE)Save->State, Value);
@@ -1097,8 +1097,8 @@ void MouseFrameUpdate()
 void MouseInitCursors()
 {
     // FUN_0041e5c0.
-    G_MouseShapeDB.Load("mouse.ini", DALib::Data); // FUN_00425b30
-    LoadCursors("mouse.ini", DALib::Data);         // FUN_0041df30
+    G_MouseShapeDB.Load("mouse.ini", DALib::g_Data); // FUN_00425b30
+    LoadCursors("mouse.ini", DALib::g_Data);         // FUN_0041df30
     G_bCursorsReady = true;
     MouseSetCursor("DEFAULT", false);
 }

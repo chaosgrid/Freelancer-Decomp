@@ -237,7 +237,7 @@ void FObjectShipEngineFx::Update(float Delta)
     ToFMatrix(Local.Rotation, Orient);
     ToFVector(Local.Translation, Pos);
     Transform const* const InstanceXform =
-        DALib::Engine->GetInstanceTransform(Instance);
+        DALib::g_Engine->GetInstanceTransform(Instance);
     Transform Product;
     ObjectShipMath()->MulTransform(Product, *InstanceXform, Local);
     Transform Xform = Product;
@@ -333,7 +333,7 @@ FObjectShip::~FObjectShip()
     Visuals.Clear();
     // +0x70 keeps its value after the model is destroyed.
     if (Instance != kRoomObjectNoInstance)
-        DALib::Engine->DestroyInstance(Instance);
+        DALib::g_Engine->DestroyInstance(Instance);
     // Cleared whichever ship this is.
     G_GfObjectShip = nullptr;
 }
@@ -379,7 +379,7 @@ void FObjectShip::RebuildModel()
     Visuals.Clear();
     if (Instance != kRoomObjectNoInstance)
     {
-        DALib::Engine->DestroyInstance(Instance);
+        DALib::g_Engine->DestroyInstance(Instance);
         Instance = kRoomObjectNoInstance;
     }
 
@@ -391,7 +391,7 @@ void FObjectShip::RebuildModel()
     // The material entries go into RoomObject +0x20.
     Archetype::ICliObj* const Companion = Ship->Companion;
     long Handle = -1;
-    Instance = MiscUtilLoadEngineInstance(Ship->DaArchetype.Value, DALib::Data, nullptr, nullptr,
+    Instance = MiscUtilLoadEngineInstance(Ship->DaArchetype.Value, DALib::g_Data, nullptr, nullptr,
                                           Archetype::CliObjMaterialPaths(Companion),
                                           &MaterialEntries, &Handle);
     if (Instance != kRoomObjectNoInstance)
@@ -449,22 +449,22 @@ void FObjectShip::Update(double DeltaSeconds)
         FObjectShipEngineSound& Loop = LoopSounds[Index];
         if (Loop.Instance != kRoomObjectNoInstance && Loop.Source != nullptr)
         {
-            const float* const At = reinterpret_cast<const float*>(DALib::Engine->GetInstancePosition(Loop.Instance));
+            const float* const At = reinterpret_cast<const float*>(DALib::g_Engine->GetInstancePosition(Loop.Instance));
             Vector Where = {At[0], At[1], At[2]};
             Loop.Source->SetPosition(&Where);
         }
         FObjectShipEngineSound& Rumble = RumbleSounds[Index];
         if (Rumble.Instance != kRoomObjectNoInstance && Rumble.Source != nullptr)
         {
-            const Vector* const At = DALib::Engine->GetInstancePosition(Rumble.Instance);
+            const Vector* const At = DALib::g_Engine->GetInstancePosition(Rumble.Instance);
             Vector Where = {At->x, At->y, At->z};
             Rumble.Source->SetPosition(&Where);
         }
         EngineFx[Index].Update(Delta);
     }
 
-    DALib::Anim->MixerWalk(static_cast<unsigned long>(Instance), Delta);
-    DALib::Engine->UpdateInstance(Instance, 0, AsOpaqueDword(Delta));
+    DALib::g_Anim->MixerWalk(static_cast<unsigned long>(Instance), Delta);
+    DALib::g_Engine->UpdateInstance(Instance, 0, AsOpaqueDword(Delta));
     if (bRunningLights != 0)
         Visuals.UpdateFlashLights(Delta);
 }
@@ -602,7 +602,7 @@ void FObjectShip::StartEngineSound()
             // character_loop_sound (+0x78), the element's source as the handle. Retail keeps
             // bits 3..7 of the flag byte from an unwritten stack slot; the port writes 0.
             FObjectShipEngineSound& Loop = LoopSounds[Index];
-            const Vector* const LoopAt = DALib::Engine->GetInstancePosition(Loop.Instance);
+            const Vector* const LoopAt = DALib::g_Engine->GetInstancePosition(Loop.Instance);
             FEngineSoundKey LoopKey;
             LoopKey.Offset = 0;
             LoopKey.Flags = 3;
@@ -616,7 +616,7 @@ void FObjectShip::StartEngineSound()
 
             // rumble_sound (+0x60), the same way.
             FObjectShipEngineSound& Rumble = RumbleSounds[Index];
-            const Vector* const RumbleAt = DALib::Engine->GetInstancePosition(Rumble.Instance);
+            const Vector* const RumbleAt = DALib::g_Engine->GetInstancePosition(Rumble.Instance);
             FEngineSoundKey RumbleKey;
             RumbleKey.Offset = 0;
             RumbleKey.Flags = 3;
@@ -801,7 +801,7 @@ FDealerShipObject::~FDealerShipObject()
     // FUN_004438a0.
     Visuals.Clear();
     if (Instance != kRoomObjectNoInstance)
-        DALib::Engine->DestroyInstance(Instance);
+        DALib::g_Engine->DestroyInstance(Instance);
 }
 
 bool FDealerShipObject::IsVisible()
@@ -820,7 +820,7 @@ void FDealerShipObject::Load(FDealerShipDesc const& Desc)
     // The material entries go into RoomObject +0x20.
     Archetype::ICliObj* const Companion = Desc.Ship->Companion;
     long Handle = -1;
-    Instance = MiscUtilLoadEngineInstance(Desc.Ship->DaArchetype.Value, DALib::Data, nullptr,
+    Instance = MiscUtilLoadEngineInstance(Desc.Ship->DaArchetype.Value, DALib::g_Data, nullptr,
                                           nullptr, Archetype::CliObjMaterialPaths(Companion),
                                           &MaterialEntries, &Handle);
     if (Instance != kRoomObjectNoInstance)
@@ -844,7 +844,7 @@ void FDealerShipObject::Load(FDealerShipDesc const& Desc)
 void FDealerShipObject::Update(double DeltaSeconds)
 {
     // LAB_00443a10. No option test.
-    DALib::Engine->UpdateInstance(Instance, 0, AsOpaqueDword(static_cast<float>(DeltaSeconds)));
+    DALib::g_Engine->UpdateInstance(Instance, 0, AsOpaqueDword(static_cast<float>(DeltaSeconds)));
 }
 
 InstanceIndex FDealerShipObject::GetEngineInstance()
@@ -893,7 +893,7 @@ void GfShipApplyCollisionDamage(InstanceIndex InstancePtr)
         {
             const InstanceIndex Part = Parts[PartIndex];
             FEngineName NameOut;
-            char const* Name = DALib::Engine->GetInstanceName(&NameOut, Part)->Text;
+            char const* Name = DALib::g_Engine->GetInstanceName(&NameOut, Part)->Text;
             if (Name == nullptr)
                 Name = "";
             Archetype::CollisionGroup const* const Group = Ship->get_group_by_id(It->Id);
@@ -902,7 +902,7 @@ void GfShipApplyCollisionDamage(InstanceIndex InstancePtr)
                 continue;
             if (_stricmp(Name, Group->ObjName) != 0) // DACOM stricmp
                 continue;
-            DALib::Engine->DestroyInstance(Part);
+            DALib::g_Engine->DestroyInstance(Part);
             Parts[PartIndex] = -1;
         }
     }
@@ -927,7 +927,7 @@ void GfShipApplyCollisionDamage(InstanceIndex InstancePtr)
             char const* const HpName = Dmg->Hardpoint.Value;
             Archetype::Root* const Arch = Archetype::GetSimple(Dmg->Arch.Id);
             const InstanceIndex Child = MiscUtilLoadEngineInstance(
-                Arch->DaArchetype.Value, DALib::Data, nullptr, nullptr,
+                Arch->DaArchetype.Value, DALib::g_Data, nullptr, nullptr,
                 Archetype::CliObjMaterialPaths(Arch->Companion), nullptr, nullptr);
             FHardpointKey ChildKey;
             ChildKey.Name = "DpConnect";
@@ -936,7 +936,7 @@ void GfShipApplyCollisionDamage(InstanceIndex InstancePtr)
             ParentKey.Name = HpName;
             ParentKey.Crc = DACOM_CRC::GetCRC32(HpName);
             long const Parent = Summary.find_name_instance(HpName);
-            DALib::Hardpoint->ConnectHardpoints(static_cast<intptr_t>(Parent),
+            DALib::g_Hardpoint->ConnectHardpoints(static_cast<intptr_t>(Parent),
                                                 &ParentKey, Child, &ChildKey);
         }
     }
@@ -948,19 +948,19 @@ void GfShipApplyCollisionDamage(InstanceIndex InstancePtr)
 void GfShipPlaceOnMount(InstanceIndex Instance, Csys const* Frame)
 {
     // FUN_00448c40. Only the low byte of GetHardpoint's result is tested.
-    const ArchetypeIndex ArchHandle = DALib::Engine->GetInstanceArchetype(Instance);
+    const ArchetypeIndex ArchHandle = DALib::g_Engine->GetInstanceArchetype(Instance);
     FHardpointKey Key;
     Key.Name = "HpMount";
     Key.Crc = DACOM_CRC::GetCRC32("HpMount");
     HardpointInfo Mount;
-    if ((DALib::Hardpoint->GetHardpoint(ArchHandle, &Key, &Mount) & 0xffu) == 0)
+    if ((DALib::g_Hardpoint->GetHardpoint(ArchHandle, &Key, &Mount) & 0xffu) == 0)
     {
         Mount.Position.x = 0.0f;
         Mount.Position.y = 0.0f;
         Mount.Position.z = 0.0f;
         MatrixSetIdentity(Mount.Orient);
     }
-    DALib::Engine->ReleaseHandle(ArchHandle);
+    DALib::g_Engine->ReleaseHandle(ArchHandle);
 
     Matrix MountRotation;
     ToFMatrix(MountRotation, Mount.Orient);
@@ -977,8 +977,8 @@ void GfShipPlaceOnMount(InstanceIndex Instance, Csys const* Frame)
     ObjectShipMountMath()->MulTransform(Placed, FrameXform, Inverse);
 
     Transform Copy = Placed;
-    DALib::Engine->SetInstanceMatrix(Instance, &Copy);
-    DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+    DALib::g_Engine->SetInstanceMatrix(Instance, &Copy);
+    DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
 }
 
 Csys GfShipMountOffset(HardpointSummary const* Summary, char const* HpName, InstanceIndex RootInstance)
@@ -1005,9 +1005,9 @@ Csys GfShipMountOffset(HardpointSummary const* Summary, char const* HpName, Inst
     ToFVector(LocalPos, Info.Position);
 
     Transform const* const HpXform =
-        DALib::Engine->GetInstanceTransform(HpInstance);
+        DALib::g_Engine->GetInstanceTransform(HpInstance);
     Transform const* const RootXform =
-        DALib::Engine->GetInstanceTransform(RootInstance);
+        DALib::g_Engine->GetInstanceTransform(RootInstance);
 
     Transform HpInverse;
     ShipInverseFrame(HpInverse, HpXform->Rotation, HpXform->Translation);

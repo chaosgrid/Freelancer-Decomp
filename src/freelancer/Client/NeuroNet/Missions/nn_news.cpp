@@ -161,7 +161,7 @@ NnNews::~NnNews()
     VideoMaterial.Release(); // FUN_0042cc50
     VideoTexture = nullptr;
     VideoMaterial.Reset();   // FUN_0042cc30
-    DALib::MaterialLib->DeleteGroup(MaterialGroup); // slot 10
+    DALib::g_MaterialLib->DeleteGroup(MaterialGroup); // slot 10
     MaterialGroup = -1;
 }
 

@@ -34,8 +34,8 @@ static_assert(offsetof(HardpointInfo, ParentInstance) == 0x34, "parent instance 
 
 // ---------------------------------------------------------------------------
 // Hardpoint lookup -- 0xae940 / 0xae960 / 0xaeb70 / 0xaeba0.
-// The shared core walks the engine instance tree: DALib::Engine slot 25 turns the handle into
-// an instance, DALib::Hardpoint slot 3 answers a {name, CRC32} query against it, slot 15
+// The shared core walks the engine instance tree: DALib::g_Engine slot 25 turns the handle into
+// an instance, DALib::g_Hardpoint slot 3 answers a {name, CRC32} query against it, slot 15
 // releases the instance, and slot 54 enumerates children for the recursion. On a hit the
 // handle of the node it was found on comes back through OutHandle.
 // ---------------------------------------------------------------------------

@@ -31,7 +31,7 @@
 #include "common_misc.h"             // SinglePlayer, GetFileSysPath
 #include "common_universe.h"
 #include "dacom.h"
-#include "DALib.h"                   // DALib::Engine / Pipeline / Data
+#include "DALib.h"                   // DALib::g_Engine / g_Pipeline / g_Data
 #include "engine/engbase.h"          // IEngine
 #include "render/IRenderPipeline.h" // IRPVertexBuffer / IRPIndexBuffer / IRPDraw
 #include "string_ids.h"
@@ -75,7 +75,7 @@ void* G_NavMapBufferHandles[3] = {nullptr, nullptr, nullptr};
 void NavMapScaleMeshRotation(FMeshHolder* Holder, float Factor)
 {
     // Inlined in retail. No test of the instance handle.
-    IEngine* const Engine = DALib::Engine;
+    IEngine* const Engine = DALib::g_Engine;
     Transform Xform;
     memcpy(&Xform, Engine->GetInstanceTransform(Holder->EngineInstance), sizeof(Xform));
     if (G_NavMapMath == nullptr)
@@ -298,13 +298,13 @@ NeuroNetNavMap::NeuroNetNavMap()
 
     // The pipeline interfaces, once per process.
     if (G_NavMapVertexBuffer == nullptr)
-        DALib::Pipeline->QueryInterface(Iids::RPVertexBuffer,
+        DALib::g_Pipeline->QueryInterface(Iids::RPVertexBuffer,
                                         reinterpret_cast<void**>(&G_NavMapVertexBuffer));
     if (G_NavMapIndexBuffer == nullptr)
-        DALib::Pipeline->QueryInterface(Iids::RPIndexBuffer,
+        DALib::g_Pipeline->QueryInterface(Iids::RPIndexBuffer,
                                         reinterpret_cast<void**>(&G_NavMapIndexBuffer));
     if (G_NavMapDraw == nullptr)
-        DALib::Pipeline->QueryInterface(Iids::RPDraw, reinterpret_cast<void**>(&G_NavMapDraw));
+        DALib::g_Pipeline->QueryInterface(Iids::RPDraw, reinterpret_cast<void**>(&G_NavMapDraw));
 
     // The systems the nav map never shows a name for.
     SkipSystemIds[0] = Universe::get_system_id("St02");
@@ -414,7 +414,7 @@ bool NeuroNetNavMap::HitTest(Vector const* Ray)
 
     Transform Xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f), {0.0f, 0.0f, 0.0f}};
     if (MeshHolder.HasInstance())
-        memcpy(&Xform, DALib::Engine->GetInstanceTransform(MeshHolder.EngineInstance),
+        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
                sizeof(Xform));
 
     // The side panels' boxes.
@@ -1027,7 +1027,7 @@ void NeuroNetNavMap::LoadMapResources()
                                 true);
     PrettyMapMesh.LoadFromPath("Interface\\NeuroNet\\NavMap\\NewNavMap\\NAV_prettymap.3db", 0, true);
 
-    IEngine* const Engine = DALib::Engine;
+    IEngine* const Engine = DALib::g_Engine;
     float Transform[12];
 
     // The first zoomed map at MeshPosition, its rotation scaled by 1.5.
@@ -1054,7 +1054,7 @@ void NeuroNetNavMap::LoadMapResources()
     Engine->UpdateInstance(PrettyMapMesh.EngineInstance, 0, nullptr);
 
     // The shapes (the inline ShapeDB.h:0xf2 find, "cmn\shapedb.h").
-    Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::Data);
+    Shapes.Load("Interface\\NeuroNet\\NavMap\\NewNavMap\\NavMapTextures.ini", DALib::g_Data);
     for (int Index = 0; Index < 9; ++Index)
         TerrainShapes[Index] = Shapes.Find(kNavMapTerrainShapeNames[Index], kShapeDbHeaderLower);
     WaypathShape = Shapes.Find("nav_waypathtexture", kShapeDbHeaderLower);
@@ -1253,7 +1253,7 @@ FNavMapItem* NeuroNetNavMap::AddItem(int Kind, int Type, float X, float Y, float
     strcat(Path, ".3db");
 
     char FullPath[0x104];
-    GetFileSysPath(FullPath, Path, DALib::Data);
+    GetFileSysPath(FullPath, Path, DALib::g_Data);
     if (_access(FullPath, 0) == -1)
     {
         delete Item;

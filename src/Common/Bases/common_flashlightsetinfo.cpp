@@ -9,7 +9,7 @@
 #include "common_csys.h"  // Csys, Csys_interpolate, Acquire3DMathEngine
 #include "common_misc.h"  // malloc_strfree
 #include "x86math.h"      // I3DMathEngine::MulTransform
-#include "DALib.h"        // DALib::Engine
+#include "DALib.h"        // DALib::g_Engine
 #include "dacom.h"        // FDUMP
 #include "Core/common_dacom_stricmp.h"
 
@@ -100,7 +100,7 @@ void FlashLightSetInfo::fixup(long Instance, HardpointSummary const* HpSum, Room
                 Local.Rotation = Info->Orient;
                 Local.Translation = Info->Position;
                 Transform const* const InstanceXform =
-                    DALib::Engine->GetInstanceTransform(HpInstance);
+                    DALib::g_Engine->GetInstanceTransform(HpInstance);
                 I3DMathEngine* const Math = Acquire3DMathEngine();
                 Transform World;
                 Math->MulTransform(World, *InstanceXform, Local);

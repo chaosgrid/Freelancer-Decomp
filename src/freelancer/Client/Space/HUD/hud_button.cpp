@@ -31,7 +31,7 @@ namespace
     // then UpdateInstance(+0x04, 0, 0).
     void HolderSetMatrixAndUpdate(FClientMeshHolder* Holder, float* Transform12)
     {
-        DALib::Engine->SetInstanceMatrix(Holder->EngineInstance, reinterpret_cast<const Transform*>(Transform12));
+        DALib::g_Engine->SetInstanceMatrix(Holder->EngineInstance, reinterpret_cast<const Transform*>(Transform12));
         Holder->Update();
     }
 }
@@ -63,8 +63,8 @@ bool WinButtonProjectedRect(FClientMeshHolder* Holder, float* OutRect4)
 
     float Radius = 0.0f;
     Vector Center;
-    DALib::Engine->GetInstanceExtent(Holder->EngineInstance, 0, &Radius, &Center);
-    const Vector* const Pos = DALib::Engine->GetInstancePosition(Holder->EngineInstance);
+    DALib::g_Engine->GetInstanceExtent(Holder->EngineInstance, 0, &Radius, &Center);
+    const Vector* const Pos = DALib::g_Engine->GetInstancePosition(Holder->EngineInstance);
     Vector World;
     World.x = Center.x + Pos->x;
     World.y = Center.y + Pos->y;

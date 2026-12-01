@@ -492,7 +492,7 @@ struct CMissionObjectives {
 };
 
 // Layout ({FmtStr Text; uint Type;}, 0x1c bytes) in rpc_iclient_args.h.
-struct CSetMissionMessage;
+struct SetMissionMessageInfo;
 
 // Retail layout (0x30 bytes), from the default ctor at 0x06d5b320:
 //   +0x00  vftable (one slot, the scalar deleting dtor at 0x06ce13c0)
@@ -523,7 +523,7 @@ public:
     void SendChat(int Style, const wchar_t* Msg, ...);
     void DeliverChat(unsigned long MsgType, const void* MsgData);
     void SetMissionObjectives(CMissionObjectives& Objs);
-    void SetMissionMessage(CSetMissionMessage& Msg);
+    void SetMissionMessage(SetMissionMessageInfo& Msg);
     void StoreMemberList(std::vector<unsigned int>& OutMembers);
     void RewardMembers(int Amount);
     unsigned int GetMissionID();

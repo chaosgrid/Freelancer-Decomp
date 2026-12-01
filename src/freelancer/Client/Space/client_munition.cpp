@@ -632,12 +632,12 @@ void FClientGuidedGameobj::GetConstEffectTransform(Transform* Out)
     float Extents[6];
     const ArchetypeIndex MeshId =
         (Object->get_archetype()->EngineIndex);
-    if (DALib::Renderer->GetBounds(MeshId, 1.0f, Extents) != 0)
+    if (DALib::g_Renderer->GetBounds(MeshId, 1.0f, Extents) != 0)
     {
         Vector Center;
         const ArchetypeIndex MeshIdAgain =
             (Object->get_archetype()->EngineIndex);
-        if (DALib::Renderer->GetCentroid(MeshIdAgain, 1.0f, &Center) != 0)
+        if (DALib::g_Renderer->GetCentroid(MeshIdAgain, 1.0f, &Center) != 0)
         {
             Local.Translation.x = Center.x;
             Local.Translation.y = Center.y;

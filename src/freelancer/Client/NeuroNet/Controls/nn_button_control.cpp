@@ -185,7 +185,7 @@ namespace
             {
                 // GetInstanceExtent(+0x84, 1, &Size, &Centre) -- no instance test.
                 Vector Centre;
-                DALib::Engine->GetInstanceExtent(Button->MeshHolder.EngineInstance, 1, &Size,
+                DALib::g_Engine->GetInstanceExtent(Button->MeshHolder.EngineInstance, 1, &Size,
                                                  &Centre);
             }
         }
@@ -340,8 +340,8 @@ void NnButtonControl::SetPosition(Vector const* NewPosition)
         Instance.y = Position.y;
         Instance.z = Position.z;
     }
-    DALib::Engine->SetInstancePosition(MeshHolder.EngineInstance, &Instance);
-    DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Instance);
+    DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
 }
 
 void NnButtonControl::SetOrientation(Matrix const* NewOrientation)
@@ -358,8 +358,8 @@ void NnButtonControl::SetOrientation(Matrix const* NewOrientation)
     memcpy(&Orientation, &Result, sizeof(Orientation));
     if (!HasInstance(this))
         return;
-    DALib::Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Orientation);
-    DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Orientation);
+    DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
 }
 
 bool NnButtonControl::Create(Win3D* NewParent, void* Data)
@@ -420,8 +420,8 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
                     Placed.z = Offset.z + Position.z;
                     Placed.y = Offset.y + Position.y;
                     Placed.x = Position.x + Offset.x;
-                    DALib::Engine->SetInstancePosition(MeshHolder.EngineInstance, &Placed);
-                    DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+                    DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Placed);
+                    DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
                 }
                 continue;
             }
@@ -615,8 +615,8 @@ void NnButtonControl::Draw()
         Angles.y = SpinAngle;
         Angles.z = 0.0f;
         Matrix Spun = RotateMatrix(Angles);
-        DALib::Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Spun);
-        DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Spun);
+        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
     }
 
     // The colours. Glow starts black; both +0x330 bit-3 arms in retail produce the same pair,
@@ -813,7 +813,7 @@ void NnButtonControl::ShowToolTip()
     if (HasInstance(this))
     {
         Transform Xform;
-        memcpy(&Xform, DALib::Engine->GetInstanceTransform(MeshHolder.EngineInstance),
+        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
                sizeof(Xform));
         Info.WorldPos[0] = Xform.Translation.x;
         Info.WorldPos[1] = Xform.Translation.y;
@@ -925,8 +925,8 @@ void NnButtonControl::Init(char const* NewMeshPath, char const* NewMesh2,
         Placed.x = Offset.x + Position.x;
         Placed.y = Offset.y + Position.y;
         Placed.z = Offset.z + Position.z;
-        DALib::Engine->SetInstancePosition(MeshHolder.EngineInstance, &Placed);
-        DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Placed);
+        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
     }
 
     if (Hardpoint != nullptr)
@@ -1011,7 +1011,7 @@ namespace
         Info.Ids = Ids;
         Info.IdsAlt = Ids;
         Transform Xform;
-        memcpy(&Xform, DALib::Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance),
+        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(Control->MeshHolder.EngineInstance),
                sizeof(Xform));
         Info.WorldPos[0] = Xform.Translation.x;
         Info.WorldPos[1] = Xform.Translation.y;
@@ -1050,15 +1050,15 @@ void NnToggleButtonControl::PlaceToggleMesh()
         Placed.x = Offset.x + Position.x;
         Placed.y = Offset.y + Position.y;
         Placed.z = Offset.z + Position.z;
-        DALib::Engine->SetInstancePosition(ToggleMesh.EngineInstance, &Placed);
-        DALib::Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(ToggleMesh.EngineInstance, &Placed);
+        DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
         if (HasInstance(this))
         {
             Transform Xform;
-            memcpy(&Xform, DALib::Engine->GetInstanceTransform(MeshHolder.EngineInstance),
+            memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
                    sizeof(Xform));
-            DALib::Engine->SetInstanceOrientation(ToggleMesh.EngineInstance, &Xform.Rotation);
-            DALib::Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
+            DALib::g_Engine->SetInstanceOrientation(ToggleMesh.EngineInstance, &Xform.Rotation);
+            DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
         }
     }
     RefreshAttachment(); // slot 35
@@ -1075,7 +1075,7 @@ bool NnToggleButtonControl::Create(Win3D* NewParent, void* Data)
     if (Mesh2.c_str()[0] != '\0')
     {
         ToggleMesh.LoadFromPath(Mesh2.c_str(), 0, false);
-        DALib::Engine->SetInstanceUserData(ToggleMesh.EngineInstance, &MeshHolder.UserFloats[0]);
+        DALib::g_Engine->SetInstanceUserData(ToggleMesh.EngineInstance, &MeshHolder.UserFloats[0]);
         PlaceToggleMesh();
     }
 
@@ -1107,7 +1107,7 @@ void NnToggleButtonControl::Init(char const* NewMeshPath, char const* NewMesh2,
     if (NewMesh2 != nullptr)
     {
         ToggleMesh.LoadFromPath(NewMesh2, 0, false); // FUN_0059ec80(path, 0, 0)
-        DALib::Engine->SetInstanceUserData(ToggleMesh.EngineInstance, &MeshHolder.UserFloats[0]);
+        DALib::g_Engine->SetInstanceUserData(ToggleMesh.EngineInstance, &MeshHolder.UserFloats[0]);
         PlaceToggleMesh();
     }
 
@@ -1129,10 +1129,10 @@ void NnToggleButtonControl::SetPosition(Vector const* NewPosition)
     if (!HasInstance(this))
         return;
     Transform Xform;
-    memcpy(&Xform, DALib::Engine->GetInstanceTransform(MeshHolder.EngineInstance),
+    memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
            sizeof(Xform));
-    DALib::Engine->SetInstanceMatrix(ToggleMesh.EngineInstance, &Xform);
-    DALib::Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceMatrix(ToggleMesh.EngineInstance, &Xform);
+    DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
 }
 
 void NnToggleButtonControl::SetOrientation(Matrix const* NewOrientation)
@@ -1148,18 +1148,18 @@ void NnToggleButtonControl::SetOrientation(Matrix const* NewOrientation)
     memcpy(&Orientation, Result, sizeof(Orientation));
     if (HasInstance(this))
     {
-        DALib::Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Orientation);
-        DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Orientation);
+        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
     }
     if (!HasToggleInstance(this))
         return;
     if (!HasInstance(this))
         return;
     Transform Xform;
-    memcpy(&Xform, DALib::Engine->GetInstanceTransform(MeshHolder.EngineInstance),
+    memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
            sizeof(Xform));
-    DALib::Engine->SetInstanceOrientation(ToggleMesh.EngineInstance, &Xform.Rotation);
-    DALib::Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(ToggleMesh.EngineInstance, &Xform.Rotation);
+    DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
 }
 
 void NnToggleButtonControl::Update()
@@ -1265,7 +1265,7 @@ void NnToggleButtonControl::Draw()
     if (GlowArgb != 0 && Instance != InvalidInstanceIndex)
     {
         Matrix Saved;
-        memcpy(&Saved, DALib::Engine->GetInstanceOrientation(Instance), sizeof(Saved)); // vt+0x98
+        memcpy(&Saved, DALib::g_Engine->GetInstanceOrientation(Instance), sizeof(Saved)); // vt+0x98
         float const C = static_cast<float>(cos(kToggleGlowAngle));
         float const S = static_cast<float>(sin(kToggleGlowAngle));
         Matrix Turned;
@@ -1278,8 +1278,8 @@ void NnToggleButtonControl::Draw()
         Turned.E[2][0] = -S;
         Turned.E[2][1] = 0.0f;
         Turned.E[2][2] = C;
-        DALib::Engine->SetInstanceOrientation(Instance, &Turned);
-        DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+        DALib::g_Engine->SetInstanceOrientation(Instance, &Turned);
+        DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
         unsigned char Glow[4];
         Glow[0] = static_cast<unsigned char>(GlowArgb >> 16);
         Glow[1] = static_cast<unsigned char>(GlowArgb >> 8);
@@ -1287,7 +1287,7 @@ void NnToggleButtonControl::Draw()
         Glow[3] = static_cast<unsigned char>(GlowArgb >> 24);
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), Instance, 1, Glow, 1, 1.0f,
                                                0); // FUN_00434630
-        DALib::Engine->SetInstanceOrientation(Instance, &Saved);
+        DALib::g_Engine->SetInstanceOrientation(Instance, &Saved);
     }
     Win3DDisable(kWin3DDepthTest); // FUN_00421ed0(0xb71)
 }
@@ -1337,8 +1337,8 @@ intptr_t NnToggleButtonControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 Placed.y = Position.y;
                 Placed.z = Position.z;
             }
-            DALib::Engine->SetInstancePosition(ToggleMesh.EngineInstance, &Placed);
-            DALib::Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
+            DALib::g_Engine->SetInstancePosition(ToggleMesh.EngineInstance, &Placed);
+            DALib::g_Engine->UpdateInstance(ToggleMesh.EngineInstance, 0, nullptr);
         }
         return NnButtonControl::SetProperty(Msg, A, B); // FUN_0055bc30
     }

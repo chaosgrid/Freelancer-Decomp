@@ -45,7 +45,7 @@ namespace
     {
         FImageRenderStateSave(int NewState, int Value)
         {
-            Pipeline = DALib::Pipeline;
+            Pipeline = DALib::g_Pipeline;
             State = NewState;
             Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
             Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, Value);
@@ -311,7 +311,7 @@ bool Image::LoadBmp(char const* Path)
             FBigImageDesc Desc;
             Desc.Size = 0x2c;
             Desc.Name = "BigImage";
-            Desc.Pipeline = DALib::Pipeline;
+            Desc.Pipeline = DALib::g_Pipeline;
             Desc.ImageSource = nullptr;
             Desc.SrcFormat = &TargetFormat;
             Desc.DstFormat = &ImageFormat;
@@ -322,7 +322,7 @@ bool Image::LoadBmp(char const* Path)
             Desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
             Release();
-            if (DALib::Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
+            if (DALib::g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                              reinterpret_cast<void**>(&BigImage)) == 0)
             {
                 bResult = true;
@@ -344,7 +344,7 @@ bool Image::LoadTga(char const* Path)
     if (BigImage != nullptr)
         return true;
 
-    // A "FileSystem" rooted at TgaPath under DALib::Data.
+    // A "FileSystem" rooted at TgaPath under DALib::g_Data.
     FFileSystemDesc Desc;
     memset(&Desc, 0, 0x34);
     Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
@@ -356,7 +356,7 @@ bool Image::LoadTga(char const* Path)
     Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
     Desc.FindHandle = 0xffffffffu;
     IFileSystem* SubFs = nullptr;
-    if (DALib::Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
+    if (DALib::g_Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                     reinterpret_cast<void**>(&SubFs)) != 0)
     {
         // FUN_00526a20 on the holder.
@@ -413,7 +413,7 @@ bool Image::LoadTga(char const* Path)
                 FBigImageDesc ImageDesc;
                 ImageDesc.Size = 0x2c;
                 ImageDesc.Name = "BigImage";
-                ImageDesc.Pipeline = DALib::Pipeline;
+                ImageDesc.Pipeline = DALib::g_Pipeline;
                 ImageDesc.ImageSource = nullptr;
                 ImageDesc.SrcFormat = &TargetFormat; // +0x10 (see LoadBmp)
                 ImageDesc.DstFormat = &ImageFormat;  // +0x14
@@ -424,7 +424,7 @@ bool Image::LoadTga(char const* Path)
                 ImageDesc.DrawTile = &ScreenQuadDrawBigImageTile;
 
                 Release();
-                if (DALib::Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&ImageDesc),
+                if (DALib::g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&ImageDesc),
                                                  reinterpret_cast<void**>(&BigImage)) == 0)
                 {
                     bResult = true;
@@ -473,10 +473,10 @@ void Image::Draw()
     FImageRenderStateSave AlphaBlend(0x1b, 1);
 
     // The two stage tables are not restored.
-    IRenderPipeline* Pipeline = DALib::Pipeline;
+    IRenderPipeline* Pipeline = DALib::g_Pipeline;
     for (FTextureStageSetting const* Setting = kImageStage0; Setting->Type != 0; ++Setting)
         Pipeline->SetTextureStageState(0, Setting->Type, Setting->Value);
-    Pipeline = DALib::Pipeline;
+    Pipeline = DALib::g_Pipeline;
     for (FTextureStageSetting const* Setting = kImageStage1; Setting->Type != 0; ++Setting)
         Pipeline->SetTextureStageState(1, Setting->Type, Setting->Value);
 

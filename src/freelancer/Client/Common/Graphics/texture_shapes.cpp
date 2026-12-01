@@ -77,7 +77,7 @@ FTextureRef::FTextureRef(FTextureRef const& Other)
     Texture = nullptr;
     Texture = Other.Texture;
     if (Texture != nullptr)
-        DALib::TextureLib->CreatePlaybackGroup(Texture, nullptr);
+        DALib::g_TextureLib->CreatePlaybackGroup(Texture, nullptr);
     AlphaCache = Other.AlphaCache;
 }
 
@@ -86,7 +86,7 @@ FTextureRef::~FTextureRef()
 {
     if (Texture != nullptr)
     {
-        DALib::TextureLib->ReleaseTextureRecord(Texture);
+        DALib::g_TextureLib->ReleaseTextureRecord(Texture);
         Texture = nullptr;
     }
 }
@@ -97,14 +97,14 @@ bool FTextureRef::Load(char const* Name)
 {
     if (Texture != nullptr)
     {
-        DALib::TextureLib->ReleaseTextureRecord(Texture);
+        DALib::g_TextureLib->ReleaseTextureRecord(Texture);
         Texture = nullptr;
     }
 
     FTexCrcQuery Query;
     Query.Name = Name;
     Query.Crc = DACOM_CRC::GetCRC32(Name);
-    if (DALib::TextureLib->FindTextureByCrc(&Query, &Texture) != GR_OK)
+    if (DALib::g_TextureLib->FindTextureByCrc(&Query, &Texture) != GR_OK)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: texture (%s) is not defined", kShapeDbCpp, 0x24,
               Name);
@@ -120,7 +120,7 @@ void* FTextureRef::GetGpuHandle(int Frame) const
         return nullptr;
 
     unsigned long FrameInfo[5];
-    DALib::TextureLib->GetTextureFrame(Texture, Frame, FrameInfo);
+    DALib::g_TextureLib->GetTextureFrame(Texture, Frame, FrameInfo);
     return reinterpret_cast<void*>(FrameInfo[0]);
 }
 
@@ -130,12 +130,12 @@ void FTextureRef::SetTexture(void* Texture)
 {
     if (this->Texture != nullptr)
     {
-        DALib::TextureLib->ReleaseTextureRecord(this->Texture);
+        DALib::g_TextureLib->ReleaseTextureRecord(this->Texture);
         this->Texture = nullptr;
     }
     this->Texture = Texture;
     if (Texture != nullptr)
-        DALib::TextureLib->CreatePlaybackGroup(Texture, nullptr);
+        DALib::g_TextureLib->CreatePlaybackGroup(Texture, nullptr);
 }
 
 // -------------------------------------------------------------------- FUN_004256c0
@@ -146,13 +146,13 @@ void FTexShape::SetRect(float X, float Y, float W, float H, float UpperLeftU, fl
     // No check of either the record or the result. Deviation: retail leaves the out block
     // uninitialised; the port zeroes it so a failed call reads 0.
     unsigned long Frame[5] = {0, 0, 0, 0, 0};
-    DALib::TextureLib->GetTextureFrame(Texture, 0, Frame);
+    DALib::g_TextureLib->GetTextureFrame(Texture, 0, Frame);
 
     // The result is not checked.
     unsigned int TexW = 0;
     unsigned int TexH = 0;
     int Levels = 0;
-    DALib::Pipeline
+    DALib::g_Pipeline
         ->GetTextureDim(reinterpret_cast<void*>(Frame[0]), &TexW, &TexH, &Levels);
 
     // The sizes are read unsigned.
@@ -288,7 +288,7 @@ void FShapeDB::Clear()
     {
         if (It->second.Texture != nullptr)
         {
-            DALib::TextureLib->ReleaseTextureRecord(It->second.Texture);
+            DALib::g_TextureLib->ReleaseTextureRecord(It->second.Texture);
             It->second.Texture = nullptr;
         }
     }
@@ -305,7 +305,7 @@ int FShapeDB::Load(char const* Path, IFileSystem* BaseDir)
     static std::vector<int> LoadedGroups;
 
     INI_Reader Reader;
-    ITextureLibrary2* const Library = DALib::TextureLib;
+    ITextureLibrary2* const Library = DALib::g_TextureLib;
 
     // Generic slot 4 is saved, cleared for the load and restored at the end.
     unsigned long SavedSlot4 = 0;
@@ -363,7 +363,7 @@ int FShapeDB::Load(char const* Path, IFileSystem* BaseDir)
 
                         CurrentFile.Length = CopyBoundedString(CurrentFile.Data, 0x104, Value.Data);
 
-                        // A "FileSystem" for the archive, created under DALib::Data.
+                        // A "FileSystem" for the archive, created under DALib::g_Data.
                         IFileSystem* Archive = nullptr;
                         FFileSystemDesc Desc;
                         memset(&Desc, 0, sizeof(Desc));
@@ -375,7 +375,7 @@ int FShapeDB::Load(char const* Path, IFileSystem* BaseDir)
                         Desc.Creation = OPEN_EXISTING;
                         Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
                         Desc.FindHandle = 0xffffffffu;
-                        if (DALib::Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
+                        if (DALib::g_Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                                         reinterpret_cast<void**>(&Archive)) == GR_OK)
                         {
                             // The group is queued whatever the result. Deviation: retail's group
@@ -728,10 +728,10 @@ int WarmUpEffectShapes()
     }
 
     // The factory pointer is bound even when its allocation failed (null).
-    if (DALib::FxRuntime != nullptr && G_FLFxMeshFactory == nullptr &&
+    if (DALib::g_FxRuntime != nullptr && G_FLFxMeshFactory == nullptr &&
         FLFxMeshFactoryCreate(&G_FLFxMeshFactory))
     {
-        DALib::FxRuntime->BindMeshFactory(G_FLFxMeshFactory);
+        DALib::g_FxRuntime->BindMeshFactory(G_FLFxMeshFactory);
     }
     return Result;
 }

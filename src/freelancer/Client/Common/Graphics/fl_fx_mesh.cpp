@@ -77,7 +77,7 @@ namespace
         int Saved;
 
         explicit FFxMeshRenderState(int InState)
-            : Pipe(DALib::Pipeline), State(InState), Saved(0)
+            : Pipe(DALib::g_Pipeline), State(InState), Saved(0)
         {
             Pipe->GetRenderState((D3DRENDERSTATETYPE)State, &Saved);
         }
@@ -172,7 +172,7 @@ namespace
     GENRESULT DACOM_API FLFxMesh::Update(void* Arg)
     {
         // LAB_004f6940 (RET 8).
-        DALib::Engine->UpdateInstance(EngineInstance, 0, Arg);
+        DALib::g_Engine->UpdateInstance(EngineInstance, 0, Arg);
         return GR_OK;
     }
 
@@ -198,7 +198,7 @@ namespace
         Archetype::ReleaseMaterialEntrySlot(&MaterialEntry);
         if (EngineInstance != InvalidInstanceIndex)
         {
-            DALib::Engine->DestroyInstance(EngineInstance);
+            DALib::g_Engine->DestroyInstance(EngineInstance);
             EngineInstance = InvalidInstanceIndex;
         }
         return GR_OK;
@@ -291,7 +291,7 @@ namespace
         Mesh->SetMaterials(Path.Text, nullptr);
         Mesh->BindInstance(Loaded);
         Mesh->SetPosition(reinterpret_cast<Vector const*>(Position));
-        DALib::Engine->ReleaseHandle(Loaded);
+        DALib::g_Engine->ReleaseHandle(Loaded);
         return GR_OK;
     }
 }

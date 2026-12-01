@@ -177,12 +177,12 @@ namespace
     // of a cargo bar right of X in the bar's frame, then the bar's own mesh.
     void DrawCargoFill(WinControl* Bar, float X)
     {
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         Pipe->SetRenderState(D3DRS_ZENABLE, 1);
         Pipe->SetRenderState(D3DRS_ZFUNC, 8);
         Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         Transform Transform;
-        memcpy(&Transform, DALib::Engine->GetInstanceTransform(Bar->MeshHolder.EngineInstance),
+        memcpy(&Transform, DALib::g_Engine->GetInstanceTransform(Bar->MeshHolder.EngineInstance),
                sizeof(Transform)); // IEngine +0xa0
         Win3DBindModelview(nullptr, &Transform); // FUN_00422690(0, &Transform)
         Win3DDisable(kWin3DTexture2D);          // FUN_00421ed0(0xde1)
@@ -198,7 +198,7 @@ namespace
         Win3DVertex3f(X, HalfY, 0.0f);
         Win3DEnd();                             // FUN_00421690
         Pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
         Win3DDisable(kWin3DBlend);               // FUN_00421ed0(0xbe2)
     }
@@ -333,13 +333,13 @@ bool NnTrade::GetHardpointTransform(char const* Name, Transform* OutXform)
     // LAB_004bfe00 (RET 8).
     if (MeshHolder.HasInstance()) // FUN_00420d60
     {
-        const ArchetypeIndex Archetype = DALib::Engine->GetInstanceArchetype(MeshHolder.EngineInstance);
-        DALib::Engine->ReleaseHandle(Archetype);
+        const ArchetypeIndex Archetype = DALib::g_Engine->GetInstanceArchetype(MeshHolder.EngineInstance);
+        DALib::g_Engine->ReleaseHandle(Archetype);
         FHardpointKey Key;
         Key.Name = Name;
         Key.Crc = DACOM_CRC::GetCRC32(Name);
         unsigned char Blob[0x48];
-        if (static_cast<unsigned char>(DALib::Hardpoint->GetHardpoint(Archetype, &Key, Blob)) != 0)
+        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, Blob)) != 0)
         {
             // Blob +0x10 orientation, +0x04 position; this window's +0xa8 is added, then the z
             // translation is overwritten with 0.

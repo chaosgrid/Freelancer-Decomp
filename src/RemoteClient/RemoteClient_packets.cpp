@@ -1,5 +1,5 @@
-// RemoteClient's own copies of the packet base classes (the refcounted root and FPacketBase) and
-// of the packet serializer's registry and allocator. RemoteClient does not link rpclocal.
+// RemoteClient's own copies of the packet base classes (the refcounted root and CDAPacket) and
+// of the packet factory's registry and allocator. RemoteClient does not link rpclocal.
 //
 // Retail: RemoteClient.dll.
 
@@ -15,91 +15,91 @@
 
 namespace {
 // Native raw cache: Shutdown does not clear it or add another owning reference.
-FPacketSerializer* GRemotePacketSerializer = nullptr;
+CPacketFactory* g_RemotePacketFactory = nullptr;
 }
 
 // =================================================================================================
 // Base classes (RemoteClient's own copies; it does not link rpclocal)
 // =================================================================================================
 
-FRpcRefObject::~FRpcRefObject() {}
+CRPCRefObject::~CRPCRefObject() {}
 
-unsigned int FRpcRefObject::Release() {
-    if (UsageCount == 0) return 0;
-    if (--UsageCount == 0) {
+unsigned int CRPCRefObject::Release() {
+    if (m_UsageCount == 0) return 0;
+    if (--m_UsageCount == 0) {
         delete this;
         return 0;
     }
-    return UsageCount;
+    return m_UsageCount;
 }
 
-FPacketBase::FPacketBase(unsigned int InPacketId) {
+CDAPacket::CDAPacket(unsigned int inPacketID) {
     Field_0x08 = nullptr;
-    PacketId = InPacketId;
-    MarshalCursor = 0;
-    MarshalError = 0;
+    m_PacketID = inPacketID;
+    m_MarshalCursor = 0;
+    m_MarshalError = 0;
 }
 
-FPacketBase::~FPacketBase() {}
+CDAPacket::~CDAPacket() {}
 
-unsigned int FPacketBase::Encode(unsigned char** BufferHolder, unsigned int Capacity, unsigned int* OutLength) {
+unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity, unsigned int* outLength) {
     // Retail 06b4e7b0.
-    FRpcWireStream Stream(*this, BufferHolder, Capacity);
-    Stream.PutHeader();
-    return Stream.FinishEncodeSuccess(OutLength);
+    CRPCWireStream stream(*this, bufferHolder, capacity);
+    stream.PutHeader();
+    return stream.FinishEncodeSuccess(outLength);
 }
-unsigned int FPacketBase::Decode(const unsigned char* Buffer, unsigned int Size, unsigned int* OutLength) {
-    FRpcWireStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    return Stream.Finish(OutLength, false);
+unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size, unsigned int* outLength) {
+    CRPCWireStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    return stream.Finish(outLength, false);
 }
 
-void FPacketBase::Dump(std::ostream& Out) const {}
+void CDAPacket::Dump(std::ostream& out) const {}
 
-FPacketSerializer* RpcGetRemotePacketSerializer() {
-    if (GRemotePacketSerializer == nullptr) {
-        GRemotePacketSerializer = new (std::nothrow) FPacketSerializer;
+CPacketFactory* RPCGetRemotePacketFactory() {
+    if (g_RemotePacketFactory == nullptr) {
+        g_RemotePacketFactory = new (std::nothrow) CPacketFactory;
     }
-    return GRemotePacketSerializer;
+    return g_RemotePacketFactory;
 }
 
 // =================================================================================================
-// FPacketSerializer Implementation
+// CPacketFactory Implementation
 // =================================================================================================
 
-FPacketSerializer::FPacketSerializer() {
+CPacketFactory::CPacketFactory() {
     // Native's dictionary call is inside construction: a throw unwinds the
-    // already-constructed Types map, refcount base, then new-expression storage.
-    RpcServerBuildHardpointDictionary();
+    // already-constructed m_Types map, refcount base, then new-expression storage.
+    RPCServerBuildHardpointDictionary();
 }
 
-FPacketSerializer::~FPacketSerializer() {
-    for (auto& Pair : Types) {
-        delete Pair.second;
+CPacketFactory::~CPacketFactory() {
+    for (auto& pair : m_Types) {
+        delete pair.second;
     }
-    Types.clear();
+    m_Types.clear();
 }
 
-int FPacketSerializer::RegisterType(unsigned int PacketId, const char* Name, FPacketFactoryFn Factory) {
-    if (Types.find(PacketId) != Types.end()) {
-        return kPacketRegisterDuplicate;
+int CPacketFactory::RegisterType(unsigned int packetID, const char* name, PacketFactoryFn factory) {
+    if (m_Types.find(packetID) != m_Types.end()) {
+        return PACKET_REGISTER_DUPLICATE;
     }
 
-    FPacketTypeInfo* Info = new FPacketTypeInfo();
-    Info->Factory = Factory;
-    Info->Name = Name ? Name : "";
+    PacketTypeInfo* info = new PacketTypeInfo();
+    info->factory = factory;
+    info->name = name ? name : "";
 
-    Types[PacketId] = Info;
+    m_Types[packetID] = info;
     return 0;
 }
 
-int FPacketSerializer::Allocate(unsigned int Channel, unsigned int Opcode, FPacketBase** OutPacket) {
-    if (!OutPacket) return kPacketAllocateNullOut;
+int CPacketFactory::Allocate(unsigned int channel, unsigned int opcode, CDAPacket** outPacket) {
+    if (!outPacket) return PACKET_ALLOCATE_NULL_OUT;
 
-    const unsigned int PacketId = ((Channel & 0xffffu) << 16) | (Opcode & 0xffffu);
-    std::map<unsigned int, FPacketTypeInfo*>::iterator It = Types.find(PacketId);
-    if (It == Types.end()) {
-        return kPacketAllocateUnknownType;
+    const unsigned int packetID = ((channel & 0xffffu) << 16) | (opcode & 0xffffu);
+    std::map<unsigned int, PacketTypeInfo*>::iterator it = m_Types.find(packetID);
+    if (it == m_Types.end()) {
+        return PACKET_ALLOCATE_UNKNOWN_TYPE;
     }
 
-    return It->second->Factory(OutPacket);
+    return it->second->factory(outPacket);
 }

@@ -13,7 +13,7 @@
 #include "../../include/common_misc.h"        // SUBOBJ_ID_ROOT, DamageList
 #include "../../include/common_id.h"          // ID_String::IsEmpty
 #include "../../include/common_csys.h"        // Matrix, Transform (get_transform)
-#include "../../include/DALib.h"              // DALib::Engine (create, IEngine +0x6c)
+#include "../../include/DALib.h"              // DALib::g_Engine (create, IEngine +0x6c)
 #include "../../include/ivp/ivp_controller.h" // IVP_Event_Sim::delta_time
 
 #include <cmath>
@@ -90,7 +90,7 @@ bool Guided::create(Archetype::Root* Arch)
     // create_instance runs before open.
     Arch->create_instance(static_cast<IEngineInstance*>(Object));
 
-    DALib::Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
 
     // The CGuided narrowing is not null-tested before open (vt+0x4c).
     CObject* Narrowed = Object;
@@ -625,7 +625,7 @@ bool Bullet::create(Archetype::Root* Arch)
 
     Arch->create_instance(static_cast<IEngineInstance*>(Object));
 
-    DALib::Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
 
     // The CBeam narrowing is not null-tested before open.
     CObject* Narrowed = Object;

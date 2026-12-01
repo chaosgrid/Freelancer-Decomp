@@ -151,7 +151,7 @@ namespace
 
 // FUN_00422440 (cdecl). Each colour channel * 255.0f (DAT_005c75d8), truncated and clamped
 // to [0,0xff]; the float*float product is exact in double, as in the x87 register. No null
-// tests: retail dereferences Rgb3 and DALib::Pipeline directly.
+// tests: retail dereferences Rgb3 and DALib::g_Pipeline directly.
 void FogApplyColorAndRange(float const* Rgb3, float FogStart, float FogEnd)
 {
     int R = static_cast<int>(static_cast<double>(Rgb3[0]) * 255.0);
@@ -173,40 +173,40 @@ void FogApplyColorAndRange(float const* Rgb3, float FogStart, float FogEnd)
     // Pipeline vt+0x20 queries device ability 0xd (W-fog), preset to 0. (GetPipelineState,
     // vt+0x18, reads an unrelated setting.)
     unsigned long WFogAbility = 0;
-    DALib::Pipeline->QueryDeviceAbility(Render::FogW, &WFogAbility);
+    DALib::g_Pipeline->QueryDeviceAbility(Render::FogW, &WFogAbility);
     if (WFogAbility == 0)
     {
-        DALib::Pipeline->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
-        DALib::Pipeline->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
+        DALib::g_Pipeline->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_NONE);
+        DALib::g_Pipeline->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_LINEAR);
     }
     else
     {
-        DALib::Pipeline->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
-        DALib::Pipeline->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
-        DALib::Pipeline->SetRenderState(D3DRS_RANGEFOGENABLE, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_FOGTABLEMODE, D3DFOG_LINEAR);
+        DALib::g_Pipeline->SetRenderState(D3DRS_FOGVERTEXMODE, D3DFOG_NONE);
+        DALib::g_Pipeline->SetRenderState(D3DRS_RANGEFOGENABLE, 0);
     }
 
     unsigned Packed = static_cast<unsigned>(R) | 0xffffff00u;
     Packed = (Packed << 8) | static_cast<unsigned>(G);
     Packed = (Packed << 8) | static_cast<unsigned>(B);
-    DALib::Pipeline->SetRenderState(D3DRS_FOGCOLOR, static_cast<int>(Packed));
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGCOLOR, static_cast<int>(Packed));
 
     int FogStartBits = 0;
     int FogEndBits = 0;
     memcpy(&FogStartBits, &FogStart, sizeof(float));
     memcpy(&FogEndBits, &FogEnd, sizeof(float));
-    DALib::Pipeline->SetRenderState(D3DRS_FOGSTART, FogStartBits);
-    DALib::Pipeline->SetRenderState(D3DRS_FOGEND, FogEndBits);
-    DALib::Pipeline->SetRenderState(D3DRS_FOGENABLE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGSTART, FogStartBits);
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGEND, FogEndBits);
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 1);
 }
 
 namespace
 {
 
-    // DALib::MaterialBatcher slot +0x20. Retail calls through the import with no null test.
+    // DALib::g_MaterialBatcher slot +0x20. Retail calls through the import with no null test.
     void SetMaterialBatchBinOrder(unsigned long Index, long Key)
     {
-        DALib::MaterialBatcher->SetBinOrder(Index, Key);
+        DALib::g_MaterialBatcher->SetBinOrder(Index, Key);
     }
 
     // FUN_005097c0 — ambient GameLight at +0x270: SetPosition, flicker accum, colour/enable.
@@ -1350,7 +1350,7 @@ namespace
                 }
 
                 // The first three floats are set to 1.0f again after the user-data hand-off.
-                DALib::Engine->SetInstanceUserData(NewShell->Handle.EngineInstance,
+                DALib::g_Engine->SetInstanceUserData(NewShell->Handle.EngineInstance,
                                                    &NewShell->UserData[0]);
                 NewShell->UserData[0] = 1.0f;
                 NewShell->UserData[1] = 1.0f;
@@ -1634,7 +1634,7 @@ void FNebulaEffect::Load(char const* FilePath, char const* ZoneName)
 
     INI_Reader Reader;
     char FullPath[MAX_PATH];
-    GetFileSysPath(FullPath, FilePath, DALib::Data);
+    GetFileSysPath(FullPath, FilePath, DALib::g_Data);
     if (!Reader.open(FullPath, false))
     {
         // An error, then the rebuild and the light as usual.
@@ -1830,11 +1830,11 @@ void FNebulaEffect::DrawFogShell(FSpaceCamera* Camera)
         return;
 
     SetMaterialBatchBinOrder(1u, -1);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     Win3DSetDepthWrite(0);
     Win3DDisable(kWin3DDepthTest);
     EngineLightClearRegisteredList();
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
     // 12 dwords: the 3x3 axes and, at +0x24, the position.
     ICamera* const Cam = Camera;
@@ -1845,7 +1845,7 @@ void FNebulaEffect::DrawFogShell(FSpaceCamera* Camera)
     This->DrawFillSheets(Xform.Translation.x, Xform.Translation.y, Xform.Translation.z);
 
     SetMaterialBatchBinOrder(1u, 1);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
     Win3DSetDepthWrite(1);
     Win3DEnable(kWin3DDepthTest);
 }
@@ -1868,16 +1868,16 @@ void FNebulaEffect::DrawExteriorBitsPass(FSpaceCamera* Camera)
     FogApplyColorAndRange(&This->FogColor.r, FarZ, FogEnd);
 
     SetMaterialBatchBinOrder(1u, -1);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     Win3DSetDepthWrite(0);
     Win3DDisable(kWin3DDepthTest);
     EngineLightClearRegisteredList();
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
 
     This->DrawExteriorBits(Camera);
 
     SetMaterialBatchBinOrder(1u, 1);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
     Win3DSetDepthWrite(1);
     Win3DEnable(kWin3DDepthTest);
     Win3DDisable(kWin3DFog); // GL_FOG
@@ -1895,11 +1895,11 @@ void FNebulaEffect::DrawExclusionShell(FSpaceCamera* Camera)
 
     // Depth test and culling are left alone.
     SetMaterialBatchBinOrder(1u, -1);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
     EngineLightClearRegisteredList();
     int SavedRs8b = 0;
-    DALib::Pipeline->GetRenderState(D3DRS_AMBIENT, &SavedRs8b);
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &SavedRs8b);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
     Win3DSetDepthWrite(0);
     Win3DDisable(kWin3DFog);
 
@@ -1929,18 +1929,18 @@ void FNebulaEffect::DrawExclusionShell(FSpaceCamera* Camera)
     Transform const& ZoneXf = Zone.GetTransform();
     Transform Scaled;
     AcquireNebulaMath()->MulTransform(Scaled, ZoneXf, ScaleXf);
-    DALib::Engine->SetInstanceMatrix(Shell->Handle.EngineInstance, &Scaled);
+    DALib::g_Engine->SetInstanceMatrix(Shell->Handle.EngineInstance, &Scaled);
 
     if (Shell->Handle.EngineInstance != InvalidInstanceIndex)
     {
-        DALib::Renderer->RenderInstance(Camera, Shell->Handle.EngineInstance, 1.0f, kDrawNoCull | kDrawPickSwitch, nullptr,
+        DALib::g_Renderer->RenderInstance(Camera, Shell->Handle.EngineInstance, 1.0f, kDrawNoCull | kDrawPickSwitch, nullptr,
                               nullptr);
     }
 
     SetMaterialBatchBinOrder(1u, 1);
-    DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, SavedRs8b);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, SavedRs8b);
     Win3DSetDepthWrite(1);
 }
 
@@ -3094,7 +3094,7 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
     if (BoundShape->AlphaCache < 0)
     {
         int Format = PixelFormatFromD3D(0);
-        DALib::TextureLib->GetGroupPixelFormat(BoundShape->Texture, nullptr, &Format);
+        DALib::g_TextureLib->GetGroupPixelFormat(BoundShape->Texture, nullptr, &Format);
         unsigned char bHasAlpha = 1;
         if (Format < 10 || Format > 14)
             bHasAlpha = static_cast<unsigned char>(PixelFormatGetDesc(Format)->HasAlpha & 0xffu);
@@ -3109,8 +3109,8 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
 
     // No null test on the Pipeline.
     int SavedRs18 = 0;
-    DALib::Pipeline->GetRenderState(D3DRS_ALPHAREF, &SavedRs18);
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHAREF, 4);
+    DALib::g_Pipeline->GetRenderState(D3DRS_ALPHAREF, &SavedRs18);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, 4);
 
     // Base alpha +0xb8, faded out over the second half of +0x294.
     float const Fade = InsideFade;
@@ -3234,7 +3234,7 @@ void FNebulaEffect::DrawExteriorBits(FSpaceCamera* Camera)
     }
 
     Win3DEnd();
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHAREF, SavedRs18);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHAREF, SavedRs18);
     Win3DEnable(kWin3DDepthTest);
     Win3DSetDepthWrite(1);
     Win3DDisable(kWin3DBlend);

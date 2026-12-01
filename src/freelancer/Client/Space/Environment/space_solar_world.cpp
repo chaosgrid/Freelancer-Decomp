@@ -139,7 +139,7 @@ void SolarSpheresApplyDetail(float Detail)
         if (Obj != nullptr && (static_cast<unsigned>(Obj->ObjectClass) & CObject::ClassSimple) == CObject::ClassSimple)
             Simple = Obj;
         ISphereMesh* Sphere = nullptr;
-        GENRESULT const Result = DALib::Engine->QueryInstance(
+        GENRESULT const Result = DALib::g_Engine->QueryInstance(
             Simple->EngineInstanceId,
             Iids::SphereMesh, reinterpret_cast<void**>(&Sphere));
         if (Result < 0)

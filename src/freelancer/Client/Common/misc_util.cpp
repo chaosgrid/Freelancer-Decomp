@@ -68,7 +68,7 @@ int MiscUtilLoadTextureLibrary(char const* File)
     IFileSystem* FileSystem = nullptr;
     DAEngine_create_filesystem(File, &FileSystem, "UTF");
     int Group;
-    DALib::TextureLib->LoadTextureGroup(FileSystem, &Group);
+    DALib::g_TextureLib->LoadTextureGroup(FileSystem, &Group);
     DAEngine_release_filesystem(&FileSystem);
     return Group;
 }
@@ -76,7 +76,7 @@ int MiscUtilLoadTextureLibrary(char const* File)
 void MiscUtilReleaseTextureLibrary(int Group)
 {
     // 0041c830: TextureLib slot 7 (+0x1c), the result dropped.
-    DALib::TextureLib->GarbageCollect(Group);
+    DALib::g_TextureLib->GarbageCollect(Group);
 }
 
 int MiscUtilLoadMaterialLibrary(char const* File)
@@ -87,10 +87,10 @@ int MiscUtilLoadMaterialLibrary(char const* File)
     IFileSystem* FileSystem = nullptr;
     unsigned long Group = 0xffffffffu;
     DAEngine_create_filesystem(File, &FileSystem, nullptr);
-    DALib::MaterialLib->LoadFromFileSystem(FileSystem, &Group);            // slot 8 (+0x20)
-    DALib::MaterialLib->ApplyVerifyGroup(static_cast<int>(Group), nullptr, // slot 11 (+0x2c)
+    DALib::g_MaterialLib->LoadFromFileSystem(FileSystem, &Group);            // slot 8 (+0x20)
+    DALib::g_MaterialLib->ApplyVerifyGroup(static_cast<int>(Group), nullptr, // slot 11 (+0x2c)
                                          reinterpret_cast<void*>(0x3f800000u));
-    DALib::MaterialLib->ResolveTexturesGroup(static_cast<int>(Group), 0.0f); // slot 12 (+0x30)
+    DALib::g_MaterialLib->ResolveTexturesGroup(static_cast<int>(Group), 0.0f); // slot 12 (+0x30)
     DAEngine_release_filesystem(&FileSystem);
     return static_cast<int>(Group);
 }
@@ -462,21 +462,21 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* File, IFileSystem* /*Data*/
     FEngineName Key;
     Key.Text = File;
     Key.Crc = DACOM_CRC::GetCRC32(File);
-    const ArchetypeIndex Found = DALib::Engine->FindArchetype(&Key);
+    const ArchetypeIndex Found = DALib::g_Engine->FindArchetype(&Key);
 
     if (Found != InvalidArchetypeIndex)
     {
         // Already loaded.
         if (OutHandle != nullptr)
             *OutHandle = reinterpret_cast<long>(Found);
-        const InstanceIndex Created = DALib::Engine->CreateInstance(Found, nullptr);
-        DALib::Engine->ReleaseHandle(Found);
+        const InstanceIndex Created = DALib::g_Engine->CreateInstance(Found, nullptr);
+        DALib::g_Engine->ReleaseHandle(Found);
         // The scripts through a fresh file system, which retail does not test.
         if (Scripts != nullptr)
         {
             IFileSystem* Filesys = nullptr;
             DAEngine_create_filesystem(File, &Filesys, nullptr);
-            Scripts->Load(reinterpret_cast<unsigned long>(DALib::Anim->OpenScript(Filesys)));
+            Scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(Filesys)));
             DAEngine_release_filesystem(&Filesys);
         }
         return Created;
@@ -509,11 +509,11 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* File, IFileSystem* /*Data*/
 
     if (OutHandle != nullptr)
         *OutHandle = Handle;
-    Instance = DALib::Engine->CreateInstance(Handle, nullptr);
-    DALib::Engine->ReleaseHandle(Handle);
+    Instance = DALib::g_Engine->CreateInstance(Handle, nullptr);
+    DALib::g_Engine->ReleaseHandle(Handle);
 
     if (Scripts != nullptr)
-        Scripts->Load(reinterpret_cast<unsigned long>(DALib::Anim->OpenScript(Filesys)));
+        Scripts->Load(reinterpret_cast<unsigned long>(DALib::g_Anim->OpenScript(Filesys)));
     DAEngine_release_filesystem(&Filesys);
 
     // The entries are appended to Entries, the file's own first, or each released

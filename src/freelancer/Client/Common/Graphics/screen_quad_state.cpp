@@ -519,10 +519,10 @@ namespace
     // the caller's pipeline); the freed nodes keep their counts.
     void FlushContainer(FScreenQuadBatchContainer* C)
     {
-        IRenderPipeline* const Pipe = DALib::Pipeline;
-        IVertexBufferManager* const Vbm = DALib::VertexBuffer;
-        IRPIndexBuffer* const Ib = DALib::RPIndexBuffer;
-        IRPDraw* const Draw = DALib::RPDraw;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
+        IVertexBufferManager* const Vbm = DALib::g_VertexBuffer;
+        IRPIndexBuffer* const Ib = DALib::g_RPIndexBuffer;
+        IRPDraw* const Draw = DALib::g_RPDraw;
         while (C->LiveHead != nullptr)
         {
             FScreenQuadBatchNode* const Node = C->LiveHead;
@@ -965,50 +965,50 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
     Win3DSetOrtho2D();
 
     // EH states 0..2.
-    FScreenQuadRenderStateSaver const SaverA(DALib::Pipeline, 0x88, 0);
-    FScreenQuadRenderStateSaver const SaverB(DALib::Pipeline, 0x8b, -1);
-    FScreenQuadRenderStateSaver const SaverC(DALib::Pipeline, 0x16, 1);
+    FScreenQuadRenderStateSaver const SaverA(DALib::g_Pipeline, 0x88, 0);
+    FScreenQuadRenderStateSaver const SaverB(DALib::g_Pipeline, 0x8b, -1);
+    FScreenQuadRenderStateSaver const SaverC(DALib::g_Pipeline, 0x16, 1);
 
     // DAT_005c7520.
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_SPECULARENABLE, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_SPECULARENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
     // DAT_005c7540.
-    DALib::Pipeline->SetRenderState(D3DRS_COLORVERTEX, 1);
-    DALib::Pipeline->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_DIFFUSEMATERIALSOURCE, D3DMCS_COLOR1);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
     // DAT_005c7568 on stage 0.
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLOROP, D3DTOP_MODULATE);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_COLORARG2, D3DTA_DIFFUSE);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAOP, D3DTOP_MODULATE);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ALPHAARG2, D3DTA_DIFFUSE);
     // DAT_005c75a0 on stage 1.
-    DALib::Pipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
-    DALib::Pipeline->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
-    DALib::Pipeline->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
-    DALib::Pipeline->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
-    DALib::Pipeline->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
-    DALib::Pipeline->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
+    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLOROP, D3DTOP_DISABLE);
+    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLORARG1, D3DTA_TEXTURE);
+    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_COLORARG2, D3DTA_CURRENT);
+    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_ALPHAOP, D3DTOP_DISABLE);
+    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_ALPHAARG1, D3DTA_TEXTURE);
+    DALib::g_Pipeline->SetTextureStageState(1, D3DTSS_ALPHAARG2, D3DTA_CURRENT);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXTURETRANSFORMFLAGS, D3DTTFF_DISABLE);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_CLAMP);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_CLAMP);
 
     int SavedStage0Type10 = 0;
     int SavedStage0Type11 = 0;
-    DALib::Pipeline->GetTextureStageState(0, 0x10, &SavedStage0Type10);
-    DALib::Pipeline->GetTextureStageState(0, 0x11, &SavedStage0Type11);
+    DALib::g_Pipeline->GetTextureStageState(0, 0x10, &SavedStage0Type10);
+    DALib::g_Pipeline->GetTextureStageState(0, 0x11, &SavedStage0Type11);
 
     if (G_BigImageTilePointFilter != 0)
     {
-        DALib::Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
-        DALib::Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
+        DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, D3DTEXF_POINT);
+        DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, D3DTEXF_POINT);
     }
 
     // EH states 3, 4.
-    FScreenQuadRenderStateSaver const SaverD(DALib::Pipeline, 0x17, 8);
-    FScreenQuadRenderStateSaver const SaverE(DALib::Pipeline, 0xe, 0);
+    FScreenQuadRenderStateSaver const SaverD(DALib::g_Pipeline, 0x17, 8);
+    FScreenQuadRenderStateSaver const SaverE(DALib::g_Pipeline, 0xe, 0);
 
     // FUN_00402d30 inlined.
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("image"));
@@ -1061,16 +1061,16 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
             Rec.ColorBits = PackedColor;
             AppendRecordToNode(Node, Rec);
 
-            ScreenQuadFlush(DALib::Pipeline, G_ScreenQuadCurrentListKey);
+            ScreenQuadFlush(DALib::g_Pipeline, G_ScreenQuadCurrentListKey);
         }
     }
 
     // DAT_005c7558, then the filters back.
-    DALib::Pipeline->SetRenderState(D3DRS_COLORVERTEX, 0);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, SavedStage0Type10);
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, SavedStage0Type11);
+    DALib::g_Pipeline->SetRenderState(D3DRS_COLORVERTEX, 0);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSU, D3DTADDRESS_WRAP);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_ADDRESSV, D3DTADDRESS_WRAP);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MAGFILTER, SavedStage0Type10);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_MINFILTER, SavedStage0Type11);
 
     // FUN_00422ab0; the savers then restore in reverse order.
     Win3DPopProjection();

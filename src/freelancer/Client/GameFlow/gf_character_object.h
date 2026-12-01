@@ -1,5 +1,5 @@
 // CharacterObject: the room object a person in a base is. A deformable body built from a
-// Costume's bodyparts (DALib::Deform), up to eight accessory meshes on its hardpoints, a
+// Costume's bodyparts (DALib::g_Deform), up to eight accessory meshes on its hardpoints, a
 // screen hotspot, an idle script of its own and the behaviour script a click starts.
 // RTTI .?AVCharacterObject@@.
 //

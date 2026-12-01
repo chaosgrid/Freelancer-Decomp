@@ -25,14 +25,14 @@
 
 int __cdecl Hierarchy::GetDepth(long ParentInst, long ChildInst)
 {
-    // FUN_0630e6d0. GetInstanceParent is slot +0xd4; no null test on DALib::Engine.
+    // FUN_0630e6d0. GetInstanceParent is slot +0xd4; no null test on DALib::g_Engine.
     int Depth = 0;
     while (ChildInst != -1)
     {
         if (ChildInst == ParentInst)
             return Depth;
         ++Depth;
-        ChildInst = DALib::Engine->GetInstanceParent(ChildInst);
+        ChildInst = DALib::g_Engine->GetInstanceParent(ChildInst);
     }
     return -1;
 }
@@ -51,7 +51,7 @@ bool __cdecl IsDescendant(long ParentInst, long ChildInst)
         if (ChildInst == ParentInst)
             break;
         ++Depth;
-        ChildInst = DALib::Engine->GetInstanceParent(ChildInst);
+        ChildInst = DALib::g_Engine->GetInstanceParent(ChildInst);
     }
     return Depth != -1;
 }
@@ -66,12 +66,12 @@ bool __cdecl HardpointPosition(long Instance, char const* HpName, Vector* OutPos
     if (!FindHardpoint_OS(Instance, HpName, FoundOn, Info))
         return false;
 
-    const Vector* const InstancePos = DALib::Engine->GetInstancePosition(FoundOn);
+    const Vector* const InstancePos = DALib::g_Engine->GetInstancePosition(FoundOn);
     float const PosX = InstancePos->x;
     float const PosY = InstancePos->y;
     float const PosZ = InstancePos->z;
     Matrix const InstanceOrient =
-        *DALib::Engine->GetInstanceOrientation(FoundOn);
+        *DALib::g_Engine->GetInstanceOrientation(FoundOn);
 
     if (OutPos != nullptr)
     {
@@ -98,13 +98,13 @@ namespace
     // first); -1 when there are no more.
     long NextChildInstance(long Instance, long Previous)
     {
-        return DALib::Engine->GetRelatedInstance(Instance, 1, Previous);
+        return DALib::g_Engine->GetRelatedInstance(Instance, 1, Previous);
     }
 }
 
 void __cdecl CompoundInstanceAnalyze(long Instance, void (__cdecl* Callback)(long, void*), void* Context)
 {
-    // FUN_063034f0. Pre-order. No checks of Callback, Instance or DALib::Engine.
+    // FUN_063034f0. Pre-order. No checks of Callback, Instance or DALib::g_Engine.
     Callback(Instance, Context);
     long Child = -1;
     do
@@ -143,7 +143,7 @@ namespace
     bool __cdecl CompoundInstanceNameMatches(long Instance, char const* Name)
     {
         FEngineName Info = {nullptr, 0};
-        FEngineName* const Result = DALib::Engine->GetInstanceName(&Info, Instance);
+        FEngineName* const Result = DALib::g_Engine->GetInstanceName(&Info, Instance);
         char const* Found = Result->Text;
         if (Found == nullptr)
             Found = "";
@@ -268,11 +268,11 @@ long __cdecl CompoundInstanceFindFirstName(long Instance, char const* Name)
 // FUN_0630e750 (export ordinal 1439). DFS for the first descendant named Name (CRT _stricmp,
 // null name read as ""). Retail quirk kept: Found is tested at the top of the loop, so after a
 // successful recursive find one more sibling is fetched before returning. No null test of
-// DALib::Engine or the GetInstanceName result.
+// DALib::g_Engine or the GetInstanceName result.
 long __cdecl FindChild(long Instance, char const* Name)
 {
     long Found = -1;
-    long Child = DALib::Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
+    long Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, InvalidInstanceIndex);
     if (Child != -1)
     {
         do
@@ -280,13 +280,13 @@ long __cdecl FindChild(long Instance, char const* Name)
             if (Found != -1)
                 return Found;
             FEngineName Info = {nullptr, 0};
-            char const* ChildName = DALib::Engine->GetInstanceName(&Info, Child)->Text;
+            char const* ChildName = DALib::g_Engine->GetInstanceName(&Info, Child)->Text;
             if (ChildName == nullptr)
                 ChildName = "";
             if (_stricmp(ChildName, Name) == 0)
                 return Child;
             Found = FindChild(Child, Name);
-            Child = DALib::Engine->GetRelatedInstance(Instance, 1, Child);
+            Child = DALib::g_Engine->GetRelatedInstance(Instance, 1, Child);
         } while (Child != -1);
     }
     return Found;
@@ -301,7 +301,7 @@ COMMON_API long __cdecl GetRoot(long Inst)
     do
     {
         ParentInst = Inst;
-        Inst = DALib::Engine->GetInstanceParent(ParentInst);
+        Inst = DALib::g_Engine->GetInstanceParent(ParentInst);
     } while (Inst != -1);
     return ParentInst;
 }
@@ -315,9 +315,9 @@ COMMON_API CObject* __cdecl GetRoot(CObject const* Obj)
         do
         {
             ParentInst = Inst;
-            Inst = DALib::Engine->GetInstanceParent(ParentInst);
+            Inst = DALib::g_Engine->GetInstanceParent(ParentInst);
         } while (Inst != -1);
-        return static_cast<CObject*>(DALib::Engine->GetInstanceUserData(ParentInst));
+        return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(ParentInst));
     }
     return const_cast<CObject*>(Obj);
 }
@@ -333,7 +333,7 @@ COMMON_API void __cdecl HardpointToObject(long Inst, HardpointInfo& Info)
     World.Translation = Info.Position;
 
     Transform const* const InstXform =
-        DALib::Engine->GetInstanceTransform(Inst);
+        DALib::g_Engine->GetInstanceTransform(Inst);
 
     I3DMathEngine* const Math = Acquire3DMathEngine();
     Vector Rotated;
@@ -372,18 +372,18 @@ COMMON_API int __cdecl NumHardpoints(long Inst, bool bFlag)
     int Count = 0;
     auto const CountHardpointsOn = [&](long Handle)
     {
-        const ArchetypeIndex Arch = DALib::Engine->GetInstanceArchetype(Handle);
-        DALib::Engine->ReleaseHandle(Arch);
-        DALib::Hardpoint->EnumerateHardpoints(&NumHardpoints_CountCallback, Arch, &Count);
+        const ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(Handle);
+        DALib::g_Engine->ReleaseHandle(Arch);
+        DALib::g_Hardpoint->EnumerateHardpoints(&NumHardpoints_CountCallback, Arch, &Count);
     };
 
     CountHardpointsOn(Inst);
 
     if (bFlag)
     {
-        for (long Child = DALib::Engine->GetRelatedInstance(Inst, 0, InvalidInstanceIndex);
+        for (long Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, InvalidInstanceIndex);
              Child != -1;
-             Child = DALib::Engine->GetRelatedInstance(Inst, 0, Child))
+             Child = DALib::g_Engine->GetRelatedInstance(Inst, 0, Child))
         {
             CountHardpointsOn(Child);
         }
@@ -447,7 +447,7 @@ bool __cdecl HardpointPositionA(long Instance, char const* HpName, Vector* OutPo
     // in order; otherwise IHardpoint +0xc on Instance. The outputs are archetype-local, with no
     // world transform.
     bool bFound = false;
-    if (DALib::Engine->IsCompoundArchetype(Instance) != 0)
+    if (DALib::g_Engine->IsCompoundArchetype(Instance) != 0)
     {
         JointEnumContext Children;
         Children.Allocator = (unsigned char)Instance;
@@ -457,7 +457,7 @@ bool __cdecl HardpointPositionA(long Instance, char const* HpName, Vector* OutPo
         Children.Count = 0;
         // Retail passes JointEnumCallback itself; its exported signature differs from the
         // engine's callback type only in parameter and return types of the same width.
-        DALib::Engine->EnumerateArchetypeChildren(
+        DALib::g_Engine->EnumerateArchetypeChildren(
             Instance, (int(__cdecl*)(ArchetypeIndex, ArchetypeIndex, int, void*))&JointEnumCallback, &Children);
 
         for (JointEnumNode* Node = Children.Head->Next; Node != Children.Head; Node = Node->Next)
@@ -488,7 +488,7 @@ bool __cdecl HardpointPositionA(long Instance, char const* HpName, Vector* OutPo
     Key.Crc = DACOM_CRC::GetCRC32(HpName);
     HardpointInfo Info;
     // Retail tests AL only.
-    if ((unsigned char)DALib::Hardpoint->GetHardpoint(Instance, &Key, &Info) == 0)
+    if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(Instance, &Key, &Info) == 0)
         return false;
     if (OutPos != nullptr)
         *OutPos = Info.Position;
@@ -507,7 +507,7 @@ namespace
     bool FindHardpointCore(long Handle, char const* Name, long* OutHandle, HardpointInfo* OutInfo)
     {
         // No null checks on Engine, Hardpoint, Name or the out pointers, as in retail.
-        IEngine* const Engine = DALib::Engine;
+        IEngine* const Engine = DALib::g_Engine;
 
         // The archetype (part) handle of the instance; -1 when there is none.
         const ArchetypeIndex Part = Engine->GetInstanceArchetype(Handle);
@@ -518,7 +518,7 @@ namespace
         Query.Name = Name;
         Query.Crc = DACOM_CRC::GetCRC32(Name);
 
-        bool const bFound = DALib::Hardpoint->GetHardpoint(Part, &Query, OutInfo) != 0;
+        bool const bFound = DALib::g_Hardpoint->GetHardpoint(Part, &Query, OutInfo) != 0;
 
         // The part is released whether or not the name matched.
         Engine->ReleaseHandle(Part);
@@ -545,7 +545,7 @@ namespace
     Transform const* EngineGetTransform(long Handle)
     {
         // No null gate, as in retail.
-        IEngine* const Engine = DALib::Engine;
+        IEngine* const Engine = DALib::g_Engine;
         return Engine->GetInstanceTransform(Handle);
     }
 
@@ -778,9 +778,9 @@ void HardpointSummary::hardpoint_callback1(char const* Name, void* Context)
 // 06334820. No null tests.
 void HardpointSummary::count_hardpoints_callback(long Instance, void* Context)
 {
-    const ArchetypeIndex Part = DALib::Engine->GetInstanceArchetype(Instance);
-    DALib::Hardpoint->EnumerateHardpoints(&hardpoint_callback1, Part, Context);
-    DALib::Engine->ReleaseHandle(Part);
+    const ArchetypeIndex Part = DALib::g_Engine->GetInstanceArchetype(Instance);
+    DALib::g_Hardpoint->EnumerateHardpoints(&hardpoint_callback1, Part, Context);
+    DALib::g_Engine->ReleaseHandle(Part);
 }
 
 // 06334860
@@ -801,7 +801,7 @@ void HardpointSummary::hardpoint_callback2(char const* Name, void* Context)
     Query.Name = Name;
     Query.Crc = DACOM_CRC::GetCRC32(Name);
     HardpointInfo Found;
-    unsigned long const Hit = DALib::Hardpoint->GetHardpoint(Self->FillPart, &Query, &Found);
+    unsigned long const Hit = DALib::g_Hardpoint->GetHardpoint(Self->FillPart, &Query, &Found);
     if ((unsigned char)Hit != 0)
         memcpy(&Self->Infos[Self->FillCursor], &Found, sizeof(HardpointInfo));
 
@@ -812,12 +812,12 @@ void HardpointSummary::hardpoint_callback2(char const* Name, void* Context)
 // 06334900. No null tests.
 void HardpointSummary::fill_hardpoints_callback(long Instance, void* Context)
 {
-    const ArchetypeIndex Part = DALib::Engine->GetInstanceArchetype(Instance);
+    const ArchetypeIndex Part = DALib::g_Engine->GetInstanceArchetype(Instance);
     HardpointSummary* const Self = static_cast<HardpointSummary*>(Context);
     Self->FillInstance = Instance;
     Self->FillPart = Part;
-    DALib::Hardpoint->EnumerateHardpoints(&hardpoint_callback2, Part, Context);
-    DALib::Engine->ReleaseHandle(Part);
+    DALib::g_Hardpoint->EnumerateHardpoints(&hardpoint_callback2, Part, Context);
+    DALib::g_Engine->ReleaseHandle(Part);
 }
 
 // 06334950

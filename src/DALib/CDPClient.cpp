@@ -15,79 +15,79 @@
 #include "CDPNetCodec.h"
 
 // .data:065ca120, seeded with timeGetTime() at DLL load by the static initializer LAB_065c19c0.
-unsigned long CDPClient::m_dwLastMsgReceivedTime = timeGetTime();
-unsigned long CDPClient::m_dwPingSendTime = 0;
-unsigned long CDPClient::m_dwPingReceiveTime = 0;
-unsigned long CDPClient::m_dwPingSendCount = 0;
-unsigned long CDPClient::m_dwPingReceiveCount = 0;
-unsigned long CDPClient::m_dwPingLastTime = 0;
-unsigned long CDPClient::m_dwRoundTripTime = 0;
-unsigned long CDPClient::m_dwSourcePort = 0;
-unsigned long CDPClient::m_dwLinkQuality = 0xFF; // .data:065ca020 initialised to 0xFF
+unsigned long CDPClient::s_LastMsgReceivedTime = timeGetTime();
+unsigned long CDPClient::s_PingSendTime = 0;
+unsigned long CDPClient::s_PingReceiveTime = 0;
+unsigned long CDPClient::s_PingSendCount = 0;
+unsigned long CDPClient::s_PingReceiveCount = 0;
+unsigned long CDPClient::s_PingLastTime = 0;
+unsigned long CDPClient::s_RoundTripTime = 0;
+unsigned long CDPClient::s_SourcePort = 0;
+unsigned long CDPClient::s_LinkQuality = 0xFF; // .data:065ca020 initialised to 0xFF
 namespace
 {
-    // Retail message Type values used internally by CDPMessage (arbitrary, DALib-internal).
-    enum EMsgType : unsigned long
+    // Retail message m_Type values used internally by CDPMessage (arbitrary, DALib-internal).
+    enum MsgType : unsigned long
     {
-        kMsgReceive = 0,
-        kMsgConnectComplete = 1,
-        kMsgDisconnected = 3,
-        kMsgEnumHostsResponse = 4,
+        MSG_RECEIVE = 0,
+        MSG_CONNECT_COMPLETE = 1,
+        MSG_DISCONNECTED = 3,
+        MSG_ENUM_HOSTS_RESPONSE = 4,
     };
 
     // Retail DAT_065ca1c8 -- the live CDPClient (set by the ctor, read by GetSendQueueSize).
     // A module global, not a class member: retail exports no such name.
-    CDPClient* GActiveClient = nullptr;
+    CDPClient* g_ActiveClient = nullptr;
 }
 
 // Retail DALib.dll.c CDPClient::CDPClient(void) @ 0x2090.
 CDPClient::CDPClient()
 {
-    GActiveClient = this;
+    g_ActiveClient = this;
 
     CoInitialize(nullptr);
-    bCoInitialized = true;
+    m_CoInitialized = true;
 
-    const HRESULT Hr = CoCreateInstance(CLSID_DirectPlay8Client, nullptr, CLSCTX_INPROC_SERVER,
-                                         IID_IDirectPlay8Client, (void**)(&Client));
-    if (FAILED(Hr))
+    const HRESULT hr = CoCreateInstance(CLSID_DirectPlay8Client, nullptr, CLSCTX_INPROC_SERVER,
+                                         IID_IDirectPlay8Client, (void**)(&m_Client));
+    if (FAILED(hr))
     {
-        (*CriticalWarningFn)(0xd4, nullptr);
+        (*g_CriticalWarningFn)(0xd4, nullptr);
         return;
     }
 
-    Client->Initialize(this, &HandleClientMsg, 0);
+    m_Client->Initialize(this, &HandleClientMsg, 0);
 
     // .text:065c2174..065c21a1: connect timeout 3000 ms, one retry, keep-alive after 5000 ms.
-    DPN_CAPS Caps{};
-    Caps.dwSize = sizeof(Caps);
-    Caps.dwConnectTimeout = 3000;
-    Caps.dwConnectRetries = 1;
-    Caps.dwKeepAliveTimeout = 5000;
-    Client->SetCaps(&Caps, 0);
+    DPN_CAPS caps{};
+    caps.dwSize = sizeof(caps);
+    caps.dwConnectTimeout = 3000;
+    caps.dwConnectRetries = 1;
+    caps.dwKeepAliveTimeout = 5000;
+    m_Client->SetCaps(&caps, 0);
 }
 
 // Retail DALib.dll.c CDPClient::~CDPClient(void) @ 0x21c0.
 CDPClient::~CDPClient()
 {
-    if (GActiveClient == this)
-        GActiveClient = nullptr;
+    if (g_ActiveClient == this)
+        g_ActiveClient = nullptr;
 
-    if (Client != nullptr)
+    if (m_Client != nullptr)
     {
-        Client->CancelAsyncOperation(0, 0x8000);
-        Client->Close(0);
-        Client->Release();
-        Client = nullptr;
+        m_Client->CancelAsyncOperation(0, 0x8000);
+        m_Client->Close(0);
+        m_Client->Release();
+        m_Client = nullptr;
     }
 
-    if (bCoInitialized)
+    if (m_CoInitialized)
     {
         CoUninitialize();
-        bCoInitialized = false;
+        m_CoInitialized = false;
     }
 
-    PendingConnectAttempts.clear();
+    m_PendingConnectAttempts.clear();
 }
 
 // Copy ctor @ 0x2ec0 / operator= @ 0x3030 are the compiler's memberwise members (implicit).
@@ -95,327 +95,327 @@ CDPClient::~CDPClient()
 // Retail .text:065c22e0.
 IDirectPlay8Client* CDPClient::GetClient()
 {
-    return Client;
+    return m_Client;
 }
 
 // Retail DALib.dll.c CDPClient::Cleanup(void) @ 0x22f0 — same teardown as the dtor minus draining
-// PendingConnectAttempts / clearing GActiveClient (retail leaves those to ~CDPClient).
+// m_PendingConnectAttempts / clearing g_ActiveClient (retail leaves those to ~CDPClient).
 void CDPClient::Cleanup()
 {
-    if (Client != nullptr)
+    if (m_Client != nullptr)
     {
-        Client->CancelAsyncOperation(0, 0x8000);
-        Client->Close(0);
-        Client->Release();
-        Client = nullptr;
+        m_Client->CancelAsyncOperation(0, 0x8000);
+        m_Client->Close(0);
+        m_Client->Release();
+        m_Client = nullptr;
     }
-    if (bCoInitialized)
+    if (m_CoInitialized)
     {
         CoUninitialize();
-        bCoInitialized = false;
+        m_CoInitialized = false;
     }
 }
 
-// Retail DALib.dll.c CDPClient::AddConnectAttempt @ 0x2340. Host and Password are stored
-// verbatim (DirectPlay consumes wchar_t URLs); a null Password is stored as the empty string
+// Retail DALib.dll.c CDPClient::AddConnectAttempt @ 0x2340. host and password are stored
+// verbatim (DirectPlay consumes wchar_t URLs); a null password is stored as the empty string
 // (0x065c7470).
-bool CDPClient::AddConnectAttempt(const wchar_t* Host, wchar_t* Password)
+bool CDPClient::AddConnectAttempt(const wchar_t* host, wchar_t* password)
 {
-    if (bConnected)
+    if (m_Connected)
         return false;
-    PendingConnectAttempts.emplace_back(Host != nullptr ? Host : L"",
-                                         Password != nullptr ? Password : L"");
+    m_PendingConnectAttempts.emplace_back(host != nullptr ? host : L"",
+                                         password != nullptr ? password : L"");
     return true;
 }
 
 // Retail DALib.dll.c CDPClient::ProcessConnectAttempt @ 0x2580.
 bool CDPClient::ProcessConnectAttempt()
 {
-    if (PendingConnectAttempts.empty())
+    if (m_PendingConnectAttempts.empty())
         return false;
-    const std::pair<std::wstring, std::wstring> Attempt = PendingConnectAttempts.front();
+    const std::pair<std::wstring, std::wstring> attempt = m_PendingConnectAttempts.front();
     // The stored password goes on as null when it is empty (0x065c25a5 `test ecx,ecx`). The
     // attempt is removed after the call (065c25c5, then the unlink at 065c25d0..065c25ec), as
     // in the message handler.
-    const bool bStarted = ConnectToServer(Attempt.first.c_str(),
-                                          Attempt.second.empty() ? nullptr : Attempt.second.c_str());
-    PendingConnectAttempts.pop_front();
-    return bStarted;
+    const bool started = ConnectToServer(attempt.first.c_str(),
+                                          attempt.second.empty() ? nullptr : attempt.second.c_str());
+    m_PendingConnectAttempts.pop_front();
+    return started;
 }
 
-// Retail DALib.dll.c CDPClient::ConnectToServer @ 0x2610. Host is a full DirectPlay URL;
-// Password is null or the session password (see below).
-bool CDPClient::ConnectToServer(const wchar_t* Host, const wchar_t* Password)
+// Retail DALib.dll.c CDPClient::ConnectToServer @ 0x2610. host is a full DirectPlay URL;
+// password is null or the session password (see below).
+bool CDPClient::ConnectToServer(const wchar_t* host, const wchar_t* password)
 {
-    m_dwPingSendTime = timeGetTime();
-    m_dwPingReceiveTime = 0;
-    m_dwPingSendCount = 0;
-    m_dwPingReceiveCount = 0;
-    m_dwPingLastTime = 0;
+    s_PingSendTime = timeGetTime();
+    s_PingReceiveTime = 0;
+    s_PingSendCount = 0;
+    s_PingReceiveCount = 0;
+    s_PingLastTime = 0;
 
-    IDirectPlay8Address* HostAddr = nullptr;
+    IDirectPlay8Address* hostAddr = nullptr;
     if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER,
-                                 IID_IDirectPlay8Address, (void**)(&HostAddr))))
+                                 IID_IDirectPlay8Address, (void**)(&hostAddr))))
         return false;
 
-    IDirectPlay8Address* DeviceAddr = nullptr;
+    IDirectPlay8Address* deviceAddr = nullptr;
     if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER,
-                                 IID_IDirectPlay8Address, (void**)(&DeviceAddr))))
+                                 IID_IDirectPlay8Address, (void**)(&deviceAddr))))
     {
-        HostAddr->Release();
+        hostAddr->Release();
         return false;
     }
 
-    HostAddr->BuildFromURLW((WCHAR*)(Host));
-    HostAddr->SetSP(&CLSID_DP8SP_TCPIP);
-    DeviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
+    hostAddr->BuildFromURLW((WCHAR*)(host));
+    hostAddr->SetSP(&CLSID_DP8SP_TCPIP);
+    deviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
     // 065c26c4..065c26e1: the "port" component goes on the second (device) address, i.e. the
     // local port the client binds to (command line -p), not on the host address, where it
     // would replace the server's port.
-    if (m_dwSourcePort != 0)
-        DeviceAddr->AddComponent(L"port", &m_dwSourcePort, sizeof(m_dwSourcePort), 2 /*DPNA_DATATYPE_DWORD*/);
+    if (s_SourcePort != 0)
+        deviceAddr->AddComponent(L"port", &s_SourcePort, sizeof(s_SourcePort), 2 /*DPNA_DATATYPE_DWORD*/);
 
-    DPN_APPLICATION_DESC AppDesc{};
-    AppDesc.dwSize = sizeof(AppDesc);
-    AppDesc.guidApplication = ApplicationGuid;
+    DPN_APPLICATION_DESC appDesc{};
+    appDesc.dwSize = sizeof(appDesc);
+    appDesc.guidApplication = m_ApplicationGUID;
     // A given password is sent and marked required (065c2704..065c2727 `or [esp+1Ch],80h;
     // mov [esp+4Ch],eax`).
-    if (Password != nullptr)
+    if (password != nullptr)
     {
-        AppDesc.dwFlags |= DPNSESSION_REQUIREPASSWORD;
-        AppDesc.pwszPassword = const_cast<WCHAR*>(Password);
+        appDesc.dwFlags |= DPNSESSION_REQUIREPASSWORD;
+        appDesc.pwszPassword = const_cast<WCHAR*>(password);
     }
 
-    ConnectResult = DPNSUCCESS_PENDING;
+    m_ConnectResult = DPNSUCCESS_PENDING;
     // The operation handle is a stack local, as in retail (065c2748); the member at +0x78 is
     // the handle of the host enumeration.
-    DPNHANDLE ConnectHandle = 0;
-    const HRESULT Hr = Client->Connect(&AppDesc, HostAddr, DeviceAddr, nullptr, nullptr, nullptr, 0,
-                                        nullptr, &ConnectHandle, 0);
+    DPNHANDLE connectHandle = 0;
+    const HRESULT hr = m_Client->Connect(&appDesc, hostAddr, deviceAddr, nullptr, nullptr, nullptr, 0,
+                                        nullptr, &connectHandle, 0);
     // Retail returns false on a failed connect call without releasing the two addresses
     // (065c2764); the port releases them on every path.
-    HostAddr->Release();
-    DeviceAddr->Release();
-    return Hr == S_OK || Hr == DPNSUCCESS_PENDING;
+    hostAddr->Release();
+    deviceAddr->Release();
+    return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
 // Retail DALib.dll.c CDPClient::Close @ 0x2790.
 void CDPClient::Close()
 {
-    if (Client != nullptr)
+    if (m_Client != nullptr)
     {
-        Client->CancelAsyncOperation(0, 0x8000);
-        Client->Close(0);
+        m_Client->CancelAsyncOperation(0, 0x8000);
+        m_Client->Close(0);
     }
 }
 
 // Retail DALib.dll.c CDPClient::CancelEnums @ 0x27c0.
 void CDPClient::CancelEnums()
 {
-    if (Client != nullptr)
-        Client->CancelAsyncOperation(0, 2 /*DPNCANCEL_ENUM*/);
+    if (m_Client != nullptr)
+        m_Client->CancelAsyncOperation(0, 2 /*DPNCANCEL_ENUM*/);
 }
 
 // Retail DALib.dll.c CDPClient::Send @ 0x27e0.
-bool CDPClient::Send(unsigned char* Data, unsigned long Size)
+bool CDPClient::Send(unsigned char* data, unsigned long size)
 {
-    if (!bConnected)
+    if (!m_Connected)
         return false;
 
-    DPN_BUFFER_DESC BufferDesc{Size, Data};
-    DPNHANDLE AsyncHandle = 0;
-    const HRESULT Hr = Client->Send(&BufferDesc, 1, 0, nullptr, &AsyncHandle, 0x108);
-    return Hr == S_OK || Hr == DPNSUCCESS_PENDING;
+    DPN_BUFFER_DESC bufferDesc{size, data};
+    DPNHANDLE asyncHandle = 0;
+    const HRESULT hr = m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, 0x108);
+    return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
 // Retail DALib.dll.c CDPClient::SetGUID @ 0x2850.
-void CDPClient::SetGUID(GUID& Guid)
+void CDPClient::SetGUID(GUID& guid)
 {
-    ApplicationGuid = Guid;
+    m_ApplicationGUID = guid;
 }
 
 // Bare TCP/IP addresses use provider-default broadcast and retry timing.
 bool CDPClient::EnumerateHosts()
 {
-    if (Client == nullptr)
+    if (m_Client == nullptr)
         return false;
 
     // Retail passes CLSCTX 7 = CLSCTX_INPROC_SERVER|CLSCTX_INPROC_HANDLER|CLSCTX_LOCAL_SERVER here
     // (vs. 1 = CLSCTX_INPROC_SERVER alone in ConnectToServer/EnumerateHost).
-    constexpr DWORD kEnumHostsClsCtx = CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER;
+    constexpr DWORD enumHostsClsCtx = CLSCTX_INPROC_SERVER | CLSCTX_INPROC_HANDLER | CLSCTX_LOCAL_SERVER;
 
-    IDirectPlay8Address* HostAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, kEnumHostsClsCtx,
-                                 IID_IDirectPlay8Address, (void**)(&HostAddr))))
+    IDirectPlay8Address* hostAddr = nullptr;
+    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, enumHostsClsCtx,
+                                 IID_IDirectPlay8Address, (void**)(&hostAddr))))
         return false;
 
-    IDirectPlay8Address* DeviceAddr = nullptr;
-    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, kEnumHostsClsCtx,
-                                 IID_IDirectPlay8Address, (void**)(&DeviceAddr))))
+    IDirectPlay8Address* deviceAddr = nullptr;
+    if (FAILED(CoCreateInstance(CLSID_DirectPlay8Address, nullptr, enumHostsClsCtx,
+                                 IID_IDirectPlay8Address, (void**)(&deviceAddr))))
     {
-        HostAddr->Release();
+        hostAddr->Release();
         return false;
     }
 
-    if (FAILED(HostAddr->SetSP(&CLSID_DP8SP_TCPIP)))
+    if (FAILED(hostAddr->SetSP(&CLSID_DP8SP_TCPIP)))
     {
-        DeviceAddr->Release();
-        HostAddr->Release();
+        deviceAddr->Release();
+        hostAddr->Release();
         return false;
     }
-    if (FAILED(DeviceAddr->SetSP(&CLSID_DP8SP_TCPIP)))
+    if (FAILED(deviceAddr->SetSP(&CLSID_DP8SP_TCPIP)))
     {
-        DeviceAddr->Release();
-        HostAddr->Release();
+        deviceAddr->Release();
+        hostAddr->Release();
         return false;
     }
 
-    DPN_APPLICATION_DESC AppDesc{};
-    AppDesc.dwSize = sizeof(AppDesc);
-    AppDesc.guidApplication = ApplicationGuid;
+    DPN_APPLICATION_DESC appDesc{};
+    appDesc.dwSize = sizeof(appDesc);
+    appDesc.guidApplication = m_ApplicationGUID;
 
     // The user context of the broadcast enumeration is 0 (retail 065c2972); the directed
     // EnumerateHost passes the CDPClient (065c2b50). DALib copies the context into the queued
     // answer (065c1c74) and the client's OnAddHost (Freelancer.exe 005ace50) marks an answer as a
     // LAN server only when it is 0.
-    const HRESULT Hr = Client->EnumHosts(&AppDesc, HostAddr, DeviceAddr, nullptr, 0, 0xffffffff, 0, 0,
-                                          nullptr, &EnumHostsHandle, 0);
-    DeviceAddr->Release();
-    HostAddr->Release();
-    return Hr == S_OK || Hr == DPNSUCCESS_PENDING;
+    const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, 0xffffffff, 0, 0,
+                                          nullptr, &m_EnumHostsHandle, 0);
+    deviceAddr->Release();
+    hostAddr->Release();
+    return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
 // Failure after address creation retains the addresses; this API does not unwind them.
-bool CDPClient::EnumerateHost(const wchar_t* HostAddress, unsigned long Port, unsigned long EnumCount,
-                               unsigned long RetryInterval, unsigned long TimeOut)
+bool CDPClient::EnumerateHost(const wchar_t* hostAddress, unsigned long port, unsigned long enumCount,
+                               unsigned long retryInterval, unsigned long timeOut)
 {
-    if (Client == nullptr)
+    if (m_Client == nullptr)
         return false;
 
-    DPN_APPLICATION_DESC AppDesc{}; // 0x12 dwords zeroed, .text:065c29ee
-    AppDesc.dwSize = sizeof(AppDesc);
-    AppDesc.guidApplication = ApplicationGuid; // this+0x68
-    DPNHANDLE AsyncHandle = 0;
-    IDirectPlay8Address* HostAddr = nullptr;
-    IDirectPlay8Address* DeviceAddr = nullptr;
+    DPN_APPLICATION_DESC appDesc{}; // 0x12 dwords zeroed, .text:065c29ee
+    appDesc.dwSize = sizeof(appDesc);
+    appDesc.guidApplication = m_ApplicationGUID; // this+0x68
+    DPNHANDLE asyncHandle = 0;
+    IDirectPlay8Address* hostAddr = nullptr;
+    IDirectPlay8Address* deviceAddr = nullptr;
 
     if (CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
-                         (void**)(&HostAddr)) != S_OK)
+                         (void**)(&hostAddr)) != S_OK)
         return false;
     if (CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
-                         (void**)(&DeviceAddr)) != S_OK)
+                         (void**)(&deviceAddr)) != S_OK)
         return false;
 
-    wchar_t Url[0x400];
-    _swprintf(Url, L"x-directplay:/hostname=%s", HostAddress);
-    if (HostAddr->BuildFromURLW(Url) != S_OK)
+    wchar_t url[0x400];
+    _swprintf(url, L"x-directplay:/hostname=%s", hostAddress);
+    if (hostAddr->BuildFromURLW(url) != S_OK)
         return false;
-    if (HostAddr->SetSP(&CLSID_DP8SP_TCPIP) != S_OK)
+    if (hostAddr->SetSP(&CLSID_DP8SP_TCPIP) != S_OK)
         return false;
-    if (DeviceAddr->SetSP(&CLSID_DP8SP_TCPIP) != S_OK)
+    if (deviceAddr->SetSP(&CLSID_DP8SP_TCPIP) != S_OK)
         return false;
-    if (Port != 0 && HostAddr->AddComponent(L"port", &Port, 4, 2 /*DPNA_DATATYPE_DWORD*/) != S_OK)
+    if (port != 0 && hostAddr->AddComponent(L"port", &port, 4, 2 /*DPNA_DATATYPE_DWORD*/) != S_OK)
         return false;
 
-    const HRESULT Hr = Client->EnumHosts(&AppDesc, HostAddr, DeviceAddr, nullptr, 0, EnumCount, RetryInterval,
-                                          TimeOut, this, &AsyncHandle, 2);
-    if (Hr != S_OK && Hr != DPNSUCCESS_PENDING)
+    const HRESULT hr = m_Client->EnumHosts(&appDesc, hostAddr, deviceAddr, nullptr, 0, enumCount, retryInterval,
+                                          timeOut, this, &asyncHandle, 2);
+    if (hr != S_OK && hr != DPNSUCCESS_PENDING)
         return false;
-    HostAddr->Release();
-    DeviceAddr->Release();
+    hostAddr->Release();
+    deviceAddr->Release();
     return true;
 }
 
 // Retail .text:065c2bc0.
 unsigned long CDPClient::GetLastMsgTimestamp()
 {
-    return m_dwLastMsgReceivedTime;
+    return s_LastMsgReceivedTime;
 }
 
 // Retail .text:065c2c40.
 bool CDPClient::IsPingOutstanding()
 {
-    return m_dwPingReceiveCount < m_dwPingSendCount;
+    return s_PingReceiveCount < s_PingSendCount;
 }
 
 // Retail .text:065c2c50.
-void CDPClient::SetSourcePort(unsigned long Port)
+void CDPClient::SetSourcePort(unsigned long port)
 {
-    m_dwSourcePort = Port;
+    s_SourcePort = port;
 }
 
 // Retail .text:065c2c60.
 unsigned long CDPClient::GetLinkQuality()
 {
-    return m_dwLinkQuality;
+    return s_LinkQuality;
 }
 
 // Retail DALib.dll.c CDPClient::GetPingDelay @ 0x2bd0.
 unsigned long CDPClient::GetPingDelay()
 {
-    if (m_dwPingSendCount == 0)
+    if (s_PingSendCount == 0)
         return 0;
-    if (m_dwPingSendCount == m_dwPingReceiveCount)
+    if (s_PingSendCount == s_PingReceiveCount)
     {
-        m_dwPingLastTime = m_dwPingReceiveTime - m_dwPingSendTime;
-        return m_dwPingReceiveTime - m_dwPingSendTime;
+        s_PingLastTime = s_PingReceiveTime - s_PingSendTime;
+        return s_PingReceiveTime - s_PingSendTime;
     }
-    const DWORD Now = timeGetTime();
-    unsigned long Elapsed = Now - m_dwPingSendTime;
-    if (Elapsed <= m_dwPingLastTime)
-        Elapsed = m_dwPingLastTime;
-    return Elapsed;
+    const DWORD now = timeGetTime();
+    unsigned long elapsed = now - s_PingSendTime;
+    if (elapsed <= s_PingLastTime)
+        elapsed = s_PingLastTime;
+    return elapsed;
 }
 
 // Retail DALib.dll.c CDPClient::GetSendQueueSize @ 0x2c10. Returns the GetSendQueueInfo message
 // count; the decompiled C's client-pointer return value is a decompiler artifact.
 unsigned long CDPClient::GetSendQueueSize()
 {
-    if (GActiveClient == nullptr || GActiveClient->Client == nullptr)
+    if (g_ActiveClient == nullptr || g_ActiveClient->m_Client == nullptr)
         return 0;
-    DWORD NumMsgs = 0;
-    GActiveClient->Client->GetSendQueueInfo(&NumMsgs, nullptr, 1);
-    return NumMsgs;
+    DWORD numMsgs = 0;
+    g_ActiveClient->m_Client->GetSendQueueInfo(&numMsgs, nullptr, 1);
+    return numMsgs;
 }
 
 // Retail DALib.dll.c CDPClient::HandleClientMsg @ 0x19d0 — DirectPlay8 IO-thread callback. Only
-// queues into IncomingMsgs / updates ping globals; all higher-level dispatch happens on the game
+// queues into m_IncomingMsgs / updates ping globals; all higher-level dispatch happens on the game
 // thread in DispatchMsgs.
-long __stdcall CDPClient::HandleClientMsg(void* UserContext, unsigned long MessageId, void* MsgData)
+long __stdcall CDPClient::HandleClientMsg(void* userContext, unsigned long messageID, void* msgData)
 {
-    CDPClient* Self = static_cast<CDPClient*>(UserContext);
-    long Result = 0;
+    CDPClient* self = static_cast<CDPClient*>(userContext);
+    long result = 0;
 
-    switch (MessageId)
+    switch (messageID)
     {
     case DPN_MSGID_ASYNC_OP_COMPLETE:
     {
         // .text:065c1b33
-        if (Self == nullptr)
+        if (self == nullptr)
             break;
-        const DPNMSG_ASYNC_OP_COMPLETE* const Msg = static_cast<DPNMSG_ASYNC_OP_COMPLETE*>(MsgData);
-        if (Msg->hAsyncOp == Self->EnumHostsHandle)
-            Self->EnumHostsHandle = 0;
+        const DPNMSG_ASYNC_OP_COMPLETE* const msg = static_cast<DPNMSG_ASYNC_OP_COMPLETE*>(msgData);
+        if (msg->hAsyncOp == self->m_EnumHostsHandle)
+            self->m_EnumHostsHandle = 0;
         break;
     }
     case DPN_MSGID_CONNECT_COMPLETE:
     {
         // .text:065c1acd
-        if (Self == nullptr)
+        if (self == nullptr)
             break;
-        m_dwLastMsgReceivedTime = timeGetTime();
-        const DPNMSG_CONNECT_COMPLETE* const Msg = static_cast<DPNMSG_CONNECT_COMPLETE*>(MsgData);
-        CDPMessage* const Message = new CDPMessage();
-        Message->Owner = Self;
-        Message->Type = kMsgConnectComplete;
-        Message->ConnectResult = Msg->hResultCode;
-        Self->IncomingMsgs.Add(Message);
+        s_LastMsgReceivedTime = timeGetTime();
+        const DPNMSG_CONNECT_COMPLETE* const msg = static_cast<DPNMSG_CONNECT_COMPLETE*>(msgData);
+        CDPMessage* const message = new CDPMessage();
+        message->m_Owner = self;
+        message->m_Type = MSG_CONNECT_COMPLETE;
+        message->m_ConnectResult = msg->hResultCode;
+        self->m_IncomingMsgs.Add(message);
         break;
     }
     case DPN_MSGID_ENUM_HOSTS_RESPONSE:
     {
         // Queue owns the response/descriptor copies and references released by DispatchMsgs.
-        if (Self == nullptr)
+        if (self == nullptr)
             break;
 
         // DEVIATION (deviations.md "DALib: IPv6 host enumeration answers dropped"): the 2003
@@ -424,226 +424,228 @@ long __stdcall CDPClient::HandleClientMsg(void* UserContext, unsigned long Messa
         // parsed (inet_addr) nor connected to. Such answers are not queued; the IPv4 answer of
         // the same host arrives on the next enumeration retry.
         {
-            const DPNMSG_ENUM_HOSTS_RESPONSE* const Peek = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(MsgData);
-            wchar_t SenderHost[0x400];
-            DWORD SenderHostSize = sizeof(SenderHost);
-            DWORD SenderHostType = 1; // DPNA_DATATYPE_STRING
-            if (Peek->pAddressSender != nullptr &&
-                SUCCEEDED(Peek->pAddressSender->GetComponentByName(L"hostname", SenderHost,
-                                                                   &SenderHostSize, &SenderHostType)) &&
-                wcschr(SenderHost, L':') != nullptr)
+            const DPNMSG_ENUM_HOSTS_RESPONSE* const peek = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
+            wchar_t senderHost[0x400];
+            DWORD senderHostSize = sizeof(senderHost);
+            DWORD senderHostType = 1; // DPNA_DATATYPE_STRING
+            if (peek->pAddressSender != nullptr &&
+                SUCCEEDED(peek->pAddressSender->GetComponentByName(L"hostname", senderHost,
+                                                                   &senderHostSize, &senderHostType)) &&
+                wcschr(senderHost, L':') != nullptr)
                 break;
         }
 
         // Retail (065c1cd9) runs wcslen on the answer's session name with no null test. Like the
         // IPv6 answers above, an answer without a descriptor or session name is not queued.
         {
-            const DPNMSG_ENUM_HOSTS_RESPONSE* const Answer =
-                static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(MsgData);
-            if (Answer->pApplicationDescription == nullptr ||
-                Answer->pApplicationDescription->pwszSessionName == nullptr)
+            const DPNMSG_ENUM_HOSTS_RESPONSE* const answer =
+                static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
+            if (answer->pApplicationDescription == nullptr ||
+                answer->pApplicationDescription->pwszSessionName == nullptr)
                 break;
         }
 
-        CDPMessage* const Message = new CDPMessage();
-        Message->Owner = Self;
-        Message->Type = kMsgEnumHostsResponse;
+        CDPMessage* const message = new CDPMessage();
+        message->m_Owner = self;
+        message->m_Type = MSG_ENUM_HOSTS_RESPONSE;
 
-        const DPNMSG_ENUM_HOSTS_RESPONSE* const Msg = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(MsgData);
-        Msg->pAddressSender->AddRef();
+        const DPNMSG_ENUM_HOSTS_RESPONSE* const msg = static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msgData);
+        msg->pAddressSender->AddRef();
 
-        DPNMSG_ENUM_HOSTS_RESPONSE* const Copy =
+        DPNMSG_ENUM_HOSTS_RESPONSE* const copy =
             static_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(malloc(sizeof(DPNMSG_ENUM_HOSTS_RESPONSE)));
-        Copy->dwSize = sizeof(DPNMSG_ENUM_HOSTS_RESPONSE);
-        Copy->pAddressSender = Msg->pAddressSender;
-        Copy->pAddressDevice = nullptr;
-        if (Msg->pvResponseData != nullptr)
+        copy->dwSize = sizeof(DPNMSG_ENUM_HOSTS_RESPONSE);
+        copy->pAddressSender = msg->pAddressSender;
+        copy->pAddressDevice = nullptr;
+        if (msg->pvResponseData != nullptr)
         {
             // Retail (065c1c41) copies exactly dwResponseDataSize bytes, which CLoginMgr::OnAddHost
             // parses with strchr and as a wide string. The port adds three zero bytes after the
             // copy, enough to end both parses inside it at any alignment; the size stays the same.
-            Copy->pvResponseData = malloc(Msg->dwResponseDataSize + 3);
-            Copy->dwResponseDataSize = Msg->dwResponseDataSize;
-            memcpy(Copy->pvResponseData, Msg->pvResponseData, Copy->dwResponseDataSize);
-            memset(static_cast<char*>(Copy->pvResponseData) + Copy->dwResponseDataSize, 0, 3);
+            copy->pvResponseData = malloc(msg->dwResponseDataSize + 3);
+            copy->dwResponseDataSize = msg->dwResponseDataSize;
+            memcpy(copy->pvResponseData, msg->pvResponseData, copy->dwResponseDataSize);
+            memset(static_cast<char*>(copy->pvResponseData) + copy->dwResponseDataSize, 0, 3);
         }
         else
         {
-            Copy->pvResponseData = nullptr;
-            Copy->dwResponseDataSize = 0;
+            copy->pvResponseData = nullptr;
+            copy->dwResponseDataSize = 0;
         }
-        Copy->pvUserContext = Msg->pvUserContext;
-        Copy->dwRoundTripLatencyMS = Msg->dwRoundTripLatencyMS;
+        copy->pvUserContext = msg->pvUserContext;
+        copy->dwRoundTripLatencyMS = msg->dwRoundTripLatencyMS;
 
-        const DPN_APPLICATION_DESC* const Source = Msg->pApplicationDescription;
-        DPN_APPLICATION_DESC* const Desc = static_cast<DPN_APPLICATION_DESC*>(malloc(sizeof(DPN_APPLICATION_DESC)));
-        Desc->dwSize = sizeof(DPN_APPLICATION_DESC);
-        Desc->dwFlags = Source->dwFlags;
-        Desc->guidInstance = Source->guidInstance;
-        Desc->guidApplication = Source->guidApplication;
-        Desc->dwMaxPlayers = Source->dwMaxPlayers;
-        Desc->dwCurrentPlayers = Source->dwCurrentPlayers;
-        const size_t NameBytes = wcslen(Source->pwszSessionName) * sizeof(WCHAR) + sizeof(WCHAR);
-        Desc->pwszSessionName = static_cast<WCHAR*>(malloc(NameBytes));
-        memcpy(Desc->pwszSessionName, Source->pwszSessionName, NameBytes);
-        Desc->pwszPassword = nullptr;
-        Desc->pvReservedData = nullptr;
-        Desc->dwReservedDataSize = 0;
-        Desc->pvApplicationReservedData = nullptr;
-        Desc->dwApplicationReservedDataSize = 0;
-        Copy->pApplicationDescription = Desc;
+        const DPN_APPLICATION_DESC* const source = msg->pApplicationDescription;
+        DPN_APPLICATION_DESC* const desc = static_cast<DPN_APPLICATION_DESC*>(malloc(sizeof(DPN_APPLICATION_DESC)));
+        desc->dwSize = sizeof(DPN_APPLICATION_DESC);
+        desc->dwFlags = source->dwFlags;
+        desc->guidInstance = source->guidInstance;
+        desc->guidApplication = source->guidApplication;
+        desc->dwMaxPlayers = source->dwMaxPlayers;
+        desc->dwCurrentPlayers = source->dwCurrentPlayers;
+        const size_t nameBytes = wcslen(source->pwszSessionName) * sizeof(WCHAR) + sizeof(WCHAR);
+        desc->pwszSessionName = static_cast<WCHAR*>(malloc(nameBytes));
+        memcpy(desc->pwszSessionName, source->pwszSessionName, nameBytes);
+        desc->pwszPassword = nullptr;
+        desc->pvReservedData = nullptr;
+        desc->dwReservedDataSize = 0;
+        desc->pvApplicationReservedData = nullptr;
+        desc->dwApplicationReservedDataSize = 0;
+        copy->pApplicationDescription = desc;
 
-        Message->Data = (unsigned char*)Copy;
-        Message->Size = sizeof(DPNMSG_ENUM_HOSTS_RESPONSE);
-        Self->IncomingMsgs.Add(Message);
+        message->m_Data = (unsigned char*)copy;
+        message->m_Size = sizeof(DPNMSG_ENUM_HOSTS_RESPONSE);
+        self->m_IncomingMsgs.Add(message);
         break;
     }
     case DPN_MSGID_RECEIVE:
     {
-        // .text:065c1a11: retail reads Self->Client without a null check.
-        DPN_CONNECTION_INFO ConnInfo;
-        ConnInfo.dwSize = sizeof(DPN_CONNECTION_INFO);
-        Self->Client->GetConnectionInfo(&ConnInfo, 0);
-        const DWORD Now = timeGetTime();
-        m_dwLastMsgReceivedTime = Now;
+        // .text:065c1a11: retail reads self->m_Client without a null check.
+        DPN_CONNECTION_INFO connInfo;
+        connInfo.dwSize = sizeof(DPN_CONNECTION_INFO);
+        self->m_Client->GetConnectionInfo(&connInfo, 0);
+        const DWORD now = timeGetTime();
+        s_LastMsgReceivedTime = now;
 
-        const DPNMSG_RECEIVE* const Msg = static_cast<DPNMSG_RECEIVE*>(MsgData);
-        if (Msg->dwReceiveDataSize > 1)
+        const DPNMSG_RECEIVE* const msg = static_cast<DPNMSG_RECEIVE*>(msgData);
+        if (msg->dwReceiveDataSize > 1)
         {
-            CDPMessage* const Message = new CDPMessage();
-            Message->SenderId = Msg->dpnidSender;
-            Message->Size = Msg->dwReceiveDataSize;
-            Message->Data = Msg->pReceiveData;
-            Message->ReceiveBufferHandle = Msg->hBufferHandle;
-            Message->Owner = Self;
-            Self->IncomingMsgs.Add(Message);
-            Result = DPNSUCCESS_PENDING;
-            m_dwRoundTripTime = ConnInfo.dwRoundTripLatencyMS;
+            CDPMessage* const message = new CDPMessage();
+            message->m_SenderID = msg->dpnidSender;
+            message->m_Size = msg->dwReceiveDataSize;
+            message->m_Data = msg->pReceiveData;
+            message->m_ReceiveBufferHandle = msg->hBufferHandle;
+            message->m_Owner = self;
+            self->m_IncomingMsgs.Add(message);
+            result = DPNSUCCESS_PENDING;
+            s_RoundTripTime = connInfo.dwRoundTripLatencyMS;
         }
         else
         {
-            m_dwPingReceiveTime = Now;
+            s_PingReceiveTime = now;
             // Retail (065c1ab4) reads the first byte for an empty message too; the port keeps
             // the previous link quality then.
-            if (Msg->dwReceiveDataSize != 0)
-                m_dwLinkQuality = Msg->pReceiveData[0];
-            m_dwPingReceiveCount++;
-            m_dwRoundTripTime = ConnInfo.dwRoundTripLatencyMS;
+            if (msg->dwReceiveDataSize != 0)
+                s_LinkQuality = msg->pReceiveData[0];
+            s_PingReceiveCount++;
+            s_RoundTripTime = connInfo.dwRoundTripLatencyMS;
         }
         break;
     }
     case DPN_MSGID_TERMINATE_SESSION:
     {
         // .text:065c1b5a
-        if (Self == nullptr)
+        if (self == nullptr)
             break;
-        m_dwLastMsgReceivedTime = timeGetTime();
-        CDPMessage* const Message = new CDPMessage();
-        Message->Owner = Self;
-        Message->Type = kMsgDisconnected;
-        Self->IncomingMsgs.Add(Message);
+        s_LastMsgReceivedTime = timeGetTime();
+        CDPMessage* const message = new CDPMessage();
+        message->m_Owner = self;
+        message->m_Type = MSG_DISCONNECTED;
+        self->m_IncomingMsgs.Add(message);
         break;
     }    default:
         break;
     }
 
-    return Result;
+    return result;
 }
 
-// Codec lifetime is lazy and ends at process teardown.
-void CDPClient::DispatchMsgs(unsigned long TimeoutMs)
+// codec lifetime is lazy and ends at process teardown.
+void CDPClient::DispatchMsgs(unsigned long timeoutMs)
 {
-    static CDPNetCodec Codec;
+    static CDPNetCodec codec;
 
-    if (bConnected && m_dwPingSendCount == m_dwPingReceiveCount)
+    if (m_Connected && s_PingSendCount == s_PingReceiveCount)
     {
-        const DWORD Now = timeGetTime();
-        if (Now - m_dwPingSendTime > 999)
+        const DWORD now = timeGetTime();
+        if (now - s_PingSendTime > 999)
         {
-            m_dwPingSendTime = timeGetTime();
-            m_dwPingSendCount++;
-            if (bConnected)
+            // Retail reads the time again for the stored send time (065c1dc9) and tests the
+            // connected flag a second time (065c1ddd).
+            s_PingSendTime = timeGetTime();
+            s_PingSendCount++;
+            if (m_Connected)
             {
                 // .text:065c1de2: the ping payload is the single byte 1.
-                unsigned char PingByte = 1;
-                DPN_BUFFER_DESC BufferDesc{1, &PingByte};
-                DPNHANDLE AsyncHandle = 0;
-                Client->Send(&BufferDesc, 1, 0, nullptr, &AsyncHandle, 0x108);
+                unsigned char pingByte = 1;
+                DPN_BUFFER_DESC bufferDesc{1, &pingByte};
+                DPNHANDLE asyncHandle = 0;
+                m_Client->Send(&bufferDesc, 1, 0, nullptr, &asyncHandle, 0x108);
             }
         }
     }
 
-    WorkingMsgs.Lock();
-    WorkingMsgs.CopyList(IncomingMsgs);
-    for (CDPMessage* Msg = WorkingMsgs.GetNextMsg(); Msg != nullptr; Msg = WorkingMsgs.GetNextMsg())
+    m_WorkingMsgs.Lock();
+    m_WorkingMsgs.CopyList(m_IncomingMsgs);
+    for (CDPMessage* msg = m_WorkingMsgs.GetNextMsg(); msg != nullptr; msg = m_WorkingMsgs.GetNextMsg())
     {
-        switch (Msg->Type)
+        switch (msg->m_Type)
         {
-        case kMsgReceive:
+        case MSG_RECEIVE:
         {
             // .text:065c1e5a: retail decompresses into a 0x8000 stack buffer (the 0x8010 frame).
-            unsigned char DecompressBuffer[0x8000];
-            if (Codec.Decompress(Msg->Data, Msg->Size, DecompressBuffer, 0x7fff))
-                OnReceive(DecompressBuffer, Codec.GetLastDecompressedSize());
+            unsigned char decompressBuffer[0x8000];
+            if (codec.Decompress(msg->m_Data, msg->m_Size, decompressBuffer, 0x7fff))
+                OnReceive(decompressBuffer, codec.GetLastDecompressedSize());
             else
-                OnReceive(Msg->Data, Msg->Size);
-            // .text:065c1ebf: IDirectPlay8Client::ReturnBuffer (+0x3c), no null check on Client.
-            if (Msg->ReceiveBufferHandle != 0)
-                Client->ReturnBuffer(Msg->ReceiveBufferHandle, 0);
+                OnReceive(msg->m_Data, msg->m_Size);
+            // .text:065c1ebf: IDirectPlay8Client::ReturnBuffer (+0x3c), no null check on m_Client.
+            if (msg->m_ReceiveBufferHandle != 0)
+                m_Client->ReturnBuffer(msg->m_ReceiveBufferHandle, 0);
             break;
         }
-        case kMsgConnectComplete:
+        case MSG_CONNECT_COMPLETE:
         {
             // .text:065c1eda
-            if (Msg->ConnectResult == 0)
+            if (msg->m_ConnectResult == 0)
             {
-                bConnected = true;
-                PendingConnectAttempts.clear();
+                m_Connected = true;
+                m_PendingConnectAttempts.clear();
             }
-            if (!PendingConnectAttempts.empty())
+            if (!m_PendingConnectAttempts.empty())
             {
-                const std::pair<std::wstring, std::wstring> Attempt = PendingConnectAttempts.front();
+                const std::pair<std::wstring, std::wstring> attempt = m_PendingConnectAttempts.front();
                 // The same null-for-empty password as ProcessConnectAttempt (065c1f41..065c1f68).
-                const bool bStarted = ConnectToServer(
-                    Attempt.first.c_str(),
-                    Attempt.second.empty() ? nullptr : Attempt.second.c_str());
-                PendingConnectAttempts.pop_front();
-                if (bStarted)
+                const bool started = ConnectToServer(
+                    attempt.first.c_str(),
+                    attempt.second.empty() ? nullptr : attempt.second.c_str());
+                m_PendingConnectAttempts.pop_front();
+                if (started)
                     break;
             }
-            ConnectResult = Msg->ConnectResult;
-            OnConnect(Msg->ConnectResult);
+            m_ConnectResult = msg->m_ConnectResult;
+            OnConnect(msg->m_ConnectResult);
             break;
         }
-        case kMsgDisconnected:
+        case MSG_DISCONNECTED:
             // .text:065c1fc8
-            m_dwPingSendTime = timeGetTime();
-            m_dwPingReceiveTime = 0;
-            m_dwPingSendCount = 0;
-            m_dwPingReceiveCount = 0;
-            m_dwPingLastTime = 0;
+            s_PingSendTime = timeGetTime();
+            s_PingReceiveTime = 0;
+            s_PingSendCount = 0;
+            s_PingReceiveCount = 0;
+            s_PingLastTime = 0;
             OnDisconnect();
-            bConnected = false;
+            m_Connected = false;
             break;
-        case kMsgEnumHostsResponse:
+        case MSG_ENUM_HOSTS_RESPONSE:
         {
             // .text:065c1ff8
-            DPNMSG_ENUM_HOSTS_RESPONSE* const Response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(Msg->Data);
-            OnAddHost(Response);
-            Response->pAddressSender->Release();
+            DPNMSG_ENUM_HOSTS_RESPONSE* const response = reinterpret_cast<DPNMSG_ENUM_HOSTS_RESPONSE*>(msg->m_Data);
+            OnAddHost(response);
+            response->pAddressSender->Release();
             // SDK exposes a const descriptor; this queue owns its malloc allocation.
-            free(Response->pApplicationDescription->pwszSessionName);
-            free((DPN_APPLICATION_DESC*)(Response->pApplicationDescription));
-            if (Response->pvResponseData != nullptr)
-                free(Response->pvResponseData);
-            free(Response);
+            free(response->pApplicationDescription->pwszSessionName);
+            free((DPN_APPLICATION_DESC*)(response->pApplicationDescription));
+            if (response->pvResponseData != nullptr)
+                free(response->pvResponseData);
+            free(response);
             break;
         }        default:
             break;
         }
-        delete Msg;
+        delete msg;
     }
-    WorkingMsgs.Unlock();
+    m_WorkingMsgs.Unlock();
 
-    (void)TimeoutMs; // unused in retail too
+    (void)timeoutMs; // unused in retail too
 }

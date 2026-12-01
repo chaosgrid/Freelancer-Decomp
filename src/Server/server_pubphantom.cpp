@@ -27,7 +27,7 @@
 #include "../include/x86math.h"      // I3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // FPayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "../include/server_savefile.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
 #include "../include/common_casteroid.h"
 #include "server_internal.h"

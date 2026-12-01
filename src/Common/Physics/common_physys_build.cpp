@@ -210,7 +210,7 @@ namespace
     // children, owned by whichever of the two it went to.
     void PhySys_BuildInstanceIVP_Real(CObject* Owner, long Instance, PhySys::CreateParms const& Parms)
     {
-        IEngine* const Engine = DALib::Engine;
+        IEngine* const Engine = DALib::g_Engine;
 
         // The part id is the CRC half of the instance name.
         FEngineName Name;
@@ -257,7 +257,7 @@ void __cdecl PhySys::BuildIVP_Real(CObject* Object, CreateParms const& Parms)
 
     // The root part id, registered in the object's part map.
     FEngineName Name;
-    DALib::Engine->GetInstanceName(&Name, Instance);
+    DALib::g_Engine->GetInstanceName(&Name, Instance);
     PhySys_AppendPart(Object, Name.Crc, Instance);
 
     PhyArch::Part const* Part = Object->Archetype->get_phy_part(Name.Crc);
@@ -837,7 +837,7 @@ void __cdecl PhySys::UnMakePhysicalR(CObject* Object)
 // instance below it, and inherits Owner's velocity.
 static CObject* PhySys_SplitInstance(CObject* Owner, long Instance, PhySys::DetachParms const& Parms)
 {
-    IEngine* const Engine = DALib::Engine;
+    IEngine* const Engine = DALib::g_Engine;
 
     CObject* const New = CObject::Alloc(CObject::ClassObject);
     Engine->SetInstanceTransform(Instance, New);
@@ -913,7 +913,7 @@ static CObject* PhySys_SplitInstance(CObject* Owner, long Instance, PhySys::Deta
 void __cdecl DetachInstanceInPlace(long InstanceId)
 {
     long const ParentId = PhySys_InstanceParent(InstanceId);
-    DALib::Engine->DestroyJoint(ParentId, InstanceId);
+    DALib::g_Engine->DestroyJoint(ParentId, InstanceId);
     CObject* const Owner = PhySys_InstanceObject(InstanceId);
 
     if (Owner->EngineInstanceId == InstanceId)
@@ -932,14 +932,14 @@ void __cdecl DetachInstanceInPlace(long InstanceId)
         else
             ++Entry;
     }
-    DALib::Engine->DestroyInstance(InstanceId);
+    DALib::g_Engine->DestroyInstance(InstanceId);
 }
 
 // FUN_0628a050
 CObject* __cdecl DetachInstance(long InstanceId, PhySys::DetachParms const& Parms)
 {
     long const ParentId = PhySys_InstanceParent(InstanceId);
-    DALib::Engine->DestroyJoint(ParentId, InstanceId);
+    DALib::g_Engine->DestroyJoint(ParentId, InstanceId);
     CObject* const Owner = PhySys_InstanceObject(InstanceId);
     if (Owner->EngineInstanceId == InstanceId)
     {

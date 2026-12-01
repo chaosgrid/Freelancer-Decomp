@@ -17,7 +17,7 @@
 #include "Interface/win3d_renderables.h"     // Win3DFlushBeforeOverlayDraw (FUN_0045a9f0)
 #include "Interface/win_factory.h"
 
-#include "DALib.h"                 // DALib::TextureLib
+#include "DALib.h"                 // DALib::g_TextureLib
 #include "server_pub.h"         // IChatServer
 #include "dacom.h"                 // FDUMP, DACOM_CRC::GetCRC32
 #include "render/shading.h"        // ITextureLibrary2
@@ -72,7 +72,7 @@ FChatBackground::~FChatBackground()
     // FUN_0045e3e0
     if (bLoaded != 0)
     {
-        DALib::TextureLib->ReleaseTextureRecord(TextureId);        // slot 14 (+0x38)
+        DALib::g_TextureLib->ReleaseTextureRecord(TextureId);        // slot 14 (+0x38)
         MiscUtilReleaseTextureLibrary(LibraryHandle);    // FUN_0041c830
         bLoaded = 0;
     }
@@ -112,7 +112,7 @@ namespace
             Batch.Fvf = D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1;
             Batch.Indices = nullptr;
             Batch.IndexCount = 0;
-            Batch.Pipeline = DALib::Pipeline;
+            Batch.Pipeline = DALib::g_Pipeline;
             if (Batch.Pipeline != nullptr)
                 Batch.Pipeline->AddRef();
             Batch.Growth = 0x80;
@@ -151,19 +151,19 @@ bool FChatBackground::Draw(float const* Orientation, float Width, float Height)
     if (bLoaded == 0)
         return false;
 
-    // Retail re-reads DALib::Pipeline for every call.
-    DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, 1);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_SRCBLEND, 5);
-    DALib::Pipeline->SetRenderState(D3DRS_DESTBLEND, 6);
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+    // Retail re-reads DALib::g_Pipeline for every call.
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, 5);
+    DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, 6);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
 
     // The two stage tables; the first type is the constant 1, each next type from the table
     // until a zero one.
     {
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         FChatBgStageState const* Entry = kChatBgStage0;
         int Type = D3DTSS_COLOROP;
         for (;;)
@@ -176,7 +176,7 @@ bool FChatBackground::Draw(float const* Orientation, float Width, float Height)
         }
     }
     {
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         FChatBgStageState const* Entry = kChatBgStage1;
         int Type = D3DTSS_COLOROP;
         for (;;)
@@ -189,14 +189,14 @@ bool FChatBackground::Draw(float const* Orientation, float Width, float Height)
         }
     }
     // Stage 0 ADDRESSU / ADDRESSV = WRAP.
-    DALib::Pipeline->SetTextureStageState(0, 0xd, 1);
-    DALib::Pipeline->SetTextureStageState(0, 0xe, 1);
+    DALib::g_Pipeline->SetTextureStageState(0, 0xd, 1);
+    DALib::g_Pipeline->SetTextureStageState(0, 0xe, 1);
 
     unsigned long Frame[5];
-    if (DALib::TextureLib->GetTextureFrame(TextureId, 0, Frame) == 0)
-        DALib::Pipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(Frame[0]));
+    if (DALib::g_TextureLib->GetTextureFrame(TextureId, 0, Frame) == 0)
+        DALib::g_Pipeline->SetTextureStageTexture(0, reinterpret_cast<void*>(Frame[0]));
 
-    DALib::Pipeline->SetModelview((const Transform*)Orientation);
+    DALib::g_Pipeline->SetModelview((const Transform*)Orientation);
 
     FChatBgBatch Local;
     FEffectVertexBatch* const Batch = &Local.Batch;
@@ -543,7 +543,7 @@ void ChatTextInputDisplay::Draw()
             } Query;
             Query.Name = Background.Name.c_str();
             Query.Crc = DACOM_CRC::GetCRC32(Query.Name);
-            if (DALib::TextureLib->FindTextureByCrc(&Query, &Background.TextureId) == 0)
+            if (DALib::g_TextureLib->FindTextureByCrc(&Query, &Background.TextureId) == 0)
                 Background.bLoaded = 1;
         }
         // Drawn whether or not the load succeeded.

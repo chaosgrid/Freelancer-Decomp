@@ -173,10 +173,10 @@ struct FThornComponent : ICompoundControl,
     // FUN_00450070 (thiscall, RET 8) -- a created (not reference) entity of this type and name.
     bool MatchesEntity(int InType, char const* InName) const;
 
-    // FUN_0044fdd0 (thiscall, RET 0x10) -- DALib::Hardpoint slot 6 from the Owner's entity
+    // FUN_0044fdd0 (thiscall, RET 0x10) -- DALib::g_Hardpoint slot 6 from the Owner's entity
     // IndexB's hardpoint HpB to entity IndexA's HpA; "Cannot connect" FDUMP on failure.
     void ConnectEntityHardpoints(int IndexA, char const* HpA, int IndexB, char const* HpB);
-    // FUN_0044ff30 (thiscall, RET 0x10) -- DALib::Engine slot 48 on the same pair; "Cannot
+    // FUN_0044ff30 (thiscall, RET 0x10) -- DALib::g_Engine slot 48 on the same pair; "Cannot
     // disconnect" FDUMP unless it answers 1.
     void DisconnectEntityHardpoints(int IndexA, char const* HpA, int IndexB, char const* HpB);
 

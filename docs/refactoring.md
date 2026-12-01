@@ -35,12 +35,16 @@ results, the same errors and the same object lifetimes.
 One convention holds for every name the project's source declares, including names that the
 original's source spelled differently and names that a DLL exports. All modules are built from
 this source together, so an exported name changes on both sides at once. It is applied module by
-module; a module that has had no naming pass keeps its present names until then.
+module; a module that has had no naming pass keeps its present names until then. The network
+modules (rpclocal, RemoteServer, RemoteClient, RemoteCommon, DALib) follow it.
 
 1. Classes: `C` followed by a capitalised name (`CShip`, `CDPClient`). Interfaces: `I`
    (`IServerImpl`). Plain data structs: a capitalised name without prefix, with a suffix that
    says the role where one fits (`EquipDesc`, `LoginInfo`). Enum types: a capitalised name
-   (`DestroyType`).
+   (`DestroyType`). A record with a virtual function, a method, a destructor or a polymorphic
+   base is a class; any other record is a plain data struct. An alias of a class is named like
+   a class. A function-pointer typedef ends in `Fn` (`GetClientInterfaceFn`). A template type
+   parameter ends in `Type` (`PacketType`); single letters stay.
 2. Functions and methods: capitalised words (`GetShip`, `HandleClientLogout`).
 3. Class members: `m_` and a capitalised name (`m_Server`). Static members: `s_` (`s_GroupMap`).
    Globals: `g_` (`g_Windowed`). Fields of a plain data struct: no prefix, first word in lower
@@ -51,10 +55,15 @@ module; a module that has had no naming pass keeps its present names until then.
 6. No letters that state a type: no `b` for booleans, no `p` for pointers, no `dw`, no `k` for
    constants, no `S` or `X` before a struct, no `F` or `G`.
 7. Abbreviations keep their capitals inside a name (`GroupID`, `INIFiles`); at the start of a
-   local, parameter or field they are lower case (`iniFiles`).
+   local, parameter or field they are lower case (`iniFiles`). The abbreviations written in
+   capitals: BPS, CD, CSV, DP, FL, GF, GUID, HP, ID (IDs), INI, IP, MD5, MP, NN, RPC, RTC, SP,
+   UI, URL.
 8. Where the original's source is known to have used another name (from an exported symbol, a
    class name stored for run-time type information, or a text), a short comment on the
    declaration gives it: `// retail: get_position`.
+9. A rename includes the comments: a word that names an entity is written with its present
+   name. The original's names appear only in `// retail:` comments and in sentences about the
+   original.
 
 Outside the convention:
 

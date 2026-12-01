@@ -31,7 +31,7 @@ namespace
     // FUN_0059ec80.
     void __cdecl MeshAnalyzeSetUserData(long Instance, void* Context)
     {
-        DALib::Engine->SetInstanceUserData(Instance, Context);
+        DALib::g_Engine->SetInstanceUserData(Instance, Context);
     }
 
     // Inlined three times in FUN_0059ec80: the holder's floats +0x14 are the context.
@@ -41,19 +41,19 @@ namespace
         CompoundInstanceAnalyze(Inst, MeshAnalyzeSetUserData, Holder->UserFloats);
     }
 
-    // The DALib::Data FileSystem description FUN_0059ec80 and FUN_0059e980 build on the stack
+    // The DALib::g_Data FileSystem description FUN_0059ec80 and FUN_0059e980 build on the stack
     // (no backend name).
-    void BuildMeshFileSystemDesc(FFileSystemAggDesc* Desc, char const* Path)
+    void BuildMeshFileSystemDesc(FileSystemAggDesc* Desc, char const* Path)
     {
         memset(Desc, 0, sizeof(*Desc));
-        Desc->Size = 0x34;
-        Desc->ComponentName = "FileSystem";
-        Desc->DataPath = Path;
-        Desc->Access = GENERIC_READ;
-        Desc->ShareMode = FILE_SHARE_READ;
-        Desc->Creation = OPEN_EXISTING;
-        Desc->Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        Desc->FindHandle = 0xffffffffu;
+        Desc->size = 0x34;
+        Desc->componentName = "FileSystem";
+        Desc->dataPath = Path;
+        Desc->access = GENERIC_READ;
+        Desc->shareMode = FILE_SHARE_READ;
+        Desc->creation = OPEN_EXISTING;
+        Desc->flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        Desc->findHandle = 0xffffffffu;
     }
 
     // DAT_0067dcf4 -- the Win3D model cache. Constructed empty by the static initializer
@@ -120,7 +120,7 @@ bool FMeshHolder::HasInstance() const
 void FMeshHolder::Release()
 {
     if (EngineInstance != InvalidInstanceIndex)
-        DALib::Engine->DestroyInstance(EngineInstance);
+        DALib::g_Engine->DestroyInstance(EngineInstance);
     EngineInstance = InvalidInstanceIndex;
     Archetype::ReleaseMaterialEntrySlot(&MaterialEntry);
     Archetype::ReleaseMaterialEntrySlot(&AuxMaterialEntry);
@@ -136,7 +136,7 @@ void FClientMeshHolder::ReleaseWithAnim()
 {
     if (AnimOrArchIndex != -1)
     {
-        DALib::Anim->CloseScript(reinterpret_cast<void*>(AnimOrArchIndex));
+        DALib::g_Anim->CloseScript(reinterpret_cast<void*>(AnimOrArchIndex));
         AnimOrArchIndex = -1;
     }
     if (HasInstance())
@@ -149,19 +149,19 @@ bool FMeshHolder::Load(char const* Path, char const* AuxPath)
     bool bOk = false;
 
     // The DALib::OpenData-shaped FileSystem desc with no backend name.
-    FFileSystemAggDesc Desc;
+    FileSystemAggDesc Desc;
     memset(&Desc, 0, sizeof(Desc));
-    Desc.Size = 0x34;
-    Desc.ComponentName = "FileSystem";
-    Desc.DataPath = Path;
-    Desc.Access = GENERIC_READ;
-    Desc.ShareMode = FILE_SHARE_READ;
-    Desc.Creation = OPEN_EXISTING;
-    Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.FindHandle = 0xffffffffu;
+    Desc.size = 0x34;
+    Desc.componentName = "FileSystem";
+    Desc.dataPath = Path;
+    Desc.access = GENERIC_READ;
+    Desc.shareMode = FILE_SHARE_READ;
+    Desc.creation = OPEN_EXISTING;
+    Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    Desc.findHandle = 0xffffffffu;
 
     IFileSystem* FsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::Data)
+    if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
     {
         if (Path != nullptr)
@@ -177,14 +177,14 @@ bool FMeshHolder::Load(char const* Path, char const* AuxPath)
             // released -- including the two entries resolved just above.
             if (EngineInstance != InvalidInstanceIndex)
             {
-                DALib::Engine->DestroyInstance(EngineInstance);
+                DALib::g_Engine->DestroyInstance(EngineInstance);
                 EngineInstance = InvalidInstanceIndex;
                 Archetype::ReleaseMaterialEntrySlot(&MaterialEntry);
                 Archetype::ReleaseMaterialEntrySlot(&AuxMaterialEntry);
             }
             const ArchetypeIndex HandlePtr = Handle;
-            EngineInstance = DALib::Engine->CreateInstance(HandlePtr, nullptr);
-            DALib::Engine->ReleaseHandle(HandlePtr);
+            EngineInstance = DALib::g_Engine->CreateInstance(HandlePtr, nullptr);
+            DALib::g_Engine->ReleaseHandle(HandlePtr);
         }
     }
 
@@ -207,19 +207,19 @@ bool FMeshHolder::BindInstance(ArchetypeIndex ArchHandle)
     // FUN_00420d70. A bound instance takes both material entries with it.
     if (EngineInstance != InvalidInstanceIndex)
     {
-        DALib::Engine->DestroyInstance(EngineInstance);
+        DALib::g_Engine->DestroyInstance(EngineInstance);
         EngineInstance = InvalidInstanceIndex;
         Archetype::ReleaseMaterialEntrySlot(&MaterialEntry);
         Archetype::ReleaseMaterialEntrySlot(&AuxMaterialEntry);
     }
-    EngineInstance = DALib::Engine->CreateInstance(ArchHandle, nullptr);
+    EngineInstance = DALib::g_Engine->CreateInstance(ArchHandle, nullptr);
     return EngineInstance != InvalidInstanceIndex;
 }
 
 const Transform* FMeshHolder::GetTransform() const
 {
     // FUN_00421030.
-    return DALib::Engine->GetInstanceTransform(EngineInstance);
+    return DALib::g_Engine->GetInstanceTransform(EngineInstance);
 }
 
 namespace
@@ -232,8 +232,8 @@ float FMeshHolder::GetBoundingSphere(float* OutCenter) const
 {
     // FUN_00421090.
     float Radius = 0.0f;
-    DALib::Engine->GetInstanceExtent(EngineInstance, 0, &Radius, reinterpret_cast<Vector*>(OutCenter));
-    const Transform* const InstanceXform = DALib::Engine->GetInstanceTransform(EngineInstance);
+    DALib::g_Engine->GetInstanceExtent(EngineInstance, 0, &Radius, reinterpret_cast<Vector*>(OutCenter));
+    const Transform* const InstanceXform = DALib::g_Engine->GetInstanceTransform(EngineInstance);
     if (G_MeshHolderMathEngine == nullptr)
         G_MeshHolderMathEngine = Acquire3DMathEngine();
     Vector World;
@@ -248,44 +248,44 @@ float FMeshHolder::GetBoundingSphere(float* OutCenter) const
 void FMeshHolder::SetMatrix(const Transform* Xform)
 {
     // FUN_00421050.
-    DALib::Engine->SetInstanceMatrix(EngineInstance, Xform);
+    DALib::g_Engine->SetInstanceMatrix(EngineInstance, Xform);
 }
 
 void FMeshHolder::Render(void* Camera, unsigned long Flags)
 {
     // FUN_00421120.
-    DALib::Renderer->RenderInstance(Camera, EngineInstance, 1.0f, Flags, nullptr, nullptr);
+    DALib::g_Renderer->RenderInstance(Camera, EngineInstance, 1.0f, Flags, nullptr, nullptr);
 }
 
 void FMeshHolder::SetPosition(Vector const* Position)
 {
     // FUN_00420fd0.
-    DALib::Engine->SetInstancePosition(EngineInstance, Position);
+    DALib::g_Engine->SetInstancePosition(EngineInstance, Position);
 }
 
 const Vector* FMeshHolder::GetPosition() const
 {
     // FUN_00420fb0.
-    return DALib::Engine->GetInstancePosition(EngineInstance);
+    return DALib::g_Engine->GetInstancePosition(EngineInstance);
 }
 
 const Matrix* FMeshHolder::GetOrientation() const
 {
     // FUN_00420ff0.
-    return DALib::Engine->GetInstanceOrientation(EngineInstance);
+    return DALib::g_Engine->GetInstanceOrientation(EngineInstance);
 }
 
 void FMeshHolder::SetOrientation(float const Orientation[9])
 {
     // FUN_00421010.
-    DALib::Engine->SetInstanceOrientation(EngineInstance,
+    DALib::g_Engine->SetInstanceOrientation(EngineInstance,
                                           reinterpret_cast<const Matrix*>(const_cast<float*>(Orientation)));
 }
 
 void FMeshHolder::Update()
 {
     // FUN_00421070.
-    DALib::Engine->UpdateInstance(EngineInstance, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(EngineInstance, 0, nullptr);
 }
 
 void FClientMeshHolder::SetColor(unsigned char const* Rgba)
@@ -305,21 +305,21 @@ bool FClientMeshHolder::LoadFromPath(char const* RelPath, char const* MaterialPa
     FEngineName Name = {};
     Name.Text = RelPath;
     Name.Crc = DACOM_CRC::GetCRC32(RelPath);
-    const ArchetypeIndex Found = DALib::Engine->FindArchetype(&Name);
+    const ArchetypeIndex Found = DALib::g_Engine->FindArchetype(&Name);
     if (Found != InvalidArchetypeIndex)
     {
         // Already loaded: no FileSystem, no material entries.
         if (BindInstance(Found))
             AnalyzeBoundInstance(this);
-        DALib::Engine->ReleaseHandle(Found);
+        DALib::g_Engine->ReleaseHandle(Found);
         return HasInstance();
     }
 
     // The FileSystem is an EH-guarded local released whatever happened.
-    FFileSystemAggDesc Desc;
+    FileSystemAggDesc Desc;
     BuildMeshFileSystemDesc(&Desc, RelPath);
     IFileSystem* FsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::Data)
+    if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
     {
         // FUN_00420f30: the mesh's own material entry and the material library's.
@@ -349,7 +349,7 @@ bool FClientMeshHolder::LoadFromPath(char const* RelPath, char const* MaterialPa
                 const ArchetypeIndex Loaded = LoadedHandle;
                 if (BindInstance(Loaded))
                     AnalyzeBoundInstance(this);
-                DALib::Engine->ReleaseHandle(Loaded);
+                DALib::g_Engine->ReleaseHandle(Loaded);
             }
         }
     }
@@ -366,7 +366,7 @@ bool Win3DModelCachePreload(char const* Path, char const* AuxPath)
     FEngineName Name = {};
     Name.Text = Path;
     Name.Crc = DACOM_CRC::GetCRC32(Path);
-    const ArchetypeIndex Found = DALib::Engine->FindArchetype(&Name);
+    const ArchetypeIndex Found = DALib::g_Engine->FindArchetype(&Name);
     if (Found != InvalidArchetypeIndex)
     {
         // Not cached yet: the FindArchetype handle itself is kept (FUN_00470c90). True either
@@ -376,15 +376,15 @@ bool Win3DModelCachePreload(char const* Path, char const* AuxPath)
             AppendModelCacheEntry(Found);
             return true;
         }
-        DALib::Engine->ReleaseHandle(Found);
+        DALib::g_Engine->ReleaseHandle(Found);
         return true;
     }
 
     bool bResult = false;
-    FFileSystemAggDesc Desc;
+    FileSystemAggDesc Desc;
     BuildMeshFileSystemDesc(&Desc, Path);
     IFileSystem* FsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::Data)
+    if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
     {
         IFileSystem* const Filesys = FsOut;
@@ -431,7 +431,7 @@ void Win3DModelCacheClear()
         FWin3DModelCacheEntry& Entry = G_Win3DModelCache[Index];
         if (Entry.ArchHandle != InvalidArchetypeIndex)
         {
-            DALib::Engine->ReleaseHandle(Entry.ArchHandle);
+            DALib::g_Engine->ReleaseHandle(Entry.ArchHandle);
             Entry.ArchHandle = InvalidArchetypeIndex;
         }
         Archetype::ReleaseMaterialEntrySlot(&Entry.MaterialEntry);
@@ -448,9 +448,9 @@ bool FClientMeshHolder::QueryAabb(FClientMeshAabb* OutAabb)
     if (!HasInstance())
         return false;
 
-    ArchetypeIndex Arch = DALib::Engine->GetInstanceArchetype(EngineInstance);
+    ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(EngineInstance);
     // IRenderer2 slot 4 (+0x10).
-    DALib::Renderer->GetBounds(Arch, 1.0f, OutAabb->Values);
-    DALib::Engine->ReleaseHandle(Arch);
+    DALib::g_Renderer->GetBounds(Arch, 1.0f, OutAabb->Values);
+    DALib::g_Engine->ReleaseHandle(Arch);
     return true;
 }

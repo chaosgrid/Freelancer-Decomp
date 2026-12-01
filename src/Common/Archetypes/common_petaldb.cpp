@@ -134,7 +134,7 @@ void PetalInterfaceDatabase::load_from_ini(char const* RelPath)
     // FUN_0631c210. Retail heap-allocates the 18 scratch buffers with operator new(0x400); the
     // port keeps the same sizes on the stack.
     char FullPath[kPetalPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::Data);
+    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
 
     INI_Reader Reader;
     if (!Reader.open(FullPath, false))

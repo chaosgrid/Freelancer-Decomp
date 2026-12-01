@@ -2163,7 +2163,7 @@ void NnInventory::Draw()
                                    static_cast<double>(Right));
     }
 
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     if (bDrawFirst)
     {
         Pipe->SetRenderState(D3DRS_ZENABLE, 1);
@@ -2173,7 +2173,7 @@ void NnInventory::Draw()
         Pipe->SetRenderState(D3DRS_ZFUNC, 4);
         Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         Bar = SelectedCargoBar;
-        DALib::Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0, nullptr,
                                nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 
@@ -2183,7 +2183,7 @@ void NnInventory::Draw()
     Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     NnInventoryDrawBarQuad(Bar, Right, HalfX, HalfY);
     Pipe->SetRenderState(D3DRS_ZFUNC, 4);
-    DALib::Renderer->RenderInstance(Win3DGetCamera(), EmptyCargoBar->MeshHolder.EngineInstance, 1.0f, 0,
+    DALib::g_Renderer->RenderInstance(Win3DGetCamera(), EmptyCargoBar->MeshHolder.EngineInstance, 1.0f, 0,
                            nullptr, nullptr);
 }
 
@@ -2222,7 +2222,7 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             Info.Ids = 0x43b;
             // IEngine slot 40 (+0xa0): 3x4 transform, floats 9..11 the position.
             const Transform* const Transform =
-                DALib::Engine->GetInstanceTransform(FullCargoBar->MeshHolder.EngineInstance);
+                DALib::g_Engine->GetInstanceTransform(FullCargoBar->MeshHolder.EngineInstance);
             Info.WorldPos[0] = Transform->Translation.x;
             Info.WorldPos[1] = Transform->Translation.y;
             Info.WorldPos[2] = Transform->Translation.z;

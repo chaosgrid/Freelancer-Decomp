@@ -107,7 +107,7 @@ enum EEquipType
     EquipTypeArmor = 0x1000000
 };
 
-// A DALib::Anim script handle (-1 = none) held as a member with a destructor:
+// A DALib::g_Anim script handle (-1 = none) held as a member with a destructor:
 // `if (Index != -1) { Anim slot 0x38 StopPlayback(Index); Anim slot 0x28 DestroyScript(Index);
 // Index = -1; }` -- no AnimDB::Rem. Owners: CEInternalFX +0x20 (Unwind@06393be8 -> FUN_0629abd0;
 // ~CEInternalFX / Destroy also run the same body inline before CEquip::Destroy), CShip +0x22c
@@ -322,7 +322,7 @@ public:
     // (no null check on Owner). Retail quirk kept: always returns false.
     virtual bool GetVelocity(Vector& Out) const;
     // 0x0629f030, vtable+0x70. Zeroes Out; when connected, the connector instance's world
-    // position via DALib::Engine vtable+0x90 on GetParentConnector(false). Retail quirk kept:
+    // position via DALib::g_Engine vtable+0x90 on GetParentConnector(false). Retail quirk kept:
     // always returns false.
     virtual bool GetCenterOfMass(Vector& Out) const;
     static CExternalEquip* __cdecl cast(CEquip* Equip);

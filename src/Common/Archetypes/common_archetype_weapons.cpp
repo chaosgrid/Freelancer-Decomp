@@ -647,7 +647,7 @@ namespace Archetype
         FEngineArchetypeName Name;
         Name.Text = "BEAM_ARCH";
         Name.Crc = DACOM_CRC::GetCRC32("BEAM_ARCH");
-        BEAM_ARCH_INDEX = (long)DALib::Engine->CreateCompoundArchetype(&Name);
+        BEAM_ARCH_INDEX = (long)DALib::g_Engine->CreateCompoundArchetype(&Name);
     }
 
     void Munition::FreeBeamArchIdx()
@@ -655,7 +655,7 @@ namespace Archetype
         // No engine test.
         if (BEAM_ARCH_INDEX == -1)
             return;
-        DALib::Engine->ReleaseHandle(BEAM_ARCH_INDEX);
+        DALib::g_Engine->ReleaseHandle(BEAM_ARCH_INDEX);
         BEAM_ARCH_INDEX = -1;
     }
 
@@ -666,7 +666,7 @@ namespace Archetype
         if (DaArchetype.Value[0] == '\0')
         {
             EngineIndex = BEAM_ARCH_INDEX;
-            DALib::Engine->AddRefHandle(EngineIndex);
+            DALib::g_Engine->AddRefHandle(EngineIndex);
             LoadCount += 1;
             return true;
         }
@@ -681,7 +681,7 @@ namespace Archetype
         {
             if (EngineIndex != -1)
             {
-                DALib::Engine->ReleaseHandle(EngineIndex);
+                DALib::g_Engine->ReleaseHandle(EngineIndex);
                 EngineIndex = -1;
             }
             CliObjFreeResources(Companion);

@@ -80,7 +80,7 @@ bool GfFogIsActive()
         return true;
     // The call's result is not looked at.
     unsigned long Ability = 0;
-    DALib::Pipeline->QueryDeviceAbility(0xd, &Ability);
+    DALib::g_Pipeline->QueryDeviceAbility(0xd, &Ability);
     return Ability != 0;
 }
 
@@ -155,7 +155,7 @@ void GfFogApply()
         Win3DDisable(kWin3DFog); // FUN_00421ed0
         return;
     }
-    IRenderPipeline* Pipe = DALib::Pipeline;
+    IRenderPipeline* Pipe = DALib::g_Pipeline;
     int Bits = 0;
     Pipe->SetRenderState(D3DRS_FOGENABLE, 1);
     Pipe->SetRenderState(D3DRS_FOGCOLOR, static_cast<int>(G_GfFog.Color));
@@ -267,21 +267,21 @@ GENRESULT DACOM_API FThorn_Scene::GetPacked(FThornFog8* Out)
     return GR_OK;
 }
 
-// LAB_00454790. DALib::Sound slot 11 with the four dwords as given.
+// LAB_00454790. DALib::g_Sound slot 11 with the four dwords as given.
 GENRESULT DACOM_API FThorn_Scene::SetReverb(unsigned int Environment, float Volume, float Decay,
                                            float Damping)
 {
-    if (DALib::Sound != nullptr)
-        DALib::Sound->SetEaxPreview(static_cast<int>(Environment), Volume, Decay, Damping);
+    if (DALib::g_Sound != nullptr)
+        DALib::g_Sound->SetEaxPreview(static_cast<int>(Environment), Volume, Decay, Damping);
     return GR_OK;
 }
 
-// LAB_004547c0. DALib::Sound slot 12.
+// LAB_004547c0. DALib::g_Sound slot 12.
 GENRESULT DACOM_API FThorn_Scene::GetReverb(float* OutEnvironment, float* OutVolume,
                                            float* OutDecay, float* OutDamping)
 {
-    if (DALib::Sound != nullptr)
-        DALib::Sound->GetEaxPreview(reinterpret_cast<unsigned long*>(OutEnvironment),
+    if (DALib::g_Sound != nullptr)
+        DALib::g_Sound->GetEaxPreview(reinterpret_cast<unsigned long*>(OutEnvironment),
                                     reinterpret_cast<unsigned long*>(OutVolume),
                                     reinterpret_cast<unsigned long*>(OutDecay),
                                     reinterpret_cast<unsigned long*>(OutDamping));

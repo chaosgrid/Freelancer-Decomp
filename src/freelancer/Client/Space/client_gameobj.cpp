@@ -138,7 +138,7 @@ void FClientGameobj::CreateOfClass(CObject::Class ObjectClass, Archetype::Root* 
     // of it -- the caller does that afterwards.
     Object = CObject::Alloc(ObjectClass);
     Arch->create_instance(static_cast<IEngineInstance*>(Object));
-    DALib::Engine->UpdateInstance(Object->EngineInstanceId, 0u,
+    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0u,
                                   nullptr);
     advise(true);
 }

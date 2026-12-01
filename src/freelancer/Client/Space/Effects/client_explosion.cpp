@@ -391,7 +391,7 @@ void Action_Explode::CollectChildPieces(long Instance, int MaxPieces,
                                         std::vector<CObject*>& Pieces)
 {
     // FUN_00536c20. `this` is not read.
-    IEngine* const Engine = DALib::Engine;
+    IEngine* const Engine = DALib::g_Engine;
     const InstanceIndex Inst = Instance;
 
     // An instance with children: each child is collected (which detaches it) and the first

@@ -90,7 +90,7 @@ struct FVoiceProfile : Archetype::IVoice
     void SetSoundFile(unsigned int MsgId, char const* File) override;
     // slot 1 LAB_004314e0 — "0x%X" of the msg id when the profile has a .utf.
     char const* GetSoundFile(unsigned int MsgId) override;
-    // slot 2 LAB_00431590 — DALib::Data CreateInstance("FileSystem"/"UTF", UtfPath).
+    // slot 2 LAB_00431590 — DALib::g_Data CreateInstance("FileSystem"/"UTF", UtfPath).
     IFileSystem* OpenScriptFileSystem() override;
     // slot 3 LAB_004313f0.
     unsigned int GetId() const override { return Id.Id; }

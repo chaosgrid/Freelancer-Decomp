@@ -61,9 +61,9 @@ namespace
     {
         INI_Reader Reader;
         // The argument -- already resolved by the caller -- goes through GetFileSysPath against
-        // DALib::Data a second time.
+        // DALib::g_Data a second time.
         char ResolvedPath[MAX_PATH];
-        GetFileSysPath(ResolvedPath, IntroIniPath, DALib::Data);
+        GetFileSysPath(ResolvedPath, IntroIniPath, DALib::g_Data);
         if (!Reader.open(ResolvedPath, false))
             return;
 
@@ -105,17 +105,17 @@ namespace
 
     // One [Data] value of FUN_005b0c30: an is_value chain in retail order. Every key but fonts /
     // rich_fonts / intro resolves the value with GetFileSysPath(path, value, 0) first; intro
-    // resolves against DALib::Data into a second buffer. Loader results are dropped.
+    // resolves against DALib::g_Data into a second buffer. Loader results are dropped.
     void LoadClientDataValue(INI_Reader& Reader)
     {
         char Path[MAX_PATH];
         if (Reader.is_value("fonts"))
         {
-            LoadFonts(Reader.get_value_string(), DALib::Data); // FUN_00417800
+            LoadFonts(Reader.get_value_string(), DALib::g_Data); // FUN_00417800
         }
         else if (Reader.is_value("rich_fonts"))
         {
-            LoadRichFontsFromIni(Reader.get_value_string(), DALib::Data); // FUN_0057e310
+            LoadRichFontsFromIni(Reader.get_value_string(), DALib::g_Data); // FUN_0057e310
         }
         else if (Reader.is_value("sounds"))
         {
@@ -146,7 +146,7 @@ namespace
         else if (Reader.is_value("intro"))
         {
             char IntroPath[MAX_PATH];
-            GetFileSysPath(IntroPath, Reader.get_value_string(), DALib::Data);
+            GetFileSysPath(IntroPath, Reader.get_value_string(), DALib::g_Data);
             LoadIntroConfigFromIni(IntroPath);
         }
         else if (Reader.is_value("HUD"))

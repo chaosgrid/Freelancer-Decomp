@@ -106,7 +106,7 @@ namespace CmnPhySys
         if (Instance == -1)
             return;
 
-        IEngine* const Engine = DALib::Engine;
+        IEngine* const Engine = DALib::g_Engine;
 
         // engbase.h types the result float*; it is the instance's 12-float Transform.
         Transform const* const ParentTransform =

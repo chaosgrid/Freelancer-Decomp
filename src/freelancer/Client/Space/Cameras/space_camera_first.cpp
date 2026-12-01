@@ -90,7 +90,7 @@ namespace
     {
         FEngineName Name;
         const char* Text =
-            DALib::Engine->GetInstanceName(&Name, Instance)->Text;
+            DALib::g_Engine->GetInstanceName(&Name, Instance)->Text;
         if (Text == nullptr)
             Text = "";
         if (strstr(Text, "cam") != nullptr)
@@ -499,10 +499,10 @@ void FFirstPersonCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
         }
 
         // The cockpit draws in depth range [0.75, 1], the world in [0, 0.75].
-        DALib::Pipeline->SetDepthRange(0.75f, 1.0f);
+        DALib::g_Pipeline->SetDepthRange(0.75f, 1.0f);
         if (Mesh.HasInstance())
             Mesh.Render(Space, 0x100);
-        DALib::Pipeline->SetDepthRange(0.0f, 0.75f);
+        DALib::g_Pipeline->SetDepthRange(0.0f, 0.75f);
         Space->SetNearFar(SavedNear, SavedFar);
     }
 
@@ -604,9 +604,9 @@ void FFirstPersonCamera::Load(const char* CockpitIniPath)
     if (CameraPart != -1)
     {
         const InstanceIndex Part = CameraPart;
-        memcpy(&HeadOrientation, DALib::Engine->GetInstanceOrientation(Part),
+        memcpy(&HeadOrientation, DALib::g_Engine->GetInstanceOrientation(Part),
                9 * sizeof(float));
-        const Vector* Position = DALib::Engine->GetInstancePosition(Part);
+        const Vector* Position = DALib::g_Engine->GetInstancePosition(Part);
         HeadPosition.x = Position->x;
         HeadPosition.y = Position->y;
         HeadPosition.z = Position->z;

@@ -224,7 +224,7 @@ public:
     std::list<FEntry> Entries;    // +0x04 head, +0x08 size
 };
 
-// FUN_0044fa60 (cdecl) -- Levels times DALib::Engine slot 53 (the parent instance) up from
+// FUN_0044fa60 (cdecl) -- Levels times DALib::g_Engine slot 53 (the parent instance) up from
 // Instance; Levels not positive returns Instance itself. Caller: Thorn_Deformable's IK start
 // with the descriptor's count_to_root.
 InstanceIndex GfEngineInstanceAncestor(InstanceIndex Instance, int Levels);

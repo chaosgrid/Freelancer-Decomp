@@ -12,9 +12,9 @@ struct IFxEffect;
 
 struct FLightsCameraParticles
 {
-    // FUN_00557360 (thiscall, RET 4). Without DALib::Alchemy: false, nothing touched. Otherwise
-    // Vis is kept and AddRef'd (FUN_0042e080), an "FxNode" is created through DALib::Dacom
-    // (AGGDESC size 8), DALib::FxEffectLibrary slot 6 builds the effect for Vis's effect_crc
+    // FUN_00557360 (thiscall, RET 4). Without DALib::g_Alchemy: false, nothing touched. Otherwise
+    // Vis is kept and AddRef'd (FUN_0042e080), an "FxNode" is created through DALib::g_Dacom
+    // (AGGDESC size 8), DALib::g_FxEffectLibrary slot 6 builds the effect for Vis's effect_crc
     // into Effect, and the node is attached under Alchemy's root (slots 25 / 20). Any failure
     // FDUMPs "ParticleEffect could not create Alchemy effect" and drops Vis again. The node
     // reference is released on both paths. True only on success.

@@ -15,7 +15,7 @@
 
 // Forward declarations for external DirectPlay and interface types
 #include "dalib_net.h"
-#include "rpc_packet.h"   // EFlPacket, the packet id space
+#include "rpc_packet.h"   // FLPacket, the packet id space
 
 class IClient;
 class IChatClient;

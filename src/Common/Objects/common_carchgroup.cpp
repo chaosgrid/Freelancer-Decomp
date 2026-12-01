@@ -126,10 +126,10 @@ void CArchGroup::AttachDamageObjs(CObject* Target, Archetype::DamageObjInfoList 
         FHardpointKey ParentKey;
         ParentKey.Name = Info.Hardpoint.Value;
         ParentKey.Crc = DACOM_CRC::GetCRC32(Info.Hardpoint.Value);
-        if (DALib::Hardpoint->ConnectHardpoints(Handle, &ParentKey,
+        if (DALib::g_Hardpoint->ConnectHardpoints(Handle, &ParentKey,
                                                 Obj->EngineInstanceId, &ChildKey) == 0)
         {
-            DALib::Engine->UpdateInstance(Obj->EngineInstanceId, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(Obj->EngineInstanceId, 0, nullptr);
 
             PhySys::CreateParms Phy;
             Phy.Mass = Simple->Mass;
@@ -186,7 +186,7 @@ void CArchGroup::Destroy()
     {
         AttachDamageObjs(Owner, ParentDamageObjs());                      // Arch+0x40
         // IEngine +0xd4; the result is not used.
-        (void)DALib::Engine->GetInstanceParent(RootIndex);
+        (void)DALib::g_Engine->GetInstanceParent(RootIndex);
 
         if (Fate == 2)
         {
@@ -302,7 +302,7 @@ bool CArchGroup::GetVelocity(Vector& Out) const
     Out.z = 0.0f;
     if (State == STATE_DESTROYED || RootIndex == -1)
         return false;
-    Out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::Engine->GetInstanceUserData(RootIndex)));
+    Out = PhySys::GetVelocity(static_cast<CObject const*>(DALib::g_Engine->GetInstanceUserData(RootIndex)));
     return true;
 }
 
@@ -332,11 +332,11 @@ void CArchGroup::GetBoundingSphere(float& OutRadius, Vector& OutCenter) const
     // Retail does not pre-set the outputs; every GetExtra path writes both.
     float RootExtent = 0.0f;
     Vector RootLocal = { 0.0f, 0.0f, 0.0f };
-    DALib::Engine->GetInstanceExtent(RootInst, 1, &RootExtent, &RootLocal);
+    DALib::g_Engine->GetInstanceExtent(RootInst, 1, &RootExtent, &RootLocal);
 
     // The root transform is copied; the tail reuses the copy.
     Transform const RootXform =
-        *DALib::Engine->GetInstanceTransform(RootInst);
+        *DALib::g_Engine->GetInstanceTransform(RootInst);
     I3DMathEngine* const Math = Acquire3DMathEngine();
 
     Vector RootCenter;
@@ -351,10 +351,10 @@ void CArchGroup::GetBoundingSphere(float& OutRadius, Vector& OutCenter) const
 
     std::vector<FArchGroupChildSphere> ChildSpheres;
 
-    for (long Child = DALib::Engine->GetRelatedInstance(RootInst, 0,
+    for (long Child = DALib::g_Engine->GetRelatedInstance(RootInst, 0,
                                                               InvalidInstanceIndex);
          Child != -1;
-         Child = DALib::Engine->GetRelatedInstance(RootInst, 0, Child))
+         Child = DALib::g_Engine->GetRelatedInstance(RootInst, 0, Child))
     {
         // Only instances the owner maps to this group (16-bit compare).
         if (Owner->inst_to_subobj_id(Child) != Arch->Id)
@@ -363,10 +363,10 @@ void CArchGroup::GetBoundingSphere(float& OutRadius, Vector& OutCenter) const
         // The radius output is pre-zeroed, the centre output is not.
         float ChildExtent = 0.0f;
         Vector ChildLocal;
-        DALib::Engine->GetInstanceExtent(Child, 1, &ChildExtent, &ChildLocal);
+        DALib::g_Engine->GetInstanceExtent(Child, 1, &ChildExtent, &ChildLocal);
 
         Transform const* const ChildXform =
-            DALib::Engine->GetInstanceTransform(Child);
+            DALib::g_Engine->GetInstanceTransform(Child);
         Vector ChildCenter;
         Math->TransformXform(ChildCenter, *ChildXform, ChildLocal);
 
@@ -464,7 +464,7 @@ bool CArchGroup::GetCenterOfMass(Vector& Out) const
     // BoundCenter is cached in the root's local frame, so it goes back out through the root
     // transform (IEngine +0xa0, math singleton DAT_063fc26c slot +0x28). No null tests.
     Transform const* const Xform =
-        DALib::Engine->GetInstanceTransform(RootIndex);
+        DALib::g_Engine->GetInstanceTransform(RootIndex);
     I3DMathEngine* const Math = Acquire3DMathEngine();
 
     Vector World;

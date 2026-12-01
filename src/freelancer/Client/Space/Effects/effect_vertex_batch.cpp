@@ -310,32 +310,32 @@ void FEffectVertexBatch::SetColor(float R, float G, float B)
 }
 
 // FUN_004f9de0. Its sole caller is the beam branch of FUN_004f7480. It works on the Effect.cpp
-// batch DAT_00674c7c directly; DALib::Pipeline is re-read for every call and never tested.
+// batch DAT_00674c7c directly; DALib::g_Pipeline is re-read for every call and never tested.
 void EffectVertexBatchFlush(ICamera* Cam)
 {
     FEffectVertexBatch* const Batch = &G_EffectVertexBatch;
 
-    DALib::Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
-    ApplyTssTable(DALib::Pipeline, 0, kTssStage0);
-    ApplyTssTable(DALib::Pipeline, 1, kTssStage1);
-    ApplyRsTable(DALib::Pipeline, kRsSetup);
+    DALib::g_Pipeline->SetTextureStageState(0, D3DTSS_TEXCOORDINDEX, 0);
+    ApplyTssTable(DALib::g_Pipeline, 0, kTssStage0);
+    ApplyTssTable(DALib::g_Pipeline, 1, kTssStage1);
+    ApplyRsTable(DALib::g_Pipeline, kRsSetup);
 
     // The code_beam texture (DAT_00674f54), frame 0.
-    DALib::Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(G_BeamEffectTexture, 0));
+    DALib::g_Pipeline->SetTextureStageTexture(0, ResolveBeamTextureHandle(G_BeamEffectTexture, 0));
 
-    DALib::Pipeline->SetRenderState(D3DRS_CLIPPING, 1);  // CLIPPING
-    DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);  // CULLMODE = NONE
-    DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 1);   // ZENABLE
-    DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);   // ZWRITEENABLE
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);  // ALPHABLENDENABLE
-    DALib::Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);  // SRCBLEND = ONE
-    DALib::Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);  // DESTBLEND = ONE
+    DALib::g_Pipeline->SetRenderState(D3DRS_CLIPPING, 1);  // CLIPPING
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);  // CULLMODE = NONE
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 1);   // ZENABLE
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);   // ZWRITEENABLE
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);  // ALPHABLENDENABLE
+    DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_ONE);  // SRCBLEND = ONE
+    DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_ONE);  // DESTBLEND = ONE
 
     int SavedLighting = 0;
-    DALib::Pipeline->GetRenderState(D3DRS_LIGHTING, &SavedLighting);
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+    DALib::g_Pipeline->GetRenderState(D3DRS_LIGHTING, &SavedLighting);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
 
-    IRenderPipeline* const ModelviewPipe = DALib::Pipeline;
+    IRenderPipeline* const ModelviewPipe = DALib::g_Pipeline;
     ModelviewPipe->SetModelview(Cam->GetViewTransform());
 
     // The batch's pipeline reference (DAT_00674c94) is replaced; retail's own null test on the
@@ -345,7 +345,7 @@ void EffectVertexBatchFlush(ICamera* Cam)
         Batch->Pipeline->Release();
         Batch->Pipeline = nullptr;
     }
-    IRenderPipeline* const Taken = DALib::Pipeline;
+    IRenderPipeline* const Taken = DALib::g_Pipeline;
     if (Taken != nullptr)
     {
         Batch->Pipeline = Taken;
@@ -365,9 +365,9 @@ void EffectVertexBatchFlush(ICamera* Cam)
         }
     }
 
-    DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, SavedLighting);
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
-    DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
-    DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
-    ApplyRsTable(DALib::Pipeline, kRsRestore);
+    DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, SavedLighting);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_CW);
+    ApplyRsTable(DALib::g_Pipeline, kRsRestore);
 }

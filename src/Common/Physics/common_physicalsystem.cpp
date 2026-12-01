@@ -196,8 +196,8 @@ static void PhySys_SyncObjectFromBody(CObject* Object)
     if (Object->EngineInstanceId != -1)
     {
         float Extent;
-        DALib::Engine->GetInstanceExtent(Object->EngineInstanceId, 1, &Extent, &Position);
-        DALib::Engine->SetInstanceExtent(Object->EngineInstanceId, 1, Extent, &Position);
+        DALib::g_Engine->GetInstanceExtent(Object->EngineInstanceId, 1, &Extent, &Position);
+        DALib::g_Engine->SetInstanceExtent(Object->EngineInstanceId, 1, Extent, &Position);
         PhySys_UpdateJointedChildren(Object->EngineInstanceId, Object);   // FUN_062883c0
     }
 

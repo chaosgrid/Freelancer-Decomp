@@ -51,7 +51,7 @@ struct FEquipVisualSet
     // per-hardpoint arrays sized to its count (-1 / 0).
     void Populate(long RootInstance);
     // FUN_00457fe0 -- put Equip's visual attachment on hardpoint HpIndex: either
-    // connect the attachment's HpChild hardpoint to it (DALib::Hardpoint slot 6) or join it to
+    // connect the attachment's HpChild hardpoint to it (DALib::g_Hardpoint slot 6) or join it to
     // the hardpoint's frame (IEngine::CreateJoint). False when the hardpoint is taken, the good
     // is unknown or has no visual attachment.
     bool Attach(int HpIndex, Archetype::Equipment const* Equip);

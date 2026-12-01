@@ -155,13 +155,13 @@ namespace
     // HUDAnimConfig (+0x20 = 4); vtable PTR_OnAddHost_005e6f80. 0.999 is DAT_005c8b68.
     void ApplyMaterialRecordOption(unsigned long RecordIndex, float Value)
     {
-        if (DALib::MaterialLib == nullptr)
+        if (DALib::g_MaterialLib == nullptr)
             return;
         unsigned long bEnabled = 1;
         if (!(static_cast<double>(Value) > 0.999))
             bEnabled = 0;
-        DALib::MaterialLib->SetGlobalRecordValue(RecordIndex, &bEnabled);
-        DALib::MaterialLib->ResolveTexturesGroup(0, 0.0f);
+        DALib::g_MaterialLib->SetGlobalRecordValue(RecordIndex, &bEnabled);
+        DALib::g_MaterialLib->ResolveTexturesGroup(0, 0.0f);
     }
 
     // LAB_004c70b0 (cdecl, the option value) - TurnSensitivity: the player IObjRW
@@ -187,7 +187,7 @@ namespace
         // A non-zero device ability 8 keeps the raw value in slot 0, every other path stores 0.
         // The HRESULT is not examined.
         unsigned long Ability = 0;
-        IRenderPipeline* Pipe = DALib::Pipeline;
+        IRenderPipeline* Pipe = DALib::g_Pipeline;
         if (Value > 0.f && Pipe != nullptr)
         {
             Pipe->QueryDeviceAbility(8, &Ability);
@@ -202,10 +202,10 @@ namespace
 
     void ApplyHighDetailTextures(float Value)  // LAB_005b4870 - DAT_0067ed14
     {
-        // DALib::Pipeline is dereferenced without a null check here.
+        // DALib::g_Pipeline is dereferenced without a null check here.
         unsigned long VidMem = 0;
         int bLowVidMem = 0;
-        IRenderPipeline* Pipe = DALib::Pipeline;
+        IRenderPipeline* Pipe = DALib::g_Pipeline;
         if (Pipe->QueryDeviceAbility(3, &VidMem) >= 0)
             bLowVidMem = ((VidMem & 0xfff00000u) < 0x01100000u) ? 1 : 0;
 
@@ -216,16 +216,16 @@ namespace
         unsigned long Record0 = (V > 0.4) ? 1 : 0;                    // DAT_005e7028
         unsigned long Record2 = (V > 0.3) ? 1 : 0;                    // DAT_005c9858
 
-        if (DALib::MaterialLib != nullptr)
+        if (DALib::g_MaterialLib != nullptr)
         {
-            DALib::MaterialLib->SetGlobalRecordValue(0, &Record0);
-            DALib::MaterialLib->SetGlobalRecordValue(2, &Record2);
-            DALib::MaterialLib->ResolveTexturesGroup(0, 0.0f);
+            DALib::g_MaterialLib->SetGlobalRecordValue(0, &Record0);
+            DALib::g_MaterialLib->SetGlobalRecordValue(2, &Record2);
+            DALib::g_MaterialLib->ResolveTexturesGroup(0, 0.0f);
         }
-        if (DALib::TextureLib != nullptr)
-            DALib::TextureLib->SetGenericSlot(4, bHighDetail != 0 ? 0u : 0x80u);
+        if (DALib::g_TextureLib != nullptr)
+            DALib::g_TextureLib->SetGenericSlot(4, bHighDetail != 0 ? 0u : 0x80u);
         G_Slots[kPerfSlotHighDetailTextures] = bHighDetail != 0 ? 1.f : 0.f;
-        Pipe = DALib::Pipeline;
+        Pipe = DALib::g_Pipeline;
         if (Pipe != nullptr)
             Pipe->SetPipelineState(Render::PipelineStateTextureAllow32Bit, bPipelineState4);
     }
@@ -346,7 +346,7 @@ namespace
         unsigned long AbilityHwTnL = 0; // out of QueryDeviceAbility(4)
         unsigned long AbilityVidMem = 0;
 
-        IRenderPipeline* Pipe = DALib::Pipeline;
+        IRenderPipeline* Pipe = DALib::g_Pipeline;
         if (Pipe != nullptr)
         {
             // Retail always reaches the first Query with GfxScore already 1.0. Failure or a

@@ -26,7 +26,7 @@
 #include "ResourceStrings.h"    // AddResourceDll, LoadIdsString
 #include "CrashReport.h"        // InstallCrashHandler
 
-#include "dalib_core.h"         // DALib::Startup / OpenData / CloseData / Shutdown, CriticalWarningFn
+#include "dalib_core.h"         // DALib::Startup / OpenData / CloseData / Shutdown, g_CriticalWarningFn
 #include "dalib_net.h"          // CGunWrapper, IGunHost
 #include "dacom.h"              // DACOM_GetDllVersion
 #include "remoteclient.h"       // SetRemoteClient*, GetRemoteClientPort, SetServerLogFunction
@@ -208,7 +208,7 @@ CFLServerApp::~CFLServerApp()
 	}
 }
 
-// .text:0040b740 — installed as DALib's CriticalWarningFn by InitInstance. Shows the warning
+// .text:0040b740 — installed as DALib's g_CriticalWarningFn by InitInstance. Shows the warning
 // with Yes/No; anything but Yes ends the process.
 static bool __cdecl CriticalWarning(unsigned int Code, const char* Text)
 {
@@ -464,7 +464,7 @@ BOOL CFLServerApp::InitInstance()
 		return FALSE;
 	}
 
-	CriticalWarningFn = CriticalWarning;
+	g_CriticalWarningFn = CriticalWarning;
 
 	char ModulePath[0x104] = {};
 	GetModuleFileNameA(GetModuleHandleA(NULL), ModulePath, 0x104);

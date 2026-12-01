@@ -79,9 +79,9 @@ namespace
     {
         const InstanceIndex Instance = Self.Instance;
         Vector const LocalPos = Self.Frame.trans_to_frame(
-            *DALib::Engine->GetInstancePosition(Instance));
+            *DALib::g_Engine->GetInstancePosition(Instance));
         Matrix const LocalOrient = Self.Frame.trans_to_frame(
-            *DALib::Engine->GetInstanceOrientation(Instance));
+            *DALib::g_Engine->GetInstanceOrientation(Instance));
         Matrix const OffsetTransposed = Transposed(Self.Offset.Orient);
 
         Matrix Product;
@@ -175,12 +175,12 @@ GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
 
     EventId[Slot] = Desc->Common.UniqueId;
     bPlaying[Slot] = 1;
-    unsigned long const PlaybackId = DALib::Anim->PlayScript(
+    unsigned long const PlaybackId = DALib::g_Anim->PlayScript(
         AnimScript, Instance, Desc->Animation, nullptr, nullptr);
     Playback[Slot] = PlaybackId;
     if (PlaybackId != kCompoundNoPlayback)
     {
-        DALib::Anim->EvalPlayback(PlaybackId, static_cast<unsigned long>(Desc->Common.EventFlags),
+        DALib::g_Anim->EvalPlayback(PlaybackId, static_cast<unsigned long>(Desc->Common.EventFlags),
                                   Desc->StartTime, Desc->TimeScale,
                                   AsOpaqueDword(Desc->TransTime), AsOpaqueDword(Desc->Weight),
                                   AsOpaqueDword(Desc->TransScale), nullptr);
@@ -214,8 +214,8 @@ GENRESULT DACOM_API FThornCompound::StopMotion(void* DescArg)
     if (bPlaying[Slot] == 0)
         return GR_OK;
 
-    DALib::Anim->StopPlayback(Playback[Slot]);
-    DALib::Anim->DestroyScript(reinterpret_cast<void*>(static_cast<uintptr_t>(Playback[Slot])));
+    DALib::g_Anim->StopPlayback(Playback[Slot]);
+    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(static_cast<uintptr_t>(Playback[Slot])));
     Playback[Slot] = kCompoundNoPlayback;
     EventId[Slot] = -1;
     bPlaying[Slot] = 0;
@@ -271,8 +271,8 @@ GENRESULT DACOM_API FThornCompound::GetHardpointXform(int TargetType, char const
                 return GR_GENERIC;
             long const HpInstance = Hardpoints.get_instance(Index);
             HardpointInfo const Info = Hardpoints.get_info(Index);
-            Vector const InstPos = *DALib::Engine->GetInstancePosition(HpInstance);
-            Matrix const InstOrient = *DALib::Engine->GetInstanceOrientation(HpInstance);
+            Vector const InstPos = *DALib::g_Engine->GetInstancePosition(HpInstance);
+            Matrix const InstOrient = *DALib::g_Engine->GetInstanceOrientation(HpInstance);
 
             Vector Rotated;
             ThornCompoundMath()->TransformMatrix(Rotated, AsMathMatrix(InstOrient),
@@ -298,8 +298,8 @@ GENRESULT DACOM_API FThornCompound::GetHardpointXform(int TargetType, char const
 
     if (Instance == -1)
         return GR_GENERIC;
-    Out->Translation = *DALib::Engine->GetInstancePosition(Instance);
-    Out->Rotation = *DALib::Engine->GetInstanceOrientation(Instance);
+    Out->Translation = *DALib::g_Engine->GetInstancePosition(Instance);
+    Out->Rotation = *DALib::g_Engine->GetInstanceOrientation(Instance);
     return GR_OK;
 }
 
@@ -314,10 +314,10 @@ GENRESULT DACOM_API FThornCompound::SetTransform(const Transform* Transform12)
 
     const InstanceIndex Inst = Instance;
     Vector EnginePos = Frame.trans_from_frame(World);
-    DALib::Engine->SetInstancePosition(Inst, &EnginePos);
+    DALib::g_Engine->SetInstancePosition(Inst, &EnginePos);
     Matrix EngineOrient = Frame.trans_from_frame(WorldOrient);
-    DALib::Engine->SetInstanceOrientation(Inst, &EngineOrient);
-    DALib::Engine->UpdateInstance(Inst, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(Inst, &EngineOrient);
+    DALib::g_Engine->UpdateInstance(Inst, 0, nullptr);
     return GR_OK;
 }
 
@@ -340,8 +340,8 @@ GENRESULT DACOM_API FThornCompound::SetPosition(const Vector* Position)
     Vector const World = InstancePosFromLocal(*this);
     const InstanceIndex Inst = Instance;
     Vector EnginePos = Frame.trans_from_frame(World);
-    DALib::Engine->SetInstancePosition(Inst, &EnginePos);
-    DALib::Engine->UpdateInstance(Inst, 0, nullptr);
+    DALib::g_Engine->SetInstancePosition(Inst, &EnginePos);
+    DALib::g_Engine->UpdateInstance(Inst, 0, nullptr);
     return GR_OK;
 }
 
@@ -351,8 +351,8 @@ GENRESULT DACOM_API FThornCompound::SetOrientation(const Matrix* Orient9)
     Local.Orient = *Orient9;
     Matrix EngineOrient = Frame.trans_from_frame(InstanceOrientFromLocal(*this));
     const InstanceIndex Inst = Instance;
-    DALib::Engine->SetInstanceOrientation(Inst, &EngineOrient);
-    DALib::Engine->UpdateInstance(Inst, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(Inst, &EngineOrient);
+    DALib::g_Engine->UpdateInstance(Inst, 0, nullptr);
     return GR_OK;
 }
 
@@ -371,7 +371,7 @@ GENRESULT DACOM_API FThornCompound::GetOrientation(Matrix* OutOrient9)
 {
     const InstanceIndex Inst = Instance;
     Matrix const LocalOrient = Frame.trans_to_frame(
-        *DALib::Engine->GetInstanceOrientation(Inst));
+        *DALib::g_Engine->GetInstanceOrientation(Inst));
     Matrix const OffsetTransposed = Transposed(Offset.Orient);
     Matrix Product;
     ThornCompoundMath()->MulMatrix(Product, AsMathMatrix(LocalOrient),
@@ -389,8 +389,8 @@ void FThornCompound::Stop()
     {
         if (bPlaying[Slot] == 0)
             continue;
-        DALib::Anim->StopPlayback(Playback[Slot]);
-        DALib::Anim->DestroyScript(reinterpret_cast<void*>(static_cast<uintptr_t>(Playback[Slot])));
+        DALib::g_Anim->StopPlayback(Playback[Slot]);
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(static_cast<uintptr_t>(Playback[Slot])));
         Playback[Slot] = kCompoundNoPlayback;
         EventId[Slot] = -1;
         bPlaying[Slot] = 0;

@@ -38,7 +38,7 @@
 #include "common_newchar.h"         // RtcSlider
 #include "common_misc.h"            // SinglePlayer
 #include "dacom.h"                  // FDUMP
-#include "DALib.h"                  // DALib::Engine (IEngine::ReleaseHandle)
+#include "DALib.h"                  // DALib::g_Engine (IEngine::ReleaseHandle)
 
 #include <math.h>
 #include <stddef.h>
@@ -593,7 +593,7 @@ namespace
             for (int Index = 0; Index < Count; ++Index)
             {
                 Archetype::ReleaseMaterialEntrySlot(&Entries[Index]); // FUN_0041b030
-                DALib::Engine->ReleaseHandle(Handles[Index]);         // vt+0x3c
+                DALib::g_Engine->ReleaseHandle(Handles[Index]);         // vt+0x3c
             }
             for (int Index = 0; Index < 0x100; ++Index)
             {

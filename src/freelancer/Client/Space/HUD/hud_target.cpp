@@ -1003,21 +1003,21 @@ void HudTarget::OnViewObjectChanged()
         // released (slot 15) before it is enumerated -- retail's order.
         HardpointNames.clear();
         const ArchetypeIndex RootArch =
-            DALib::Engine->GetInstanceArchetype(View->get_index());
-        DALib::Engine->ReleaseHandle(RootArch);
-        DALib::Hardpoint->EnumerateHardpoints(&CollectHardpointName, RootArch, this);
+            DALib::g_Engine->GetInstanceArchetype(View->get_index());
+        DALib::g_Engine->ReleaseHandle(RootArch);
+        DALib::g_Hardpoint->EnumerateHardpoints(&CollectHardpointName, RootArch, this);
         InstanceIndex Cursor = InvalidInstanceIndex;
         for (;;)
         {
-            Cursor = DALib::Engine->GetRelatedInstance(View->get_index(), 0,
+            Cursor = DALib::g_Engine->GetRelatedInstance(View->get_index(), 0,
                                                        Cursor);
             if (Cursor == InvalidInstanceIndex)
             {
                 break;
             }
-            const ArchetypeIndex Arch = DALib::Engine->GetInstanceArchetype(Cursor);
-            DALib::Engine->ReleaseHandle(Arch);
-            DALib::Hardpoint->EnumerateHardpoints(&CollectHardpointName, Arch, this);
+            const ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(Cursor);
+            DALib::g_Engine->ReleaseHandle(Arch);
+            DALib::g_Hardpoint->EnumerateHardpoints(&CollectHardpointName, Arch, this);
         }
         HardpointCount = static_cast<int>(HardpointNames.size());
         HardpointCursor = 0;
@@ -2181,7 +2181,7 @@ void HudTarget::NextHardpointScreenPos(Vector* OutScreen)
     {
         return;
     }
-    Transform const* const Xform = DALib::Engine->GetInstanceTransform(Instance);
+    Transform const* const Xform = DALib::g_Engine->GetInstanceTransform(Instance);
     if (G_HudTargetHardpointMath == nullptr)
     {
         G_HudTargetHardpointMath = Acquire3DMathEngine();

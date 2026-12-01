@@ -1,4 +1,4 @@
-// The named-script table a RoomObject keeps for its DALib::Anim script: the script names of a
+// The named-script table a RoomObject keeps for its DALib::g_Anim script: the script names of a
 // mesh and their durations.
 //
 // RoomControl and Gf::ObjectProp each hold one; the mesh loader fills it from the .cmp's own

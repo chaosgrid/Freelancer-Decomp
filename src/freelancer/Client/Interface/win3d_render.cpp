@@ -22,7 +22,7 @@
 void ClearWin3DBuffers(unsigned int Bits)
 {
     // FUN_004215e0. No null test on the pipeline.
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
 
     unsigned long ClearFlags = (Bits & kWin3DClearColour) != 0 ? D3DCLEAR_TARGET : 0u;
     if ((Bits & kWin3DClearDepth) != 0)
@@ -31,7 +31,7 @@ void ClearWin3DBuffers(unsigned int Bits)
     // The depth range is reset to [0, 1] on every clear, before the clear itself.
     Pipe->SetDepthRange(0.0f, 1.0f);
     // The pipeline is re-read for the second call, as retail.
-    DALib::Pipeline->ClearBuffers(ClearFlags, nullptr);
+    DALib::g_Pipeline->ClearBuffers(ClearFlags, nullptr);
 }
 
 void ClearWin3DBuffersToColor(unsigned char const* Rgba)
@@ -56,7 +56,7 @@ void Win3DApplyCamera(ICamera* Camera)
     const float* const View12 = reinterpret_cast<const float*>(Camera->GetViewTransform());
     memcpy(GWin3DModelview, View12, sizeof(float) * 12);
 
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     int bViewspace = 1;                           // the out value is seeded with 1
     Pipe->GetPipelineState(Render::PipelineStateViewspaceLights, &bViewspace);
     if (bViewspace != 0)

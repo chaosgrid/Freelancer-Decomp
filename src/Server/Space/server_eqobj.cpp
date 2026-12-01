@@ -19,7 +19,7 @@
 #include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "../../include/server_playerdata.h"  // PlayerData::should_queue_visit / PlayerData::queue_visit
 #include "../../include/server_types.h"     // ServerStats (EqObj::destroy)
-#include "../../include/rpc_iclient_args.h"        // FServerBurnFuseInfo (EqObj::light_fuse)
+#include "../../include/rpc_iclient_args.h"        // ServerBurnFuseInfo (EqObj::light_fuse)
 #include <map>                                  // ServerFuseDB::Get (EqObj::light_fuse)
 #include <cstring>                              // memcpy (EqObj::build_equip_loot)
 #include "../../include/server_pub.h"
@@ -32,7 +32,7 @@
 #include "../../include/common_universe.h"
 #include "../../include/server_sysdb.h"
 #include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
-#include "../../include/DALib.h"          // DALib::Data (SrvAsteroid's GetFileSysPath calls)
+#include "../../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
 #include "../../include/server_createinfo.h"
 #include "../../include/rpc_iclient.h"
 #include <cstdlib>
@@ -785,7 +785,7 @@ void EqObj::process_dock_queue(float Dt)
         HpXform.Rotation = Hp.Orient;
         HpXform.Translation = Hp.Position;
 
-        Transform const* const ShipXform = DALib::Engine->GetInstanceTransform(ShipObj->get_index());
+        Transform const* const ShipXform = DALib::g_Engine->GetInstanceTransform(ShipObj->get_index());
 
         Transform Mounted;
         Server_MathEngine()->MulTransform(Mounted, *ShipXform, HpXform);
@@ -2764,11 +2764,11 @@ bool EqObj::build_equip_loot(CAttachedEquip const* Equip, FLootRecord& Out)
 
     // IEngine slots 36 (position) and 38 (orientation) on the root instance.
     long const Instance = Equip->GetRootIndex();
-    Vector const* const Position = DALib::Engine->GetInstancePosition(Instance);
+    Vector const* const Position = DALib::g_Engine->GetInstancePosition(Instance);
     Out.Position.x = Position->x;
     Out.Position.y = Position->y;
     Out.Position.z = Position->z;
-    Matrix const* const Orientation = DALib::Engine->GetInstanceOrientation(Instance);
+    Matrix const* const Orientation = DALib::g_Engine->GetInstanceOrientation(Instance);
     Out.Orientation = *Orientation;
 
     // Only the second out vector is used.
@@ -2904,15 +2904,15 @@ bool EqObj::light_fuse(unsigned int SourceId, ID_String const& FuseId, unsigned 
     // Tell the system (FUN_06d0e750).
     if (OwnerSystem != nullptr && bIgnited)
     {
-        FServerBurnFuseInfo Info;
-        Info.SourceId = SourceId;
-        Info.ObjectId = get_id();
-        Info.FuseId = FuseId.Id;
-        Info.SubObjId = SubObjId;
+        ServerBurnFuseInfo Info;
+        Info.sourceID = SourceId;
+        Info.objectID = get_id();
+        Info.fuseID = FuseId.Id;
+        Info.subObjID = SubObjId;
         Info.Pad_0x0e = 0;
-        Info.AtT = AtT;
-        Info.Lifetime = Lifetime;
-        Info.bLit = 1;
+        Info.atT = AtT;
+        Info.lifetime = Lifetime;
+        Info.lit = 1;
         Info.Pad_0x19[0] = 0;
         Info.Pad_0x19[1] = 0;
         Info.Pad_0x19[2] = 0;
@@ -2936,15 +2936,15 @@ bool EqObj::unlight_fuse(ID_String const& FuseId, unsigned short SubObjId, float
         if (OwnerSystem == nullptr)
             continue;
 
-        FServerBurnFuseInfo Info;
-        Info.SourceId = 0;
-        Info.ObjectId = get_id();
-        Info.FuseId = FuseId.Id;
-        Info.SubObjId = SubObjId;
+        ServerBurnFuseInfo Info;
+        Info.sourceID = 0;
+        Info.objectID = get_id();
+        Info.fuseID = FuseId.Id;
+        Info.subObjID = SubObjId;
         Info.Pad_0x0e = 0;
-        Info.AtT = AtT;
-        Info.Lifetime = -1.0f;
-        Info.bLit = 0;
+        Info.atT = AtT;
+        Info.lifetime = -1.0f;
+        Info.lit = 0;
         Info.Pad_0x19[0] = 0;
         Info.Pad_0x19[1] = 0;
         Info.Pad_0x19[2] = 0;

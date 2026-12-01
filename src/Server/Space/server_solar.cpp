@@ -12,7 +12,7 @@
 #include <cmath>
 #include <windows.h>
 #include "../../include/rpc_iclient.h"   // IClient (Ship::request_returned / set_formation_*)
-#include "../../include/DALib.h"         // DALib::Engine (Ship::create / Solar::create, IEngine +0x6c)
+#include "../../include/DALib.h"         // DALib::g_Engine (Ship::create / Solar::create, IEngine +0x6c)
 #include "../../include/common_ini.h"              // StringAlloc (EqObj::*_by_name / dump_cargo)
 #include "../../include/server_pub.h"           // Players, Server_BroadcastGroupControl (EqObj::destroy)
 #include "../server_internal.h"
@@ -48,7 +48,7 @@ bool Solar::create(Archetype::Root* Arch)
     // retail.
     Object = CObject::Alloc(CObject::ClassSolar);
     Arch->create_instance(static_cast<IEngineInstance*>(Object));
-    DALib::Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
     Object->open(Arch);
     advise(true);
     return Object != nullptr;

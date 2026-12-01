@@ -27,7 +27,7 @@
 #include "../include/x86math.h"      // I3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // FPayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "../include/server_savefile.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
 #include "../include/common_casteroid.h"
 #include "server_internal.h"
@@ -99,7 +99,7 @@ namespace pub {
 // Server_NotifyRepChange -- retail FUN_06d5f130, cdecl (int const* Vibe, unsigned int
 // SessionId). Called by pub::Reputation's Alloc, SetAffiliation, SetReputation, SetAttitude
 // and the group-pair SetReputation. Both branches send IClient +0x108
-// (FLPACKET_SERVER_SETREPUTATION) with an FServerSetReputationInfo (rpc_iclient_args.h).
+// (FLPACKET_SERVER_SETREPUTATION) with a ServerSetReputationInfo (rpc_iclient_args.h).
 // SP: Vibe::Get fills the record and it goes to every active player.
 // MP: only to SessionId itself (not the slot's +0x348), with AttitudeTowards the player's
 // vibe (+0x318).
@@ -108,53 +108,53 @@ namespace pub {
 static void Server_NotifyRepChange(int const* vibe_handle, unsigned int session_id)
 {
     if (SinglePlayer()) {
-        FServerSetReputationInfo Info;
-        Info.Attitude = 0.0f;               // never written by retail (stack residue)
-        Info.Affiliation = 0;
-        Info.Rank = 0;
-        Info.Relations = nullptr;
-        Info.RelationCount = 0;
+        ServerSetReputationInfo Info;
+        Info.attitude = 0.0f;               // never written by retail (stack residue)
+        Info.affiliation = 0;
+        Info.rank = 0;
+        Info.relations = nullptr;
+        Info.relationCount = 0;
         Info.Pad_0x15[0] = 0;
         Info.Pad_0x15[1] = 0;
         Info.Pad_0x15[2] = 0;
-        Info.DisplayName[0] = L'\0';
-        Info.VibeHandle = *vibe_handle;
-        Info.Relations = static_cast< ::Reputation::Relation*>(
+        Info.displayName[0] = L'\0';
+        Info.vibeHandle = *vibe_handle;
+        Info.relations = static_cast< ::Reputation::Relation*>(
             ::operator new(GlobalReputation::group_count() * 8));
         wchar_t const* VibeName = nullptr;
-        GlobalReputation::Vibe::Get(Info.VibeHandle, Info.Affiliation, Info.Rank,
-                                    Info.RelationCount, Info.Relations, Info.NameA,
-                                    Info.NameB, VibeName);
+        GlobalReputation::Vibe::Get(Info.vibeHandle, Info.affiliation, Info.rank,
+                                    Info.relationCount, Info.relations, Info.nameA,
+                                    Info.nameB, VibeName);
         if (VibeName != nullptr) {
-            wcscpy(Info.DisplayName, VibeName);                         // unbounded, as retail
+            wcscpy(Info.displayName, VibeName);                         // unbounded, as retail
         } else {
-            Info.DisplayName[0] = L'\0';
+            Info.displayName[0] = L'\0';
         }
         for (PlayerData* Active = Players.traverse_active(nullptr); Active != nullptr;
              Active = Players.traverse_active(Active)) {
             g_pClientInterface->SendServerSetReputation(Active->client_id, Info);
         }
-        ::operator delete(Info.Relations);                              // FUN_06d5ffb0
+        ::operator delete(Info.relations);                              // FUN_06d5ffb0
         return;
     }
 
     if (session_id == 0 || (session_id - 1) >= PlayerDB_GetMaxPlayers()) return;
     if (Players[session_id].client_id == 0) return;
 
-    FServerSetReputationInfo Info;
-    Info.Affiliation = 0;                    // stack residue in retail
-    Info.Rank = 0;
-    Info.Relations = nullptr;
-    Info.RelationCount = 0;
+    ServerSetReputationInfo Info;
+    Info.affiliation = 0;                    // stack residue in retail
+    Info.rank = 0;
+    Info.relations = nullptr;
+    Info.relationCount = 0;
     Info.Pad_0x15[0] = 0;
     Info.Pad_0x15[1] = 0;
     Info.Pad_0x15[2] = 0;
-    Info.DisplayName[0] = L'\0';
-    Info.VibeHandle = *vibe_handle;
+    Info.displayName[0] = L'\0';
+    Info.vibeHandle = *vibe_handle;
     int const PlayerVibe = Players[session_id].rep_vibe;
-    Info.Attitude = 0.0f;
-    GlobalReputation::Vibe::AttitudeTowards(Info.VibeHandle, PlayerVibe,
-                                            Info.Attitude);
+    Info.attitude = 0.0f;
+    GlobalReputation::Vibe::AttitudeTowards(Info.vibeHandle, PlayerVibe,
+                                            Info.attitude);
     g_pClientInterface->SendServerSetReputation(session_id, Info);
 }
 

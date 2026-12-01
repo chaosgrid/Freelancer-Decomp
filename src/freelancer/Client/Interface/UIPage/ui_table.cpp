@@ -37,13 +37,13 @@ namespace
     // The seven render states both halves of Draw set.
     void UiTableSetDrawStates()
     {
-        DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
-        DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-        DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-        DALib::Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
-        DALib::Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
-        DALib::Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
-        DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        DALib::g_Pipeline->SetRenderState(D3DRS_LIGHTING, 0);
+        DALib::g_Pipeline->SetRenderState(D3DRS_SRCBLEND, D3DBLEND_SRCALPHA);
+        DALib::g_Pipeline->SetRenderState(D3DRS_DESTBLEND, D3DBLEND_INVSRCALPHA);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 1);
     }
 
     // The mouse ray scaled onto the table's z plane (the quotient stays double), then taken into

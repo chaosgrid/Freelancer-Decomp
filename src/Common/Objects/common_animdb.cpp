@@ -265,7 +265,7 @@ void __cdecl Add(VChannel* Chan)
     Entry->Channel = Chan;
 
     // Retail calls GetId() three times and does not test Engine or the user data.
-    CObject* const InstObj = static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Chan->GetId()));
+    CObject* const InstObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Chan->GetId()));
     Entry->Sub.Root = GetRoot(InstObj);
 
     if (InstObj->EngineInstanceId == Chan->GetId())
@@ -302,7 +302,7 @@ static unsigned char __cdecl CollectChannel(void* Channel, void* Context)
 
 COMMON_API void __cdecl Add(int PlaybackId)
 {
-    // FUN_0627d8a0. No guards on the id, DALib::Anim / Channel / Engine or the resolved
+    // FUN_0627d8a0. No guards on the id, DALib::g_Anim / g_Channel / g_Engine or the resolved
     // instance, as in retail. An id already present is a no-op. The scratch-list pool
     // bookkeeping around the insert (DAT_063fc420/424/42c) is VC6 allocator internals.
     std::pair<PlayMap::iterator, bool> const Ins = G_PlayMap.try_emplace(PlaybackId);
@@ -313,7 +313,7 @@ COMMON_API void __cdecl Add(int PlaybackId)
 
     // IAnimation2 slot 35 EnumObjects; its result is ignored.
     std::vector<void*> Channels;
-    DALib::Anim->EnumObjects(&CollectChannel, (unsigned long)PlaybackId, &Channels);
+    DALib::g_Anim->EnumObjects(&CollectChannel, (unsigned long)PlaybackId, &Channels);
 
     // LastInstance is written before the EngineInstanceId compare, so a non-matching instance
     // still counts as the last one resolved.
@@ -321,10 +321,10 @@ COMMON_API void __cdecl Add(int PlaybackId)
     for (std::vector<void*>::const_iterator ChanIt = Channels.begin(); ChanIt != Channels.end(); ++ChanIt)
     {
         unsigned long Header[4];
-        DALib::Channel->GetHeader(Header, (unsigned long)*ChanIt);   // IChannel slot 16
+        DALib::g_Channel->GetHeader(Header, (unsigned long)*ChanIt);   // IChannel slot 16
         if (Header[0] != 0)
             continue;
-        CObject* const Inst = static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Header[3]));
+        CObject* const Inst = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Header[3]));
         LastInstance = Inst;
         if (Inst->EngineInstanceId == (int)Header[3])   // no null test
         {
@@ -375,11 +375,11 @@ static std::pair<typename std::vector<T>::iterator, bool> InsertUnique(std::vect
 static void CollectInstanceChildren(CObject* Obj, long InstanceId, std::vector<CObject*>& Objs)
 {
     // IEngine carries the instance id in a void* (engine/engbase.h).
-    long Child = (long)(intptr_t)DALib::Engine->GetRelatedInstance(InstanceId, 1,
+    long Child = (long)(intptr_t)DALib::g_Engine->GetRelatedInstance(InstanceId, 1,
                                                                    InvalidInstanceIndex);
     while (Child != -1)
     {
-        CObject* const ChildObj = static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Child));
+        CObject* const ChildObj = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Child));
         if (ChildObj != nullptr && ChildObj != Obj)
         {
             InsertUnique(Objs, ChildObj);
@@ -389,7 +389,7 @@ static void CollectInstanceChildren(CObject* Obj, long InstanceId, std::vector<C
         {
             CollectInstanceChildren(Obj, Child, Objs);
         }
-        Child = (long)(intptr_t)DALib::Engine->GetRelatedInstance(InstanceId, 1,
+        Child = (long)(intptr_t)DALib::g_Engine->GetRelatedInstance(InstanceId, 1,
                                                                   (intptr_t)Child);
     }
 }
@@ -406,8 +406,8 @@ void __cdecl Update(float Dt)
     //   E. Push each V3 object's transform into physics by PhysicsControlMode.
     //   F. Clear the VChannel list (FUN_0627f190): Add(VChannel*) registration is per frame.
     //   G. Erase every map entry for which FilterObjects(key) is non-zero.
-    // Retail has no early-out and no null checks on Root, the members, DALib::Anim,
-    // DALib::Engine or the math singleton.
+    // Retail has no early-out and no null checks on Root, the members, DALib::g_Anim,
+    // DALib::g_Engine or the math singleton.
 
     std::vector<int> SeenIds;     // retail V1
     std::vector<FAnimSub*> Subs;  // retail V2
@@ -421,7 +421,7 @@ void __cdecl Update(float Dt)
         {
             // IAnimation2 slot 27. engbase.h calls the parameter "PlaybackId", but retail
             // passes the root's engine instance id, not the map key.
-            DALib::Anim->MixerWalk((unsigned long)InstanceId, Dt);
+            DALib::g_Anim->MixerWalk((unsigned long)InstanceId, Dt);
         }
         if (Sub.Root->BodyPtr != nullptr)
             Subs.push_back(&Sub);
@@ -440,7 +440,7 @@ void __cdecl Update(float Dt)
 
     // ---- Phase C: IEngine slot 27 -----------------------------------------
     for (std::vector<int>::const_iterator It = SeenIds.begin(); It != SeenIds.end(); ++It)
-        DALib::Engine->UpdateInstance(*It, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(*It, 0, nullptr);
 
     // ---- Phase D: FUN_0627e3b0 is open-coded one level deep at the call site --
     std::vector<CObject*> Objs;  // retail V3
@@ -524,7 +524,7 @@ void __cdecl Update(float Dt)
     PlayMap::iterator PlayIt = G_PlayMap.begin();
     while (PlayIt != G_PlayMap.end())
     {
-        if (DALib::Anim->FilterObjects((void*)(intptr_t)PlayIt->first) != 0)
+        if (DALib::g_Anim->FilterObjects((void*)(intptr_t)PlayIt->first) != 0)
             PlayIt = G_PlayMap.erase(PlayIt);
         else
             ++PlayIt;

@@ -837,7 +837,7 @@ namespace
         {
             const InstanceIndex Instance = Source3dId;
             Transform const* const InstXform =
-                DALib::Engine->GetInstanceTransform(Instance);
+                DALib::g_Engine->GetInstanceTransform(Instance);
             I3DMathEngine* const Math = AcquireSoundMathEngine();
             Vector const Local = {Spatial[0], Spatial[1], Spatial[2]};
             Vector World;
@@ -865,7 +865,7 @@ namespace
         {
             const InstanceIndex Instance = Source3dId;
             Transform const* const InstXform =
-                DALib::Engine->GetInstanceTransform(Instance);
+                DALib::g_Engine->GetInstanceTransform(Instance);
             Vector Local;
             AcquireSoundMathEngine()->InverseTransform(Local, *InstXform, *WorldPos);
             Spatial[0] = Local.x;
@@ -932,7 +932,7 @@ namespace
         {
             const InstanceIndex Instance = Source3dId;
             Matrix const* const Orient =
-                DALib::Engine->GetInstanceOrientation(Instance);
+                DALib::g_Engine->GetInstanceOrientation(Instance);
             I3DMathEngine* const Math = AcquireSoundMathEngine();
             Vector const Local = {Spatial[3], Spatial[4], Spatial[5]};
             Vector World;
@@ -966,7 +966,7 @@ namespace
         if (Source3dId != -1)
         {
             const InstanceIndex Instance = Source3dId;
-            CObject* const User = static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Instance));
+            CObject* const User = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Instance));
             if (User == nullptr)
             {
                 Out->x = 0.f;
@@ -1058,7 +1058,7 @@ namespace
     {
         if ((Flags & kSourceTickLatched) != 0)
         {
-            unsigned const Now = DALib::Sound->GetTickCountSlot();
+            unsigned const Now = DALib::g_Sound->GetTickCountSlot();
             StartTick = static_cast<int>(Now - static_cast<unsigned>(Offset));
         }
         else
@@ -1067,23 +1067,23 @@ namespace
 
     void __thiscall FSoundSource::Pause()
     {
-        if (DALib::Sound == nullptr)
+        if (DALib::g_Sound == nullptr)
             return;
-        PauseTick = static_cast<int>(DALib::Sound->GetTickCountSlot());
-        DALib::Sound->StopInstanceBuffer(this);
+        PauseTick = static_cast<int>(DALib::g_Sound->GetTickCountSlot());
+        DALib::g_Sound->StopInstanceBuffer(this);
     }
 
     void __thiscall FSoundSource::Resume()
     {
-        if (DALib::Sound == nullptr)
+        if (DALib::g_Sound == nullptr)
             return;
         if ((Flags & kSourceTickLatched) != 0)
         {
-            unsigned const Now = DALib::Sound->GetTickCountSlot();
+            unsigned const Now = DALib::g_Sound->GetTickCountSlot();
             StartTick = static_cast<int>(static_cast<unsigned>(StartTick) +
                 Now - static_cast<unsigned>(PauseTick));
         }
-        DALib::Sound->PlayInstanceBuffer(this);
+        DALib::g_Sound->PlayInstanceBuffer(this);
         PauseTick = 0;
     }
 
@@ -1226,7 +1226,7 @@ namespace
             return 0;
 
         Microsoft::WRL::ComPtr<ISoundArchetype> Archetype;
-        DALib::Sound->QueryArchetype(ArchId, reinterpret_cast<void**>(Archetype.GetAddressOf()));
+        DALib::g_Sound->QueryArchetype(ArchId, reinterpret_cast<void**>(Archetype.GetAddressOf()));
         if (Archetype == nullptr)
             return 0;
         unsigned long Result = Archetype->GetDurationMs();
@@ -1259,7 +1259,7 @@ namespace
     {
         if ((Source->Flags & kSourceLoop) != 0)
             return 0;
-        if (Source->Arch != nullptr && (DALib::Sound != nullptr || (Source->Flags & kSourcePlayed) == 0))
+        if (Source->Arch != nullptr && (DALib::g_Sound != nullptr || (Source->Flags & kSourcePlayed) == 0))
         {
             if ((Source->Flags & kSourceStarted) == 0)
                 return 0;
@@ -1267,7 +1267,7 @@ namespace
                 return 0;
             if (Source->Arch->GetSmArchId() != -1)
             {
-                unsigned const Now = DALib::Sound->GetTickCountSlot();
+                unsigned const Now = DALib::g_Sound->GetTickCountSlot();
                 unsigned const Duration = Source->GetDurationMs();
                 unsigned const End = static_cast<unsigned>(Source->StartTick) + Duration;
                 return End < Now ? 1u : 0u;
@@ -1283,14 +1283,14 @@ namespace
 
     // FUN_004298b0 (slot 3, RET 4) — latch the start tick once, then mark the source started.
     // Under flag 4 without 0x10 the tick becomes clock - tick (clock alone for a zero tick,
-    // the same value); no test of the source or of DALib::Sound.
+    // the same value); no test of the source or of DALib::g_Sound.
     void SourceMarkStarted(FSoundSource* Source)
     {
         if ((Source->Flags & kSourceStarted) != 0)
             return;
         if ((Source->Flags & kSourcePlayed) != 0 && (Source->Flags & kSourceTickLatched) == 0)
         {
-            unsigned const Now = DALib::Sound->GetTickCountSlot();
+            unsigned const Now = DALib::g_Sound->GetTickCountSlot();
             Source->StartTick = static_cast<int>(Now - static_cast<unsigned>(Source->StartTick));
             Source->Flags = static_cast<unsigned char>(Source->Flags | kSourceTickLatched);
         }
@@ -1459,7 +1459,7 @@ namespace
     // (master [+ duck]) + mode, + the arch slot 6, + the +0x1c dB (read before the arch call),
     // all on the x87, times 100.0 (double DAT_005ca320) and stored as a float. Below -9600
     // (DAT_005ca31c) -9999, above 0 it is 0, otherwise ftol (NaN takes ftol). Then IStreamer2
-    // slot 8 SetVolume with no test of DALib::Streamer. Callers: LAB_0042a5d0, LAB_0042a6b0,
+    // slot 8 SetVolume with no test of DALib::g_Streamer. Callers: LAB_0042a5d0, LAB_0042a6b0,
     // FUN_0042a2a0.
     void StreamedApplyVolume(FStreamedSource* Source)
     {
@@ -1481,7 +1481,7 @@ namespace
             Volume = 0;
         else
             Volume = FtolLow32(Hundredths);
-        DALib::Streamer->SetVolume(Source->StreamHandle, Volume);
+        DALib::g_Streamer->SetVolume(Source->StreamHandle, Volume);
     }
 
     // LAB_0042a6b0 (slot 42, RET 8): slot 31 with the listener, then slot 29 -- finished
@@ -1725,7 +1725,7 @@ namespace
         {
             Source->Arch->Release();
             if ((Source->Flags & kSourcePlayed) != 0)
-                DALib::Sound->DetachPlayKey(Source);
+                DALib::g_Sound->DetachPlayKey(Source);
         }
         PlayingListErase(Source->ListNode);
         Source->ListNode = nullptr;
@@ -1787,11 +1787,11 @@ namespace
         Source->Type = static_cast<int>(Linked->GetSourceType()); // slot 2
         Source->StartTick = Extra;
         Source->Flags = static_cast<unsigned char>(Source->Flags & ~(kSourceStarted | kSourceTickLatched));
-        // Flag 4 (SoundManager-played) first needs DALib::Sound and the archetype's slot 3;
+        // Flag 4 (SoundManager-played) first needs DALib::g_Sound and the archetype's slot 3;
         // either failing answers false before anything is linked.
         if ((Source->Flags & kSourcePlayed) != 0)
         {
-            if (DALib::Sound == nullptr)
+            if (DALib::g_Sound == nullptr)
                 return 0;
             if (Source->Arch->Acquire() == 0)
                 return 0;
@@ -1877,19 +1877,19 @@ namespace
 
     // --- Sound::StreamedSource (vtable 0x005ca05c) ---
 
-    // FUN_0042a2a0 (thiscall Arch, Offset; RET 8). With DALib::Streamer and a stream handle
+    // FUN_0042a2a0 (thiscall Arch, Offset; RET 8). With DALib::g_Streamer and a stream handle
     // (neither 0 nor -1): FUN_004291c0(Arch, Offset) called directly, not through the table; on
     // success FUN_0042a420, StartStream and QueryStatus (zero warns). The answer is only
     // whether +0x30 is a handle.
     unsigned char StreamedRestart(FStreamedSource* Source, Archetype::ISound* Arch, int Offset)
     {
-        if (DALib::Streamer != nullptr && IsStreamHandle(Source->StreamHandle))
+        if (DALib::g_Streamer != nullptr && IsStreamHandle(Source->StreamHandle))
         {
             if (SourceStart(Source, Arch, Offset) != 0)
             {
                 StreamedApplyVolume(Source);
-                DALib::Streamer->StartStream(Source->StreamHandle);
-                if (DALib::Streamer->QueryStatus(Source->StreamHandle) == 0)
+                DALib::g_Streamer->StartStream(Source->StreamHandle);
+                if (DALib::g_Streamer->QueryStatus(Source->StreamHandle) == 0)
                 {
                     FDUMP(kFdumpWarning,
                           "%s(%d) : *** WARNING: Bad streamer status upon starting sound %s",
@@ -1909,15 +1909,15 @@ namespace
         return IsStreamHandle(StreamHandle) ? 1u : 0u;
     }
 
-    // LAB_0042a210 -- slot 23 (RET 4), open the stream. No DALib::Streamer: true.
+    // LAB_0042a210 -- slot 23 (RET 4), open the stream. No DALib::g_Streamer: true.
     unsigned char __thiscall FStreamedSource::AltStart(void* ArchArg)
     {
         Archetype::ISound* const SoundArch = static_cast<Archetype::ISound*>(ArchArg);
-        if (DALib::Streamer == nullptr)
+        if (DALib::g_Streamer == nullptr)
             return 1;
         unsigned long const Mode = IsLooping() != 0 ? 2u : 0u;
         char const* const Name = SoundArch->GetFileName();
-        StreamHandle = DALib::Streamer->CreateStream(Name, DALib::Data, Mode);
+        StreamHandle = DALib::g_Streamer->CreateStream(Name, DALib::g_Data, Mode);
         if (!IsStreamHandle(StreamHandle))
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Failed to start streamer sound %s", kSoundCpp,
@@ -1927,13 +1927,13 @@ namespace
         return 1;
     }
 
-    // FUN_0042a0c0 -- slot 24. Only a 0 handle is skipped (not -1); no test of DALib::Streamer.
+    // FUN_0042a0c0 -- slot 24. Only a 0 handle is skipped (not -1); no test of DALib::g_Streamer.
     void __thiscall FStreamedSource::Stop()
     {
         if (StreamHandle != nullptr)
         {
-            DALib::Streamer->StopStream(StreamHandle);
-            DALib::Streamer->DestroyStream(StreamHandle);
+            DALib::g_Streamer->StopStream(StreamHandle);
+            DALib::g_Streamer->DestroyStream(StreamHandle);
             StreamHandle = nullptr;
         }
         FadeTargetDb = 0.f;
@@ -1955,12 +1955,12 @@ namespace
     {
         if (this == G_BackgroundMusic)
             return;
-        if (DALib::Streamer == nullptr)
+        if (DALib::g_Streamer == nullptr)
             return;
         if (!IsStreamHandle(StreamHandle))
             return;
         PauseTick = 1;
-        DALib::Streamer->StopStream(StreamHandle);
+        DALib::g_Streamer->StopStream(StreamHandle);
     }
 
     // LAB_0042a3e0 -- slot 27.
@@ -1968,11 +1968,11 @@ namespace
     {
         if (this == G_BackgroundMusic)
             return;
-        if (DALib::Streamer == nullptr)
+        if (DALib::g_Streamer == nullptr)
             return;
         if (!IsStreamHandle(StreamHandle))
             return;
-        DALib::Streamer->StartStream(StreamHandle);
+        DALib::g_Streamer->StartStream(StreamHandle);
         PauseTick = 0;
     }
 
@@ -1983,7 +1983,7 @@ namespace
             return 1;
         if (IsFadedOut() != 0)
             return 1;
-        unsigned long const Status = DALib::Streamer->QueryStatus(StreamHandle);
+        unsigned long const Status = DALib::g_Streamer->QueryStatus(StreamHandle);
         if (Status == kStreamStatusFinished || Status == kStreamStatusInvalid)
             return 1;
         return SourceIsFinished(this);
@@ -2023,7 +2023,7 @@ namespace
             PanOut = -10000;
         else if (PanOut > 10000)
             PanOut = 10000;
-        DALib::Streamer->SetPan(StreamHandle, PanOut);
+        DALib::g_Streamer->SetPan(StreamHandle, PanOut);
     }
 
     // FUN_0042a170 -- slot 34 (RET 4): nothing when slot 7 already answers bLooping (a byte
@@ -2057,23 +2057,23 @@ namespace
             *OutFs = nullptr;
         // Both candidates are IFileSystem, which derives from IComponentFactory -- slot 3
         // (+0x0C) is plain CreateInstance, the same one DALib::OpenData goes through.
-        // Only caller is CreateSoundArchWav, which has already required DALib::Data; RelPath
+        // Only caller is CreateSoundArchWav, which has already required DALib::g_Data; RelPath
         // goes in untested.
         IComponentFactory* const Factory = ParentFs != nullptr
             ? static_cast<IComponentFactory*>(ParentFs)
-            : static_cast<IComponentFactory*>(DALib::Data);
+            : static_cast<IComponentFactory*>(DALib::g_Data);
 
-        FFileSystemAggDesc Desc;
+        FileSystemAggDesc Desc;
         memset(&Desc, 0, sizeof(Desc));
-        Desc.Size = 0x34;
-        Desc.ComponentName = "FileSystem";
-        Desc.BackendName = ParentFs != nullptr ? "UTF" : "DOS";
-        Desc.DataPath = RelPath;
-        Desc.Access = GENERIC_READ;
-        Desc.ShareMode = FILE_SHARE_READ;
-        Desc.Creation = OPEN_EXISTING;
-        Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        Desc.FindHandle = 0xffffffffu;
+        Desc.size = 0x34;
+        Desc.componentName = "FileSystem";
+        Desc.backendName = ParentFs != nullptr ? "UTF" : "DOS";
+        Desc.dataPath = RelPath;
+        Desc.access = GENERIC_READ;
+        Desc.shareMode = FILE_SHARE_READ;
+        Desc.creation = OPEN_EXISTING;
+        Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        Desc.findHandle = 0xffffffffu;
 
         return Factory->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), OutFs);
     }
@@ -2094,7 +2094,7 @@ namespace
         FClientSoundArch* Linked = ArchGetLinked(Arch);
         if (Linked == Arch)
         {
-            if (Arch->SmArchId == -1 && DALib::Sound != nullptr)
+            if (Arch->SmArchId == -1 && DALib::g_Sound != nullptr)
                 Arch->SmArchId = CreateSoundArchWav(Arch, nullptr);
             ++Arch->UseCount;
             return Arch->SmArchId != -1 ? 1 : 0;
@@ -2115,10 +2115,10 @@ namespace
         {
             if (Arch->UseCount != 0)
                 --Arch->UseCount;
-            // Signed compare; no test of DALib::Sound.
+            // Signed compare; no test of DALib::g_Sound.
             if (static_cast<short>(Arch->UseCount) <= 0 && Arch->SmArchId != -1)
             {
-                DALib::Sound->DestroyArchetype(Arch->SmArchId);
+                DALib::g_Sound->DestroyArchetype(Arch->SmArchId);
                 Arch->SmArchId = -1;
             }
             return static_cast<short>(Arch->UseCount);
@@ -3170,8 +3170,8 @@ void StopAllClientSoundsExceptArch(Archetype::ISound* KeepArch)
         if (static_cast<void*>(Source->Arch) != KeepArch)
             Source->Stop();
     }
-    if (DALib::Sound != nullptr)
-        DALib::Sound->MixerTick(nullptr);
+    if (DALib::g_Sound != nullptr)
+        DALib::g_Sound->MixerTick(nullptr);
     G_DuckTargetDb = 0.f;
     G_DuckCurrentDb = 0.f;
     G_DuckRefCount = 0;
@@ -3233,7 +3233,7 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
     // (2) The listener. DAT_00667c5c/60/64 are a function-local static in retail (guard bit
     // DAT_00667c68), zero until first written. The velocity comes from FUN_0040f130's object,
     // not the camera. With no camera the manager's own listener (slot 22) is read back.
-    ISoundManager* const Sound = DALib::Sound;
+    ISoundManager* const Sound = DALib::g_Sound;
     if (Camera != nullptr)
     {
         ICamera* const Cam = Camera;
@@ -3304,7 +3304,7 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
 
     // (5) With a SoundManager: VC6 std::sort by score, the count cut to the voice budget, the
     // start latch for every ranked source, then the table to ISoundManager slot 38.
-    if (DALib::Sound != nullptr)
+    if (DALib::g_Sound != nullptr)
     {
         MixerSortRanked(G_MixerRanked, G_MixerRanked + G_MixerRankedCount);
         if (G_MixerRankedCount > MaxVoices)
@@ -3315,9 +3315,9 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
             if ((Source->Flags & kSourceStarted) == 0)
                 Source->MarkStarted();
         }
-        DALib::Sound->ReplaceAttachedList(reinterpret_cast<void**>(G_MixerRanked),
+        DALib::g_Sound->ReplaceAttachedList(reinterpret_cast<void**>(G_MixerRanked),
                                           G_MixerRankedCount);
-        DALib::Sound->MixerTick(nullptr);
+        DALib::g_Sound->MixerTick(nullptr);
     }
 
     // (6) The retirement: finished, unpaused sources are stopped.
@@ -3335,13 +3335,13 @@ int CreateSoundArchWav(Archetype::ISound* Arch, IFileSystem* ParentFs)
 {
     // FUN_0042b5e0 (cdecl). One function for both archetype kinds: the SoundImpl (FUN_0042b840)
     // and the VoiceMsg (FUN_00431220) differ only in what their slots 1/10/13 return.
-    if (DALib::Sound == nullptr || DALib::Data == nullptr)
+    if (DALib::g_Sound == nullptr || DALib::g_Data == nullptr)
         return -1;
 
     char const* const RelPath = Arch->GetFileName();
 
     // The wav is opened as its own IFileSystem ("FileSystem", UTF inside ParentFs or DOS
-    // through DALib::Data) and that component, not a path, goes to ISoundManager slot 33. This
+    // through DALib::g_Data) and that component, not a path, goes to ISoundManager slot 33. This
     // is what lets a VoiceMsg read its wav out of the profile .utf.
     void* ChildFs = nullptr;
     int SmId = -1;
@@ -3365,7 +3365,7 @@ int CreateSoundArchWav(Archetype::ISound* Arch, IFileSystem* ParentFs)
         unsigned char const bBendable = Arch->IsPitchBendable();
         if (bBendable != 0 && bPitchBendOn)
             Flags |= kSoundArchFrequency;
-        SmId = DALib::Sound->CreateArchetypeFromWav(static_cast<IDAComponent*>(ChildFs), Flags);
+        SmId = DALib::g_Sound->CreateArchetypeFromWav(static_cast<IDAComponent*>(ChildFs), Flags);
     }
 
     if (SmId == -1)
@@ -3382,7 +3382,7 @@ int CreateSoundArchWav(Archetype::ISound* Arch, IFileSystem* ParentFs)
 void DestroyClientSoundWav(int SmArchId)
 {
     // FUN_00431260's tail. The caller has already tested SmArchId against -1.
-    DALib::Sound->DestroyArchetype(SmArchId);
+    DALib::g_Sound->DestroyArchetype(SmArchId);
 }
 
 // LAB_00428e00 / e30 / e60 / e90 / ec0 — the audio_music / audio_ambient / audio_sfx /

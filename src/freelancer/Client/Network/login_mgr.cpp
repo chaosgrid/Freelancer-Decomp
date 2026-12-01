@@ -1100,8 +1100,8 @@ namespace
 // .text:005ac2b0
 void CLoginMgr::PingServers()
 {
-    // CDPClient::EnumHostsHandle read directly.
-    if (G_bEnumerateLanHosts != 0 && EnumHostsHandle == 0)
+    // CDPClient::m_EnumHostsHandle read directly.
+    if (G_bEnumerateLanHosts != 0 && m_EnumHostsHandle == 0)
         EnumerateHosts();
 
     DWORD const Now = timeGetTime();

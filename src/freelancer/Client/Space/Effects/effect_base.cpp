@@ -194,7 +194,7 @@ namespace
 
         // The instance's CObject velocity.
         Vector* const Velocity = &This->FrozenVelocity;
-        CObject* const Object = static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Instance));
+        CObject* const Object = static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Instance));
         if (Object != nullptr)
         {
             Vector const V = Object->get_velocity();
@@ -215,7 +215,7 @@ namespace
         Transform const* Source = &This->LocalXform;
         if (EffectWatchedObject(This) != nullptr && This->EngineIndex != -1)
         {
-            Transform const* const InstanceXform = DALib::Engine->GetInstanceTransform(
+            Transform const* const InstanceXform = DALib::g_Engine->GetInstanceTransform(
                     This->EngineIndex);
             EffectMathEngine()->MulTransform(Product, *InstanceXform, This->LocalXform);
             Source = &Product;
@@ -274,7 +274,7 @@ void FEffectBase::GetWorldTransform(Transform* Out) const
     // FUN_004f7ef0.
     if (EffectWatchedObject(this) != nullptr && EngineIndex != -1)
     {
-        Transform const* const InstanceXform = DALib::Engine->GetInstanceTransform(
+        Transform const* const InstanceXform = DALib::g_Engine->GetInstanceTransform(
                 EngineIndex);
         Transform Product;
         EffectMathEngine()->MulTransform(Product, *InstanceXform, LocalXform);

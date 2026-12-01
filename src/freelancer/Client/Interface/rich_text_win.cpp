@@ -408,9 +408,9 @@ void BaseRichTextWin::Draw()
         {
             Win3DDisable(kWin3DDepthTest);
             Win3DDisable(kWin3DCullFace);
-            DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
-            DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
-            DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+            DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
+            DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+            DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
             Win3DBindModelview(nullptr, &Placement);
             Win3DColor4ubv(FrameColor);
             Win3DDisable(kWin3DTexture2D);
@@ -720,9 +720,9 @@ void BaseRichTextWin::EnsureSurface()
     int ViewY = 0;
     int ViewW = 0;
     int ViewH = 0;
-    DALib::Pipeline->GetViewportRect(&ViewX, &ViewY, &ViewW, &ViewH);
+    DALib::g_Pipeline->GetViewportRect(&ViewX, &ViewY, &ViewW, &ViewH);
     float M[16];
-    DALib::Pipeline->GetProjection(M);
+    DALib::g_Pipeline->GetProjection(M);
 
     Transform const& Xform = Placement;
 
@@ -843,7 +843,7 @@ void BaseRichTextWin::EnsureSurface()
         FBigImageDesc Desc;
         Desc.Size = 0x2c;
         Desc.Name = "BigImage";
-        Desc.Pipeline = DALib::Pipeline;
+        Desc.Pipeline = DALib::g_Pipeline;
         Desc.ImageSource = nullptr;
         Desc.SrcFormat = &SrcFormat;
         Desc.DstFormat = &DstFormat;
@@ -854,7 +854,7 @@ void BaseRichTextWin::EnsureSurface()
         Desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
         IDAComponent* Instance = nullptr;
-        if (DALib::Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
+        if (DALib::g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                          reinterpret_cast<void**>(&Instance)) == 0)
         {
             if (Image != nullptr)

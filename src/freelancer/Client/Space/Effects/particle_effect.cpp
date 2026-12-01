@@ -147,7 +147,7 @@ float FParticleEffect::GetWorldPos(Vector* Out)
 
 void FParticleEffect::CleanupAlchemy()
 {
-    // FUN_004f8110. No test of DALib::Alchemy.
+    // FUN_004f8110. No test of DALib::g_Alchemy.
     if (FxEffect != nullptr)
     {
         FxEffect->DestroyNodes(reinterpret_cast<void*>(7));
@@ -156,7 +156,7 @@ void FParticleEffect::CleanupAlchemy()
     }
     if (FxNode != nullptr)
     {
-        DALib::Alchemy->DetachNode(FxNode);
+        DALib::g_Alchemy->DetachNode(FxNode);
         FxNode->Release();
         FxNode = nullptr;
     }
@@ -172,7 +172,7 @@ unsigned char FParticleEffect::CreateAlchemyNodes()
         return 0;
 
     AGGDESC Desc = {8, "FxNode"};
-    GENRESULT const NodeHr = DALib::Dacom->CreateInstance(
+    GENRESULT const NodeHr = DALib::g_Dacom->CreateInstance(
         &Desc, reinterpret_cast<void**>(&FxNode));
     if (NodeHr != GR_OK)
     {
@@ -191,7 +191,7 @@ unsigned char FParticleEffect::CreateAlchemyNodes()
 
     // The out pointer is the member itself.
     unsigned long const Key = Vis->EffectCrc;
-    GENRESULT const Hr = DALib::FxEffectLibrary->CreateEffect(
+    GENRESULT const Hr = DALib::g_FxEffectLibrary->CreateEffect(
         FxNode, reinterpret_cast<void*>(Key), &FxEffect);
     if (Hr != GR_OK)
     {
@@ -214,8 +214,8 @@ unsigned char FParticleEffect::CreateAlchemyNodes()
 
     // No null test on the root.
     IDAComponent* RootRaw = nullptr;
-    DALib::Alchemy->GetRootNode(&RootRaw);
-    DALib::Alchemy->AttachNode(RootRaw, FxNode);
+    DALib::g_Alchemy->GetRootNode(&RootRaw);
+    DALib::g_Alchemy->AttachNode(RootRaw, FxNode);
     RootRaw->Release();
 
     ParticleFlags = static_cast<unsigned char>(ParticleFlags | kParticleFlagFxCreated);
@@ -244,7 +244,7 @@ unsigned char FParticleEffect::Start(FEffectArch* EffectArch)
         CallKillSlot(This);
         return 0;
     }
-    if (DALib::Alchemy == nullptr)
+    if (DALib::g_Alchemy == nullptr)
     {
         CallKillSlot(This);
         return 0;

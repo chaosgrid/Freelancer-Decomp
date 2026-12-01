@@ -615,7 +615,7 @@ namespace
             {
                 float Extent = 0.0f;
                 Vector Center = {0.0f, 0.0f, 0.0f};
-                DALib::Engine->GetInstanceExtent(Layer->Holder.EngineInstance, 0, &Extent,
+                DALib::g_Engine->GetInstanceExtent(Layer->Holder.EngineInstance, 0, &Extent,
                                                  &Center);
                 Layer->Holder.SetPosition(&Center); // FUN_00420fd0
                 Layer->Holder.Update();              // FUN_00421070
@@ -662,7 +662,7 @@ namespace
         }
 
         IFLAppearance* Appearance = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance,
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                           reinterpret_cast<void**>(&Appearance)) == 0)
         {
             // Draw order: basic stars, complex stars, nebulae.

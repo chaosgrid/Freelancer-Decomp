@@ -143,7 +143,7 @@ NnMissionVendor::~NnMissionVendor()
     delete[] Offers;
     ::operator delete(static_cast<void*>(IconPaths));
     ResetVideo();
-    DALib::MaterialLib->DeleteGroup(MaterialGroup); // slot 10
+    DALib::g_MaterialLib->DeleteGroup(MaterialGroup); // slot 10
     MaterialGroup = -1;
 }
 

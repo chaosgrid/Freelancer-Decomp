@@ -9,7 +9,7 @@
 #include "../../include/server_sysdb.h"   // StarSystem::explode
 #include "../../include/common_misc.h"    // SUBOBJ_ID_*, DamageList
 #include "../../include/common_id.h"      // ID_String::IsEmpty
-#include "../../include/DALib.h"          // DALib::Engine (Mine::create, IEngine +0x6c)
+#include "../../include/DALib.h"          // DALib::g_Engine (Mine::create, IEngine +0x6c)
 #include "../../IVP/ivp_physics/ivp_core.h"        // IVP_Core::Speed (+0xa4)
 #include "../../include/ivp/ivp_real_object.h" // IVP_Real_Object::core (+0x98)
 #include "../../include/ivp/ivp_controller.h"  // IVP_Event_Sim::delta_time
@@ -72,7 +72,7 @@ bool Mine::create(Archetype::Root* Arch)
     // nothing.
     Arch->create_instance(static_cast<IEngineInstance*>(Object));
 
-    DALib::Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
 
     // open (vt+0x4c) goes through the CSimple narrowing, not null-tested.
     CObject* Narrowed = Object;

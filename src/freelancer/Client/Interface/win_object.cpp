@@ -67,7 +67,7 @@ void WinObject::Update()
             Child->UpdateInactive();
         Child = Next;
     }
-    DALib::Engine->SetInstanceMatrix(MeshHolder.EngineInstance,
+    DALib::g_Engine->SetInstanceMatrix(MeshHolder.EngineInstance,
                                      reinterpret_cast<const Transform*>(&Orientation));
 }
 
@@ -90,8 +90,8 @@ void WinObject::Draw()
     // Plain pass unless bit1 (FUN_0059efa0).
     if ((DrawFlags & 2) == 0)
     {
-        DALib::Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
-        DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
+        DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     }
 

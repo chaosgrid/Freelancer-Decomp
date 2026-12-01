@@ -1,6 +1,6 @@
-// CClientImpl's senders for the channel-1 (common) packets: each IClient::SendCommon* call
-// allocates a packet from the serializer, fills it from the arguments and pushes it to the
-// client. Also the global Client object.
+// CClientImpl's senders for the common packets: each IClient::SendCommon* call
+// allocates a packet from the packet factory, fills it from the arguments and pushes it to the
+// client. Also the global g_Client object.
 //
 // The class is declared in ClientImpl.h.
 //
@@ -18,370 +18,370 @@
 #include "dalib_net.h"
 #include "../RemoteCommon/remote_packet_codecs.h"
 
-CClientImpl Client;
+CClientImpl g_Client;
 
 CClientImpl::CClientImpl()
-    : Serializer(nullptr), Host(nullptr), ClientProxies{}, NumClients(0),
-      Field_0x214(0), bStarted(false) {}
+    : m_PacketFactory(nullptr), m_Host(nullptr), m_ClientProxies{}, m_NumClients(0),
+      Field_0x214(0), m_Started(false) {}
 CClientImpl::~CClientImpl() {}
 
 IClient::IClient() {}
-IClient::IClient(const IClient& Other) {}
-IClient& IClient::operator=(const IClient& Other) { return *this; }
+IClient::IClient(const IClient& other) {}
+IClient& IClient::operator=(const IClient& other) { return *this; }
 
-void CClientImpl::SendCommonFireWeapon(unsigned int ClientId, const XFireWeaponInfo& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_FIREWEAPON), &Packet) != 0)
+void CClientImpl::SendCommonFireWeapon(unsigned int clientID, const XFireWeaponInfo& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON), &packet) != 0)
         return;
 
-    FRpcFireWeaponPacket* TypedPacket = static_cast<FRpcFireWeaponPacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->TargetPos = Info.TargetPos;
-    TypedPacket->Hardpoints = Info.Hardpoints;
-    PushToClient(ClientId, Packet->AsRaw());
+    CFireWeaponPacket* typedPacket = static_cast<CFireWeaponPacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_TargetPos = info.TargetPos;
+    typedPacket->m_Hardpoints = info.Hardpoints;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonActivateEquip(unsigned int ClientId, const XActivateEquip& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), &Packet) != 0)
+void CClientImpl::SendCommonActivateEquip(unsigned int clientID, const XActivateEquip& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP), &packet) != 0)
         return;
 
-    FRpcActivateEquipPacket* TypedPacket = static_cast<FRpcActivateEquipPacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->EquipId = Info.EquipId;
-    TypedPacket->bActive = Info.bActivate;
-    PushToClient(ClientId, Packet->AsRaw());
+    CActivateEquipPacket* typedPacket = static_cast<CActivateEquipPacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_EquipID = info.EquipId;
+    typedPacket->m_Active = info.bActivate;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonActivateCruise(unsigned int ClientId, const XActivateCruise& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), &Packet) != 0)
+void CClientImpl::SendCommonActivateCruise(unsigned int clientID, const XActivateCruise& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE), &packet) != 0)
         return;
 
-    FRpcActivateCruisePacket* TypedPacket = static_cast<FRpcActivateCruisePacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->bActive = Info.bActivate;
-    TypedPacket->bDisruptCruise = Info.bDisruptCruise;
-    PushToClient(ClientId, Packet->AsRaw());
+    CActivateCruisePacket* typedPacket = static_cast<CActivateCruisePacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_Active = info.bActivate;
+    typedPacket->m_DisruptCruise = info.bDisruptCruise;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonActivateThrusters(unsigned int ClientId, const XActivateThrusters& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), &Packet) != 0)
+void CClientImpl::SendCommonActivateThrusters(unsigned int clientID, const XActivateThrusters& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS), &packet) != 0)
         return;
 
-    FRpcActivateThrustersPacket* TypedPacket = static_cast<FRpcActivateThrustersPacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->bActive = Info.bActivate;
-    PushToClient(ClientId, Packet->AsRaw());
+    CActivateThrustersPacket* typedPacket = static_cast<CActivateThrustersPacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_Active = info.bActivate;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonSetTarget(unsigned int ClientId, const XSetTarget& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_SETTARGET), &Packet) != 0)
+void CClientImpl::SendCommonSetTarget(unsigned int clientID, const XSetTarget& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SETTARGET), &packet) != 0)
         return;
 
-    FRpcSetTargetPacket* TypedPacket = static_cast<FRpcSetTargetPacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->TargetId = Info.TargetObjectId;
-    TypedPacket->SubObjId = Info.SubObjId;
-    TypedPacket->TargetSubObjId = Info.TargetSubObjId;
-    PushToClient(ClientId, Packet->AsRaw());
+    CSetTargetPacket* typedPacket = static_cast<CSetTargetPacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_TargetID = info.TargetObjectId;
+    typedPacket->m_SubObjID = info.SubObjId;
+    typedPacket->m_TargetSubObjID = info.TargetSubObjId;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonTractorObjects(unsigned int ClientId, const XTractorObjects& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), &Packet) != 0)
+void CClientImpl::SendCommonTractorObjects(unsigned int clientID, const XTractorObjects& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS), &packet) != 0)
         return;
 
-    FRpcTractorObjectsPacket* TypedPacket = static_cast<FRpcTractorObjectsPacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->TractorEquipId = Info.TractorEquipId;
-    TypedPacket->TargetIds = Info.TargetIds;
-    PushToClient(ClientId, Packet->AsRaw());
+    CTractorObjectsPacket* typedPacket = static_cast<CTractorObjectsPacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_TractorEquipID = info.TractorEquipId;
+    typedPacket->m_TargetIDs = info.TargetIds;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonGoTradeLane(unsigned int ClientId, const XGoTradelane& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_GOTRADELANE), &Packet) != 0)
+void CClientImpl::SendCommonGoTradeLane(unsigned int clientID, const XGoTradelane& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE), &packet) != 0)
         return;
 
-    FRpcGoTradeLanePacket* TypedPacket = static_cast<FRpcGoTradeLanePacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->TradelaneRing1 = Info.TradelaneRing1;
-    TypedPacket->TradelaneRing2 = Info.TradelaneRing2;
-    TypedPacket->bMidLane = Info.bMidLane;
-    PushToClient(ClientId, Packet->AsRaw());
+    CGoTradeLanePacket* typedPacket = static_cast<CGoTradeLanePacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_TradelaneRing1 = info.TradelaneRing1;
+    typedPacket->m_TradelaneRing2 = info.TradelaneRing2;
+    typedPacket->m_MidLane = info.bMidLane;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonStopTradeLane(unsigned int ClientId, unsigned int ShipId,
-                                          unsigned int TradelaneRing1, unsigned int TradelaneRing2) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_STOPTRADELANE), &Packet) == 0)
+void CClientImpl::SendCommonStopTradeLane(unsigned int clientID, unsigned int shipID,
+                                          unsigned int tradelaneRing1, unsigned int tradelaneRing2) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE), &packet) == 0)
     {
         // Retail ignores the last two arguments; the constructor zeroes both rings.
-        static_cast<FRpcStopTradeLanePacket*>(Packet)->ShipId = ShipId;
-        PushToClient(ClientId, Packet->AsRaw());
+        static_cast<CStopTradeLanePacket*>(packet)->m_ShipID = shipID;
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonJettisonCargo(unsigned int ClientId, const XJettisonCargo& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), &Packet) != 0)
+void CClientImpl::SendCommonJettisonCargo(unsigned int clientID, const XJettisonCargo& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO), &packet) != 0)
         return;
 
-    FRpcJettisonCargoPacket* TypedPacket = static_cast<FRpcJettisonCargoPacket*>(Packet);
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->ItemId = Info.ItemId;
-    TypedPacket->Count = Info.Count;
-    PushToClient(ClientId, Packet->AsRaw());
+    CJettisonCargoPacket* typedPacket = static_cast<CJettisonCargoPacket*>(packet);
+    typedPacket->m_ObjectID = info.ObjectId;
+    typedPacket->m_ItemID = info.ItemId;
+    typedPacket->m_Count = info.Count;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::OnConnect(unsigned int ClientId) {
+void CClientImpl::OnConnect(unsigned int clientID) {
 }
 
-void CClientImpl::SendCommonUpdateObject(unsigned int ClientId, const FCommonUpdateObjectInfo& Info) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), &Packet) != 0)
+void CClientImpl::SendCommonUpdateObject(unsigned int clientID, const CommonUpdateObjectInfo& info) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT), &packet) != 0)
         return;
 
-    FRpcUpdateObjectPacket* TypedPacket = static_cast<FRpcUpdateObjectPacket*>(Packet);
-    TypedPacket->State = Info.State;
-    TypedPacket->ObjectId = Info.ObjectId;
-    TypedPacket->Position = Info.Position;
-    TypedPacket->Orientation = Info.Orientation;
-    memcpy(&TypedPacket->UpdateTime, &Info.Timestamp, sizeof(float));
-    memcpy(&TypedPacket->Throttle, &Info.Throttle, sizeof(float));
-    PushToClient(ClientId, Packet->AsRaw());
+    CUpdateObjectPacket* typedPacket = static_cast<CUpdateObjectPacket*>(packet);
+    typedPacket->m_State = info.state;
+    typedPacket->m_ObjectID = info.objectID;
+    typedPacket->m_Position = info.position;
+    typedPacket->m_Orientation = info.orientation;
+    memcpy(&typedPacket->m_UpdateTime, &info.timestamp, sizeof(float));
+    memcpy(&typedPacket->m_Throttle, &info.throttle, sizeof(float));
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonSetWeaponGroup(unsigned int ClientId, const unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP), &Packet) != 0)
+void CClientImpl::SendCommonSetWeaponGroup(unsigned int clientID, const unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP), &packet) != 0)
         return;
 
-    FRpcSetWeaponGroupPacket* TypedPacket = static_cast<FRpcSetWeaponGroupPacket*>(Packet);
+    CSetWeaponGroupPacket* typedPacket = static_cast<CSetWeaponGroupPacket*>(packet);
     // BorrowData keeps the caller's block with the ownership byte 0 (never writes or
     // frees it); its parameter is non-const only because the packet field is.
-    TypedPacket->BorrowData(const_cast<unsigned char*>(Data), Size);
-    PushToClient(ClientId, Packet->AsRaw());
+    typedPacket->BorrowData(const_cast<unsigned char*>(data), size);
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonSetVisitedState(unsigned int ClientId, unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), &Packet) == 0)
+void CClientImpl::SendCommonSetVisitedState(unsigned int clientID, unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE), &packet) == 0)
     {
-        FRpcSetVisitedStatePacket* TypedPacket = static_cast<FRpcSetVisitedStatePacket*>(Packet);
-        TypedPacket->AdoptData(Data, Size);
-        PushToClient(ClientId, Packet->AsRaw());
+        CSetVisitedStatePacket* typedPacket = static_cast<CSetVisitedStatePacket*>(packet);
+        typedPacket->AdoptData(data, size);
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonRequestBestPath(unsigned int ClientId, const unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH), &Packet) == 0)
+void CClientImpl::SendCommonRequestBestPath(unsigned int clientID, const unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH), &packet) == 0)
     {
-        FRpcRequestBestPathPacket* TypedPacket = static_cast<FRpcRequestBestPathPacket*>(Packet);
-        TypedPacket->CopyData(Data, Size);
-        PushToClient(ClientId, Packet->AsRaw());
+        CRequestBestPathPacket* typedPacket = static_cast<CRequestBestPathPacket*>(packet);
+        typedPacket->CopyData(data, size);
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonRequestPlayerStats(unsigned int ClientId, const unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS), &Packet) == 0)
+void CClientImpl::SendCommonRequestPlayerStats(unsigned int clientID, const unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS), &packet) == 0)
     {
-        FRpcRequestPlayerStatsPacket* TypedPacket = static_cast<FRpcRequestPlayerStatsPacket*>(Packet);
-        TypedPacket->CopyData(Data, Size);
-        PushToClient(ClientId, Packet->AsRaw());
+        CRequestPlayerStatsPacket* typedPacket = static_cast<CRequestPlayerStatsPacket*>(packet);
+        typedPacket->CopyData(data, size);
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonPopUpDialog(unsigned int ClientId, const FmtStr& Title, const FmtStr& Text,
-                                        unsigned int Buttons) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), &Packet) == 0)
+void CClientImpl::SendCommonPopUpDialog(unsigned int clientID, const FmtStr& title, const FmtStr& text,
+                                        unsigned int buttons) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG), &packet) == 0)
     {
-        FRpcPopUpDialogPacket* TypedPacket = static_cast<FRpcPopUpDialogPacket*>(Packet);
-        TypedPacket->SizeA = RpcGetFlattenedFmtStrSize(Title);
-        TypedPacket->DataA = static_cast<unsigned char*>(::operator new(TypedPacket->SizeA, std::nothrow));
-        Title.flatten(TypedPacket->DataA, TypedPacket->SizeA);
-        TypedPacket->SizeB = RpcGetFlattenedFmtStrSize(Text);
-        TypedPacket->DataB = static_cast<unsigned char*>(::operator new(TypedPacket->SizeB, std::nothrow));
-        Text.flatten(TypedPacket->DataB, TypedPacket->SizeB);
-        TypedPacket->Buttons = Buttons;
-        PushToClient(ClientId, Packet->AsRaw());
+        CPopUpDialogPacket* typedPacket = static_cast<CPopUpDialogPacket*>(packet);
+        typedPacket->m_TitleSize = RPCGetFlattenedFmtStrSize(title);
+        typedPacket->m_TitleData = static_cast<unsigned char*>(::operator new(typedPacket->m_TitleSize, std::nothrow));
+        title.flatten(typedPacket->m_TitleData, typedPacket->m_TitleSize);
+        typedPacket->m_TextSize = RPCGetFlattenedFmtStrSize(text);
+        typedPacket->m_TextData = static_cast<unsigned char*>(::operator new(typedPacket->m_TextSize, std::nothrow));
+        text.flatten(typedPacket->m_TextData, typedPacket->m_TextSize);
+        typedPacket->m_Buttons = buttons;
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonRequestGroupPositions(unsigned int ClientId, unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), &Packet) == 0)
+void CClientImpl::SendCommonRequestGroupPositions(unsigned int clientID, unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS), &packet) == 0)
     {
-        FRpcRequestGroupPositionsPacket* TypedPacket = static_cast<FRpcRequestGroupPositionsPacket*>(Packet);
-        TypedPacket->AdoptData(Data, Size);
-        PushToClient(ClientId, Packet->AsRaw());
+        CRequestGroupPositionsPacket* typedPacket = static_cast<CRequestGroupPositionsPacket*>(packet);
+        typedPacket->AdoptData(data, size);
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonSetMissionLog(unsigned int ClientId, unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), &Packet) == 0)
+void CClientImpl::SendCommonSetMissionLog(unsigned int clientID, unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG), &packet) == 0)
     {
-        FRpcSetMissionLogPacket* TypedPacket = static_cast<FRpcSetMissionLogPacket*>(Packet);
-        TypedPacket->AdoptData(Data, Size);
-        PushToClient(ClientId, Packet->AsRaw());
+        CSetMissionLogPacket* typedPacket = static_cast<CSetMissionLogPacket*>(packet);
+        typedPacket->AdoptData(data, size);
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonSetInterfaceState(unsigned int ClientId, unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), &Packet) == 0)
+void CClientImpl::SendCommonSetInterfaceState(unsigned int clientID, unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE), &packet) == 0)
     {
-        FRpcSetInterfaceStatePacket* TypedPacket = static_cast<FRpcSetInterfaceStatePacket*>(Packet);
-        TypedPacket->AdoptData(Data, Size);
-        PushToClient(ClientId, Packet->AsRaw());
+        CSetInterfaceStatePacket* typedPacket = static_cast<CSetInterfaceStatePacket*>(packet);
+        typedPacket->AdoptData(data, size);
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonRequestRankLevel(unsigned int ClientId, unsigned char* Data, unsigned int Size) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), &Packet) == 0)
+void CClientImpl::SendCommonRequestRankLevel(unsigned int clientID, unsigned char* data, unsigned int size) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL), &packet) == 0)
     {
-        FRpcRequestRankLevelPacket* TypedPacket = static_cast<FRpcRequestRankLevelPacket*>(Packet);
-        TypedPacket->AdoptData(Data, Size);
-        PushToClient(ClientId, Packet->AsRaw());
+        CRequestRankLevelPacket* typedPacket = static_cast<CRequestRankLevelPacket*>(packet);
+        typedPacket->AdoptData(data, size);
+        PushToClient(clientID, packet->AsRaw());
     }
 }
 
-void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int ClientId, unsigned int ShipId) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int clientID, unsigned int shipID) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeInitiateTrade;
-    TypedPacket->TargetPlayer = ShipId;
-    PushToClient(ClientId, Packet->AsRaw());
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_INITIATE_TRADE;
+    typedPacket->m_TargetPlayer = shipID;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int ClientId, int Reason) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeTerminateTrade(unsigned int clientID, int reason) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeTerminateTrade;
-    TypedPacket->Reason = Reason;
-    PushToClient(ClientId, Packet->AsRaw());
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_TERMINATE_TRADE;
+    typedPacket->m_Reason = reason;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int ClientId, unsigned int ShipId, bool bAccepted) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int clientID, unsigned int shipID, bool accepted) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeAcceptTrade;
-    TypedPacket->TargetPlayer = ShipId;
-    TypedPacket->bAccepted = static_cast<unsigned char>(bAccepted);
-    PushToClient(ClientId, Packet->AsRaw());
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_ACCEPT_TRADE;
+    typedPacket->m_TargetPlayer = shipID;
+    typedPacket->m_Accepted = static_cast<unsigned char>(accepted);
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int ClientId, unsigned int ShipId, unsigned long Money) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int clientID, unsigned int shipID, unsigned long money) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeSetTradeMoney;
-    TypedPacket->Money = static_cast<int>(Money);
-    TypedPacket->TargetPlayer = ShipId;
-    PushToClient(ClientId, Packet->AsRaw());
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_SET_TRADE_MONEY;
+    typedPacket->m_Money = static_cast<int>(money);
+    typedPacket->m_TargetPlayer = shipID;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int ClientId, unsigned int ShipId, const EquipDesc& Item) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeAddTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeAddTradeEquip;
-    TypedPacket->EquipArchId = Item.ArchId;
-    TypedPacket->EquipCount = Item.Count;
-    const float* SourceHealth = &Item.Health;
-    float* DestinationHealth = &TypedPacket->EquipHealth;
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_ADD_TRADE_EQUIP;
+    typedPacket->m_EquipArchID = item.ArchId;
+    typedPacket->m_EquipCount = item.Count;
+    const float* sourceHealth = &item.Health;
+    float* destinationHealth = &typedPacket->m_EquipHealth;
     __asm {
-        mov eax, SourceHealth
-        mov edx, DestinationHealth
+        mov eax, sourceHealth
+        mov edx, destinationHealth
         fld dword ptr [eax]
         fstp dword ptr [edx]
     }
-    TypedPacket->TargetPlayer = ShipId;
-    TypedPacket->EquipId = Item.Id;
-    PushToClient(ClientId, Packet->AsRaw());
+    typedPacket->m_TargetPlayer = shipID;
+    typedPacket->m_EquipID = item.Id;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int ClientId, unsigned int ShipId, const EquipDesc& Item) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeDelTradeEquip(unsigned int clientID, unsigned int shipID, const EquipDesc& item) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeDelTradeEquip;
-    TypedPacket->EquipArchId = Item.ArchId;
-    TypedPacket->EquipCount = Item.Count;
-    TypedPacket->TargetPlayer = ShipId;
-    TypedPacket->EquipId = Item.Id;
-    PushToClient(ClientId, Packet->AsRaw());
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_DEL_TRADE_EQUIP;
+    typedPacket->m_EquipArchID = item.ArchId;
+    typedPacket->m_EquipCount = item.Count;
+    typedPacket->m_TargetPlayer = shipID;
+    typedPacket->m_EquipID = item.Id;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int ClientId, unsigned int ShipId) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int clientID, unsigned int shipID) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeRequestTrade;
-    TypedPacket->TargetPlayer = ShipId;
-    PushToClient(ClientId, Packet->AsRaw());
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_REQUEST_TRADE;
+    typedPacket->m_TargetPlayer = shipID;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int ClientId, unsigned int ShipId) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &Packet) != 0)
+void CClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int clientID, unsigned int shipID) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE), &packet) != 0)
         return;
 
-    FRpcPlayerTradePacket* TypedPacket = static_cast<FRpcPlayerTradePacket*>(Packet);
-    TypedPacket->Action = kPlayerTradeStopTradeRequest;
-    TypedPacket->TargetPlayer = ShipId;
-    PushToClient(ClientId, Packet->AsRaw());
+    CPlayerTradePacket* typedPacket = static_cast<CPlayerTradePacket*>(packet);
+    typedPacket->m_Action = PLAYER_TRADE_STOP_TRADE_REQUEST;
+    typedPacket->m_TargetPlayer = shipID;
+    PushToClient(clientID, packet->AsRaw());
 }
 
-void CClientImpl::DumpPacketStats(const char* Name) {
-    RpcGetRemotePacketSerializer()->DumpStats(Name);
+void CClientImpl::DumpPacketStats(const char* name) {
+    RPCGetRemotePacketFactory()->DumpStats(name);
 }
 
-void CClientImpl::SendCommonChatMsg(CHAT_ID TargetId, CHAT_ID SenderId, unsigned long Size, const void* Data) {
-    FPacketBase* Packet = nullptr;
-    if (Serializer->Allocate(kPacketChannelCommon, FlPacketOpcode(FLPACKET_COMMON_CHATMSG), &Packet) != 0)
+void CClientImpl::SendCommonChatMsg(CHAT_ID targetID, CHAT_ID senderID, unsigned long size, const void* data) {
+    CDAPacket* packet = nullptr;
+    if (m_PacketFactory->Allocate(PACKET_CHANNEL_COMMON, FLPacketOpcode(FLPACKET_COMMON_CHATMSG), &packet) != 0)
         return;
 
-    FRpcChatMsgPacket* TypedPacket = static_cast<FRpcChatMsgPacket*>(Packet);
-    if (Data != nullptr && Size != 0)
+    CChatMsgPacket* typedPacket = static_cast<CChatMsgPacket*>(packet);
+    if (data != nullptr && size != 0)
     {
-        TypedPacket->DataSize = Size;
-        TypedPacket->Data = static_cast<unsigned char*>(::operator new(Size, std::nothrow));
-        memcpy(TypedPacket->Data, Data, Size);
+        typedPacket->m_DataSize = size;
+        typedPacket->m_Data = static_cast<unsigned char*>(::operator new(size, std::nothrow));
+        memcpy(typedPacket->m_Data, data, size);
     }
     else
     {
-        TypedPacket->DataSize = 0;
-        TypedPacket->Data = nullptr;
+        typedPacket->m_DataSize = 0;
+        typedPacket->m_Data = nullptr;
     }
-    TypedPacket->TargetId = TargetId.Id;
-    TypedPacket->SenderId = SenderId.Id;
+    typedPacket->m_TargetID = targetID.Id;
+    typedPacket->m_SenderID = senderID.Id;
     // The client id is the CHAT_ID's low word (.text:06d8c4ed).
-    PushToClient(static_cast<unsigned short>(TargetId.Id), Packet->AsRaw());
+    PushToClient(static_cast<unsigned short>(targetID.Id), packet->AsRaw());
 }
 

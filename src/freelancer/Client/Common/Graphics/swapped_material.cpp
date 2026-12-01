@@ -34,7 +34,7 @@ namespace
     {
         FTextureQuery Query = {};
         Query.Crc = DACOM_CRC::GetCRC32(Name);
-        DALib::TextureLib->FindTextureByCrc(&Query, Out);
+        DALib::g_TextureLib->FindTextureByCrc(&Query, Out);
     }
 
     // The record destructor FUN_0042cd00 / FUN_0042d1d0 inline: Saved (FUN_0042cfd0), then
@@ -51,11 +51,11 @@ namespace
     IMaterial* FindMaterial(char const* Name)
     {
         int Count = 0;
-        DALib::MaterialLib->GetGroupMaterialCount(0, &Count);
+        DALib::g_MaterialLib->GetGroupMaterialCount(0, &Count);
         for (unsigned long Index = 0; Index < static_cast<unsigned long>(Count); ++Index)
         {
             IMaterial* Material = nullptr;
-            DALib::MaterialLib->EnumGroupMaterial(0, Index, &Material);
+            DALib::g_MaterialLib->EnumGroupMaterial(0, Index, &Material);
             char MaterialNameBuffer[0x400];
             Material->GetName(MaterialNameBuffer, 0x3ff);
             if (_strnicmp(MaterialNameBuffer, Name, strlen(Name)) == 0)
@@ -100,12 +100,12 @@ void FSwappedMaterial::Release()
         SetDtName(OriginalTexture);
         if (OriginalTexRecord != nullptr)
         {
-            DALib::TextureLib->ReleaseTextureRecord(OriginalTexRecord);
+            DALib::g_TextureLib->ReleaseTextureRecord(OriginalTexRecord);
             OriginalTexRecord = nullptr;
         }
         if (SwapTexRecord != nullptr)
         {
-            DALib::TextureLib->ReleaseTextureRecord(SwapTexRecord);
+            DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
             SwapTexRecord = nullptr;
         }
         bSwapped = 0;
@@ -115,12 +115,12 @@ void FSwappedMaterial::Release()
     malloc_strfree(&OriginalTexture);
     if (OriginalTexRecord != nullptr)
     {
-        DALib::TextureLib->ReleaseTextureRecord(OriginalTexRecord);
+        DALib::g_TextureLib->ReleaseTextureRecord(OriginalTexRecord);
         OriginalTexRecord = nullptr;
     }
     if (SwapTexRecord != nullptr)
     {
-        DALib::TextureLib->ReleaseTextureRecord(SwapTexRecord);
+        DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
         SwapTexRecord = nullptr;
     }
     MaterialName = nullptr;
@@ -237,12 +237,12 @@ void FSwappedMaterial::Swap(char const* TextureName, char const* UtfFile)
         SetDtName(OriginalTexture);
         if (OriginalTexRecord != nullptr)
         {
-            DALib::TextureLib->ReleaseTextureRecord(OriginalTexRecord);
+            DALib::g_TextureLib->ReleaseTextureRecord(OriginalTexRecord);
             OriginalTexRecord = nullptr;
         }
         if (SwapTexRecord != nullptr)
         {
-            DALib::TextureLib->ReleaseTextureRecord(SwapTexRecord);
+            DALib::g_TextureLib->ReleaseTextureRecord(SwapTexRecord);
             SwapTexRecord = nullptr;
         }
         bSwapped = 0;
@@ -252,12 +252,12 @@ void FSwappedMaterial::Swap(char const* TextureName, char const* UtfFile)
     // looked up, and the group garbage-collected.
     IFileSystem* FileSystem = nullptr;
     DAEngine_create_filesystem(UtfFile, &FileSystem, "UTF");
-    if (DALib::TextureLib->LoadTextureLibrary(FileSystem, TextureName) != 0)
+    if (DALib::g_TextureLib->LoadTextureLibrary(FileSystem, TextureName) != 0)
     {
         int Group;
-        DALib::TextureLib->LoadTextureGroup(FileSystem, &Group);
+        DALib::g_TextureLib->LoadTextureGroup(FileSystem, &Group);
         FindTextureRecord(TextureName, &SwapTexRecord);
-        DALib::TextureLib->GarbageCollect(Group);
+        DALib::g_TextureLib->GarbageCollect(Group);
     }
     else
     {

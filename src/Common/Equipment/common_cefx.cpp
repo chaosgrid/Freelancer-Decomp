@@ -112,17 +112,17 @@ CEInternalFX::CEInternalFX(CEqObj* OwnerObj, unsigned short EquipId,
     : CInternalEquip(EquipTypeInternalFX, OwnerObj, EquipId, ArchObj, bMissionFlag)
 {
     // FUN_0629fcc0: a non-empty use_animation starts the ambient playback. No null test on the
-    // archetype, the owner's archetype or DALib::Anim.
+    // archetype, the owner's archetype or DALib::g_Anim.
     Archetype::InternalFXEquip const* const FxArch = ArchObj;
     char const* const AnimName = FxArch->UseAnimation.Value;
     if (AnimName[0] != '\0')
     {
-        Anim.Index = DALib::Anim->PlayScript(AsOpaqueDword(OwnerObj->Archetype->get_script_index()),
+        Anim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(OwnerObj->Archetype->get_script_index()),
                                              OwnerObj->EngineInstanceId,
                                              AnimName, nullptr, nullptr);
         if (Anim.Index != -1)
         {
-            DALib::Anim->EvalPlayback(Anim.Index, 2, -2.0f, 1.0f, nullptr,
+            DALib::g_Anim->EvalPlayback(Anim.Index, 2, -2.0f, 1.0f, nullptr,
                                       AsOpaqueDword(0x3f800000),
                                       AsOpaqueDword(0x3f800000), nullptr);
             AnimDB::Add(Anim.Index);

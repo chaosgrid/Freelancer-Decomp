@@ -355,10 +355,10 @@ void HudElementListSetViewport(int const* ViewRect4)
 void HudElementListRender(FSpaceCamera* Camera, float DeltaSeconds)
 {
     // FUN_004c8090.
-    DALib::MaterialBatcher->SetBinOrder(1, -1);
+    DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
         Item->Render(Camera, DeltaSeconds);
-    DALib::MaterialBatcher->SetBinOrder(1, 1);
+    DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
 bool HudElementListAnySlot7(FSpaceCommand* Command)
@@ -388,7 +388,7 @@ void HudElementListShutdown()
     // FUN_004c77a0.
     if (G_HudStaticTexture.Texture != nullptr)
     {
-        DALib::TextureLib->ReleaseTextureRecord(G_HudStaticTexture.Texture);
+        DALib::g_TextureLib->ReleaseTextureRecord(G_HudStaticTexture.Texture);
         G_HudStaticTexture.Texture = nullptr;
     }
     for (HUDItem* Item = G_HudItemHead; Item != nullptr; Item = Item->Next)
@@ -451,7 +451,7 @@ void LoadHudElementsFromIni()
                 {
                     if (Reader.is_value("shapes"))
                     {
-                        G_HudShapeDB.Load(Reader.get_value_string(), DALib::Data); // FUN_00425b30
+                        G_HudShapeDB.Load(Reader.get_value_string(), DALib::g_Data); // FUN_00425b30
                     }
                     else if (Reader.is_value("static_txm"))
                     {
@@ -699,9 +699,9 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
                                                    0.10000000149011612);
             G_HudSteerMath->Scale(Xform.Rotation, Xform.Rotation, Scale);
 
-            DALib::Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
-            DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
-            DALib::Renderer->RenderInstance(Win3DGetCamera(), MeshHolder.EngineInstance, 1.0f, 0, nullptr,
+            DALib::g_Engine->SetInstanceMatrix(MeshHolder.EngineInstance, &Xform);
+            DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+            DALib::g_Renderer->RenderInstance(Win3DGetCamera(), MeshHolder.EngineInstance, 1.0f, 0, nullptr,
                                    nullptr);
 
             // The unrounded sum is compared against the length.

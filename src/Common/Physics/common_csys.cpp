@@ -9,7 +9,7 @@
 #include "common_csys.h"
 #include "x86math.h" // I3DMathEngine
 
-#include "DALib.h"   // DALib::Engine, for DALib_Engine_get_csys
+#include "DALib.h"   // DALib::g_Engine, for DALib_Engine_get_csys
 #include "dacom.h"   // DACOM_Acquire, AGGDESC
 #include "x87_trig.h" // retail's inline FSIN / FCOS (EulerMatrix, RotateMatrix)
 
@@ -565,7 +565,7 @@ Csys __cdecl DALib_Engine_get_csys(long Handle)
     // FUN_06307900: GetInstanceTransform (engine slot +0xa0) repacked as a Csys. Nothing is
     // tested.
     Transform const* const Xform =
-        DALib::Engine->GetInstanceTransform(Handle);
+        DALib::g_Engine->GetInstanceTransform(Handle);
 
     Csys Out;
     Out.Pos = Xform->Translation;
@@ -633,7 +633,7 @@ Csys __cdecl Csys_interpolate(Csys A, Csys B, float T)
 void __cdecl DALib_Engine_set_csys(long Handle, Csys const& InCsys)
 {
     Transform Xform = InCsys.get_transform();
-    DALib::Engine->SetInstanceMatrix(Handle, &Xform);
+    DALib::g_Engine->SetInstanceMatrix(Handle, &Xform);
 }
 
 // FUN_06391cf0. DEVIATION: retail's body does not cache; it acquires and calls CreateInstance

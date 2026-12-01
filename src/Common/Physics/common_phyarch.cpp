@@ -130,7 +130,7 @@ void PhyArch::Part::clear()
 // FUN_0627fc80
 bool __cdecl PhyArch::LoadSurfaces(char const* SurPath, std::map<unsigned int, Part>& Parts)
 {
-    // A "DOS" FileSystem over SurPath through DALib::Data's CreateInstance.
+    // A "DOS" FileSystem over SurPath through DALib::g_Data's CreateInstance.
     FFileSystemDesc Desc;
     memset(&Desc, 0, sizeof(Desc));
     Desc.Size = offsetof(FFileSystemDesc, MemBuffer);
@@ -144,7 +144,7 @@ bool __cdecl PhyArch::LoadSurfaces(char const* SurPath, std::map<unsigned int, P
     Desc.FindHandle = 0xFFFFFFFF;
     IFileSystem* Filesys = nullptr;
     // FFileSystemDesc begins with AGGDESC's {size, interface name} (readfile.h).
-    if (DALib::Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&Filesys)) != 0)
+    if (DALib::g_Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&Filesys)) != 0)
     {
         PhyArch_Release(Filesys);
         return false;

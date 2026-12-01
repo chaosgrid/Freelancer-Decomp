@@ -23,7 +23,7 @@
 #include "common_csys.h"  // Acquire3DMathEngine
 
 #include "dacom.h"
-#include "DALib.h"    // DALib::Engine (the instance-id helpers below)
+#include "DALib.h"    // DALib::g_Engine (the instance-id helpers below)
 #include "engine/engbase.h"
 #include "x86math.h"  // Quaternion, Matrix
 #include "ivp_collision/ivp_collision.h"
@@ -169,25 +169,25 @@ namespace CmnPhySys
     // IEngine +0xd8 GetRelatedInstance(From, Flags, Cursor): Cursor -1 starts a walk, -1 ends it.
     inline long PhySys_RelatedInstance(long From, unsigned long Flags, long Cursor)
     {
-        return (DALib::Engine->GetRelatedInstance(From, Flags, Cursor));
+        return (DALib::g_Engine->GetRelatedInstance(From, Flags, Cursor));
     }
 
     // IEngine +0x80 GetInstanceUserData: the CObject PhySys stored on the instance, or null.
     inline CObject* PhySys_InstanceObject(long Instance)
     {
-        return static_cast<CObject*>(DALib::Engine->GetInstanceUserData(Instance));
+        return static_cast<CObject*>(DALib::g_Engine->GetInstanceUserData(Instance));
     }
 
     // IEngine +0x7c SetInstanceUserData.
     inline void PhySys_SetInstanceObject(long Instance, CObject* Object)
     {
-        DALib::Engine->SetInstanceUserData(Instance, Object);
+        DALib::g_Engine->SetInstanceUserData(Instance, Object);
     }
 
     // IEngine +0xd4 GetInstanceParent.
     inline long PhySys_InstanceParent(long Instance)
     {
-        return (DALib::Engine->GetInstanceParent(Instance));
+        return (DALib::g_Engine->GetInstanceParent(Instance));
     }
 
     // FUN_062883c0: re-pose Object's jointed child instances (common_physys.cpp).

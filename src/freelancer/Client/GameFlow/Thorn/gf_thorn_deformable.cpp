@@ -35,12 +35,12 @@ namespace
 
     Vector InstancePosition(InstanceIndex Instance)
     {
-        return *DALib::Engine->GetInstancePosition(Instance);
+        return *DALib::g_Engine->GetInstancePosition(Instance);
     }
 
     Matrix InstanceOrientation(InstanceIndex Instance)
     {
-        return *DALib::Engine->GetInstanceOrientation(Instance);
+        return *DALib::g_Engine->GetInstanceOrientation(Instance);
     }
 }
 
@@ -112,7 +112,7 @@ GENRESULT DACOM_API FThornDeformable::StartMotion(void* DescArg)
         return GR_OK;
     }
 
-    GENRESULT const PlayResult = DALib::Deform->Play(
+    GENRESULT const PlayResult = DALib::g_Deform->Play(
         Character->Lod.Instance, &Motions[Slot].Handle, AnimScript,
         const_cast<char*>(Desc->Animation), AsOpaqueDword(Desc->StartTime),
         AsOpaqueDword(Desc->TransTime), AsOpaqueDword(Desc->TimeScale),
@@ -126,7 +126,7 @@ GENRESULT DACOM_API FThornDeformable::StartMotion(void* DescArg)
     if (Part == -1)
         return PlayResult;
     unsigned long const BlockResult =
-        DALib::Anim->RegisterHandle(static_cast<unsigned long>(Part));
+        DALib::g_Anim->RegisterHandle(static_cast<unsigned long>(Part));
     if (BlockResult != 0)
     {
         FDUMP(kFdumpWarning,
@@ -156,7 +156,7 @@ GENRESULT DACOM_API FThornDeformable::StopMotion(void* DescArg)
     {
         long const Part = Character->FindPart(Desc->LockedBone);
         if (Part != -1)
-            DALib::Anim->HasAnyHandle(static_cast<unsigned long>(Part));
+            DALib::g_Anim->HasAnyHandle(static_cast<unsigned long>(Part));
     }
 
     // Retail uses Motions[-1] when no slot matches: this + 0x68 (Handle the reference byte,
@@ -168,7 +168,7 @@ GENRESULT DACOM_API FThornDeformable::StopMotion(void* DescArg)
     Character->RemoveMotionHandle(Motion.Handle);
     if (Motion.bActive != 0)
     {
-        DALib::Deform->DestroyHandle(Character->Lod.Instance, Motion.Handle);
+        DALib::g_Deform->DestroyHandle(Character->Lod.Instance, Motion.Handle);
         GetCharacterInfoDb()->ReleaseScript(Motion.ScriptId);
         Motion.Handle = -1;
         Motion.ScriptId = 0;
@@ -289,9 +289,9 @@ GENRESULT DACOM_API FThornDeformable::SetTransform(const Transform* Transform12)
 {
     Transform const* In = Transform12;
     Vector WorldPos = Frame.trans_from_frame(In->Translation);
-    DALib::Deform->SetPosePos(Character->Lod.Instance, &WorldPos);
+    DALib::g_Deform->SetPosePos(Character->Lod.Instance, &WorldPos);
     Matrix WorldOrient = Frame.trans_from_frame(In->Rotation);
-    DALib::Deform->SetPoseOri(Character->Lod.Instance, &WorldOrient);
+    DALib::g_Deform->SetPoseOri(Character->Lod.Instance, &WorldOrient);
     return GR_OK;
 }
 
@@ -358,7 +358,7 @@ GENRESULT DACOM_API FThornDeformable::StartIk(void* DescArg, Vector* Position, M
     if (static_cast<signed char>(EventFlags & 0xff) < 0)
         AimDesc.Flags |= 0x100;
 
-    GENRESULT const Result = DALib::Deform->StartAim(
+    GENRESULT const Result = DALib::g_Deform->StartAim(
         Character->Lod.Instance, &Aim.Handle, reinterpret_cast<unsigned char*>(&AimDesc),
         AsOpaqueDword(Desc->TransitionDuration));
     Character->AddAimHandle(Aim.Handle);
@@ -399,7 +399,7 @@ GENRESULT DACOM_API FThornDeformable::StopIk(void* DescArg)
     if (Aim.bActive != 0)
     {
         if (Aim.bStarted != 0)
-            Result = DALib::Deform->StopAim(Character->Lod.Instance, Aim.Handle);
+            Result = DALib::g_Deform->StopAim(Character->Lod.Instance, Aim.Handle);
         Aim.bActive = 0;
     }
     return Result;
@@ -436,7 +436,7 @@ GENRESULT DACOM_API FThornDeformable::UpdateIk(void* DescArg, Vector* Position, 
 GENRESULT DACOM_API FThornDeformable::SetPosition(const Vector* Position)
 {
     Vector WorldPos = Frame.trans_from_frame(*Position);
-    DALib::Deform->SetPosePos(Character->Lod.Instance, &WorldPos);
+    DALib::g_Deform->SetPosePos(Character->Lod.Instance, &WorldPos);
     return GR_OK;
 }
 
@@ -444,7 +444,7 @@ GENRESULT DACOM_API FThornDeformable::SetPosition(const Vector* Position)
 GENRESULT DACOM_API FThornDeformable::SetOrientation(const Matrix* Orient9)
 {
     Matrix WorldOrient = Frame.trans_from_frame(*Orient9);
-    DALib::Deform->SetPoseOri(Character->Lod.Instance, &WorldOrient);
+    DALib::g_Deform->SetPoseOri(Character->Lod.Instance, &WorldOrient);
     return GR_OK;
 }
 
@@ -475,7 +475,7 @@ void FThornDeformable::Stop()
         FMotionSlot& Motion = Motions[Index];
         if (Motion.bActive == 0)
             continue;
-        DALib::Deform->DestroyHandle(Character->Lod.Instance, Motion.Handle);
+        DALib::g_Deform->DestroyHandle(Character->Lod.Instance, Motion.Handle);
         GetCharacterInfoDb()->ReleaseScript(Motion.ScriptId);
         Motion.Handle = -1;
         Motion.ScriptId = 0;
@@ -488,7 +488,7 @@ void FThornDeformable::Stop()
         if (Aim.bActive == 0)
             continue;
         if (Aim.bStarted != 0)
-            DALib::Deform->StopAim(Character->Lod.Instance, Aim.Handle);
+            DALib::g_Deform->StopAim(Character->Lod.Instance, Aim.Handle);
         Aim.bActive = 0;
     }
     if (Character != nullptr)

@@ -24,8 +24,8 @@
 #include "../include/server_sysdb.h"
 #include "../include/server_basedb.h"
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // FServerSetReputationInfo / FServerCharSelectVerifiedInfo
-#include "../include/DALib.h"           // DALib::Data (FUN_06d44ca0)
+#include "../include/rpc_iclient_args.h" // ServerSetReputationInfo / ServerCharSelectVerifiedInfo
+#include "../include/DALib.h"           // DALib::g_Data (FUN_06d44ca0)
 #include "../include/readfile.h"        // IFileSystem::GetFileSysPath (+0x84)
 #include "../include/common_physys.h"
 #include "../include/common_casteroid.h"   // CmnAsteroid::Update
@@ -252,27 +252,27 @@ void IServerImpl::CharacterSelect(const CHARACTER_ID& char_id, unsigned int sess
 
         // The SETREPUTATION argument. +0x04 is never written by retail (stack residue);
         // zeroed here.
-        FServerSetReputationInfo Info;
-        Info.Attitude = 0.0f;
-        Info.Affiliation = 0;
-        Info.Rank = 0;
-        Info.Relations = nullptr;
-        Info.RelationCount = 0;
+        ServerSetReputationInfo Info;
+        Info.attitude = 0.0f;
+        Info.affiliation = 0;
+        Info.rank = 0;
+        Info.relations = nullptr;
+        Info.relationCount = 0;
         Info.Pad_0x15[0] = 0;
         Info.Pad_0x15[1] = 0;
         Info.Pad_0x15[2] = 0;
-        Info.DisplayName[0] = L'\0';
-        Info.VibeHandle = Slot.rep_vibe;
-        Info.Relations = static_cast< ::Reputation::Relation*>(
+        Info.displayName[0] = L'\0';
+        Info.vibeHandle = Slot.rep_vibe;
+        Info.relations = static_cast< ::Reputation::Relation*>(
             ::operator new(::Reputation::group_count() * 8));
         wchar_t const* VibeName = nullptr;
-        ::Reputation::Vibe::Get(Info.VibeHandle, Info.Affiliation, Info.Rank,
-                                Info.RelationCount, Info.Relations, Info.NameA,
-                                Info.NameB, VibeName);
+        ::Reputation::Vibe::Get(Info.vibeHandle, Info.affiliation, Info.rank,
+                                Info.relationCount, Info.relations, Info.nameA,
+                                Info.nameB, VibeName);
         if (VibeName == nullptr) {
-            Info.DisplayName[0] = L'\0';
+            Info.displayName[0] = L'\0';
         } else {
-            wcscpy(Info.DisplayName, VibeName);                          // unbounded, as retail
+            wcscpy(Info.displayName, VibeName);                          // unbounded, as retail
         }
 
         // To every active slot.
@@ -292,10 +292,10 @@ void IServerImpl::CharacterSelect(const CHARACTER_ID& char_id, unsigned int sess
         Server_ControllerDispatch(0, pub::Controller::EMessage::SystemEnter, EnterEvent);
 
         // +0x04 is unwritten in retail; the time is FUN_06d447b0's sum.
-        FServerCharSelectVerifiedInfo Verified;
-        Verified.VibeHandle = Info.VibeHandle;
+        ServerCharSelectVerifiedInfo Verified;
+        Verified.vibeHandle = Info.vibeHandle;
         Verified.Unused_0x04 = 0;
-        Verified.ServerTime = g_ElapsedTimeAccum + GServerTimeBase;
+        Verified.serverTime = g_ElapsedTimeAccum + GServerTimeBase;
         g_pClientInterface->SendServerCharSelectVerified(session_id, Verified);
 
         // The result code is not tested.
@@ -305,7 +305,7 @@ void IServerImpl::CharacterSelect(const CHARACTER_ID& char_id, unsigned int sess
 
         g_pClientInterface->SendServerMiscObjUpdateAffiliation(session_id, Slot.ship_object_id, Affiliation);
 
-        ::operator delete(Info.Relations);
+        ::operator delete(Info.relations);
     }
 
     // Slot 21: a no-op in Server.dll (shared empty body 0x06ce1050); rpclocal 0x06d8cdc0
@@ -728,7 +728,7 @@ static void Server_LoadWorldState() {
     // modern CRT's _makepath may pre-fill its output in debug builds, so the
     // dir half gets its own buffer. The resulting string is the same.
     char DataPath[0x104];
-    DALib::Data->GetFileSysPath(DataPath, 0x104);
+    DALib::g_Data->GetFileSysPath(DataPath, 0x104);
     char WorldPath[0x104];
     _makepath(WorldPath, nullptr, DataPath, g_InitialWorldPath, nullptr);
 

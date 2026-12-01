@@ -57,7 +57,7 @@ public:
     void OnConnect(unsigned int ClientId) override;
     void SendServerLoginResponse(unsigned int ClientId, const unsigned char& Status) override;
     void SendServerCharacterInfo(unsigned int ClientId, const CCharacterSet& Characters) override;
-    void SendServerCharSelectVerified(unsigned int ClientId, const FServerCharSelectVerifiedInfo& Info) override;
+    void SendServerCharSelectVerified(unsigned int ClientId, const ServerCharSelectVerifiedInfo& Info) override;
     void Shutdown() override;
     int Update() override;
     void DisconnectClient(unsigned int ClientId) override;
@@ -104,51 +104,51 @@ public:
     void SendServerExplodeAsteroidMine(unsigned int ClientId, const FMineExplosion& Info) override;
     void SendServerSetGuidedTarget(unsigned int ClientId, unsigned int GuidedId, unsigned int TargetId,
                                    unsigned short TargetSubObjId) override;
-    void SendCommonUpdateObject(unsigned int ClientId, const FCommonUpdateObjectInfo& Info) override;
-    void SendServerDestroyObject(unsigned int ClientId, const FServerDestroyObjectInfo& Info) override;
-    void SendServerActivateObject(unsigned int ClientId, const FPayloadServerActivateObject& Info) override;
-    void SendServerSystemSwitchOut(unsigned int ClientId, const FServerSystemSwitchOutInfo& Info) override;
-    void SendServerSystemSwitchIn(unsigned int ClientId, const FPayloadServerSystemSwitchIn& Info) override;
-    void SendServerLand(unsigned int ClientId, const FServerLandInfo& Info) override;
-    void SendServerLaunch(unsigned int ClientId, const FServerLaunchInfo& Info) override;
+    void SendCommonUpdateObject(unsigned int ClientId, const CommonUpdateObjectInfo& Info) override;
+    void SendServerDestroyObject(unsigned int ClientId, const ServerDestroyObjectInfo& Info) override;
+    void SendServerActivateObject(unsigned int ClientId, const PayloadServerActivateObject& Info) override;
+    void SendServerSystemSwitchOut(unsigned int ClientId, const ServerSystemSwitchOutInfo& Info) override;
+    void SendServerSystemSwitchIn(unsigned int ClientId, const PayloadServerSystemSwitchIn& Info) override;
+    void SendServerLand(unsigned int ClientId, const ServerLandInfo& Info) override;
+    void SendServerLaunch(unsigned int ClientId, const ServerLaunchInfo& Info) override;
     void SendServerRequestCreateShipResp(unsigned int ClientId, bool bSuccess, unsigned int ShipId) override;
-    void SendServerRequestSpaceScript(unsigned int ClientId, const FServerRequestSpaceScriptInfo& Info) override;
+    void SendServerRequestSpaceScript(unsigned int ClientId, const ServerRequestSpaceScriptInfo& Info) override;
     void SendServerDamageObject(unsigned int ClientId, unsigned int ObjectId, const DamageList& Damage) override;
-    void SendServerItemTractored(unsigned int ClientId, const FPayloadServerItemTractored& Info) override;
-    void SendServerUseItem(unsigned int ClientId, const FPayloadServerUseItem& Info) override;
-    void SendServerSetReputation(unsigned int ClientId, const FServerSetReputationInfo& Info) override;
-    void SendServerAdjustAttitude(unsigned int ClientId, const FPayloadServerAdjustAttitude& Info) override;
+    void SendServerItemTractored(unsigned int ClientId, const PayloadServerItemTractored& Info) override;
+    void SendServerUseItem(unsigned int ClientId, const PayloadServerUseItem& Info) override;
+    void SendServerSetReputation(unsigned int ClientId, const ServerSetReputationInfo& Info) override;
+    void SendServerAdjustAttitude(unsigned int ClientId, const PayloadServerAdjustAttitude& Info) override;
     void SendServerSendComm(unsigned int ClientId, unsigned int SenderId, unsigned int ReceiverId,
                             unsigned int VoiceId, Costume CommCostume, unsigned int CaptionIds,
                             const unsigned int* TextIds, int TextCount, unsigned int PermutationIds, float Duration,
                             bool bReceiverIsOwnShip) override;
     void SendServerSendNNMessage(unsigned int ClientId, unsigned int MessageId) override;
-    void SendServerSetMissionMessage(const unsigned int& ClientId, const CSetMissionMessage& Message) override;
+    void SendServerSetMissionMessage(const unsigned int& ClientId, const SetMissionMessageInfo& Message) override;
     void SendServerReplaceMissionObjective(const unsigned int& ClientId,
-                                           const FServerReplaceMissionObjectiveInfo& Info) override;
+                                           const ServerReplaceMissionObjectiveInfo& Info) override;
     void SendServerSetMissionObjectives(const unsigned int& ClientId,
-                                        const FServerSetMissionObjectivesInfo& Info) override;
+                                        const ServerSetMissionObjectivesInfo& Info) override;
     void SendServerSetMissionObjectiveState(const unsigned int& ClientId,
-                                            const FServerMissionObjectiveStateInfo& Info) override;
+                                            const ServerMissionObjectiveStateInfo& Info) override;
     void SendServerMissionSaveA(unsigned int ClientId, unsigned long MissionId) override;
     void SendServerMarkObj(const unsigned int& ClientId, unsigned int ObjectId, int MarkType) override;
     void SendServerCfgInterfaceNotification(const unsigned int& ClientId,
-                                            const FPayloadServerCfgInterfaceNotification& Info) override;
+                                            const PayloadServerCfgInterfaceNotification& Info) override;
     void SendServerSetCash(const unsigned int& ClientId, int Cash) override;
     void SendServerSetNumKills(const unsigned int& ClientId, int NumKills) override;
     void SendServerSetMissionSuccesses(const unsigned int& ClientId, int NumSuccesses) override;
     void SendServerSetMissionFailures(const unsigned int& ClientId, int NumFailures) override;
     void SendServerLoadHint(const unsigned int& ClientId, BaseHint* Hint) override;
-    void SendServerSetGroupFeelings(unsigned int ClientId, const FServerSetGroupFeelingsInfo& Info) override;
+    void SendServerSetGroupFeelings(unsigned int ClientId, const ServerSetGroupFeelingsInfo& Info) override;
     void SendServerRequestReturned(const unsigned int& ClientId, unsigned int ShipId, int RequestType,
                                    int Response, int Extra) override;
-    void SendServerRepairObject(unsigned int ClientId, const FServerRepairObjectInfo& Info) override;
+    void SendServerRepairObject(unsigned int ClientId, const ServerRepairObjectInfo& Info) override;
     void SendServerRemoteObjectCargoUpdate(const unsigned int& ClientId, unsigned int ObjectId,
                                            const EquipDescVector& Cargo, unsigned char Flag) override;
     void SendServerObjectCargoUpdate(const unsigned int& ClientId, unsigned int ObjectId,
                                      const EquipDesc& Item) override;
-    void SendServerBurnFuse(const unsigned int& ClientId, const FServerBurnFuseInfo& Info) override;
-    void SendServerSetCamera(const unsigned int& ClientId, const FPayloadServerSetCamera& Info) override;
+    void SendServerBurnFuse(const unsigned int& ClientId, const ServerBurnFuseInfo& Info) override;
+    void SendServerSetCamera(const unsigned int& ClientId, const PayloadServerSetCamera& Info) override;
     void SendServerRevertCamera(const unsigned int& ClientId) override;
     void SendServerSetStoryCue(const unsigned int& ClientId, const unsigned int& CueId) override;
     void SendCommonSetWeaponGroup(unsigned int ClientId, const unsigned char* Data, unsigned int Size) override;
@@ -161,7 +161,7 @@ public:
     void SendCommonSetMissionLog(unsigned int ClientId, unsigned char* Data, unsigned int Size) override;
     void SendCommonSetInterfaceState(unsigned int ClientId, unsigned char* Data, unsigned int Size) override;
     void SendCommonRequestRankLevel(unsigned int ClientId, unsigned char* Data, unsigned int Size) override;
-    void SendServerSetDirective(const unsigned int& ClientId, const FPayloadServerSetDirective& Info) override;
+    void SendServerSetDirective(const unsigned int& ClientId, const PayloadServerSetDirective& Info) override;
     void SendCommonPlayerTradeInitiateTrade(unsigned int ClientId, unsigned int ShipId) override;
     void SendCommonPlayerTradeTerminateTrade(unsigned int ClientId, int Reason) override;
     void SendCommonPlayerTradeAcceptTrade(unsigned int ClientId, unsigned int ShipId, bool bAccepted) override;

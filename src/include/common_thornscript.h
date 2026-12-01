@@ -50,7 +50,7 @@ COMMON_API bool __cdecl ThornGetUserFloat(IScriptEngine* Engine, int Index, char
 // 0x0627bd60. Reads the flag byte at entity +0x42: bit 0 -> 1, bit 1 -> 2 (bit 1 wins), else 0.
 // The second parameter is accepted and ignored, exactly as in retail.
 COMMON_API unsigned long __cdecl ThornGetRenderType(ThornEntity const* Entity, char const* Unused);
-// 0x0627b8f0. Creates the "IScriptEngine" component through DALib::Dacom, queries
+// 0x0627b8f0. Creates the "IScriptEngine" component through DALib::g_Dacom, queries
 // "1.11_IScriptEngine" off it, then feeds it the script file opened as a "DOS" filesystem.
 COMMON_API IScriptEngine* __cdecl ThornScriptLoad(char const* Path);
 // 0x0627ba10 -- folded onto DAEngine_release_filesystem in retail: release through slot 2 and null.

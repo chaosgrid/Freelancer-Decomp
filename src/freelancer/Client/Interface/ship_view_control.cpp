@@ -98,7 +98,7 @@ namespace
 
     IRenderPipeline* ShipViewPipeline()
     {
-        return DALib::Pipeline;
+        return DALib::g_Pipeline;
     }
 
     void SetIdentity9(Matrix* M)
@@ -577,7 +577,7 @@ void ShipViewControl::Draw()
     Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     // 0x300 is the flag word (rendcomp LAB_06c32a80).
-    DALib::Renderer->RenderInstance(ViewCamera, Instance, 1.0f, 0x300u, nullptr, nullptr);
+    DALib::g_Renderer->RenderInstance(ViewCamera, Instance, 1.0f, 0x300u, nullptr, nullptr);
     Win3DDisable(0xb71);
     Pipe->SetRenderState(D3DRS_ZENABLE, 0);
     Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
@@ -635,7 +635,7 @@ void ShipViewControl::Update()
             HudMatrixRotationY(M, (ObjectYpr.x + RotAccum.x) * kDegToRad);
             HudMatrixRotateRows12(M, (RotAccum.y + ObjectYpr.y) * kDegToRad);
             HudMatrixRotateRows01(M, (RotAccum.z + ObjectYpr.z) * kDegToRad);
-            DALib::Engine->SetInstanceOrientation(ShipHolder.EngineInstance, M);
+            DALib::g_Engine->SetInstanceOrientation(ShipHolder.EngineInstance, M);
             ShipHolder.Update();
 
             // With no equipment shown, re-centre the hull on its longest axis.
@@ -648,7 +648,7 @@ void ShipViewControl::Update()
                 ComputeScreenRect(&Position.x, true);
                 return;
             }
-            const ArchetypeIndex Arch = DALib::Engine->GetInstanceArchetype(ShipHolder.EngineInstance);
+            const ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(ShipHolder.EngineInstance);
             if (Arch == -1)
             {
                 ComputeScreenRect(&Position.x, true);
@@ -661,8 +661,8 @@ void ShipViewControl::Update()
             Box[3] = 0.0f;
             Box[4] = 0.0f;
             Box[5] = 0.0f;
-            DALib::Renderer->GetBounds(Arch, 1.0f, Box);
-            DALib::Engine->ReleaseHandle(Arch);
+            DALib::g_Renderer->GetBounds(Arch, 1.0f, Box);
+            DALib::g_Engine->ReleaseHandle(Arch);
 
             // The axis whose extent dominates, when the other two together are less than half
             // of the total. The sums are grouped as retail's.
@@ -691,7 +691,7 @@ void ShipViewControl::Update()
             // {turned, centre}; the ship moved by half its offset from the centre.
             float Radius;
             Vector Centre;
-            DALib::Engine->GetInstanceExtent(Instance, 0, &Radius, &Centre);
+            DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &Centre);
             Turned.Translation = Centre;
             Vector Along;
             Along.x = Radius * Axis.x;
@@ -704,12 +704,12 @@ void ShipViewControl::Update()
             Moved.Translation.x = (Tip.x - Centre.x) * 0.5f;
             Moved.Translation.y = (Tip.y - Centre.y) * 0.5f;
             Moved.Translation.z = (Tip.z - Centre.z) * 0.5f;
-            DALib::Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Moved);
-            DALib::Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
+            DALib::g_Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Moved);
+            DALib::g_Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
         }
         else
         {
-            DALib::Engine->SetInstanceOrientation(ShipHolder.EngineInstance, &ObjectOrientation);
+            DALib::g_Engine->SetInstanceOrientation(ShipHolder.EngineInstance, &ObjectOrientation);
             ShipHolder.Update();
         }
     }
@@ -901,15 +901,15 @@ void ShipViewControl::SetInstance(long NewInstance, bool bFixedDistance)
 
     // The instance's sphere centre into world space and back into its own transform's frame.
     Transform Xform;
-    memcpy(&Xform, DALib::Engine->GetInstanceTransform(Handle), sizeof(Xform));
+    memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(Handle), sizeof(Xform));
     float Radius = 0.0f;
     Vector Centre;
-    DALib::Engine->GetInstanceExtent(Handle, 0, &Radius, &Centre);
+    DALib::g_Engine->GetInstanceExtent(Handle, 0, &Radius, &Centre);
     // The transform is fetched again, and the point goes through HUD_Target_Base's math engine
     // (DAT_00674b1c), not this file's.
     Vector World;
     HudTransformPoint(
-        DALib::Engine->GetInstanceTransform(Handle), &World,
+        DALib::g_Engine->GetInstanceTransform(Handle), &World,
         &Centre);
     Vector Local;
     HudInverseTransformPoint(&Xform, &Local, &World);
@@ -942,7 +942,7 @@ void ShipViewControl::SetInstance(long NewInstance, bool bFixedDistance)
     // Plus the length of the extent centre; 14 when fixed.
     float ExtentRadius = Distance;
     Vector ExtentCentre;
-    DALib::Engine->GetInstanceExtent(Instance, 0, &ExtentRadius, &ExtentCentre);
+    DALib::g_Engine->GetInstanceExtent(Instance, 0, &ExtentRadius, &ExtentCentre);
     Distance = sqrtf(ExtentCentre.y * ExtentCentre.y + ExtentCentre.z * ExtentCentre.z +
                      ExtentCentre.x * ExtentCentre.x) +
                Distance;
@@ -983,7 +983,7 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
     {
         // The instance transform turned -pi/2 about its x axis, the focus through the untouched
         // engine transform.
-        memcpy(&Eye, DALib::Engine->GetInstanceTransform(Instance), sizeof(Eye));
+        memcpy(&Eye, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Eye));
         double const Cos = cos(-1.5707963705062866); // DAT_005d8ec0, a float's pi/2 as double
         double const Sin = sin(-1.5707963705062866);
         for (int Row = 0; Row < 3; ++Row)
@@ -999,12 +999,12 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
         CenterVec.z = Center.z;
         GetShipViewMath()->TransformXform(
             Focus,
-            *DALib::Engine->GetInstanceTransform(Instance),
+            *DALib::g_Engine->GetInstanceTransform(Instance),
             CenterVec);
     }
     else if (PlaceMode == 0)
     {
-        memcpy(&Eye, DALib::Engine->GetInstanceTransform(Instance), sizeof(Eye));
+        memcpy(&Eye, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Eye));
         Vector CenterVec;
         CenterVec.x = Center.x;
         CenterVec.y = Center.y;
@@ -1043,9 +1043,9 @@ bool ShipViewControl::LoadMesh(char const* Path, char const* MaterialPath, bool 
         // Move the ship so that its sphere centre sits at the origin of the framed transform.
         float Radius;
         Vector ExtentCentre;
-        DALib::Engine->GetInstanceExtent(Instance, 0, &Radius, &ExtentCentre);
+        DALib::g_Engine->GetInstanceExtent(Instance, 0, &Radius, &ExtentCentre);
         Transform Framed;
-        memcpy(&Framed, DALib::Engine->GetInstanceTransform(Instance), sizeof(Framed));
+        memcpy(&Framed, DALib::g_Engine->GetInstanceTransform(Instance), sizeof(Framed));
         Vector Delta;
         Delta.x = ExtentCentre.x - Framed.Translation.x;
         Delta.y = ExtentCentre.y - Framed.Translation.y;
@@ -1055,8 +1055,8 @@ bool ShipViewControl::LoadMesh(char const* Path, char const* MaterialPath, bool 
         Transform Placed;
         SetIdentity9(&Placed.Rotation);
         Placed.Translation = Local;
-        DALib::Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Placed);
-        DALib::Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(ShipHolder.EngineInstance, &Placed);
+        DALib::g_Engine->UpdateInstance(ShipHolder.EngineInstance, 0, nullptr);
     }
     return Instance != -1;
 }
@@ -1088,10 +1088,10 @@ void ShipViewControl::SelectInstance(long NewSelection, bool bFlag, int Unused)
     SelInstance = NewSelection;
     float Radius;
     Vector Centre;
-    DALib::Engine->GetInstanceExtent(NewSelection, 0, &Radius, &Centre);
+    DALib::g_Engine->GetInstanceExtent(NewSelection, 0, &Radius, &Centre);
     SelRadius = Radius;
     SelExtent = Radius;
-    const ArchetypeIndex Arch = DALib::Engine->GetInstanceArchetype(NewSelection);
+    const ArchetypeIndex Arch = DALib::g_Engine->GetInstanceArchetype(NewSelection);
     if (Arch == -1)
         return;
     float Box[6];
@@ -1101,11 +1101,11 @@ void ShipViewControl::SelectInstance(long NewSelection, bool bFlag, int Unused)
     Box[3] = 0.0f;
     Box[4] = 0.0f;
     Box[5] = 0.0f;
-    DALib::Renderer->GetBounds(Arch, 1.0f, Box);
+    DALib::g_Renderer->GetBounds(Arch, 1.0f, Box);
     // Unordered gives the x span.
     float const SpanX = Box[0] - Box[1];
     SelRadius = (Radius < SpanX) ? Radius : SpanX;
-    DALib::Engine->ReleaseHandle(Arch);
+    DALib::g_Engine->ReleaseHandle(Arch);
 }
 
 void ShipViewControl::SelectHpClass(int HpClass, Archetype::Equipment const* Weapon,

@@ -9,7 +9,7 @@
 #include "common_cequip.h"
 #include "common_cobject.h"   // CEqObj
 #include "common_goods.h"     // BaseWatcher (WatchedTarget)
-#include "DALib.h"            // DALib::Engine, FEngineJointBlock
+#include "DALib.h"            // DALib::g_Engine, FEngineJointBlock
 #include "Core/common_dacom_stricmp.h"
 
 namespace CmnCequip
@@ -23,6 +23,6 @@ namespace CmnCequip
     // IEngine+0xc4 for an instance id (retail never tests the result for null where it reads it).
     inline FEngineJointBlock const* InstanceRelative(long Instance)
     {
-        return DALib::Engine->GetInstanceRelative(Instance);
+        return DALib::g_Engine->GetInstanceRelative(Instance);
     }
 }

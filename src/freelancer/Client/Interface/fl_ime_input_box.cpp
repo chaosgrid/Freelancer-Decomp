@@ -12,7 +12,7 @@
 #include "Interface/rich_text_win.h"      // RichTextEditWin::SetText
 #include "Common/Graphics/screen_quad_state.h"  // ScreenQuadFlush (FUN_00403ea0)
 
-#include "DALib.h"              // DALib::Pipeline
+#include "DALib.h"              // DALib::g_Pipeline
 
 FLImeInputBox::FLImeInputBox(RichTextEditWin* InOwner)
     // FUN_00564280.
@@ -103,6 +103,6 @@ void FLImeInputBox::DrawString(int X, int Y, unsigned Color, const wchar_t* Text
 
     unsigned Discard = 0;
     ClientImeSwapFontMaterialKey(&Discard, PreviousKey);
-    ScreenQuadFlush(DALib::Pipeline, ClientImeBackgroundKey());
-    ScreenQuadFlush(DALib::Pipeline, ClientImeTextKey());
+    ScreenQuadFlush(DALib::g_Pipeline, ClientImeBackgroundKey());
+    ScreenQuadFlush(DALib::g_Pipeline, ClientImeTextKey());
 }

@@ -298,7 +298,7 @@ namespace
 
         // The inlined ShapeDB lookup FDUMPs a miss; the record is not tested before use.
         FTexShape* const Shine = G_EffectShapeDB.Find("shine");
-        DALib::TextureLib->GetTextureFrame(Shine->Texture, 0, Self->TexFrame);
+        DALib::g_TextureLib->GetTextureFrame(Shine->Texture, 0, Self->TexFrame);
 
         // Only an intensity above zero.
         if (View->Intensity > 0.0f)
@@ -950,7 +950,7 @@ namespace
     {
         CEShield* const Shield = CEShield::cast(Equip);
         long const Root = Shield->GetRootIndex();
-        return DALib::Engine->GetInstanceTransform(
+        return DALib::g_Engine->GetInstanceTransform(
             Root);
     }
 
@@ -1324,7 +1324,7 @@ namespace
             if (!Cur->GetHardpointOffset_NS(HpXform))
                 continue;
             // World = instance frame of the nozzle's part (no test) * hardpoint.
-            const float* const Instance = (const float*)DALib::Engine->GetInstanceTransform(
+            const float* const Instance = (const float*)DALib::g_Engine->GetInstanceTransform(
                 Cur->ParentInstance);
             if (G_EngineNozzleMath == nullptr)
                 G_EngineNozzleMath = Acquire3DMathEngine();
@@ -1422,7 +1422,7 @@ namespace
         {
             return;
         }
-        if (DALib::Sound == nullptr)
+        if (DALib::g_Sound == nullptr)
             return;
 
         // Identity orientation, the average as the position.
@@ -1658,7 +1658,7 @@ namespace
     {
         float const Radians = Owner->SpinAngle * kTradeLaneDegToRad;
         int const Id = GetId();
-        DALib::Engine->SetJointParams(Id, 0,
+        DALib::g_Engine->SetJointParams(Id, 0,
                                       &Radians);
     }
 
@@ -1670,18 +1670,18 @@ namespace
     // FUN_00516af0 — walk Engine GetRelatedInstance(OwnerRoot, 0, cursor) for TLR_Left/Right.
     void CliTradeLaneFindTlrHardpoints(FCliTradeLaneEquipFx* Wrapper)
     {
-        if (Wrapper == nullptr || Wrapper->Equip == nullptr || DALib::Engine == nullptr)
+        if (Wrapper == nullptr || Wrapper->Equip == nullptr || DALib::g_Engine == nullptr)
             return;
         CEqObj* Owner = Wrapper->Equip->Owner;
         if (Owner == nullptr)
             return;
         InstanceIndex Root = Owner->EngineInstanceId;
-        InstanceIndex Child = DALib::Engine->GetRelatedInstance(Root, 0, -1);
+        InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Root, 0, -1);
         while (Child != 0 && Child != InvalidInstanceIndex &&
                static_cast<ptrdiff_t>(Child) != -1)
         {
             FEngineName NameOut = {};
-            FEngineName* Name = DALib::Engine->GetInstanceName(&NameOut, Child);
+            FEngineName* Name = DALib::g_Engine->GetInstanceName(&NameOut, Child);
             char const* Text = "";
             if (Name != nullptr && Name->Text != nullptr)
                 Text = Name->Text;
@@ -1700,7 +1700,7 @@ namespace
                 if (Wrapper->TlrRight.ChildIndex != -1)
                     return;
             }
-            Child = DALib::Engine->GetRelatedInstance(Root, 0, Child);
+            Child = DALib::g_Engine->GetRelatedInstance(Root, 0, Child);
         }
     }
 
@@ -3252,9 +3252,9 @@ void FClientEquip::BaseFill(CEquip* Equip, FClientGameobj* Host)
 
 bool RemoveAppearanceInstanceValue(int Key)
 {
-    // FUN_00532170. "1.11_IFLAppearance" from DALib::Engine.
+    // FUN_00532170. "1.11_IFLAppearance" from DALib::g_Engine.
     IFLAppearance* Ifl = nullptr;
-    if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
+    if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
     {
         // Released if anything came back.
         if (Ifl != nullptr)

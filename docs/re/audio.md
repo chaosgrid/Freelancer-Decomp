@@ -8,7 +8,7 @@ The original uses neither Miles nor `mss32`, and it has no separate wrapper over
 
 ## Loading and registration
 
-`[Libraries]` loads `SoundStreamer.dll`, then `SoundManager.dll`. In `[System]` they are listed as `SoundManager` and `SoundStreamer`. Each `DllMain` registers a factory (`RegisterComponent`, names `"SoundManager"` and `"SoundStreamer"`). `CreateInstance` requires an `AGGDESC` of size `0x14`. `SystemContainer` creates the objects. `DALib::Startup` takes their interfaces into `DALib::Sound` (`ISoundManager`) and `DALib::Streamer` (`IStreamer2`).
+`[Libraries]` loads `SoundStreamer.dll`, then `SoundManager.dll`. In `[System]` they are listed as `SoundManager` and `SoundStreamer`. Each `DllMain` registers a factory (`RegisterComponent`, names `"SoundManager"` and `"SoundStreamer"`). `CreateInstance` requires an `AGGDESC` of size `0x14`. `SystemContainer` creates the objects. `DALib::Startup` takes their interfaces into `DALib::g_Sound` (`ISoundManager`) and `DALib::g_Streamer` (`IStreamer2`).
 
 The device is initialised in `DALib::Startup`, not in `IAggregateComponent::Initialize` (the Initialize of SoundManager returns 0 immediately). The steps are:
 

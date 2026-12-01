@@ -237,7 +237,7 @@ void FThornComponent::ConnectEntityHardpoints(int IndexA, char const* HpA, int I
 
     long const InstanceA = SummaryA.find_name_instance(HpA);
     long const InstanceB = SummaryB.find_name_instance(HpB);
-    if (DALib::Hardpoint->ConnectHardpoints(InstanceB, &KeyB,
+    if (DALib::g_Hardpoint->ConnectHardpoints(InstanceB, &KeyB,
                                             InstanceA, &KeyA) != 0)
     {
         FDUMP(kFdumpError,
@@ -250,7 +250,7 @@ void FThornComponent::ConnectEntityHardpoints(int IndexA, char const* HpA, int I
     SummaryB.destroy();
 }
 
-// FUN_0044ff30. Same shape; the joint goes away through DALib::Engine slot 48 (+0xc0) with
+// FUN_0044ff30. Same shape; the joint goes away through DALib::g_Engine slot 48 (+0xc0) with
 // (instance B, instance A), and anything but 1 is reported.
 void FThornComponent::DisconnectEntityHardpoints(int IndexA, char const* HpA, int IndexB,
                                                  char const* HpB)
@@ -267,7 +267,7 @@ void FThornComponent::DisconnectEntityHardpoints(int IndexA, char const* HpA, in
 
     long const InstanceA = SummaryA.find_name_instance(HpA);
     long const InstanceB = SummaryB.find_name_instance(HpB);
-    if (DALib::Engine->DestroyJoint(InstanceB, InstanceA) != 1)
+    if (DALib::g_Engine->DestroyJoint(InstanceB, InstanceA) != 1)
     {
         FDUMP(kFdumpError,
               "%s(%d) : *** ERROR: Cannot disconnect hardpoint %s on entity %s from hardpoint %s "

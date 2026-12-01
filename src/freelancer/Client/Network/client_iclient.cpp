@@ -33,7 +33,7 @@
 #include "NeuroNet/Economy/nn_trade.h"                 // G_NnTrade (DAT_006724b4)
 #include "Space/player_behavior.h"          // SetTarget/StatusWindowNotification (FUN_004c83a0/b0)
 #include "Space/player_spawn.h"             // player ids (DAT_00673344 / DAT_00673378)
-#include "rpc_iclient_args.h"         // FServerSetReputationInfo (slot 66)
+#include "rpc_iclient_args.h"         // ServerSetReputationInfo (slot 66)
 #include "Network/server_connect.h"           // GetLocalServerInterface (DAT_0067ecd0)
 #include "Interface/win_factory.h"              // WinFactoryCreate (FUN_0059db20)
 
@@ -122,7 +122,7 @@ void IClientImpl::SendServerCharacterInfo(unsigned int /*ClientId*/, const CChar
 // LAB_005a8240: CLoginMgr::OnCharacterSelectResponse (FUN_005ab380). The CLoginMgr chain
 // (NotifyCharacterSelectComplete) still reads the record as dwords, hence the cast.
 void IClientImpl::SendServerCharSelectVerified(unsigned int /*ClientId*/,
-                                               const FServerCharSelectVerifiedInfo& Info)
+                                               const ServerCharSelectVerifiedInfo& Info)
 {
     G_LoginMgr.OnCharacterSelectResponse(reinterpret_cast<unsigned int const*>(&Info));
 }
@@ -358,62 +358,62 @@ void IClientImpl::SendServerMissionSaveA(unsigned int ClientId, unsigned long Mi
 // ---------------------------------------------------------------------------------------------
 
 // LAB_005a5ac0 (RET 8) -- ch2 0x29 SETREPUTATION.
-void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const FServerSetReputationInfo& Info)
+void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const ServerSetReputationInfo& Info)
 {
     if (!SinglePlayer())
     {
-        Reputation::Vibe::EnsureExists(Info.VibeHandle);
-        Reputation::Vibe::SetAttitudeTowardsPlayer(Info.VibeHandle, Info.Attitude);
-        Reputation::Vibe::SetAffiliation(Info.VibeHandle, Info.Affiliation, false);
+        Reputation::Vibe::EnsureExists(Info.vibeHandle);
+        Reputation::Vibe::SetAttitudeTowardsPlayer(Info.vibeHandle, Info.attitude);
+        Reputation::Vibe::SetAffiliation(Info.vibeHandle, Info.affiliation, false);
         return;
     }
-    wchar_t const* DisplayName = Info.DisplayName;
+    wchar_t const* DisplayName = Info.displayName;
     wchar_t Printed[0x18];
-    if (Info.NameB.MadLibId != 0)
+    if (Info.nameB.MadLibId != 0)
     {
-        FmtStrSprintf(&Info.NameB, Printed, 0x18);
+        FmtStrSprintf(&Info.nameB, Printed, 0x18);
         DisplayName = Printed;
     }
     // Retail quirk: Vibe::GetRank writes into the stack slot that held the Info pointer, so the
     // rank's initial value (kept when GetRank leaves it alone) is the pointer's own bits.
     unsigned Rank = static_cast<unsigned>(reinterpret_cast<uintptr_t>(&Info));
-    Reputation::Vibe::GetRank(Info.VibeHandle, Rank);
-    Reputation::Vibe::Set(Info.VibeHandle, Info.Affiliation, Rank, Info.RelationCount,
-                          Info.Relations, Info.NameA, Info.NameB, DisplayName);
+    Reputation::Vibe::GetRank(Info.vibeHandle, Rank);
+    Reputation::Vibe::Set(Info.vibeHandle, Info.affiliation, Rank, Info.relationCount,
+                          Info.relations, Info.nameA, Info.nameB, DisplayName);
 }
 
 // LAB_005a5a90 (RET 8) -- ch2 0x2a ADJUSTATTITUDE. The group goes by reference to the record's
 // own +0x00, hence the int view of that unsigned field.
-void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const FPayloadServerAdjustAttitude& Info)
+void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const PayloadServerAdjustAttitude& Info)
 {
     int const PlayerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670 -> DAT_0061226c
-    Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&Info.VibeHandle), PlayerVibe,
-                                     Info.Attitude);
+    Reputation::Vibe::AdjustAttitude(*reinterpret_cast<int const*>(&Info.vibeHandle), PlayerVibe,
+                                     Info.attitude);
 }
 
 // LAB_005a5ba0 (RET 8) -- ch2 0x45 SET_MISSION_MESSAGE: FUN_004b9c60.
-void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*ClientId*/, const CSetMissionMessage& Message)
+void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*ClientId*/, const SetMissionMessageInfo& Message)
 {
-    StoryStarOnMissionMessage(&Message.Text, static_cast<int>(Message.Type));
+    StoryStarOnMissionMessage(&Message.text, static_cast<int>(Message.type));
 }
 
 // FUN_005a5b60 (RET 8) -- ch2 0x34 REPLACEMISSIONOBJECTIVE, body in best_path.cpp.
 void IClientImpl::SendServerReplaceMissionObjective(const unsigned int& /*ClientId*/,
-                                                    const FServerReplaceMissionObjectiveInfo& Info)
+                                                    const ServerReplaceMissionObjectiveInfo& Info)
 {
     BestPathReplaceObjective(&Info);
 }
 
 // LAB_005a5bc0 (RET 8) -- ch2 0x35 SETMISSIONOBJECTIVES, body in best_path.cpp.
 void IClientImpl::SendServerSetMissionObjectives(const unsigned int& /*ClientId*/,
-                                                 const FServerSetMissionObjectivesInfo& Info)
+                                                 const ServerSetMissionObjectivesInfo& Info)
 {
     BestPathSetObjectives(&Info);
 }
 
 // LAB_005a5e80 (RET 8) -- ch2 0x33 SETMISSIONOBJECTIVESTATE, body in best_path.cpp.
 void IClientImpl::SendServerSetMissionObjectiveState(const unsigned int& /*ClientId*/,
-                                                     const FServerMissionObjectiveStateInfo& Info)
+                                                     const ServerMissionObjectiveStateInfo& Info)
 {
     BestPathSetObjectiveState(&Info);
 }
@@ -443,18 +443,18 @@ void IClientImpl::SendServerMarkObj(const unsigned int& /*ClientId*/, unsigned i
 // .data:00673568 (FUN_004c83a0), "status_window" .data:0067356c (FUN_004c83b0). Param is read
 // as float bits; the record's +0x08 is unread.
 void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*ClientId*/,
-                                                     const FPayloadServerCfgInterfaceNotification& Info)
+                                                     const PayloadServerCfgInterfaceNotification& Info)
 {
     unsigned int const TargetWindow = MakeId("target_window");
     unsigned int const StatusWindow = MakeId("status_window");
-    if (Info.NotifType == TargetWindow)
+    if (Info.notifType == TargetWindow)
     {
-        SetTargetWindowNotification(DwordAsFloat(Info.Param));
+        SetTargetWindowNotification(DwordAsFloat(Info.param));
         return;
     }
-    if (Info.NotifType == StatusWindow)
+    if (Info.notifType == StatusWindow)
     {
-        SetStatusWindowNotification(DwordAsFloat(Info.Param));
+        SetStatusWindowNotification(DwordAsFloat(Info.param));
     }
 }
 

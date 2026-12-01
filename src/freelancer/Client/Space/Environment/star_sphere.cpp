@@ -166,7 +166,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         int Format = PixelFormatFromD3D(0);
         if (Shape != nullptr)
         {
-            IRenderPipeline* const Pipe = DALib::Pipeline;
+            IRenderPipeline* const Pipe = DALib::g_Pipeline;
             if (Pipe->GetTextureFormat(ResolveShapeTextureHandle(Shape), &Format) == 0)
             {
                 if (Format >= 10 && Format <= 14)
@@ -2011,7 +2011,7 @@ void Win3DBindModelview(ICamera* ObjectOrNull, Transform const* Xform)
     memcpy(GWin3DModelview, Src, sizeof(float) * 12);
 
     // GetPipelineState(7), out preset 1.
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     int Viewspace = 1;
     Pipe->GetPipelineState(kPipelineStateViewspace, &Viewspace);
     if (Viewspace != 0)
@@ -2622,10 +2622,10 @@ void LoadSolarStarArchIni()
     // FUN_00510f90 — GetFileSysPath + Pipeline state-4 sandwich around FUN_00425b30 on the
     // star sphere's ShapeDB (DAT_006750a0), with no base filesystem.
     char FullPath[260];
-    GetFileSysPath(FullPath, "solar\\StarArch.ini", DALib::Data);
-    if (DALib::Pipeline == nullptr)
+    GetFileSysPath(FullPath, "solar\\StarArch.ini", DALib::g_Data);
+    if (DALib::g_Pipeline == nullptr)
         return;
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     int Saved = 0;
     Pipe->GetPipelineState(Render::PipelineStateTextureAllow32Bit, &Saved);
     Pipe->SetPipelineState(Render::PipelineStateTextureAllow32Bit, 1);

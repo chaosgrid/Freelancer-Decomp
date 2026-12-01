@@ -418,13 +418,13 @@ namespace
     I3DMathEngine* G_GameobjMathEngine = nullptr;
 }
 
-    // FUN_00533880 -- QI DALib::Engine (no null test) for IFLAppearance; a failed QI still
+    // FUN_00533880 -- QI DALib::g_Engine (no null test) for IFLAppearance; a failed QI still
     // releases a non-null local. Then Slot3 with no null test on the interface. The local is a
     // smart pointer in retail; nothing between QI and the release can throw.
     bool SetAppearanceInstanceValue(InstanceIndex InstId, void* ArchPath)
     {
         IFLAppearance* Ifl = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
         {
             if (Ifl != nullptr)
                 Ifl->Release();
@@ -440,7 +440,7 @@ namespace
     bool GetAppearanceOverrideMaterial(unsigned long Index, void** Out)
     {
         IFLAppearance* Ifl = nullptr;
-        if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
+        if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) < 0)
         {
             if (Ifl != nullptr)
                 Ifl->Release();
@@ -1462,7 +1462,7 @@ namespace
         CameraApplyPerspective(Cam);   // FUN_00422910
 
         // Two render-state savers (retail RAII objects): 0x17 -> 4, 0x1a -> 0.
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         int SavedRs17 = 0;
         int SavedRs1a = 0;
         Pipe->GetRenderState(D3DRS_ZFUNC, &SavedRs17);
@@ -1472,7 +1472,7 @@ namespace
 
         ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("effects"));
 
-        IAlchemy* Alchemy = DALib::Alchemy;
+        IAlchemy* Alchemy = DALib::g_Alchemy;
         if (Alchemy != nullptr)
         {
             unsigned char const UseBatcher =
@@ -1486,7 +1486,7 @@ namespace
         }
 
         // No null check on the batcher.
-        DALib::MaterialBatcher->SetBinOrder(1u, -1);
+        DALib::g_MaterialBatcher->SetBinOrder(1u, -1);
 
         float ClampedDt = Dt;
         if (ClampedDt > 0.1f)
@@ -1554,7 +1554,7 @@ namespace
         Pipe->SetRenderState(D3DRS_ZFUNC, SavedRs17Inner);
 
         // The sort kind is a literal, not the beam flag. No null check.
-        DALib::MaterialBatcher->SetBinSortKind(
+        DALib::g_MaterialBatcher->SetBinSortKind(
             1u, reinterpret_cast<void*>(static_cast<uintptr_t>(kBatchSortAscending)));
 
         Pipe->SetRenderState(D3DRS_DITHERENABLE, SavedRs1a);
@@ -1607,16 +1607,16 @@ namespace
         {
             if (bToggleDepthRs)
             {
-                DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
-                DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
+                DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 0);
+                DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
             Nodes[I]->Draw(Cam);
-            DALib::MaterialBatcher->FlushAll(1u);
+            DALib::g_MaterialBatcher->FlushAll(1u);
         }
         if (bToggleDepthRs)
         {
-            DALib::Pipeline->SetRenderState(D3DRS_ZENABLE, 1);
-            DALib::Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
+            DALib::g_Pipeline->SetRenderState(D3DRS_ZENABLE, 1);
+            DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 1);
         }
     }
 
@@ -1626,7 +1626,7 @@ namespace
     {
         if (G_Buckets[2].Nodes.empty())
             return;
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         Pipe->SetRenderState(D3DRS_ZENABLE, 0);
         Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 0);
         CameraSetNearFar(Cam, AsCamera(Cam)->GetZNear(), kDefaultZFar);
@@ -1640,7 +1640,7 @@ namespace
     void DrainMeshAndAsteroids(FSpaceCamera* Cam)
     {
         ICamera* const Camera = AsCamera(Cam);
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
 
         CameraSetNearFar(Cam, Camera->GetZNear(), G_DrawCtxZFar);
         Pipe->SetRenderState(D3DRS_ZENABLE, 1);
@@ -2166,12 +2166,12 @@ unsigned* FClientGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, uns
     }
 
     // Renderer Slot7; no test of the renderer.
-    int const Result = DALib::Renderer->RenderInstance(Camera, static_cast<intptr_t>(Inst),
+    int const Result = DALib::g_Renderer->RenderInstance(Camera, static_cast<intptr_t>(Inst),
                                               1.0f, Flags, SubmitXform, Extra);
 
     // Signed compare.
     if (Result >= 3)
-        DALib::MaterialBatcher->FlushAll(1u);
+        DALib::g_MaterialBatcher->FlushAll(1u);
 
     *OutLod = static_cast<unsigned>(static_cast<unsigned short>(Result)) | 0xffff0000u;
     return OutLod;
@@ -2257,7 +2257,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     // the first-person scene slot FUN_00518420 -- run on a live camera.
     FGameCamera* const Gc = reinterpret_cast<FGameCamera*>(Cam);
     ICamera* const Camera = AsCamera(Cam);
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
 
     // The player's +0x158 state 2 or 3 takes the jump arm. The state is read without a class
     // test.

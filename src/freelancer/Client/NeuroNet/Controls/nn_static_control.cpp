@@ -90,8 +90,8 @@ namespace
         Transform[9] = Self->Offset.x + Self->Position.x;
         Transform[10] = Self->Offset.y + Self->Position.y;
         Transform[11] = Self->Offset.z + Self->Position.z;
-        DALib::Engine->SetInstanceMatrix(Self->MeshHolder.EngineInstance, (const ::Transform*)Transform);
-        DALib::Engine->UpdateInstance(Self->MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(Self->MeshHolder.EngineInstance, (const ::Transform*)Transform);
+        DALib::g_Engine->UpdateInstance(Self->MeshHolder.EngineInstance, 0, nullptr);
     }
 
     // One plane rotation of the three rows of a 3x3, as SetOrientation and the angle
@@ -123,14 +123,14 @@ namespace
                            float NewAngle)
     {
         Transform Xform;
-        memcpy(&Xform, DALib::Engine->GetInstanceTransform(Self->MeshHolder.EngineInstance),
+        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(Self->MeshHolder.EngineInstance),
                sizeof(Xform));
         double const Back = -static_cast<double>(OldAngle);
         RotateColumns(&Xform.Rotation, ColA, ColB, static_cast<float>(cos(Back)), sin(Back));
         double const Forward = static_cast<double>(NewAngle);
         RotateColumns(&Xform.Rotation, ColA, ColB, cos(Forward), sin(Forward));
-        DALib::Engine->SetInstanceMatrix(Self->MeshHolder.EngineInstance, &Xform);
-        DALib::Engine->UpdateInstance(Self->MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(Self->MeshHolder.EngineInstance, &Xform);
+        DALib::g_Engine->UpdateInstance(Self->MeshHolder.EngineInstance, 0, nullptr);
     }
 
     float FloatFromBits(uintptr_t Bits)
@@ -229,8 +229,8 @@ void NnStaticControl::SetPosition(Vector const* NewPosition)
             Instance.y = Position.y;
             Instance.z = Position.z;
         }
-        DALib::Engine->SetInstancePosition(MeshHolder.EngineInstance, &Instance);
-        DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->SetInstancePosition(MeshHolder.EngineInstance, &Instance);
+        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
     }
 
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
@@ -257,8 +257,8 @@ void NnStaticControl::SetOrientation(Matrix const* NewOrientation)
     RotateColumns(&Turned, 2, 0, static_cast<float>(cos(Yaw)), sin(Yaw));
     double const Roll = static_cast<double>(CurRoll);
     RotateColumns(&Turned, 0, 1, static_cast<float>(cos(Roll)), sin(Roll));
-    DALib::Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Turned); // +0x94
-    DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+    DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Turned); // +0x94
+    DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
 }
 
 bool NnStaticControl::Create(Win3D* NewParent, void* Data)
@@ -485,7 +485,7 @@ void NnStaticControl::Draw()
     // The draw scale: "force_radius" over the instance's radius (Engine +0x88); 0 keeps 1.0.
     float Radius = 0.0f;
     Vector Centre;
-    DALib::Engine->GetInstanceExtent(MeshHolder.EngineInstance, 0, &Radius, &Centre);
+    DALib::g_Engine->GetInstanceExtent(MeshHolder.EngineInstance, 0, &Radius, &Centre);
     float Scale = 1.0f;
     if (ForceRadius != 0.0f)
         Scale = ForceRadius / Radius;
@@ -544,7 +544,7 @@ void NnStaticControl::Draw()
         // camera's near / far (FUN_0040fb60).
         Vector const Behind = {0.0f, 0.0f, kWindowDepth};
         MeshHolder.SetPosition(&Behind); // FUN_00420fd0
-        DALib::Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
+        DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
         Camera.SetViewportEx(Rect, 1); // FUN_0040fb80
         FSpaceCamera const* const SceneCamera = Win3DGetCamera();
         Camera.ZNear = SceneCamera->ZNear; // DAT_0067dc9c
@@ -565,14 +565,14 @@ void NnStaticControl::Draw()
             if (bZClear != 0)
             {
                 // Drawn straight through IRenderer2 +0x1c with a scaled identity (flags 0x30).
-                IRenderPipeline* const Pipe = DALib::Pipeline;
+                IRenderPipeline* const Pipe = DALib::g_Pipeline;
                 Pipe->SetRenderState(D3DRS_ZFUNC, 8);
                 Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
                 float Scaled[12];
                 SetIdentityTransform(Scaled);
                 StaticMathEngine()->Scale(*reinterpret_cast<Matrix*>(Scaled),
                                           *reinterpret_cast<Matrix const*>(Scaled), Scale);
-                DALib::Renderer->RenderInstance(ViewCamera, MeshHolder.EngineInstance, 1.0f, kDrawRotateOffset | kDrawConjugate,
+                DALib::g_Renderer->RenderInstance(ViewCamera, MeshHolder.EngineInstance, 1.0f, kDrawRotateOffset | kDrawConjugate,
                                        reinterpret_cast<Transform const*>(Scaled), nullptr);
             }
             else
@@ -644,7 +644,7 @@ void NnStaticControl::ShowToolTip()
     if (HasInstance(this))
     {
         Transform Xform;
-        memcpy(&Xform, DALib::Engine->GetInstanceTransform(MeshHolder.EngineInstance),
+        memcpy(&Xform, DALib::g_Engine->GetInstanceTransform(MeshHolder.EngineInstance),
                sizeof(Xform));
         Info.WorldPos[0] = Xform.Translation.x;
         Info.WorldPos[1] = Xform.Translation.y;

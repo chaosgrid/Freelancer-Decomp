@@ -10,7 +10,7 @@
 #include "../../include/common_misc.h"    // LOOT_UNSEEN_*, SUBOBJ_ID_ROOT / SUBOBJ_ID_POWER
 #include "../../include/common_id.h"      // ID_String::IsEmpty / get_string
 #include "../../include/dacom.h"          // FDUMP
-#include "../../include/DALib.h"          // DALib::Engine (Loot::create, IEngine +0x6c)
+#include "../../include/DALib.h"          // DALib::g_Engine (Loot::create, IEngine +0x6c)
 
 #include <cstdlib>
 #include <list>
@@ -48,7 +48,7 @@ bool Loot::create(Archetype::Root* Arch)
     Arch->create_instance(static_cast<IEngineInstance*>(Object));
 
     // No null test on the engine.
-    DALib::Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0, nullptr);
 
     return get_index() != -1;
 }

@@ -81,7 +81,7 @@ DataConfig ignores the other keys (`fonts`, `sounds`, `voices`, `effects`, `HUD`
 
 - `nullptr` gives an empty string.
 - A path that starts with `\` or with `X:` is copied as it is. `/` does not make a path absolute.
-- Otherwise the file system root is taken through slot `+0x84` (`GetFileSysPath(char*, unsigned)`) and joined with `_makepath`. The root is `DALib::Data`, unless another one is passed.
+- Otherwise the file system root is taken through slot `+0x84` (`GetFileSysPath(char*, unsigned)`) and joined with `_makepath`. The root is `DALib::g_Data`, unless another one is passed.
 
 Related functions:
 
@@ -109,7 +109,7 @@ See [common_archetype.md](common_archetype.md) for details. In short:
 
 ## Universe
 
-`Universe::Startup(universe.ini)` creates a child file system on the directory of `universe.ini` (via `DALib::Dacom`). It reads these sections:
+`Universe::Startup(universe.ini)` creates a child file system on the directory of `universe.ini` (via `DALib::g_Dacom`). It reads these sections:
 
 - `[Time]`: `seconds_per_day` sets `DaysPerSecond`.
 - `[Base]`: `nickname`, `file`, `system`, `strid_name`, `BGCS_base_run_by`, `ship_*`, `terrain_*`, `autosave_forbidden`.
@@ -137,7 +137,7 @@ The set of room objects comes from the Thorn scene (`set_script`). The entity ty
 
 Old sections and keys (`mesh`, `background_script*`, `[Light]`, `[Fog]`, and others) are accepted with a warning.
 
-`ThornScriptLoad` obtains an `IScriptEngine` by `"1.11_IScriptEngine"`. This is the only IID that Common requests itself. `HardpointSummary` uses `DALib::Engine` slots to list the hardpoints of a compound mesh.
+`ThornScriptLoad` obtains an `IScriptEngine` by `"1.11_IScriptEngine"`. This is the only IID that Common requests itself. `HardpointSummary` uses `DALib::g_Engine` slots to list the hardpoints of a compound mesh.
 
 ## Fuse, Petal, WeaponMod
 

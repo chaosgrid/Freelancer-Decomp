@@ -12,9 +12,9 @@
 #include "common_exports.h"
 
 // Common.dll NET batch — MarshalBuffer, Exclusion, StateMachine*, CPlayerAccount,
-// MPCritSec, MessageHandler, CommReferrable, Watchable, MD5Hash (forward).
+// MPCritSec, MessageHandler, CommReferrable, Watchable, CMD5Hash (forward).
 //
-// MD5Hash itself lives in src/include/md5hash.h (MD5HASH_API). We forward-declare only.
+// CMD5Hash itself lives in src/include/md5hash.h (MD5HASH_API). We forward-declare only.
 // FmtStr (common_text.h), EquipDescList (common_equipdesc.h) and GoodDescList
 // (common_goodinfo.h) are forward-declared here.
 

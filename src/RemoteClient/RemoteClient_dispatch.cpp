@@ -13,731 +13,735 @@
 #include "server_pub.h"
 #include "common_goods.h"
 
-static SLoginInfo GStaticLoginInfo = {};
-static SCreateCharacterInfo GStaticCreateCharacterInfo = {};
+static SLoginInfo g_StaticLoginInfo = {};
+static SCreateCharacterInfo g_StaticCreateCharacterInfo = {};
 
-static void DispatchClientPacket(unsigned int ClientId, FPacketBase* Packet)
+static void DispatchClientPacket(unsigned int clientID, CDAPacket* packet)
 {
-    IServer* Server = RemoteClientGetServer();
+    IServer* server = RemoteClientGetServer();
 
-    unsigned int Channel = Packet->GetChannel();
-    unsigned int Opcode = Packet->GetOpcode();
+    unsigned int channel = packet->GetChannel();
+    unsigned int opcode = packet->GetOpcode();
 
-    if (Channel == kPacketChannelCommon) {
-        switch (Opcode) {
-        case FlPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
+    if (channel == PACKET_CHANNEL_COMMON) {
+        switch (opcode) {
+        case FLPacketOpcode(FLPACKET_COMMON_UPDATEOBJECT):
         {
-            const FRpcUpdateObjectPacket* Wire = static_cast<const FRpcUpdateObjectPacket*>(Packet);
-            SSPObjUpdateInfo Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.Orientation = Wire->Orientation;
-            Info.Position = Wire->Position;
-            Info.State = Wire->State;
-            const float* TimeSource = &Wire->UpdateTime;
-            const float* FieldSource = &Wire->Throttle;
-            double* TimeDestination = &Info.Timestamp;
-            unsigned int* FieldDestination = &Info.ThrottleBits;
-            float StoredTime;
-            float StoredField;
+            const CUpdateObjectPacket* wire = static_cast<const CUpdateObjectPacket*>(packet);
+            SSPObjUpdateInfo info;
+            info.ObjectId = wire->m_ObjectID;
+            info.Orientation = wire->m_Orientation;
+            info.Position = wire->m_Position;
+            info.State = wire->m_State;
+            const float* timeSource = &wire->m_UpdateTime;
+            const float* throttleSource = &wire->m_Throttle;
+            double* timeDestination = &info.Timestamp;
+            unsigned int* throttleDestination = &info.ThrottleBits;
+            float storedTime;
+            float storedThrottle;
             // Preserve both FST float intermediates and the native x87 order.
             __asm {
-                mov eax, TimeSource
+                mov eax, timeSource
                 fld dword ptr [eax]
-                fst dword ptr StoredTime
-                mov eax, FieldSource
+                fst dword ptr storedTime
+                mov eax, throttleSource
                 fld dword ptr [eax]
-                fst dword ptr StoredField
+                fst dword ptr storedThrottle
                 fxch st(1)
-                mov eax, TimeDestination
+                mov eax, timeDestination
                 fstp qword ptr [eax]
-                mov eax, FieldDestination
+                mov eax, throttleDestination
                 fstp dword ptr [eax]
             }
-            Server->SPObjUpdate(Info, ClientId);
+            server->SPObjUpdate(info, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
+        case FLPacketOpcode(FLPACKET_COMMON_FIREWEAPON):
         {
-            const FRpcFireWeaponPacket* Wire = static_cast<const FRpcFireWeaponPacket*>(Packet);
-            XFireWeaponInfo Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.TargetPos = Wire->TargetPos;
-            Info.Hardpoints = Wire->Hardpoints;
-            Server->FireWeapon(ClientId, Info);
+            const CFireWeaponPacket* wire = static_cast<const CFireWeaponPacket*>(packet);
+            XFireWeaponInfo info;
+            info.ObjectId = wire->m_ObjectID;
+            info.TargetPos = wire->m_TargetPos;
+            info.Hardpoints = wire->m_Hardpoints;
+            server->FireWeapon(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_SETTARGET):
+        case FLPacketOpcode(FLPACKET_COMMON_SETTARGET):
         {
-            const FRpcSetTargetPacket* Wire = static_cast<const FRpcSetTargetPacket*>(Packet);
-            XSetTarget Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.SubObjId = Wire->SubObjId;
-            Info.TargetObjectId = Wire->TargetId;
-            Info.TargetSubObjId = Wire->TargetSubObjId;
-            Server->SetTarget(ClientId, Info);
+            const CSetTargetPacket* wire = static_cast<const CSetTargetPacket*>(packet);
+            XSetTarget info;
+            info.ObjectId = wire->m_ObjectID;
+            info.SubObjId = wire->m_SubObjID;
+            info.TargetObjectId = wire->m_TargetID;
+            info.TargetSubObjId = wire->m_TargetSubObjID;
+            server->SetTarget(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_CHATMSG):
+        case FLPacketOpcode(FLPACKET_COMMON_CHATMSG):
         {
-            const FRpcChatMsgPacket* Wire = static_cast<const FRpcChatMsgPacket*>(Packet);
+            const CChatMsgPacket* wire = static_cast<const CChatMsgPacket*>(packet);
             RemoteClientGetChatServer()->SubmitChat(
-                CHAT_ID(static_cast<unsigned short>(ClientId)), Wire->DataSize,
-                Wire->Data, CHAT_ID(Wire->TargetId), -1);
+                CHAT_ID(static_cast<unsigned short>(clientID)), wire->m_DataSize,
+                wire->m_Data, CHAT_ID(wire->m_TargetID), -1);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
+        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATEEQUIP):
         {
-            const FRpcActivateEquipPacket* Wire = static_cast<const FRpcActivateEquipPacket*>(Packet);
-            XActivateEquip Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.EquipId = Wire->EquipId;
-            Info.bActivate = (Wire->bActive != 0);
-            Server->ActivateEquip(ClientId, Info);
+            const CActivateEquipPacket* wire = static_cast<const CActivateEquipPacket*>(packet);
+            XActivateEquip info;
+            info.ObjectId = wire->m_ObjectID;
+            info.EquipId = wire->m_EquipID;
+            info.bActivate = (wire->m_Active != 0);
+            server->ActivateEquip(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
+        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATECRUISE):
         {
-            const FRpcActivateCruisePacket* Wire = static_cast<const FRpcActivateCruisePacket*>(Packet);
-            XActivateCruise Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.bActivate = (Wire->bActive != 0);
-            Info.bDisruptCruise = (Wire->bDisruptCruise != 0) ? 1u : 0u;
-            Server->ActivateCruise(ClientId, Info);
+            const CActivateCruisePacket* wire = static_cast<const CActivateCruisePacket*>(packet);
+            XActivateCruise info;
+            info.ObjectId = wire->m_ObjectID;
+            info.bActivate = (wire->m_Active != 0);
+            info.bDisruptCruise = (wire->m_DisruptCruise != 0) ? 1u : 0u;
+            server->ActivateCruise(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
+        case FLPacketOpcode(FLPACKET_COMMON_GOTRADELANE):
         {
-            const FRpcGoTradeLanePacket* Wire = static_cast<const FRpcGoTradeLanePacket*>(Packet);
-            XGoTradelane Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.TradelaneRing1 = Wire->TradelaneRing1;
-            Info.TradelaneRing2 = Wire->TradelaneRing2;
-            Info.bMidLane = (Wire->bMidLane != 0);
-            Server->GoTradelane(ClientId, Info);
+            const CGoTradeLanePacket* wire = static_cast<const CGoTradeLanePacket*>(packet);
+            XGoTradelane info;
+            info.ObjectId = wire->m_ObjectID;
+            info.TradelaneRing1 = wire->m_TradelaneRing1;
+            info.TradelaneRing2 = wire->m_TradelaneRing2;
+            info.bMidLane = (wire->m_MidLane != 0);
+            server->GoTradelane(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_STOPTRADELANE):
+        case FLPacketOpcode(FLPACKET_COMMON_STOPTRADELANE):
         {
-            const FRpcStopTradeLanePacket* Wire = static_cast<const FRpcStopTradeLanePacket*>(Packet);
-            Server->StopTradelane(ClientId, Wire->ShipId, Wire->TradeLaneRing1, Wire->TradeLaneRing2);
+            const CStopTradeLanePacket* wire = static_cast<const CStopTradeLanePacket*>(packet);
+            server->StopTradelane(clientID, wire->m_ShipID, wire->m_TradeLaneRing1, wire->m_TradeLaneRing2);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
+        case FLPacketOpcode(FLPACKET_COMMON_SET_WEAPON_GROUP):
         {
-            const FRpcSetWeaponGroupPacket* Wire = static_cast<const FRpcSetWeaponGroupPacket*>(Packet);
-            Server->SetWeaponGroup(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CSetWeaponGroupPacket* wire = static_cast<const CSetWeaponGroupPacket*>(packet);
+            server->SetWeaponGroup(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
+        case FLPacketOpcode(FLPACKET_COMMON_PLAYER_TRADE):
         {
-            const FRpcPlayerTradePacket* Wire = static_cast<const FRpcPlayerTradePacket*>(Packet);
-            switch (Wire->Action)
+            const CPlayerTradePacket* wire = static_cast<const CPlayerTradePacket*>(packet);
+            switch (wire->m_Action)
             {
-            case kPlayerTradeInitiateTrade:
-                Server->InitiateTrade(ClientId, Wire->TargetPlayer);
+            case PLAYER_TRADE_INITIATE_TRADE:
+                server->InitiateTrade(clientID, wire->m_TargetPlayer);
                 break;
-            case kPlayerTradeTerminateTrade:
-                Server->TerminateTrade(ClientId, Wire->Reason);
+            case PLAYER_TRADE_TERMINATE_TRADE:
+                server->TerminateTrade(clientID, wire->m_Reason);
                 break;
-            case kPlayerTradeSetTradeMoney:
-                Server->SetTradeMoney(ClientId, static_cast<unsigned long>(Wire->Money));
+            case PLAYER_TRADE_SET_TRADE_MONEY:
+                server->SetTradeMoney(clientID, static_cast<unsigned long>(wire->m_Money));
                 break;
-            case kPlayerTradeAddTradeEquip:
+            case PLAYER_TRADE_ADD_TRADE_EQUIP:
             {
-                EquipDesc Equip;
-                Equip.set_arch_id(Wire->EquipArchId);
-                Equip.set_count(Wire->EquipCount);
-                Equip.set_status(Wire->EquipHealth);
-                Equip.set_id(Wire->EquipId);
-                Server->AddTradeEquip(ClientId, Equip);
+                EquipDesc equip;
+                equip.set_arch_id(wire->m_EquipArchID);
+                equip.set_count(wire->m_EquipCount);
+                equip.set_status(wire->m_EquipHealth);
+                equip.set_id(wire->m_EquipID);
+                server->AddTradeEquip(clientID, equip);
                 break;
             }
-            case kPlayerTradeDelTradeEquip:
+            case PLAYER_TRADE_DEL_TRADE_EQUIP:
             {
-                EquipDesc Equip;
-                Equip.set_arch_id(Wire->EquipArchId);
-                Equip.set_count(Wire->EquipCount);
-                Equip.set_id(Wire->EquipId);
-                Server->DelTradeEquip(ClientId, Equip);
+                EquipDesc equip;
+                equip.set_arch_id(wire->m_EquipArchID);
+                equip.set_count(wire->m_EquipCount);
+                equip.set_id(wire->m_EquipID);
+                server->DelTradeEquip(clientID, equip);
                 break;
             }
-            case kPlayerTradeRequestTrade:
-                Server->RequestTrade(ClientId, Wire->TargetPlayer);
+            case PLAYER_TRADE_REQUEST_TRADE:
+                server->RequestTrade(clientID, wire->m_TargetPlayer);
                 break;
-            case kPlayerTradeAcceptTrade:
+            case PLAYER_TRADE_ACCEPT_TRADE:
                 // The native decoder already produces a canonical 0/1 byte.
-                Server->AcceptTrade(ClientId, Wire->bAccepted != 0);
+                server->AcceptTrade(clientID, wire->m_Accepted != 0);
                 break;
-            case kPlayerTradeStopTradeRequest:
-                Server->StopTradeRequest(Wire->TargetPlayer);
+            case PLAYER_TRADE_STOP_TRADE_REQUEST:
+                // Retail passes the packet's player field as the session id; the sending
+                // client's id is unused (06b332bc). The sender, IServerImpl::StopTradeRequest
+                // (06bd8990), stores its argument there: freelancer.exe passes its own id when it
+                // withdraws a request and the other player's id when it declines one.
+                server->StopTradeRequest(wire->m_TargetPlayer);
                 break;
             default:
                 break;
             }
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
+        case FLPacketOpcode(FLPACKET_COMMON_SET_VISITED_STATE):
         {
-            const FRpcSetVisitedStatePacket* Wire = static_cast<const FRpcSetVisitedStatePacket*>(Packet);
-            Server->SetVisitedState(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CSetVisitedStatePacket* wire = static_cast<const CSetVisitedStatePacket*>(packet);
+            server->SetVisitedState(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
+        case FLPacketOpcode(FLPACKET_COMMON_JETTISONCARGO):
         {
-            const FRpcJettisonCargoPacket* Wire = static_cast<const FRpcJettisonCargoPacket*>(Packet);
-            XJettisonCargo Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.ItemId = Wire->ItemId;
-            Info.Count = Wire->Count;
-            Server->JettisonCargo(ClientId, Info);
+            const CJettisonCargoPacket* wire = static_cast<const CJettisonCargoPacket*>(packet);
+            XJettisonCargo info;
+            info.ObjectId = wire->m_ObjectID;
+            info.ItemId = wire->m_ItemID;
+            info.Count = wire->m_Count;
+            server->JettisonCargo(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
+        case FLPacketOpcode(FLPACKET_COMMON_ACTIVATETHRUSTERS):
         {
-            const FRpcActivateThrustersPacket* Wire = static_cast<const FRpcActivateThrustersPacket*>(Packet);
-            XActivateThrusters Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.bActivate = (Wire->bActive != 0);
-            Server->ActivateThrusters(ClientId, Info);
+            const CActivateThrustersPacket* wire = static_cast<const CActivateThrustersPacket*>(packet);
+            XActivateThrusters info;
+            info.ObjectId = wire->m_ObjectID;
+            info.bActivate = (wire->m_Active != 0);
+            server->ActivateThrusters(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_BEST_PATH):
         {
-            const FRpcRequestBestPathPacket* Wire = static_cast<const FRpcRequestBestPathPacket*>(Packet);
-            Server->RequestBestPath(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CRequestBestPathPacket* wire = static_cast<const CRequestBestPathPacket*>(packet);
+            server->RequestBestPath(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_GROUP_POSITIONS):
         {
-            const FRpcRequestGroupPositionsPacket* Wire = static_cast<const FRpcRequestGroupPositionsPacket*>(Packet);
-            Server->RequestGroupPositions(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CRequestGroupPositionsPacket* wire = static_cast<const CRequestGroupPositionsPacket*>(packet);
+            server->RequestGroupPositions(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_PLAYER_STATS):
         {
-            const FRpcRequestPlayerStatsPacket* Wire = static_cast<const FRpcRequestPlayerStatsPacket*>(Packet);
-            Server->RequestPlayerStats(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CRequestPlayerStatsPacket* wire = static_cast<const CRequestPlayerStatsPacket*>(packet);
+            server->RequestPlayerStats(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
+        case FLPacketOpcode(FLPACKET_COMMON_SET_MISSION_LOG):
         {
-            const FRpcSetMissionLogPacket* Wire = static_cast<const FRpcSetMissionLogPacket*>(Packet);
-            Server->SetMissionLog(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CSetMissionLogPacket* wire = static_cast<const CSetMissionLogPacket*>(packet);
+            server->SetMissionLog(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
+        case FLPacketOpcode(FLPACKET_COMMON_REQUEST_RANK_LEVEL):
         {
-            const FRpcRequestRankLevelPacket* Wire = static_cast<const FRpcRequestRankLevelPacket*>(Packet);
-            Server->RequestRankLevel(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CRequestRankLevelPacket* wire = static_cast<const CRequestRankLevelPacket*>(packet);
+            server->RequestRankLevel(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
+        case FLPacketOpcode(FLPACKET_COMMON_POP_UP_DIALOG):
         {
-            const FRpcPopUpDialogPacket* Wire = static_cast<const FRpcPopUpDialogPacket*>(Packet);
-            Server->PopUpDialog(ClientId, Wire->Buttons);
+            const CPopUpDialogPacket* wire = static_cast<const CPopUpDialogPacket*>(packet);
+            server->PopUpDialog(clientID, wire->m_Buttons);
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
+        case FLPacketOpcode(FLPACKET_COMMON_SET_INTERFACE_STATE):
         {
-            const FRpcSetInterfaceStatePacket* Wire = static_cast<const FRpcSetInterfaceStatePacket*>(Packet);
-            Server->SetInterfaceState(ClientId, Wire->Data, static_cast<int>(Wire->DataSize));
+            const CSetInterfaceStatePacket* wire = static_cast<const CSetInterfaceStatePacket*>(packet);
+            server->SetInterfaceState(clientID, wire->m_Data, static_cast<int>(wire->m_DataSize));
             break;
         }
-        case FlPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
+        case FLPacketOpcode(FLPACKET_COMMON_TRACTOROBJECTS):
         {
-            const FRpcTractorObjectsPacket* Wire = static_cast<const FRpcTractorObjectsPacket*>(Packet);
-            XTractorObjects Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.TractorEquipId = Wire->TractorEquipId;
-            Info.TargetIds = Wire->TargetIds;
-            Server->TractorObjects(ClientId, Info);
+            const CTractorObjectsPacket* wire = static_cast<const CTractorObjectsPacket*>(packet);
+            XTractorObjects info;
+            info.ObjectId = wire->m_ObjectID;
+            info.TractorEquipId = wire->m_TractorEquipID;
+            info.TargetIds = wire->m_TargetIDs;
+            server->TractorObjects(clientID, info);
             break;
         }
         default:
             break;
         }
-    } else if (Channel == kPacketChannelClient) {
-        switch (Opcode) {
-        case FlPacketOpcode(FLPACKET_CLIENT_LOGIN):
+    } else if (channel == PACKET_CHANNEL_CLIENT) {
+        switch (opcode) {
+        case FLPacketOpcode(FLPACKET_CLIENT_LOGIN):
             // Slot 18 - Login
             {
-                const FRpcClientLoginPacket* Wire = static_cast<const FRpcClientLoginPacket*>(Packet);
-                wchar_t AccountName[256];
-                wchar_t SecondString[256];
-                memcpy(AccountName, Wire->AccountName, sizeof(AccountName));
-                memcpy(SecondString, Wire->Password, sizeof(SecondString));
-                const unsigned char CreateFlag = Wire->CreateFlag;
-                wcsncpy(GStaticLoginInfo.AccountName, AccountName, 0x28);
-                wcsncpy(GStaticLoginInfo.Password, SecondString, 0x10);
-                *reinterpret_cast<unsigned char*>(&GStaticLoginInfo.CreateFlag) = CreateFlag;
-                GStaticLoginInfo.AccountName[39] = L'\0';
-                GStaticLoginInfo.Password[15] = L'\0';
-                Server->Login(GStaticLoginInfo, ClientId);
+                const CClientLoginPacket* wire = static_cast<const CClientLoginPacket*>(packet);
+                wchar_t accountName[256];
+                wchar_t password[256];
+                memcpy(accountName, wire->m_AccountName, sizeof(accountName));
+                memcpy(password, wire->m_Password, sizeof(password));
+                const unsigned char createFlag = wire->m_CreateFlag;
+                wcsncpy(g_StaticLoginInfo.AccountName, accountName, 0x28);
+                wcsncpy(g_StaticLoginInfo.Password, password, 0x10);
+                *reinterpret_cast<unsigned char*>(&g_StaticLoginInfo.CreateFlag) = createFlag;
+                g_StaticLoginInfo.AccountName[39] = L'\0';
+                g_StaticLoginInfo.Password[15] = L'\0';
+                server->Login(g_StaticLoginInfo, clientID);
             }
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION):
+        case FLPacketOpcode(FLPACKET_CLIENT_MUNCOLLISION):
             // Slot 53 - SPMunitionCollision
             {
-                const FRpcMunitionCollisionPacket* Wire = static_cast<const FRpcMunitionCollisionPacket*>(Packet);
-                SSPMunitionCollisionInfo Info;
-                Info.ProjectileArchId = Wire->ProjectileArchId;
-                Info.AttackerId = Wire->AttackerId;
-                Info.ObjectId = Wire->ObjectId;
-                Info.SubObjId = Wire->SubObjId;
-                std::memcpy(&Info.HitPosX, &Wire->HitPosition.x, 4u);
-                std::memcpy(&Info.HitPosY, &Wire->HitPosition.y, 4u);
-                std::memcpy(&Info.HitPosZ, &Wire->HitPosition.z, 4u);
-                Server->SPMunitionCollision(Info, ClientId);
+                const CMunitionCollisionPacket* wire = static_cast<const CMunitionCollisionPacket*>(packet);
+                SSPMunitionCollisionInfo info;
+                info.ProjectileArchId = wire->m_ProjectileArchID;
+                info.AttackerId = wire->m_AttackerID;
+                info.ObjectId = wire->m_ObjectID;
+                info.SubObjId = wire->m_SubObjID;
+                std::memcpy(&info.HitPosX, &wire->m_HitPosition.x, 4u);
+                std::memcpy(&info.HitPosY, &wire->m_HitPosition.y, 4u);
+                std::memcpy(&info.HitPosZ, &wire->m_HitPosition.z, 4u);
+                server->SPMunitionCollision(info, clientID);
             }
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTLAUNCH):
             // Slot 48 - PlayerLaunch
         {
-            const FRpcRequestLaunchPacket* Wire = static_cast<const FRpcRequestLaunchPacket*>(Packet);
-            Server->PlayerLaunch(Wire->Value, ClientId);
+            const CRequestLaunchPacket* wire = static_cast<const CRequestLaunchPacket*>(packet);
+            server->PlayerLaunch(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTCHARINFO):
             // Slot 19 - CharacterInfoReq
-            Server->CharacterInfoReq(ClientId, false);
+            server->CharacterInfoReq(clientID, false);
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER):
+        case FLPacketOpcode(FLPACKET_CLIENT_SELECTCHARACTER):
             // Slot 20 - CharacterSelect
         {
-            const FRpcSelectCharacterPacket* Wire = static_cast<const FRpcSelectCharacterPacket*>(Packet);
-            Server->CharacterSelect(Wire->CharacterId, ClientId);
+            const CSelectCharacterPacket* wire = static_cast<const CSelectCharacterPacket*>(packet);
+            server->CharacterSelect(wire->m_CharacterID, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_ENTERBASE):
+        case FLPacketOpcode(FLPACKET_CLIENT_ENTERBASE):
             // Slot 35 - BaseEnter
         {
-            const FRpcEnterBasePacket* Wire = static_cast<const FRpcEnterBasePacket*>(Packet);
-            Server->BaseEnter(Wire->Value, ClientId);
+            const CEnterBasePacket* wire = static_cast<const CEnterBasePacket*>(packet);
+            server->BaseEnter(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTBASEINFO):
             // Slot 39 - BaseInfoRequest
         {
-            const FRpcRequestBaseInfoPacket* Wire = static_cast<const FRpcRequestBaseInfoPacket*>(Packet);
+            const CRequestBaseInfoPacket* wire = static_cast<const CRequestBaseInfoPacket*>(packet);
             // The Server/BaseDB endpoint observes only zero versus nonzero.
-            Server->BaseInfoRequest(Wire->Id, ClientId, Wire->bFull != 0);
+            server->BaseInfoRequest(wire->m_ID, clientID, wire->m_Full != 0);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTLOCATIONINFO):
             // Slot 40 - LocationInfoRequest
         {
-            const FRpcRequestLocationInfoPacket* Wire = static_cast<const FRpcRequestLocationInfoPacket*>(Packet);
-            Server->LocationInfoRequest(Wire->Id, ClientId, Wire->bFull != 0);
+            const CRequestLocationInfoPacket* wire = static_cast<const CRequestLocationInfoPacket*>(packet);
+            server->LocationInfoRequest(wire->m_ID, clientID, wire->m_Full != 0);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_GFREQUESTSHIPINFO):
+        case FLPacketOpcode(FLPACKET_CLIENT_GFREQUESTSHIPINFO):
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE):
+        case FLPacketOpcode(FLPACKET_CLIENT_SYSTEM_SWITCH_OUT_COMPLETE):
             // Slot 47 - SystemSwitchOutComplete
         {
-            const FRpcSystemSwitchOutCompletePacket* Wire = static_cast<const FRpcSystemSwitchOutCompletePacket*>(Packet);
-            Server->SystemSwitchOutComplete(Wire->Value, ClientId);
+            const CSystemSwitchOutCompletePacket* wire = static_cast<const CSystemSwitchOutCompletePacket*>(packet);
+            server->SystemSwitchOutComplete(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION):
+        case FLPacketOpcode(FLPACKET_CLIENT_OBJCOLLISION):
             // Slot 55 - SPObjCollision
             {
-                const FRpcObjectCollisionPacket* Wire = static_cast<const FRpcObjectCollisionPacket*>(Packet);
-                SSPObjCollisionInfo Info;
-                Info.TargetObjectId = Wire->TargetObjectId;
-                Info.TargetSubObjId = Wire->TargetSubObjId;
-                Info.Pad_0x06 = 0;
-                Info.ObjectId = Wire->ObjectId;
-                Info.SubObjId = Wire->SubObjId;
-                std::memcpy(&Info.DamageBits, &Wire->Damage, 4u);
-                Server->SPObjCollision(Info, ClientId);
+                const CObjectCollisionPacket* wire = static_cast<const CObjectCollisionPacket*>(packet);
+                SSPObjCollisionInfo info;
+                info.TargetObjectId = wire->m_TargetObjectID;
+                info.TargetSubObjId = wire->m_TargetSubObjID;
+                info.Pad_0x06 = 0;
+                info.ObjectId = wire->m_ObjectID;
+                info.SubObjId = wire->m_SubObjID;
+                std::memcpy(&info.DamageBits, &wire->m_Damage, 4u);
+                server->SPObjCollision(info, clientID);
             }
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_EXITBASE):
+        case FLPacketOpcode(FLPACKET_CLIENT_EXITBASE):
             // Slot 36 - BaseExit
         {
-            const FRpcExitBasePacket* Wire = static_cast<const FRpcExitBasePacket*>(Packet);
-            Server->BaseExit(Wire->Value, ClientId);
+            const CExitBasePacket* wire = static_cast<const CExitBasePacket*>(packet);
+            server->BaseExit(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION):
+        case FLPacketOpcode(FLPACKET_CLIENT_ENTERLOCATION):
             // Slot 37 - LocationEnter
         {
-            const FRpcEnterLocationPacket* Wire = static_cast<const FRpcEnterLocationPacket*>(Packet);
-            Server->LocationEnter(Wire->Value, ClientId);
+            const CEnterLocationPacket* wire = static_cast<const CEnterLocationPacket*>(packet);
+            server->LocationEnter(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_EXITLOCATION):
+        case FLPacketOpcode(FLPACKET_CLIENT_EXITLOCATION):
             // Slot 38 - LocationExit
         {
-            const FRpcExitLocationPacket* Wire = static_cast<const FRpcExitLocationPacket*>(Packet);
-            Server->LocationExit(Wire->Value, ClientId);
+            const CExitLocationPacket* wire = static_cast<const CExitLocationPacket*>(packet);
+            server->LocationExit(wire->m_Value, clientID);
             break;
         }
         
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP):
-            Server->RequestCreateShip(ClientId);
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTCREATESHIP):
+            server->RequestCreateShip(clientID);
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_GFGOODSELL):
+        case FLPacketOpcode(FLPACKET_CLIENT_GFGOODSELL):
         {
-            const FRpcGfGoodSellPacket* Wire = static_cast<const FRpcGfGoodSellPacket*>(Packet);
-            SGFGoodSellInfo Info;
-            Info.BaseId = Wire->Field_0x00;
-            Info.GoodId = Wire->Field_0x04;
-            Info.Count = Wire->Field_0x08;
-            Server->GFGoodSell(Info, ClientId);
-            break;
-        }
-        case FlPacketOpcode(FLPACKET_CLIENT_GFGOODBUY):
-        {
-            const FRpcGfGoodBuyPacket* Wire = static_cast<const FRpcGfGoodBuyPacket*>(Packet);
-            SGFGoodBuyInfo Info;
-            Info.BaseId = Wire->Field_0x00;
-            Info.Null04 = Wire->Field_0x04;
-            Info.GoodId = Wire->Field_0x08;
-            Info.Count = Wire->Field_0x0c;
-            Server->GFGoodBuy(Info, ClientId);
+            const CGFGoodSellPacket* wire = static_cast<const CGFGoodSellPacket*>(packet);
+            SGFGoodSellInfo info;
+            info.BaseId = wire->Field_0x00;
+            info.GoodId = wire->Field_0x04;
+            info.Count = wire->Field_0x08;
+            server->GFGoodSell(info, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT):
+        case FLPacketOpcode(FLPACKET_CLIENT_GFGOODBUY):
         {
-            const FRpcGfSelectObjectPacket* Wire = static_cast<const FRpcGfSelectObjectPacket*>(Packet);
-            Server->GFObjSelect(Wire->Value, ClientId);
+            const CGFGoodBuyPacket* wire = static_cast<const CGFGoodBuyPacket*>(packet);
+            SGFGoodBuyInfo info;
+            info.BaseId = wire->Field_0x00;
+            info.Null04 = wire->Field_0x04;
+            info.GoodId = wire->Field_0x08;
+            info.Count = wire->Field_0x0c;
+            server->GFGoodBuy(info, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE):
+        case FLPacketOpcode(FLPACKET_CLIENT_GFSELECTOBJECT):
         {
-            const FRpcMissionResponsePacket* Wire = static_cast<const FRpcMissionResponsePacket*>(Packet);
-            Server->MissionResponse(Wire->OfferId, Wire->OfferKind, Wire->bAccepted, ClientId);
+            const CGFSelectObjectPacket* wire = static_cast<const CGFSelectObjectPacket*>(packet);
+            server->GFObjSelect(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH):
+        case FLPacketOpcode(FLPACKET_CLIENT_MISSIONRESPONSE):
         {
-            const FRpcRequestShipArchPacket* Wire = static_cast<const FRpcRequestShipArchPacket*>(Packet);
-            Server->ReqShipArch(Wire->Value, ClientId);
+            const CMissionResponsePacket* wire = static_cast<const CMissionResponsePacket*>(packet);
+            server->MissionResponse(wire->m_OfferID, wire->m_OfferKind, wire->m_Accepted, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQSHIPARCH):
         {
-            EquipDescList List;
-            FRpcServerEquipHandle Snapshot;
-            const FRpcRequestEquipmentPacket* Wire = static_cast<const FRpcRequestEquipmentPacket*>(Packet);
-            Wire->ExtractEquipment(&Snapshot);
-            if (Snapshot.Records != nullptr)
+            const CRequestShipArchPacket* wire = static_cast<const CRequestShipArchPacket*>(packet);
+            server->ReqShipArch(wire->m_Value, clientID);
+            break;
+        }
+        case FLPacketOpcode(FLPACKET_CLIENT_REQEQUIPMENT):
+        {
+            EquipDescList list;
+            CRPCServerEquipHandle snapshot;
+            const CRequestEquipmentPacket* wire = static_cast<const CRequestEquipmentPacket*>(packet);
+            wire->ExtractEquipment(&snapshot);
+            if (snapshot.m_Records != nullptr)
             {
-                for (std::list<FRpcServerEquipRecord*>::const_iterator It = Snapshot.Records->begin();
-                     It != Snapshot.Records->end(); ++It)
+                for (std::list<RPCServerEquipRecord*>::const_iterator it = snapshot.m_Records->begin();
+                     it != snapshot.m_Records->end(); ++it)
                 {
-                    const FRpcServerEquipRecord* Record = *It;
-                    const EquipDesc Default;
-                    List.Items.push_back(Default);
-                    EquipDesc& Desc = List.Items.back();
-                    Desc.set_arch_id(Record->ArchId);
-                    Desc.set_count(Record->Count);
-                    Desc.set_status(Record->Health);
-                    Desc.set_id(Record->Id);
-                    Desc.set_equipped(Record->bEquipped);
-                    // Native ignores the record's bMission byte here.
-                    if (Record->HardpointSize != 0)
+                    const RPCServerEquipRecord* record = *it;
+                    const EquipDesc blankEquip;
+                    list.Items.push_back(blankEquip);
+                    EquipDesc& desc = list.Items.back();
+                    desc.set_arch_id(record->archID);
+                    desc.set_count(record->count);
+                    desc.set_status(record->health);
+                    desc.set_id(record->id);
+                    desc.set_equipped(record->equipped);
+                    // Native ignores the record's mission byte here.
+                    if (record->hardpointSize != 0)
                     {
-                        CacheString Hardpoint;
-                        Hardpoint.Value = StringAlloc(Record->Hardpoint, false);
-                        Desc.set_hardpoint(Hardpoint);
+                        CacheString hardpoint;
+                        hardpoint.Value = StringAlloc(record->hardpoint, false);
+                        desc.set_hardpoint(hardpoint);
                     }
                     else
                     {
-                        Desc.make_internal();
+                        desc.make_internal();
                     }
                 }
             }
-            Server->ReqEquipment(List, ClientId);
+            server->ReqEquipment(list, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQCARGO):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQCARGO):
         {
-            EquipDescList List;
-            FRpcServerEquipHandle Snapshot;
-            const FRpcRequestCargoPacket* Wire = static_cast<const FRpcRequestCargoPacket*>(Packet);
-            Wire->ExtractEquipment(&Snapshot);
-            if (Snapshot.Records != nullptr)
+            EquipDescList list;
+            CRPCServerEquipHandle snapshot;
+            const CRequestCargoPacket* wire = static_cast<const CRequestCargoPacket*>(packet);
+            wire->ExtractEquipment(&snapshot);
+            if (snapshot.m_Records != nullptr)
             {
-                for (std::list<FRpcServerEquipRecord*>::const_iterator It = Snapshot.Records->begin();
-                     It != Snapshot.Records->end(); ++It)
+                for (std::list<RPCServerEquipRecord*>::const_iterator it = snapshot.m_Records->begin();
+                     it != snapshot.m_Records->end(); ++it)
                 {
-                    const FRpcServerEquipRecord* Record = *It;
-                    const EquipDesc Default;
-                    List.Items.push_back(Default);
-                    EquipDesc& Desc = List.Items.back();
-                    Desc.set_arch_id(Record->ArchId);
-                    Desc.set_count(Record->Count);
-                    Desc.set_status(Record->Health);
-                    Desc.set_id(Record->Id);
-                    Desc.set_equipped(Record->bEquipped);
-                    // Native ignores the record's bMission byte here.
-                    if (Record->HardpointSize != 0)
+                    const RPCServerEquipRecord* record = *it;
+                    const EquipDesc blankEquip;
+                    list.Items.push_back(blankEquip);
+                    EquipDesc& desc = list.Items.back();
+                    desc.set_arch_id(record->archID);
+                    desc.set_count(record->count);
+                    desc.set_status(record->health);
+                    desc.set_id(record->id);
+                    desc.set_equipped(record->equipped);
+                    // Native ignores the record's mission byte here.
+                    if (record->hardpointSize != 0)
                     {
-                        CacheString Hardpoint;
-                        Hardpoint.Value = StringAlloc(Record->Hardpoint, false);
-                        Desc.set_hardpoint(Hardpoint);
+                        CacheString hardpoint;
+                        hardpoint.Value = StringAlloc(record->hardpoint, false);
+                        desc.set_hardpoint(hardpoint);
                     }
                     else
                     {
-                        Desc.make_internal();
+                        desc.make_internal();
                     }
                 }
             }
-            Server->ReqCargo(List, ClientId);
+            server->ReqCargo(list, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQADDITEM):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQADDITEM):
         {
-            const FRpcRequestAddItemPacket* Wire = static_cast<const FRpcRequestAddItemPacket*>(Packet);
-            Server->ReqAddItem(Wire->ArchId, Wire->Hardpoint, Wire->Count, Wire->Health,
-                               Wire->bMounted, ClientId);
+            const CRequestAddItemPacket* wire = static_cast<const CRequestAddItemPacket*>(packet);
+            server->ReqAddItem(wire->m_ArchID, wire->m_Hardpoint, wire->m_Count, wire->m_Health,
+                               wire->m_Mounted, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQREMOVEITEM):
         {
-            const FRpcRequestRemoveItemPacket* Wire = static_cast<const FRpcRequestRemoveItemPacket*>(Packet);
-            Server->ReqRemoveItem(static_cast<unsigned short>(Wire->EquipId), Wire->Count, ClientId);
+            const CRequestRemoveItemPacket* wire = static_cast<const CRequestRemoveItemPacket*>(packet);
+            server->ReqRemoveItem(static_cast<unsigned short>(wire->m_EquipID), wire->m_Count, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQMODIFYITEM):
         {
-            const FRpcRequestModifyItemPacket* Wire = static_cast<const FRpcRequestModifyItemPacket*>(Packet);
-            Server->ReqModifyItem(static_cast<unsigned short>(Wire->EquipId), Wire->Hardpoint, Wire->Count,
-                                  Wire->Health, Wire->bMounted, ClientId);
+            const CRequestModifyItemPacket* wire = static_cast<const CRequestModifyItemPacket*>(packet);
+            server->ReqModifyItem(static_cast<unsigned short>(wire->m_EquipID), wire->m_Hardpoint, wire->m_Count,
+                                  wire->m_Health, wire->m_Mounted, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQSETCASH):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQSETCASH):
         {
-            const FRpcRequestSetCashPacket* Wire = static_cast<const FRpcRequestSetCashPacket*>(Packet);
-            Server->ReqSetCash(Wire->Value, ClientId);
+            const CRequestSetCashPacket* wire = static_cast<const CRequestSetCashPacket*>(packet);
+            server->ReqSetCash(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQCHANGECASH):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQCHANGECASH):
         {
-            const FRpcRequestChangeCashPacket* Wire = static_cast<const FRpcRequestChangeCashPacket*>(Packet);
-            Server->ReqChangeCash(Wire->Value, ClientId);
+            const CRequestChangeCashPacket* wire = static_cast<const CRequestChangeCashPacket*>(packet);
+            server->ReqChangeCash(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_SAVEGAME):
+        case FLPacketOpcode(FLPACKET_CLIENT_SAVEGAME):
         {
-            const FRpcSaveGamePacket* Wire = static_cast<const FRpcSaveGamePacket*>(Packet);
-            Server->SaveGame(Wire->CharacterId, Wire->Description, ClientId);
+            const CSaveGamePacket* wire = static_cast<const CSaveGamePacket*>(packet);
+            server->SaveGame(wire->m_CharacterID, wire->m_Description, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_MINEASTEROID):
+        case FLPacketOpcode(FLPACKET_CLIENT_MINEASTEROID):
         {
-            const FRpcMineAsteroidPacket* Wire = static_cast<const FRpcMineAsteroidPacket*>(Packet);
-            Vector Position;
-            std::memcpy(&Position.x, &Wire->Position.x, 4u);
-            std::memcpy(&Position.y, &Wire->Position.y, 4u);
-            std::memcpy(&Position.z, &Wire->Position.z, 4u);
-            Server->MineAsteroid(Wire->SystemId, Position, Wire->LootId, Wire->SecondaryLoot,
-                                 Wire->Quantity, ClientId);
+            const CMineAsteroidPacket* wire = static_cast<const CMineAsteroidPacket*>(packet);
+            Vector position;
+            std::memcpy(&position.x, &wire->m_Position.x, 4u);
+            std::memcpy(&position.y, &wire->m_Position.y, 4u);
+            std::memcpy(&position.z, &wire->m_Position.z, 4u);
+            server->MineAsteroid(wire->m_SystemID, position, wire->m_LootID, wire->m_SecondaryLoot,
+                                 wire->m_Quantity, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP):
+        case FLPacketOpcode(FLPACKET_CLIENT_DBGCREATESHIP):
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x26a,
                   "FLPACKET_CLIENT_DBGCREATESHIP encountered in release mode");
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM):
+        case FLPacketOpcode(FLPACKET_CLIENT_DBGLOADSYSTEM):
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x217,
                   "FLPACKET_CLIENT_DBGLOADSYSTEM encountered in release mode");
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_DOCK):
+        case FLPacketOpcode(FLPACKET_CLIENT_DOCK):
         {
-            const FRpcDockPacket* Wire = static_cast<const FRpcDockPacket*>(Packet);
-            Server->Dock(Wire->Value, ClientId);
+            const CDockPacket* wire = static_cast<const CDockPacket*>(packet);
+            server->Dock(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT):
+        case FLPacketOpcode(FLPACKET_CLIENT_DBGDESTROYOBJECT):
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x1e4,
                   "FLPACKET_CLIENT_DBGDESTROYOBJECT encountered in Final Release mode");
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE):
+        case FLPacketOpcode(FLPACKET_CLIENT_TRADERESPONSE):
         {
-            const FRpcTradeResponsePacket* Wire = static_cast<const FRpcTradeResponsePacket*>(Packet);
-            Server->TradeResponse(Wire->Data, static_cast<int>(Wire->DataSize), ClientId);
+            const CTradeResponsePacket* wire = static_cast<const CTradeResponsePacket*>(packet);
+            server->TradeResponse(wire->m_Data, static_cast<int>(wire->m_DataSize), clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_CARGOSCAN):
+        case FLPacketOpcode(FLPACKET_CLIENT_CARGOSCAN):
         {
-            const FRpcCargoScanPacket* Wire = static_cast<const FRpcCargoScanPacket*>(Packet);
-            Server->SPScanCargo(Wire->Field_0x00, Wire->Field_0x04, ClientId);
+            const CCargoScanPacket* wire = static_cast<const CCargoScanPacket*>(packet);
+            server->SPScanCargo(wire->Field_0x00, wire->Field_0x04, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE):
+        case FLPacketOpcode(FLPACKET_CLIENT_DBGCONSOLE):
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x204,
                   "FLPACKET_CLIENT_DBGCONSOLE encountered in release mode");
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_DBGFREESYSTEM):
+        case FLPacketOpcode(FLPACKET_CLIENT_DBGFREESYSTEM):
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x227,
                   "FLPACKET_CLIENT_DBGFREESYSTEM encountered in release mode");
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_SETMANEUVER):
+        case FLPacketOpcode(FLPACKET_CLIENT_SETMANEUVER):
         {
-            const FRpcSetManeuverPacket* Wire = static_cast<const FRpcSetManeuverPacket*>(Packet);
-            XSetManeuver Info;
-            Info.ShipFrom = Wire->ShipFrom;
-            Info.ObjectId = Wire->ObjectId;
-            Info.Flag = Wire->Flag;
-            Server->SetManeuver(ClientId, Info);
+            const CSetManeuverPacket* wire = static_cast<const CSetManeuverPacket*>(packet);
+            XSetManeuver info;
+            info.ShipFrom = wire->m_ShipFrom;
+            info.ObjectId = wire->m_ObjectID;
+            info.Flag = wire->m_Flag;
+            server->SetManeuver(clientID, info);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_DBGRELOCATE_SHIP):
+        case FLPacketOpcode(FLPACKET_CLIENT_DBGRELOCATE_SHIP):
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s",
                   "E:\\FL\\Scratch\\Source\\Network\\FLServerPacketHandler.cpp", 0x1f5,
                   "FLPACKET_CLIENT_DBGRELOCATE_SHIP encountered in Final Release mode");
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_EVENT):
         {
-            const FRpcRequestEventPacket* Wire = static_cast<const FRpcRequestEventPacket*>(Packet);
-            const int Tail = static_cast<signed char>(Wire->bFlag);
-            Server->RequestEvent(static_cast<int>(Wire->EventType), Wire->ShipId, Wire->TargetId, Wire->SecondId,
-                                 static_cast<unsigned long>(Tail), ClientId);
+            const CRequestEventPacket* wire = static_cast<const CRequestEventPacket*>(packet);
+            const int signExtendedFlag = static_cast<signed char>(wire->m_Flag);
+            server->RequestEvent(static_cast<int>(wire->m_EventType), wire->m_ShipID, wire->m_TargetID, wire->m_SecondID,
+                                 static_cast<unsigned long>(signExtendedFlag), clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_CANCEL):
         {
-            const FRpcRequestCancelPacket* Wire = static_cast<const FRpcRequestCancelPacket*>(Packet);
-            const int Tail = static_cast<signed char>(Wire->Field_0x0c);
-            Server->RequestCancel(static_cast<int>(Wire->EventType), Wire->ShipId, Wire->TargetId,
-                                  static_cast<unsigned long>(Tail), ClientId);
+            const CRequestCancelPacket* wire = static_cast<const CRequestCancelPacket*>(packet);
+            const int signExtendedArg3 = static_cast<signed char>(wire->Field_0x0c);
+            server->RequestCancel(static_cast<int>(wire->m_EventType), wire->m_ShipID, wire->m_TargetID,
+                                  static_cast<unsigned long>(signExtendedArg3), clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED):
+        case FLPacketOpcode(FLPACKET_CLIENT_INTERFACEITEMUSED):
         {
-            const FRpcInterfaceItemUsedPacket* Wire = static_cast<const FRpcInterfaceItemUsedPacket*>(Packet);
-            Server->InterfaceItemUsed(ClientId, Wire->Value);
+            const CInterfaceItemUsedPacket* wire = static_cast<const CInterfaceItemUsedPacket*>(packet);
+            server->InterfaceItemUsed(clientID, wire->m_Value);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQCOLLISIONGROUPS):
         {
-            const FRpcRequestCollisionGroupsPacket* Wire = static_cast<const FRpcRequestCollisionGroupsPacket*>(Packet);
-            Server->ReqCollisionGroups(Wire->Groups, ClientId);
+            const CRequestCollisionGroupsPacket* wire = static_cast<const CRequestCollisionGroupsPacket*>(packet);
+            server->ReqCollisionGroups(wire->m_Groups, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_COMMCOMPLETE):
+        case FLPacketOpcode(FLPACKET_CLIENT_COMMCOMPLETE):
         {
-            const FRpcCommCompletePacket* Wire = static_cast<const FRpcCommCompletePacket*>(Packet);
-            Server->CommComplete(Wire->Field_0x00, Wire->Field_0x04, Wire->Field_0x08,
-                                 static_cast<CommResult>(Wire->Field_0x0c));
+            const CCommCompletePacket* wire = static_cast<const CCommCompletePacket*>(packet);
+            server->CommComplete(wire->Field_0x00, wire->Field_0x04, wire->Field_0x08,
+                                 static_cast<CommResult>(wire->Field_0x0c));
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO):
-            Server->NewCharacterInfoReq(ClientId);
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUESTNEWCHARINFO):
+            server->NewCharacterInfoReq(clientID);
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR):
+        case FLPacketOpcode(FLPACKET_CLIENT_CREATENEWCHAR):
         {
-            const FRpcCreateNewCharacterPacket* Wire = static_cast<const FRpcCreateNewCharacterPacket*>(Packet);
-            wcscpy(GStaticCreateCharacterInfo.Name, Wire->Name);
-            GStaticCreateCharacterInfo.FactionId = Wire->FactionId;
-            GStaticCreateCharacterInfo.BaseId = Wire->BaseId;
-            GStaticCreateCharacterInfo.PackageId = Wire->PackageId;
-            GStaticCreateCharacterInfo.PilotId = Wire->PilotId;
-            Server->CreateNewCharacter(GStaticCreateCharacterInfo, ClientId);
-            break;
-        }
-        case FlPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR):
-        {
-            const FRpcDestroyCharacterPacket* Wire = static_cast<const FRpcDestroyCharacterPacket*>(Packet);
-            Server->DestroyCharacter(Wire->CharacterId, ClientId);
+            const CCreateNewCharacterPacket* wire = static_cast<const CCreateNewCharacterPacket*>(packet);
+            wcscpy(g_StaticCreateCharacterInfo.Name, wire->m_Name);
+            g_StaticCreateCharacterInfo.FactionId = wire->m_FactionID;
+            g_StaticCreateCharacterInfo.BaseId = wire->m_BaseID;
+            g_StaticCreateCharacterInfo.PackageId = wire->m_PackageID;
+            g_StaticCreateCharacterInfo.PilotId = wire->m_PilotID;
+            server->CreateNewCharacter(g_StaticCreateCharacterInfo, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS):
+        case FLPacketOpcode(FLPACKET_CLIENT_DESTROYCHAR):
         {
-            const FRpcRequestHullStatusPacket* Wire = static_cast<const FRpcRequestHullStatusPacket*>(Packet);
-            Server->ReqHullStatus(Wire->Value, ClientId);
+            const CDestroyCharacterPacket* wire = static_cast<const CDestroyCharacterPacket*>(packet);
+            server->DestroyCharacter(wire->m_CharacterID, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQHULLSTATUS):
         {
-            const FRpcGfGoodVaporizedPacket* Wire = static_cast<const FRpcGfGoodVaporizedPacket*>(Packet);
-            SGFGoodVaporizedInfo Info;
-            Info.Field_0x00 = Wire->Field_0x00;
-            Info.Field_0x04 = Wire->Field_0x04;
-            Info.Field_0x08 = Wire->Field_0x08;
-            Server->GFGoodVaporized(Info, ClientId);
+            const CRequestHullStatusPacket* wire = static_cast<const CRequestHullStatusPacket*>(packet);
+            server->ReqHullStatus(wire->m_Value, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION):
+        case FLPacketOpcode(FLPACKET_CLIENT_GFGOODVAPORIZED):
         {
-            const FRpcBadlandsObjectCollisionPacket* Wire = static_cast<const FRpcBadlandsObjectCollisionPacket*>(Packet);
-            SSPBadLandsObjCollisionInfo Info;
-            Info.BadLandsObjId = Wire->BadLandsObjId;
-            Info.ObjectId = Wire->ObjectId;
-            Info.SubObjId = Wire->SubObjId;
-            Server->SPBadLandsObjCollision(Info, ClientId);
-        }
-            break;
-        case FlPacketOpcode(FLPACKET_CLIENT_LAUNCHCOMPLETE):
-        {
-            const FRpcLaunchCompletePacket* Wire = static_cast<const FRpcLaunchCompletePacket*>(Packet);
-            Server->LaunchComplete(Wire->Field_0x00, Wire->Field_0x04);
+            const CGFGoodVaporizedPacket* wire = static_cast<const CGFGoodVaporizedPacket*>(packet);
+            SGFGoodVaporizedInfo info;
+            info.Field_0x00 = wire->Field_0x00;
+            info.Field_0x04 = wire->Field_0x04;
+            info.Field_0x08 = wire->Field_0x08;
+            server->GFGoodVaporized(info, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_HAIL):
+        case FLPacketOpcode(FLPACKET_CLIENT_BADLANDSOBJCOLLISION):
         {
-            const FRpcHailPacket* Wire = static_cast<const FRpcHailPacket*>(Packet);
-            Server->Hail(Wire->Field_0x00, Wire->Field_0x04, Wire->Field_0x08);
+            const CBadlandsObjectCollisionPacket* wire = static_cast<const CBadlandsObjectCollisionPacket*>(packet);
+            SSPBadLandsObjCollisionInfo info;
+            info.BadLandsObjId = wire->m_BadLandsObjID;
+            info.ObjectId = wire->m_ObjectID;
+            info.SubObjId = wire->m_SubObjID;
+            server->SPBadLandsObjCollision(info, clientID);
+        }
+            break;
+        case FLPacketOpcode(FLPACKET_CLIENT_LAUNCHCOMPLETE):
+        {
+            const CLaunchCompletePacket* wire = static_cast<const CLaunchCompletePacket*>(packet);
+            server->LaunchComplete(wire->Field_0x00, wire->Field_0x04);
+            break;
+        }
+        case FLPacketOpcode(FLPACKET_CLIENT_HAIL):
+        {
+            const CHailPacket* wire = static_cast<const CHailPacket*>(packet);
+            server->Hail(wire->Field_0x00, wire->Field_0x04, wire->Field_0x08);
             break;
         }
         
-        case FlPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQUEST_USE_ITEM):
         {
-            const FRpcRequestUseItemPacket* Wire = static_cast<const FRpcRequestUseItemPacket*>(Packet);
-            SSPUseItem Info;
-            Info.ObjectId = Wire->ObjectId;
-            Info.ItemId = Wire->ItemId;
-            Info.Count = Wire->Count;
-            Server->SPRequestUseItem(Info, ClientId);
+            const CRequestUseItemPacket* wire = static_cast<const CRequestUseItemPacket*>(packet);
+            SSPUseItem info;
+            info.ObjectId = wire->m_ObjectID;
+            info.ItemId = wire->m_ItemID;
+            info.Count = wire->m_Count;
+            server->SPRequestUseItem(info, clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_ABORT_MISSION):
+        case FLPacketOpcode(FLPACKET_CLIENT_ABORT_MISSION):
         {
-            const FRpcAbortMissionPacket* Wire = static_cast<const FRpcAbortMissionPacket*>(Packet);
-            Server->AbortMission(ClientId, Wire->Value);
+            const CAbortMissionPacket* wire = static_cast<const CAbortMissionPacket*>(packet);
+            server->AbortMission(clientID, wire->m_Value);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE):
-            Server->CharacterSkipAutosave(ClientId);
+        case FLPacketOpcode(FLPACKET_CLIENT_SKIP_AUTOSAVE):
+            server->CharacterSkipAutosave(clientID);
             break;
-        case FlPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE):
+        case FLPacketOpcode(FLPACKET_CLIENT_JUMPINCOMPLETE):
         {
-            const FRpcJumpInCompletePacket* Wire = static_cast<const FRpcJumpInCompletePacket*>(Packet);
-            Server->JumpInComplete(Wire->Field_0x00, Wire->Field_0x04);
-            break;
-        }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY):
-        {
-            const FRpcRequestInvincibilityPacket* Wire = static_cast<const FRpcRequestInvincibilityPacket*>(Packet);
-            Server->SPRequestInvincibility(Wire->ShipId, Wire->bInvincible,
-                                           static_cast<InvincibilityReason>(Wire->Reason), ClientId);
+            const CJumpInCompletePacket* wire = static_cast<const CJumpInCompletePacket*>(packet);
+            server->JumpInComplete(wire->Field_0x00, wire->Field_0x04);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQINVINCIBILITY):
         {
-            const FRpcMissionSaveBPacket* Wire = static_cast<const FRpcMissionSaveBPacket*>(Packet);
-            Server->MissionSaveB(ClientId, Wire->Value);
+            const CRequestInvincibilityPacket* wire = static_cast<const CRequestInvincibilityPacket*>(packet);
+            server->SPRequestInvincibility(wire->m_ShipID, wire->m_Invincible,
+                                           static_cast<InvincibilityReason>(wire->m_Reason), clientID);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE):
+        case FLPacketOpcode(FLPACKET_CLIENT_MISSIONSAVEB):
         {
-            const FRpcRequestDifficultyScalePacket* Wire = static_cast<const FRpcRequestDifficultyScalePacket*>(Packet);
-            Server->ReqDifficultyScale(Wire->Value, ClientId);
+            const CMissionSaveBPacket* wire = static_cast<const CMissionSaveBPacket*>(packet);
+            server->MissionSaveB(clientID, wire->m_Value);
             break;
         }
-        case FlPacketOpcode(FLPACKET_CLIENT_RTCDONE):
+        case FLPacketOpcode(FLPACKET_CLIENT_REQDIFFICULTYSCALE):
         {
-            const FRpcRtcDonePacket* Wire = static_cast<const FRpcRtcDonePacket*>(Packet);
-            Server->RTCDone(ClientId, Wire->Value);
+            const CRequestDifficultyScalePacket* wire = static_cast<const CRequestDifficultyScalePacket*>(packet);
+            server->ReqDifficultyScale(wire->m_Value, clientID);
+            break;
+        }
+        case FLPacketOpcode(FLPACKET_CLIENT_RTCDONE):
+        {
+            const CRTCDonePacket* wire = static_cast<const CRTCDonePacket*>(packet);
+            server->RTCDone(clientID, wire->m_Value);
             break;
         }
         default:
@@ -746,8 +750,8 @@ static void DispatchClientPacket(unsigned int ClientId, FPacketBase* Packet)
     }
 }
 
-void HandleClientPacket(unsigned int ClientId, FPacketBase* Packet)
+void HandleClientPacket(unsigned int clientID, CDAPacket* packet)
 {
-    DispatchClientPacket(ClientId, Packet);
-    Packet->Release();
+    DispatchClientPacket(clientID, packet);
+    packet->Release();
 }

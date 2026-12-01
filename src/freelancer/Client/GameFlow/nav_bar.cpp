@@ -1921,15 +1921,15 @@ void NavBar::MakeScaledBackground(float Scale, char const* Mesh, Vector const* P
     Xform.Rotation.E[2][0] = 0.0f;
     Xform.Rotation.E[2][1] = 0.0f;
     Xform.Rotation.E[2][2] = 1.0f;
-    const Transform* const CurrentTransform = DALib::Engine->GetInstanceTransform(Instance);
+    const Transform* const CurrentTransform = DALib::g_Engine->GetInstanceTransform(Instance);
     Xform.Translation.x = CurrentTransform->Translation.x;
     Xform.Translation.y = CurrentTransform->Translation.y;
     Xform.Translation.z = CurrentTransform->Translation.z;
     if (G_NavBarMath == nullptr)
         G_NavBarMath = Acquire3DMathEngine();
     G_NavBarMath->Scale(Xform.Rotation, Xform.Rotation, Scale);
-    DALib::Engine->SetInstanceMatrix(Instance, &Xform);
-    DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+    DALib::g_Engine->SetInstanceMatrix(Instance, &Xform);
+    DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
 }
 
 void NavBarEnsure()

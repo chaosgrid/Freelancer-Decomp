@@ -386,7 +386,7 @@ void RoomData::read_set_script(char const* RelPath)
 void RoomData::read_from_ini(char const* RelPath)
 {
     char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::Data);
+    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
 
     INI_Reader Reader;
     if (!Reader.open(FullPath, false))
@@ -754,7 +754,7 @@ void RoomData::enumerate_CharacterPlacement_ini(
     void(__cdecl* Callback)(int, INI_Reader*, void*), void* Context) const
 {
     char FullPath[kPathChars];
-    GetFileSysPath(FullPath, File, DALib::Data);
+    GetFileSysPath(FullPath, File, DALib::g_Data);
 
     INI_Reader Reader;
     if (!Reader.open(FullPath, false))

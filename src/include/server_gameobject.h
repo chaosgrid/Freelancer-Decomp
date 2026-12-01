@@ -374,7 +374,7 @@ public:
     // Retail slot +0x164 (Ship .text:06d01040, Solar .text:06d02c50, Loot
     // .text:06cf2440, CounterMeasure .text:06ce6200): COMMON.DLL::CObject::Alloc
     // with the subclass's literal ObjectClass into CBase::Object,
-    // Archetype::Root::create_instance(Object), DALib::Engine vtable +0x6c,
+    // Archetype::Root::create_instance(Object), DALib::g_Engine vtable +0x6c,
     // CObject::open(Arch) and CBase::advise(true). The ORDER differs per
     // subclass (Ship advises before open, Solar opens first, Loot opens first and
     // creates the instance last) and so does the result (Ship/Solar:
@@ -1310,7 +1310,7 @@ public:
 // ---------------------------------------------------------------------------
 // Loot -- create() = CObject::Alloc(0x803), .text:06cf2440: narrows the fresh
 // CObject with (ObjectClass & 0x803) == 0x803 only for the open() call, then
-// CBase::advise(true), Archetype::Root::create_instance, DALib::Engine +0x6c,
+// CBase::advise(true), Archetype::Root::create_instance, DALib::g_Engine +0x6c,
 // and returns get_index() != -1 (see Loot::create for the two port gaps).
 // ---------------------------------------------------------------------------
 class Loot : public GameObject

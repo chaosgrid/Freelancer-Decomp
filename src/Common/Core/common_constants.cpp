@@ -254,7 +254,7 @@ namespace PhySys
 }
 
 
-// 0x06304990 ?ReadConstants@@YA_NPBD@Z. Path through GetFileSysPath with *DALib::Data; an
+// 0x06304990 ?ReadConstants@@YA_NPBD@Z. Path through GetFileSysPath with *DALib::g_Data; an
 // unopenable file returns false with no message; otherwise every block is read and true is
 // returned (the reader is never closed explicitly, its destructor does it). The retail body is
 // one long is_value chain per block; the port walks key tables per block, which tests the same
@@ -262,7 +262,7 @@ namespace PhySys
 bool __cdecl ReadConstants(char const* RelPath)
 {
     char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::Data);
+    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
 
     INI_Reader Reader;
     if (!Reader.open(FullPath, false))

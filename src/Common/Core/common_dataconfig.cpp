@@ -14,7 +14,7 @@
 #include "common_newchar.h"    // NewChar::TheDB, RtcSlider, pub::StateGraph
 #include "common_reputation.h" // Reputation::Startup / Shutdown, costume descriptions
 #include "common_universe.h"   // Universe::Startup / Shutdown
-#include "DALib.h"             // DALib::Data
+#include "DALib.h"             // DALib::g_Data
 #include "dacom.h"             // FDUMP
 
 namespace
@@ -164,7 +164,7 @@ namespace
 int __cdecl DataConfig::startup(char const* IniPath, Archetype::ICliObjFactory* Factory,
                                 ProgressCB* Progress)
 {
-    // FUN_06308e60. No DALib::Data test.
+    // FUN_06308e60. No DALib::g_Data test.
     if (GDataConfigRefCount != 0)
     {
         GDataConfigRefCount += 1;

@@ -120,16 +120,16 @@ unsigned BestPathWaypointHash(int Index);
 // player's waypoints and serve every record's one-shot bits.
 void BestPathObjectivesChanged();
 
-struct FServerReplaceMissionObjectiveInfo; // rpc_iclient_args.h
-struct FServerSetMissionObjectivesInfo;
-struct FServerMissionObjectiveStateInfo;
+struct ServerReplaceMissionObjectiveInfo; // rpc_iclient_args.h
+struct ServerSetMissionObjectivesInfo;
+struct ServerMissionObjectiveStateInfo;
 
 // FUN_005a5b60 -- IClient slot 71 (REPLACEMISSIONOBJECTIVE). Info: +0x00 key, +0x04 FmtStr,
 // +0x1c the record's +0x18, +0x20 byte record index.
-void BestPathReplaceObjective(FServerReplaceMissionObjectiveInfo const* Info);
+void BestPathReplaceObjective(ServerReplaceMissionObjectiveInfo const* Info);
 // LAB_005a5bc0 -- IClient slot 72 (SETMISSIONOBJECTIVES). Info: +0x00 key, +0x04 record array
 // (0x1c each), +0x08 count, +0x0c FmtStr title, +0x24 FmtStr text, +0x3c byte.
-void BestPathSetObjectives(FServerSetMissionObjectivesInfo const* Info);
+void BestPathSetObjectives(ServerSetMissionObjectivesInfo const* Info);
 // LAB_005a5e80 -- IClient slot 73 (SETMISSIONOBJECTIVESTATE). Info: +0x00 key, +0x04 byte
 // record index, +0x08 the record's new +0x18.
-void BestPathSetObjectiveState(FServerMissionObjectiveStateInfo const* Info);
+void BestPathSetObjectiveState(ServerMissionObjectiveStateInfo const* Info);

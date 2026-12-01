@@ -435,7 +435,7 @@ namespace
 }
 
 // FUN_00405930 (thiscall, RET 8: Instance, bRecurseChildren). No test of the cache or of
-// DALib::Engine.
+// DALib::g_Engine.
 void FPartCache::MarkHidden(InstanceIndex Instance, bool bRecurseChildren)
 {
     const InstanceIndex kInvalid = InvalidInstanceIndex;
@@ -447,13 +447,13 @@ void FPartCache::MarkHidden(InstanceIndex Instance, bool bRecurseChildren)
     if (!bRecurseChildren)
         return;
 
-    InstanceIndex Child = DALib::Engine->GetRelatedInstance(Instance, 0, kInvalid);
+    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, kInvalid);
     while (Child != kInvalid)
     {
         Found = PartCacheFindRecord(this, Child);
         if (Found != nullptr)
             Found->bHidden = 1;
-        Child = DALib::Engine->GetRelatedInstance(Instance, 0, Child);
+        Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, Child);
     }
 }
 
@@ -470,7 +470,7 @@ void FPartCache::ClearHiddenActive()
 }
 
 // FUN_00405a00 (thiscall, RET 0xc: Instance, bRecurseChildren, Tag). Returns whether any
-// record matched. No test of the cache, of the vertex array or of DALib::Engine.
+// record matched. No test of the cache, of the vertex array or of DALib::g_Engine.
 bool FPartCache::ActivatePart(InstanceIndex Instance, bool bRecurseChildren, unsigned Tag)
 {
     const InstanceIndex kInvalid = InvalidInstanceIndex;
@@ -486,7 +486,7 @@ bool FPartCache::ActivatePart(InstanceIndex Instance, bool bRecurseChildren, uns
     if (!bRecurseChildren)
         return bFound;
 
-    InstanceIndex Child = DALib::Engine->GetRelatedInstance(Instance, 0, kInvalid);
+    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, kInvalid);
     while (Child != kInvalid)
     {
         Found = PartCacheFindRecord(this, Child);
@@ -495,7 +495,7 @@ bool FPartCache::ActivatePart(InstanceIndex Instance, bool bRecurseChildren, uns
             bFound = true;
             PartCacheActivateRecord(Found, Tag);
         }
-        Child = DALib::Engine->GetRelatedInstance(Instance, 0, Child);
+        Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, Child);
     }
     return bFound;
 }
@@ -508,7 +508,7 @@ bool FPartCache::Build(InstanceIndex Instance, unsigned Tag)
     if (Instance == kInvalid)
         return false;
 
-    IEngine* Engine = DALib::Engine;
+    IEngine* Engine = DALib::g_Engine;
 
     // FUN_004058e0's body inlined.
     if (this->Entries != nullptr)
@@ -684,9 +684,9 @@ namespace
 void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
 {
     // FUN_00406510.
-    PartDrawApplyStates(DALib::Pipeline, kPartDrawStatesOff);
-    DALib::Pipeline->SetTextureStageTexture(0, nullptr);
-    PartDrawApplyStates(DALib::Pipeline, kPartDrawColourVertexOn);
+    PartDrawApplyStates(DALib::g_Pipeline, kPartDrawStatesOff);
+    DALib::g_Pipeline->SetTextureStageTexture(0, nullptr);
+    PartDrawApplyStates(DALib::g_Pipeline, kPartDrawColourVertexOn);
     if (TotalVertices == 0)
     {
         return;
@@ -705,7 +705,7 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
     Source.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
     unsigned IndexTotal = 0;
     FVertexMemoryLock LockOut; // vertex buffer, FVF, base vertex, memory
-    DALib::VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, TotalVertices, &LockOut);
+    DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, TotalVertices, &LockOut);
 
     // The stride of the locked FVF.
     unsigned const Fvf = static_cast<unsigned>(LockOut.Listing.Fvf);
@@ -762,17 +762,17 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
         Source.SrcCount = Entry->VertexCount;
         unsigned char* const Dest =
             (unsigned char*)LockOut.Vertices + Stride * static_cast<int>(VertexTotal);
-        DALib::VertexBuffer->CopyVertexData(
+        DALib::g_VertexBuffer->CopyVertexData(
             Dest, LockOut.Listing.Fvf, &Source, 0, Entry->VertexCount);
         VertexTotal += Entry->VertexCount;
     }
-    DALib::VertexBuffer->UnlockVertexMemory(&LockOut);
+    DALib::g_VertexBuffer->UnlockVertexMemory(&LockOut);
 
     unsigned long const* Stage = kPartDrawStage0;
     unsigned long Type = Stage[0];
     while (Type != 0)
     {
-        DALib::Pipeline->SetTextureStageState(0, static_cast<int>(Type), static_cast<int>(Stage[1]));
+        DALib::g_Pipeline->SetTextureStageState(0, static_cast<int>(Type), static_cast<int>(Stage[1]));
         Type = Stage[2];
         Stage += 2;
     }
@@ -780,7 +780,7 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
     // Pipeline state 7 (seeded 1 before the query) picks one combined modelview or a separate
     // world and view.
     int bCombined = 1;
-    DALib::Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &bCombined);
+    DALib::g_Pipeline->GetPipelineState(Render::PipelineStateViewspaceLights, &bCombined);
     if (bCombined != 0)
     {
         Transform const* const View =
@@ -788,19 +788,19 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
         Transform Product;
         PartCacheMath()->MulTransform(Product, *View, *Xform);
         Transform Modelview = Product;
-        DALib::Pipeline->SetModelview(&Modelview);
+        DALib::g_Pipeline->SetModelview(&Modelview);
     }
     else
     {
-        DALib::Pipeline->SetWorld(Xform);
-        DALib::Pipeline->SetView(Camera->GetViewTransform());
+        DALib::g_Pipeline->SetWorld(Xform);
+        DALib::g_Pipeline->SetView(Camera->GetViewTransform());
     }
 
     // D3DPT_LINELIST over everything placed above.
-    DALib::Pipeline->DrawIndexedPrimitiveVb(2, LockOut.Listing.VertexBuffer,
+    DALib::g_Pipeline->DrawIndexedPrimitiveVb(2, LockOut.Listing.VertexBuffer,
                                             static_cast<unsigned>(LockOut.Listing.BaseVertex), VertexTotal,
                                             MergedIndices, IndexTotal, 0);
-    PartDrawApplyStates(DALib::Pipeline, kPartDrawColourVertexOff);
+    PartDrawApplyStates(DALib::g_Pipeline, kPartDrawColourVertexOff);
 }
 
 // FUN_00402580
@@ -813,34 +813,34 @@ int BindRendererLods(InstanceIndex Instance, int PreferredLod, FRendererLodMap* 
     if (Saved != nullptr)
     {
         int Current = 0;
-        if (DALib::Renderer->GetInstanceCurrentLod(Instance, &Current) >= 0)
+        if (DALib::g_Renderer->GetInstanceCurrentLod(Instance, &Current) >= 0)
             (*Saved)[Instance] = Current;
     }
 
     int LodCount = 0;
-    DALib::Renderer->GetInstanceLodCount(Instance, &LodCount);
+    DALib::g_Renderer->GetInstanceLodCount(Instance, &LodCount);
     int MaxIndex = 0;
     if (LodCount > 0)
         MaxIndex = LodCount - 1;
     int Lod = PreferredLod;
     if (PreferredLod > MaxIndex)
         Lod = MaxIndex;
-    DALib::Renderer->SetInstanceLod(Instance, Lod);
+    DALib::g_Renderer->SetInstanceLod(Instance, Lod);
     if (MaxIndex > 0)
         LargestMax = MaxIndex;
 
-    InstanceIndex Child = DALib::Engine->GetRelatedInstance(Instance, 0, -1);
+    InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, -1);
     while (Child != InvalidInstanceIndex)
     {
         if (Saved != nullptr)
         {
             int Current = 0;
-            if (DALib::Renderer->GetInstanceCurrentLod(Child, &Current) >= 0)
+            if (DALib::g_Renderer->GetInstanceCurrentLod(Child, &Current) >= 0)
                 (*Saved)[Child] = Current;
         }
 
         int ChildCount = 0;
-        DALib::Renderer->GetInstanceLodCount(Child, &ChildCount);
+        DALib::g_Renderer->GetInstanceLodCount(Child, &ChildCount);
         int ChildMax = 0;
         if (ChildCount > 0)
             ChildMax = ChildCount - 1;
@@ -848,11 +848,11 @@ int BindRendererLods(InstanceIndex Instance, int PreferredLod, FRendererLodMap* 
         int ChildLod = PreferredLod;
         if (PreferredLod > ChildMax + 1)
             ChildLod = ChildMax + 1;
-        DALib::Renderer->SetInstanceLod(Child, ChildLod);
+        DALib::g_Renderer->SetInstanceLod(Child, ChildLod);
         if (ChildMax > LargestMax)
             LargestMax = ChildMax;
 
-        Child = DALib::Engine->GetRelatedInstance(Instance, 0, Child);
+        Child = DALib::g_Engine->GetRelatedInstance(Instance, 0, Child);
     }
     return LargestMax;
 }
@@ -866,13 +866,13 @@ void ApplyRendererDetailQueue(InstanceIndex /*UnusedInstance*/, FRendererLodMap 
         int DetailIndex = It->second;
 
         int LodCount = 0;
-        DALib::Renderer->GetInstanceLodCount(Inst, &LodCount);
+        DALib::g_Renderer->GetInstanceLodCount(Inst, &LodCount);
         int MaxIndex = 0;
         if (LodCount > 0)
             MaxIndex = LodCount - 1;
         if (DetailIndex > MaxIndex)
             DetailIndex = MaxIndex;
 
-        DALib::Renderer->SetInstanceLod(Inst, DetailIndex);
+        DALib::g_Renderer->SetInstanceLod(Inst, DetailIndex);
     }
 }

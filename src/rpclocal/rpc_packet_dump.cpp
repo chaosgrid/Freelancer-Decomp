@@ -58,16 +58,16 @@
 // transport.
 
 // DAT_06db3d88; every body below pushes this same pointer.
-static const char* const kRpcDumpEol = "\n";
+static const char* const g_RPCDumpEol = "\n";
 
 // Packet vtable slot +0x0c: eleven bodies serving twelve types. See rpc_packet_dump.cpp.
 // ---------------------------------------------------------------------------
 // ch2 0x01 FLPACKET_SERVER_CONNECTRESPONSE -- LAB_06da8240.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_SERVER_CONNECTRESPONSE::Dump(std::ostream& Out) const {
-    Out << "   Client ID: ";
-    Out << Wire.ClientId;                                     // packet+0x20
-    Out << kRpcDumpEol;
+void CServerConnectResponsePacket::Dump(std::ostream& out) const {
+    out << "   Client ID: ";
+    out << m_Wire.clientID;                                     // packet+0x20
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
@@ -75,41 +75,41 @@ void FPacket_FLPACKET_SERVER_CONNECTRESPONSE::Dump(std::ostream& Out) const {
 // The field is read as ONE BYTE and streamed through the unsigned char overload, so it
 // prints as a character, not as a number. Reproduced.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_SERVER_LOGINRESPONSE::Dump(std::ostream& Out) const {
-    const unsigned char Result = Wire.Field_0x00;      // packet+0x20
-    Out << "   Result   : ";
-    Out << Result;
-    Out << kRpcDumpEol;
+void CServerLoginResponsePacket::Dump(std::ostream& out) const {
+    const unsigned char result = m_Wire.Field_0x00;      // packet+0x20
+    out << "   Result   : ";
+    out << result;
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
 // ch2 0x03 FLPACKET_SERVER_CHARACTERINFO -- LAB_06d93310. The only guarded dump: writes
 // nothing at all when the count is zero.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_SERVER_CHARACTERINFO::Dump(std::ostream& Out) const {
-    const unsigned int Count = Wire.Records.Size;      // packet+0x2c
-    if (Count == 0) {
+void CDAPCharacterInfo::Dump(std::ostream& out) const {
+    const unsigned int count = m_Wire.records.m_Size;      // packet+0x2c
+    if (count == 0) {
         return;
     }
-    Out << "   Num Characters : ";
-    Out << Count;
-    Out << kRpcDumpEol;
+    out << "   Num Characters : ";
+    out << count;
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
 // ch2 0x07 FLPACKET_SERVER_LAUNCH -- FUN_06daaee0. Three floats, each on its own line;
-// packet+0x2c..+0x37 is FPayloadServerLaunch::Position.
+// packet+0x2c..+0x37 is PayloadServerLaunch::position.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_SERVER_LAUNCH::Dump(std::ostream& Out) const {
-    Out << "   X: ";
-    Out << Wire.Position.x;
-    Out << kRpcDumpEol;
-    Out << "   Y: ";
-    Out << Wire.Position.y;
-    Out << kRpcDumpEol;
-    Out << "   Z: ";
-    Out << Wire.Position.z;
-    Out << kRpcDumpEol;
+void CServerLaunchPacket::Dump(std::ostream& out) const {
+    out << "   X: ";
+    out << m_Wire.position.x;
+    out << g_RPCDumpEol;
+    out << "   Y: ";
+    out << m_Wire.position.y;
+    out << g_RPCDumpEol;
+    out << "   Z: ";
+    out << m_Wire.position.z;
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
@@ -120,74 +120,74 @@ void FPacket_FLPACKET_SERVER_LAUNCH::Dump(std::ostream& Out) const {
 // sender and receiver move it that way; this is the only place that treats the pair as
 // one scalar.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_SERVER_CHARSELECTVERIFIED::Dump(std::ostream& Out) const {
-    double Time = 0.0;
-    ::memcpy(&Time, &Wire.ServerTimeLo, sizeof(Time));
-    Out << "   RepInstance: ";
-    Out << Wire.VibeHandle;                                   // packet+0x20
-    Out << " time: ";
-    Out << Time;
-    Out << kRpcDumpEol;
+void CServerCharSelectVerifiedPacket::Dump(std::ostream& out) const {
+    double time = 0.0;
+    ::memcpy(&time, &m_Wire.serverTimeLo, sizeof(time));
+    out << "   RepInstance: ";
+    out << m_Wire.vibeHandle;                                   // packet+0x20
+    out << " time: ";
+    out << time;
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
 // ch2 0x29 FLPACKET_SERVER_SETREPUTATION -- FUN_06d92860.
-// packet+0x58 / +0x5c are payload+0x38 / +0x3c of FPayloadServerSetReputation.
+// packet+0x58 / +0x5c are payload+0x38 / +0x3c of PayloadServerSetReputation.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_SERVER_SETREPUTATION::Dump(std::ostream& Out) const {
-    Out << "   Target     : ";
-    Out << Wire.VibeHandle;                                   // packet+0x58
-    Out << kRpcDumpEol;
-    Out << "   Affiliation: ";
-    Out << Wire.Affiliation;                                   // packet+0x5c
-    Out << kRpcDumpEol;
+void CServerSetReputationPacket::Dump(std::ostream& out) const {
+    out << "   Target     : ";
+    out << m_Wire.vibeHandle;                                   // packet+0x58
+    out << g_RPCDumpEol;
+    out << "   Affiliation: ";
+    out << m_Wire.affiliation;                                   // packet+0x5c
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
 // ch2 0x3c FLPACKET_SERVER_REPAIROBJECT -- FUN_06dac2b0. The third field goes through
 // operator<<(int), so it is SIGNED where the first two are unsigned. Reproduced.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_SERVER_REPAIROBJECT::Dump(std::ostream& Out) const {
-    Out << "   Object ID  : ";
-    Out << Wire.ObjectId;                                     // packet+0x20
-    Out << kRpcDumpEol;
-    Out << "   Equip ID   : ";
-    Out << Wire.EquipId;                                      // packet+0x24
-    Out << kRpcDumpEol;
-    Out << "   Points     : ";
-    Out << (int)Wire.Points;                                  // packet+0x28, signed
-    Out << kRpcDumpEol;
+void CServerRepairObjectPacket::Dump(std::ostream& out) const {
+    out << "   Object ID  : ";
+    out << m_Wire.objectID;                                     // packet+0x20
+    out << g_RPCDumpEol;
+    out << "   Equip ID   : ";
+    out << m_Wire.equipID;                                      // packet+0x24
+    out << g_RPCDumpEol;
+    out << "   Points     : ";
+    out << (int)m_Wire.points;                                  // packet+0x28, signed
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
 // ch3 0x01 FLPACKET_CLIENT_LOGIN -- LAB_06daff50. Streams the ADDRESS of the wide
 // account name at payload+0x000.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_CLIENT_LOGIN::Dump(std::ostream& Out) const {
-    const void* Account = static_cast<const void*>(Wire.AccountName);
-    Out << "   Account: ";
-    Out << Account;
-    Out << kRpcDumpEol;
+void CClientLoginPacket::Dump(std::ostream& out) const {
+    const void* account = static_cast<const void*>(m_Wire.accountName);
+    out << "   Account: ";
+    out << account;
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
 // ch3 0x04 FLPACKET_CLIENT_REQUESTLAUNCH -- LAB_06daf370.
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_CLIENT_REQUESTLAUNCH::Dump(std::ostream& Out) const {
-    Out << "   Object ID: ";
-    Out << Wire.Field_0x00;                                   // packet+0x20
-    Out << kRpcDumpEol;
+void CClientRequestLaunchPacket::Dump(std::ostream& out) const {
+    out << "   Object ID: ";
+    out << m_Wire.Field_0x00;                                   // packet+0x20
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
 // ch3 0x06 SELECTCHARACTER and ch3 0x3a DESTROYCHAR -- LAB_06dafab0, ONE body in two
 // vtables (.rdata:06db5c98 and .rdata:06db5c88).
 // ---------------------------------------------------------------------------
-void FRpcCharacterIdPacket::Dump(std::ostream& Out) const {
-    const void* Character = static_cast<const void*>(CharacterId);
-    Out << "   Character: ";
-    Out << Character;                                         // the ADDRESS
-    Out << kRpcDumpEol;
+void CRPCCharacterIDPacket::Dump(std::ostream& out) const {
+    const void* character = static_cast<const void*>(m_CharacterID);
+    out << "   Character: ";
+    out << character;                                         // the ADDRESS
+    out << g_RPCDumpEol;
 }
 
 // ---------------------------------------------------------------------------
@@ -195,16 +195,16 @@ void FRpcCharacterIdPacket::Dump(std::ostream& Out) const {
 // one newline at the very end, in the order Name, Fac, Base, Pkg, Pilot. The name goes
 // through operator<<(void const*), the four dwords through operator<<(unsigned int).
 // ---------------------------------------------------------------------------
-void FPacket_FLPACKET_CLIENT_CREATENEWCHAR::Dump(std::ostream& Out) const {
-    Out << "   Name: ";
-    Out << static_cast<const void*>(Wire.Name);               // the ADDRESS
-    Out << "   Fac: ";
-    Out << Wire.FactionId;                                   // packet+0xa0
-    Out << "   Base: ";
-    Out << Wire.BaseId;                                   // packet+0xa4
-    Out << "   Pkg: ";
-    Out << Wire.PackageId;                                   // packet+0xa8
-    Out << "   Pilot: ";
-    Out << Wire.PilotId;                                   // packet+0xac
-    Out << kRpcDumpEol;
+void CClientCreateNewCharacterPacket::Dump(std::ostream& out) const {
+    out << "   Name: ";
+    out << static_cast<const void*>(m_Wire.name);               // the ADDRESS
+    out << "   Fac: ";
+    out << m_Wire.factionID;                                   // packet+0xa0
+    out << "   Base: ";
+    out << m_Wire.baseID;                                   // packet+0xa4
+    out << "   Pkg: ";
+    out << m_Wire.packageID;                                   // packet+0xa8
+    out << "   Pilot: ";
+    out << m_Wire.pilotID;                                   // packet+0xac
+    out << g_RPCDumpEol;
 }

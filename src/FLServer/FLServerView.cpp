@@ -175,7 +175,7 @@ int __cdecl ServerLogf(ErrorCode Code, const char* Format, ...)
 	WaitForSingleObject(GLogMutex, INFINITE);
 
 	FServerControl& Control = GApp->ServerControl;
-	int Level = ((int)(Code.Value << 28)) >> 28;
+	int Level = ((int)(Code.value << 28)) >> 28;
 	if (Level > Control.LogLevel)
 	{
 		ReleaseMutex(GLogMutex);
@@ -183,7 +183,7 @@ int __cdecl ServerLogf(ErrorCode Code, const char* Format, ...)
 	}
 	if (Level != 0)
 	{
-		int Category = (int)Code.Value >> 4;
+		int Category = (int)Code.value >> 4;
 		if (std::find(Control.LogCategories.begin(), Control.LogCategories.end(), Category) == Control.LogCategories.end())
 		{
 			ReleaseMutex(GLogMutex);

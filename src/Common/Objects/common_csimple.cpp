@@ -119,7 +119,7 @@ void CSimple::cache_physical_props()
         return;
     }
 
-    DALib::Engine->GetInstanceExtent(EngineInstanceId, 0, &CachedRadius,
+    DALib::g_Engine->GetInstanceExtent(EngineInstanceId, 0, &CachedRadius,
                                      &CachedCenterOfMass);
     Vector World;
     // this+0x08: Orientation followed by WorldPosition, one Transform.
@@ -216,7 +216,7 @@ bool CSimple::is_targetable() const
 
 void CSimple::init(CreateParms const& Parms)
 {
-    // FUN_062b5b60. No null tests on Archetype or DALib::Engine. connect is vtable +0x90.
+    // FUN_062b5b60. No null tests on Archetype or DALib::g_Engine. connect is vtable +0x90.
     Id = Parms.Id;
     connect(Parms.ObjDb);
     OwnerPlayer = Parms.OwnerPlayer;
@@ -258,7 +258,7 @@ void CSimple::init(CreateParms const& Parms)
     CopyMatrix9(Orientation, Parms.Orient);
 
     // The engine instance was made by whoever created this object (see CSimple::open).
-    DALib::Engine->UpdateInstance(EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(EngineInstanceId, 0, nullptr);
 
     init_physics(Parms.Velocity, Parms.AngularVelocity);   // vtable +0x9c
 }

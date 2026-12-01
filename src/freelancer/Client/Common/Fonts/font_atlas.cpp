@@ -67,11 +67,11 @@ unsigned RoundUpPow2(unsigned Value)
 
 IRenderPipeline* Pipe()
 {
-    if (DALib::Pipeline == nullptr)
+    if (DALib::g_Pipeline == nullptr)
     {
         return nullptr;
     }
-    return DALib::Pipeline;
+    return DALib::g_Pipeline;
 }
 
 FFontAtlasPage* CreateAtlasPage(unsigned NeedW, unsigned NeedH)
@@ -104,7 +104,7 @@ FFontAtlasPage* CreateAtlasPage(unsigned NeedW, unsigned NeedH)
     Page->Texture = nullptr;
 
     unsigned Format32 = static_cast<unsigned>(Format);
-    GENRESULT const Gr = DALib::Pipeline->CreateTexture(
+    GENRESULT const Gr = DALib::g_Pipeline->CreateTexture(
         static_cast<int>(TexW), static_cast<int>(TexH), &Format32, 1u, 0u, &Page->Texture);
     if (Gr != GR_OK)
     {
@@ -155,7 +155,7 @@ static_assert(sizeof(FFontAtlasScratch) == 0x20028, "atlas scratch 0x20028");
 
 void FontAtlasEnsureScratch()
 {
-    // FUN_00412670 (thiscall on DAT_00616654, RET 4 with DALib::Pipeline, which it never reads).
+    // FUN_00412670 (thiscall on DAT_00616654, RET 4 with DALib::g_Pipeline, which it never reads).
     // Its only caller is FUN_004180c0, which deletes the previous objects first: there is no
     // lazy latch and no allocation check. Only the 0x28-byte header is zeroed; the pixel area
     // is left as malloc returns it.
@@ -218,7 +218,7 @@ void FontAtlasReleaseScratch()
 
 void FontAtlasReleasePagePool()
 {
-    // Part of FUN_004174a0. DALib::Pipeline is re-read for every page.
+    // Part of FUN_004174a0. DALib::g_Pipeline is re-read for every page.
     while (!G_AtlasFreePages.empty())
     {
         FFontAtlasPage* const Page = G_AtlasFreePages.front();
@@ -446,7 +446,7 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
                 unsigned long LockOut[5];
                 LockOut[4] = static_cast<unsigned long>(PixelFormatFromD3D(0));
                 IRenderPipeline* const Pipeline =
-                    DALib::Pipeline;
+                    DALib::g_Pipeline;
                 if (Pipeline->LockTexture(Page->Texture, 0, LockOut) != GR_OK)
                 {
                     FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
@@ -471,8 +471,8 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
                         Source += G_AtlasMaxW;
                         DestRow += Pitch;
                     }
-                    // DALib::Pipeline is re-read.
-                    DALib::Pipeline
+                    // DALib::g_Pipeline is re-read.
+                    DALib::g_Pipeline
                         ->UnlockTexture(Page->Texture, 0);
                 }
             }

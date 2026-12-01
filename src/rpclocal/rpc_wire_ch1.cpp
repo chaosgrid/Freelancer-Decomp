@@ -19,18 +19,18 @@
 // quaternion W-first, so payload+0x14 is W and +0x18..+0x20 are X, Y, Z.
 //
 // The hottest packet in the game (one per moving object per tick): the 0x2c-byte payload
-// leaves as 26 bytes of body plus the 2 header bytes, the quaternion and Throttle quantised
+// leaves as 26 bytes of body plus the 2 header bytes, the quaternion and throttle quantised
 // to a byte each. Wire order:
 //
-//     payload+0x00  byte   State
-//     payload+0x04  dword  ObjectId
-//     payload+0x08  three dwords (FUN_06d8f510) Position
-//     payload+0x18  Orientation.x  quantised byte
-//     payload+0x1c  Orientation.y  quantised byte
-//     payload+0x20  Orientation.z  quantised byte
-//     payload+0x14  Orientation.w  quantised byte
-//     payload+0x28  Throttle       quantised byte
-//     payload+0x24  Timestamp      raw float
+//     payload+0x00  byte   state
+//     payload+0x04  dword  objectID
+//     payload+0x08  three dwords (FUN_06d8f510) position
+//     payload+0x18  orientation.x  quantised byte
+//     payload+0x1c  orientation.y  quantised byte
+//     payload+0x20  orientation.z  quantised byte
+//     payload+0x14  orientation.w  quantised byte
+//     payload+0x28  throttle       quantised byte
+//     payload+0x24  timestamp      raw float
 //
 // The quaternion travels x,y,z,w -- w last -- on both ends (the encoder computes the four
 // ftol results in a different order than it writes them; the writes are what count).
@@ -38,9 +38,9 @@
 // Scale 127.0 (DAT_06db3fd8) out, 1/127 (DAT_06db3fe0) back, and all five bytes are read
 // back sign-extended: the [-1,+1] tier, not the [0,1] percentage tier.
 //
-// Timestamp is not quantised: FLD/FSTP out, a plain dword back, no FMUL near it.
+// timestamp is not quantised: FLD/FSTP out, a plain dword back, no FMUL near it.
 //
-// Both slots end in the shared byte-statistics tail (see FPacketWireStats). In single
+// Both slots end in the shared byte-statistics tail (see PacketWireStats). In single
 // player packets are queued by pointer and neither slot is called.
 
 // ===========================================================================
@@ -50,81 +50,81 @@
 // ===========================================================================
 // ch1 codec slots transcribed in rpc_wire_ch1.cpp.
 // ===========================================================================
-unsigned int FPacket_FLPACKET_COMMON_UPDATEOBJECT::Encode(unsigned char** BufferHolder,
-                                                          unsigned int Capacity,
-                                                          unsigned int* OutLength) {
+unsigned int CCommonUpdateObjectPacket::Encode(unsigned char** bufferHolder,
+                                                          unsigned int capacity,
+                                                          unsigned int* outLength) {
     // The encoder's buffer argument is a pointer to the buffer pointer.
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));   // FUN_06da1380
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));   // FUN_06da1380
 
-    Stream.PutByte(Wire.State);
-    Stream.PutDword(Wire.ObjectId);
-    Stream.PutBytes(&Wire.Position, 12u);                          // FUN_06d8f510
+    stream.PutByte(m_Wire.state);
+    stream.PutDword(m_Wire.objectID);
+    stream.PutBytes(&m_Wire.position, 12u);                          // FUN_06d8f510
 
-    Stream.PutQuantized(Wire.Orientation.x, FRpcMarshalStream::kOrientationScale);
-    Stream.PutQuantized(Wire.Orientation.y, FRpcMarshalStream::kOrientationScale);
-    Stream.PutQuantized(Wire.Orientation.z, FRpcMarshalStream::kOrientationScale);
-    Stream.PutQuantized(Wire.Orientation.w, FRpcMarshalStream::kOrientationScale);
-    Stream.PutQuantized(Wire.Throttle, FRpcMarshalStream::kOrientationScale);
-    Stream.PutFloat(Wire.Timestamp);
+    stream.PutQuantized(m_Wire.orientation.x, CRPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutQuantized(m_Wire.orientation.y, CRPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutQuantized(m_Wire.orientation.z, CRPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutQuantized(m_Wire.orientation.w, CRPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutQuantized(m_Wire.throttle, CRPCMarshalStream::ORIENTATION_SCALE);
+    stream.PutFloat(m_Wire.timestamp);
 
     // FUN_06da13c0 (`XOR EAX,EAX ; RET 0xc`) emits nothing.
-    if (Stream.Failed()) {
+    if (stream.Failed()) {
         // Returns 0x16 without writing the out-length.
-        return Stream.GetError();
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-unsigned int FPacket_FLPACKET_COMMON_UPDATEOBJECT::Decode(const unsigned char* Buffer,
-                                                          unsigned int Size,
-                                                          unsigned int* OutLength) {
+unsigned int CCommonUpdateObjectPacket::Decode(const unsigned char* buffer,
+                                                          unsigned int size,
+                                                          unsigned int* outLength) {
     // The decoder's buffer argument is the buffer pointer itself (no second dereference).
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     // FUN_06da13c0 at the start consumes nothing: the dispatcher already ate the two header
     // bytes, which is why this side's length excludes them.
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    if (stream.Failed()) {
+        return stream.GetError();
     }
 
-    unsigned char Small8 = 0;
-    unsigned int Scratch = 0;
-    if (!Stream.GetByte(Small8)) { return Stream.GetError(); }
-    Wire.State = Small8;
-    if (!Stream.GetDword(Scratch)) { return Stream.GetError(); }
-    Wire.ObjectId = Scratch;
-    if (!Stream.GetBytes(&Wire.Position, 12u)) { return Stream.GetError(); }
+    unsigned char small8 = 0;
+    unsigned int scratch = 0;
+    if (!stream.GetByte(small8)) { return stream.GetError(); }
+    m_Wire.state = small8;
+    if (!stream.GetDword(scratch)) { return stream.GetError(); }
+    m_Wire.objectID = scratch;
+    if (!stream.GetBytes(&m_Wire.position, 12u)) { return stream.GetError(); }
 
-    if (!Stream.GetQuantizedSigned(Wire.Orientation.x,
-                                   FRpcMarshalStream::kOrientationInvScale)) {
-        return Stream.GetError();
+    if (!stream.GetQuantizedSigned(m_Wire.orientation.x,
+                                   CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+        return stream.GetError();
     }
-    if (!Stream.GetQuantizedSigned(Wire.Orientation.y,
-                                   FRpcMarshalStream::kOrientationInvScale)) {
-        return Stream.GetError();
+    if (!stream.GetQuantizedSigned(m_Wire.orientation.y,
+                                   CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+        return stream.GetError();
     }
-    if (!Stream.GetQuantizedSigned(Wire.Orientation.z,
-                                   FRpcMarshalStream::kOrientationInvScale)) {
-        return Stream.GetError();
+    if (!stream.GetQuantizedSigned(m_Wire.orientation.z,
+                                   CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+        return stream.GetError();
     }
-    if (!Stream.GetQuantizedSigned(Wire.Orientation.w,
-                                   FRpcMarshalStream::kOrientationInvScale)) {
-        return Stream.GetError();
+    if (!stream.GetQuantizedSigned(m_Wire.orientation.w,
+                                   CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+        return stream.GetError();
     }
-    if (!Stream.GetQuantizedSigned(Wire.Throttle,
-                                   FRpcMarshalStream::kOrientationInvScale)) {
-        return Stream.GetError();
+    if (!stream.GetQuantizedSigned(m_Wire.throttle,
+                                   CRPCMarshalStream::ORIENTATION_INV_SCALE)) {
+        return stream.GetError();
     }
     // A plain dword, no scale.
-    if (!Stream.GetFloat(Wire.Timestamp)) { return Stream.GetError(); }
+    if (!stream.GetFloat(m_Wire.timestamp)) { return stream.GetError(); }
 
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -136,19 +136,19 @@ unsigned int FPacket_FLPACKET_COMMON_UPDATEOBJECT::Decode(const unsigned char* B
 //
 // The constructor zeroes the dword at +0x20 and the word at +0x24, copies an uninitialised
 // allocator byte to +0x28 (not a field), and zeroes First/Last/End at +0x2c..+0x34:
-// { dword, word, pad, { allocator, First, Last, End } }, i.e. FPayloadCommonTractorObjects.
+// { dword, word, pad, { allocator, First, Last, End } }, i.e. PayloadCommonTractorObjects.
 //
 // Wire layout:
-//     dword ObjectId          packet+0x20
-//     word  TractorEquipId    packet+0x24
-//     word  Count
-//     Count * dword
+//     dword objectID          packet+0x20
+//     word  tractorEquipID    packet+0x24
+//     word  count
+//     count * dword
 //
 // There is no size field: the count is (Last - First) >> 2 (0 when First is null), but the
 // encoder's element loop walks First..Last, not that count.
 //
 // The decoder's middle is an inlined VC6 std::vector::insert(end, 1, v) with growth to
-// Size + max(Size, 1) (RpcRetailVectorAppend, rpc_containers.h, shared with the FIREWEAPON
+// size + max(size, 1) (RPCRetailVectorAppend, rpc_containers.h, shared with the FIREWEAPON
 // decoder; bare operator new). The retail capacity policy is kept because End feeds the
 // next encode. The decoder appends: it never clears the vector the packet already holds.
 //
@@ -158,59 +158,59 @@ unsigned int FPacket_FLPACKET_COMMON_UPDATEOBJECT::Decode(const unsigned char* B
 // 0x06da7a00 / 0x06da7b90 -- ch1 0x1d TRACTOROBJECTS: dword, word, word count, then that
 // many dwords appended into the payload's own std::vector<unsigned int>.
 // 0x06da7a00 -- Encode.
-unsigned int FPacket_FLPACKET_COMMON_TRACTOROBJECTS::Encode(unsigned char** BufferHolder,
-                                                            unsigned int Capacity,
-                                                            unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));   // FUN_06da1380
-    if (!Stream.PutDword(Wire.ObjectId)) {
-        return FRpcMarshalStream::kEncodeOverflow;
+unsigned int CCommonTractorObjectsPacket::Encode(unsigned char** bufferHolder,
+                                                            unsigned int capacity,
+                                                            unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));   // FUN_06da1380
+    if (!stream.PutDword(m_Wire.objectID)) {
+        return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
-    if (!Stream.PutWord(Wire.TractorEquipId)) {
-        return FRpcMarshalStream::kEncodeOverflow;
+    if (!stream.PutWord(m_Wire.tractorEquipID)) {
+        return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
-    const unsigned int Count = Wire.TargetIds.Count();
-    if (!Stream.PutWord((unsigned short)(Count & 0xffffu))) {
-        return FRpcMarshalStream::kEncodeOverflow;
+    const unsigned int count = m_Wire.targetIDs.Count();
+    if (!stream.PutWord((unsigned short)(count & 0xffffu))) {
+        return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
     // Walks First..Last, not the count just written.
-    for (const unsigned int* It = Wire.TargetIds.Begin;
-         It != Wire.TargetIds.End; ++It) {
-        if (!Stream.PutDword(*It)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+    for (const unsigned int* it = m_Wire.targetIDs.Begin;
+         it != m_Wire.targetIDs.End; ++it) {
+        if (!stream.PutDword(*it)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
     }
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06da7b90 -- Decode.
-unsigned int FPacket_FLPACKET_COMMON_TRACTOROBJECTS::Decode(const unsigned char* Buffer,
-                                                            unsigned int Size,
-                                                            unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+unsigned int CCommonTractorObjectsPacket::Decode(const unsigned char* buffer,
+                                                            unsigned int size,
+                                                            unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
 
-    if (!Stream.GetDword(Wire.ObjectId)) {
-        return Stream.GetError();
+    if (!stream.GetDword(m_Wire.objectID)) {
+        return stream.GetError();
     }
-    if (!Stream.GetWord(Wire.TractorEquipId)) {
-        return Stream.GetError();
+    if (!stream.GetWord(m_Wire.tractorEquipID)) {
+        return stream.GetError();
     }
-    unsigned short Count = 0;
-    if (!Stream.GetWord(Count)) {
-        return Stream.GetError();
+    unsigned short count = 0;
+    if (!stream.GetWord(count)) {
+        return stream.GetError();
     }
     // The zero-extended word is compared signed against zero; 0 skips to the tail.
-    for (unsigned int Index = 0; Index < (unsigned int)Count; ++Index) {
-        unsigned int Value = 0;
-        if (!Stream.GetDword(Value)) {
-            return Stream.GetError();
+    for (unsigned int index = 0; index < (unsigned int)count; ++index) {
+        unsigned int value = 0;
+        if (!stream.GetDword(value)) {
+            return stream.GetError();
         }
-        RpcRetailVectorAppend(Wire.TargetIds, Value);
+        RPCRetailVectorAppend(m_Wire.targetIDs, value);
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -221,104 +221,104 @@ unsigned int FPacket_FLPACKET_COMMON_TRACTOROBJECTS::Decode(const unsigned char*
 // ===========================================================================
 // ch1 0x05 FLPACKET_COMMON_CHATMSG -- LAB_06da6420 (174) / LAB_06da65d0 (154).
 //
-// { dword Size, Size bytes, dword TargetId, dword SenderId } -- the block first, the
+// { dword size, size bytes, dword targetID, dword senderID } -- the block first, the
 // reverse of struct order. Neither side guards the zero-length case (the decoder calls
-// operator new(Size) unconditionally): RpcPutSizedBlock / RpcGetSizedBlock.
+// operator new(size) unconditionally): RPCPutSizedBlock / RPCGetSizedBlock.
 // ===========================================================================
-unsigned int FPacket_FLPACKET_COMMON_CHATMSG::Encode(unsigned char** BufferHolder,
-                                                     unsigned int Capacity, unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
-    if (!RpcPutSizedBlock(Stream, Wire.Size, Wire.Buffer)) {              // 06da6495/06da64de
-        return Stream.GetError();
+unsigned int CCommonChatMsgPacket::Encode(unsigned char** bufferHolder,
+                                                     unsigned int capacity, unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
+    if (!RPCPutSizedBlock(stream, m_Wire.size, m_Wire.buffer)) {              // 06da6495/06da64de
+        return stream.GetError();
     }
-    Stream.PutDword(Wire.TargetId);
-    Stream.PutDword(Wire.SenderId);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    stream.PutDword(m_Wire.targetID);
+    stream.PutDword(m_Wire.senderID);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-unsigned int FPacket_FLPACKET_COMMON_CHATMSG::Decode(const unsigned char* Buffer, unsigned int Size,
-                                                     unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+unsigned int CCommonChatMsgPacket::Decode(const unsigned char* buffer, unsigned int size,
+                                                     unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    if (!RpcGetSizedBlock(Stream, Wire.Size, Wire.Buffer)) {              // 06da6636/06da6686
-        return Stream.Failed() ? Stream.GetError()
-                               : FRpcMarshalStream::kDecodeOverrun;
+    if (!RPCGetSizedBlock(stream, m_Wire.size, m_Wire.buffer)) {              // 06da6636/06da6686
+        return stream.Failed() ? stream.GetError()
+                               : CRPCMarshalStream::DECODE_OVERRUN;
     }
-    Stream.GetDword(Wire.TargetId);
-    Stream.GetDword(Wire.SenderId);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    stream.GetDword(m_Wire.targetID);
+    stream.GetDword(m_Wire.senderID);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // ===========================================================================
 // ch1 0x1b FLPACKET_COMMON_POP_UP_DIALOG -- LAB_06da5de0 (206) / LAB_06da5fe0 (101).
 //
-// The decoder is two RpcGetSizedBlock calls (FUN_06da1620) plus a dword.
+// The decoder is two RPCGetSizedBlock calls (FUN_06da1620) plus a dword.
 //
-// Retail bug, reproduced: the encoder's second block announces SizeB (06da5ede) but
-// reserves and copies SizeA bytes out of BufferB (06da5ee8, 06da5f14 / 06da5f19). The two
+// Retail bug, reproduced: the encoder's second block announces sizeB (06da5ede) but
+// reserves and copies sizeA bytes out of bufferB (06da5ee8, 06da5f14 / 06da5f19). The two
 // sizes are independent FmtStr flattenings, so the stream desynchronises whenever they
-// differ, and the copy over-reads BufferB when SizeA > SizeB.
+// differ, and the copy over-reads bufferB when sizeA > sizeB.
 // ===========================================================================
-unsigned int FPacket_FLPACKET_COMMON_POP_UP_DIALOG::Encode(unsigned char** BufferHolder,
-                                                           unsigned int Capacity,
-                                                           unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
-    // First pair, consistent: length SizeA, SizeA bytes of BufferA.
-    if (!RpcPutSizedBlock(Stream, Wire.SizeA, Wire.BufferA)) {            // 06da5e55/06da5e9e
-        return Stream.GetError();
+unsigned int CCommonPopUpDialogPacket::Encode(unsigned char** bufferHolder,
+                                                           unsigned int capacity,
+                                                           unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
+    // First pair, consistent: length sizeA, sizeA bytes of bufferA.
+    if (!RPCPutSizedBlock(stream, m_Wire.sizeA, m_Wire.bufferA)) {            // 06da5e55/06da5e9e
+        return stream.GetError();
     }
     // Second pair, retail's mismatch.
-    if (!Stream.PutDword(Wire.SizeB)) {                                   // 06da5ede
-        return Stream.GetError();
+    if (!stream.PutDword(m_Wire.sizeB)) {                                   // 06da5ede
+        return stream.GetError();
     }
-    // Reserves and copies SizeA bytes out of BufferB.
-    if (!Stream.PutBytes(Wire.BufferB, Wire.SizeA)) {                     // 06da5f29
-        return Stream.GetError();
+    // Reserves and copies sizeA bytes out of bufferB.
+    if (!stream.PutBytes(m_Wire.bufferB, m_Wire.sizeA)) {                     // 06da5f29
+        return stream.GetError();
     }
-    Stream.PutDword(Wire.Buttons);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    stream.PutDword(m_Wire.buttons);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-unsigned int FPacket_FLPACKET_COMMON_POP_UP_DIALOG::Decode(const unsigned char* Buffer,
-                                                           unsigned int Size,
-                                                           unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+unsigned int CCommonPopUpDialogPacket::Decode(const unsigned char* buffer,
+                                                           unsigned int size,
+                                                           unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    if (!RpcGetSizedBlock(Stream, Wire.SizeA, Wire.BufferA)) {            // 06da6028
-        return Stream.Failed() ? Stream.GetError()
-                               : FRpcMarshalStream::kDecodeOverrun;
+    if (!RPCGetSizedBlock(stream, m_Wire.sizeA, m_Wire.bufferA)) {            // 06da6028
+        return stream.Failed() ? stream.GetError()
+                               : CRPCMarshalStream::DECODE_OVERRUN;
     }
-    if (!RpcGetSizedBlock(Stream, Wire.SizeB, Wire.BufferB)) {            // 06da6033
-        return Stream.Failed() ? Stream.GetError()
-                               : FRpcMarshalStream::kDecodeOverrun;
+    if (!RPCGetSizedBlock(stream, m_Wire.sizeB, m_Wire.bufferB)) {            // 06da6033
+        return stream.Failed() ? stream.GetError()
+                               : CRPCMarshalStream::DECODE_OVERRUN;
     }
-    Stream.GetDword(Wire.Buttons);
-    if (Stream.Failed()) {
-        return Stream.GetError();
+    stream.GetDword(m_Wire.buttons);
+    if (stream.Failed()) {
+        return stream.GetError();
     }
-    *OutLength = Stream.Length();
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -327,13 +327,13 @@ unsigned int FPacket_FLPACKET_COMMON_POP_UP_DIALOG::Decode(const unsigned char* 
 // FIREWEAPON class's +0x04 / +0x08 slots (vtable PTR_FUN_06db4388, set by ctor FUN_06d9afb0
 // with routing header 0x10002). The only codec that changes a field's WIDTH by its value.
 //
-// Payload (from the ctor): +0x00 ObjectId, +0x04..+0x0c TargetPos (FLT_MAX each), +0x10 the
+// Payload (from the ctor): +0x00 objectID, +0x04..+0x0c targetPos (FLT_MAX each), +0x10 the
 // hardpoint vector's allocator byte (never read or serialised), _First/_Last/_End at
 // +0x14/+0x18/+0x1c -- reproduced by FRetailVector<unsigned short>.
 //
 // WIRE FORMAT: the routing word, the object id as a dword, then by COMMON.DLL::SinglePlayer
 // (both directions consult it):
-//   single player -- 12 raw bytes of TargetPos (FUN_06d8f510, a plain three-dword move), one
+//   single player -- 12 raw bytes of targetPos (FUN_06d8f510, a plain three-dword move), one
 //       count byte, then one word per hardpoint id. No flag byte.
 //   multiplayer -- one flag byte, then each of x, y, z in the width its flag bits chose, then
 //       the count byte (unless bit 0x40 says there is exactly one id), then the ids.
@@ -362,57 +362,57 @@ unsigned int FPacket_FLPACKET_COMMON_POP_UP_DIALOG::Decode(const unsigned char* 
 
 // |v|, without <cmath>. Retail's FABS + FCOM agree on NaN: an unordered compare falls through
 // to the raw-float tier, which is what `!(NaN < limit)` does here too.
-static double RpcFireWeaponAbs(double Value) {
-    return Value < 0.0 ? -Value : Value;
+static double RPCFireWeaponAbs(double value) {
+    return value < 0.0 ? -value : value;
 }
 
-static const double kFireWeaponSmallLimit = 64.0;      // DAT_06db6130
-static const double kFireWeaponMediumLimit = 8192.0;   // DAT_06db6128
+static const double FIRE_WEAPON_SMALL_LIMIT = 64.0;      // DAT_06db6130
+static const double FIRE_WEAPON_MEDIUM_LIMIT = 8192.0;   // DAT_06db6128
 // DAT_06db6124 * DAT_06db3fd8 and DAT_06db6120 * DAT_06db6118, folded (see above).
-static const double kFireWeaponSmallScale = 127.0 / 64.0;
-static const double kFireWeaponMediumScale = 32767.0 / 8192.0;
-static const double kFireWeaponSmallInvScale = 64.0 / 127.0;      // DAT_06db6140
-static const double kFireWeaponMediumInvScale = 8192.0 / 32767.0; // DAT_06db6138
+static const double FIRE_WEAPON_SMALL_SCALE = 127.0 / 64.0;
+static const double FIRE_WEAPON_MEDIUM_SCALE = 32767.0 / 8192.0;
+static const double FIRE_WEAPON_SMALL_INV_SCALE = 64.0 / 127.0;      // DAT_06db6140
+static const double FIRE_WEAPON_MEDIUM_INV_SCALE = 8192.0 / 32767.0; // DAT_06db6138
 
-// The per-component width decision (06da50e8). bHasMediumTier is false for z.
-static unsigned char RpcFireWeaponPickTier(float Value, unsigned char SmallBit,
-                                           unsigned char MediumBit, bool bHasMediumTier) {
-    const double Abs = RpcFireWeaponAbs(static_cast<double>(Value));
-    if (Abs < kFireWeaponSmallLimit) {
-        return SmallBit;
+// The per-component width decision (06da50e8). hasMediumTier is false for z.
+static unsigned char RPCFireWeaponPickTier(float value, unsigned char smallBit,
+                                           unsigned char mediumBit, bool hasMediumTier) {
+    const double abs = RPCFireWeaponAbs(static_cast<double>(value));
+    if (abs < FIRE_WEAPON_SMALL_LIMIT) {
+        return smallBit;
     }
-    if (bHasMediumTier && Abs < kFireWeaponMediumLimit) {
-        return MediumBit;
+    if (hasMediumTier && abs < FIRE_WEAPON_MEDIUM_LIMIT) {
+        return mediumBit;
     }
     return 0;
 }
 
 // 06da51b2 and its y and z copies (retail's three copies differ only in field and bits).
-static bool RpcFireWeaponPutComponent(FRpcMarshalStream& Stream, float Value,
-                                      unsigned char Flags, unsigned char SmallBit,
-                                      unsigned char MediumBit) {
-    if ((Flags & SmallBit) != 0) {
-        return Stream.PutQuantized(Value, kFireWeaponSmallScale);
+static bool RPCFireWeaponPutComponent(CRPCMarshalStream& stream, float value,
+                                      unsigned char flags, unsigned char smallBit,
+                                      unsigned char mediumBit) {
+    if ((flags & smallBit) != 0) {
+        return stream.PutQuantized(value, FIRE_WEAPON_SMALL_SCALE);
     }
-    if ((Flags & MediumBit) != 0) {
-        return Stream.PutQuantizedWord(Value, kFireWeaponMediumScale);
+    if ((flags & mediumBit) != 0) {
+        return stream.PutQuantizedWord(value, FIRE_WEAPON_MEDIUM_SCALE);
     }
     // The raw float through x87.
-    return Stream.PutFloat(Value);
+    return stream.PutFloat(value);
 }
 
 // 06da5702 and its y and z copies.
-static bool RpcFireWeaponGetComponent(FRpcMarshalStream& Stream, float& OutValue,
-                                      unsigned char Flags, unsigned char SmallBit,
-                                      unsigned char MediumBit) {
-    if ((Flags & SmallBit) != 0) {
-        return Stream.GetQuantizedSigned(OutValue, kFireWeaponSmallInvScale);
+static bool RPCFireWeaponGetComponent(CRPCMarshalStream& stream, float& outValue,
+                                      unsigned char flags, unsigned char smallBit,
+                                      unsigned char mediumBit) {
+    if ((flags & smallBit) != 0) {
+        return stream.GetQuantizedSigned(outValue, FIRE_WEAPON_SMALL_INV_SCALE);
     }
-    if ((Flags & MediumBit) != 0) {
-        return Stream.GetQuantizedWordSigned(OutValue, kFireWeaponMediumInvScale);
+    if ((flags & mediumBit) != 0) {
+        return stream.GetQuantizedWordSigned(outValue, FIRE_WEAPON_MEDIUM_INV_SCALE);
     }
     // A dword move, not a conversion.
-    return Stream.GetFloat(OutValue);
+    return stream.GetFloat(outValue);
 }
 
 // ===========================================================================
@@ -423,155 +423,155 @@ static bool RpcFireWeaponGetComponent(FRpcMarshalStream& Stream, float& OutValue
 // together with routing header 0x10002 (channel 1, opcode 2).
 // ===========================================================================
 // LAB_06da4f60 -- FIREWEAPON, packet vtable +0x04.
-unsigned int FPacket_FLPACKET_COMMON_FIREWEAPON::Encode(unsigned char** BufferHolder,
-                                                        unsigned int Capacity,
-                                                        unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
-    if (!Stream.PutDword(Wire.ObjectId)) {
-        return FRpcMarshalStream::kEncodeOverflow;
+unsigned int CCommonFireWeaponPacket::Encode(unsigned char** bufferHolder,
+                                                        unsigned int capacity,
+                                                        unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
+    if (!stream.PutDword(m_Wire.objectID)) {
+        return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
 
     if (SinglePlayer()) {
         // A stack copy of the three floats through the plain three-dword move, in memory
         // order.
-        unsigned char VectorBytes[12];
-        memcpy(VectorBytes, &Wire.TargetPos, sizeof(VectorBytes));
-        if (!Stream.PutBytes(VectorBytes, sizeof(VectorBytes))) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        unsigned char vectorBytes[12];
+        memcpy(vectorBytes, &m_Wire.targetPos, sizeof(vectorBytes));
+        if (!stream.PutBytes(vectorBytes, sizeof(vectorBytes))) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         // The count byte, unconditionally on this branch.
-        const unsigned int SpCount = Wire.Hardpoints.Count();
-        if (!Stream.PutByte((unsigned char)(SpCount & 0xffu))) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        const unsigned int spCount = m_Wire.hardpoints.Count();
+        if (!stream.PutByte((unsigned char)(spCount & 0xffu))) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        for (unsigned int i = 0; i < SpCount; ++i) {
-            if (!Stream.PutWord(Wire.Hardpoints.Begin[i])) {
-                return FRpcMarshalStream::kEncodeOverflow;
+        for (unsigned int i = 0; i < spCount; ++i) {
+            if (!stream.PutWord(m_Wire.hardpoints.Begin[i])) {
+                return CRPCMarshalStream::ENCODE_OVERFLOW;
             }
         }
     } else {
-        unsigned char Flags = 0;
-        Flags |= RpcFireWeaponPickTier(Wire.TargetPos.x, kFireWeaponXSmall,
-                                       kFireWeaponXMedium, true);
-        Flags |= RpcFireWeaponPickTier(Wire.TargetPos.y, kFireWeaponYSmall,
-                                       kFireWeaponYMedium, true);
+        unsigned char flags = 0;
+        flags |= RPCFireWeaponPickTier(m_Wire.targetPos.x, FIRE_WEAPON_X_SMALL,
+                                       FIRE_WEAPON_X_MEDIUM, true);
+        flags |= RPCFireWeaponPickTier(m_Wire.targetPos.y, FIRE_WEAPON_Y_SMALL,
+                                       FIRE_WEAPON_Y_MEDIUM, true);
         // false: z really is tested against 64.0 only. See note 1 at the top.
-        Flags |= RpcFireWeaponPickTier(Wire.TargetPos.z, kFireWeaponZSmall,
-                                       kFireWeaponZMedium, false);
+        flags |= RPCFireWeaponPickTier(m_Wire.targetPos.z, FIRE_WEAPON_Z_SMALL,
+                                       FIRE_WEAPON_Z_MEDIUM, false);
         // The full int is compared here, unlike the count-byte test below.
-        if (Wire.Hardpoints.Begin != nullptr && Wire.Hardpoints.Count() == 1u) {
-            Flags |= kFireWeaponOneHardpoint;
+        if (m_Wire.hardpoints.Begin != nullptr && m_Wire.hardpoints.Count() == 1u) {
+            flags |= FIRE_WEAPON_ONE_HARDPOINT;
         }
-        if (!Stream.PutByte(Flags)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!stream.PutByte(flags)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
 
-        if (!RpcFireWeaponPutComponent(Stream, Wire.TargetPos.x, Flags,
-                                       kFireWeaponXSmall, kFireWeaponXMedium)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!RPCFireWeaponPutComponent(stream, m_Wire.targetPos.x, flags,
+                                       FIRE_WEAPON_X_SMALL, FIRE_WEAPON_X_MEDIUM)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        if (!RpcFireWeaponPutComponent(Stream, Wire.TargetPos.y, Flags,
-                                       kFireWeaponYSmall, kFireWeaponYMedium)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!RPCFireWeaponPutComponent(stream, m_Wire.targetPos.y, flags,
+                                       FIRE_WEAPON_Y_SMALL, FIRE_WEAPON_Y_MEDIUM)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        if (!RpcFireWeaponPutComponent(Stream, Wire.TargetPos.z, Flags,
-                                       kFireWeaponZSmall, kFireWeaponZMedium)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!RPCFireWeaponPutComponent(stream, m_Wire.targetPos.z, flags,
+                                       FIRE_WEAPON_Z_SMALL, FIRE_WEAPON_Z_MEDIUM)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
 
         // The count is recomputed, and the byte is SKIPPED when its low byte is 1 -- the
         // decoder recovers that case from bit 0x40 instead.
-        const unsigned int MpCount = Wire.Hardpoints.Count();
-        const unsigned char CountByte = (unsigned char)(MpCount & 0xffu);
-        if (!(Wire.Hardpoints.Begin != nullptr && CountByte == 1u)) {
-            if (!Stream.PutByte(CountByte)) {
-                return FRpcMarshalStream::kEncodeOverflow;
+        const unsigned int mpCount = m_Wire.hardpoints.Count();
+        const unsigned char countByte = (unsigned char)(mpCount & 0xffu);
+        if (!(m_Wire.hardpoints.Begin != nullptr && countByte == 1u)) {
+            if (!stream.PutByte(countByte)) {
+                return CRPCMarshalStream::ENCODE_OVERFLOW;
             }
         }
-        for (unsigned int i = 0; i < MpCount; ++i) {
-            if (!Stream.PutWord(Wire.Hardpoints.Begin[i])) {
-                return FRpcMarshalStream::kEncodeOverflow;
+        for (unsigned int i = 0; i < mpCount; ++i) {
+            if (!stream.PutWord(m_Wire.hardpoints.Begin[i])) {
+                return CRPCMarshalStream::ENCODE_OVERFLOW;
             }
         }
     }
 
-    *OutLength = Stream.Length();
-    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See FPacketWireStats.
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See PacketWireStats.
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // LAB_06da5550 -- FIREWEAPON, packet vtable +0x08.
-unsigned int FPacket_FLPACKET_COMMON_FIREWEAPON::Decode(const unsigned char* Buffer,
-                                                        unsigned int Size, unsigned int* OutLength) {
+unsigned int CCommonFireWeaponPacket::Decode(const unsigned char* buffer,
+                                                        unsigned int size, unsigned int* outLength) {
     // The decode side is handed the bytes, not a holder; the routing word is already gone,
     // so the cursor starts at the object id.
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
-    if (!Stream.GetDword(Wire.ObjectId)) {
-        return FRpcMarshalStream::kDecodeOverrun;
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
+    if (!stream.GetDword(m_Wire.objectID)) {
+        return CRPCMarshalStream::DECODE_OVERRUN;
     }
 
     // Retail rebuilds the hardpoint vector one element at a time at _Last, with
     // COMMON.DLL std::vector<unsigned short>::insert(_Last, 1, v) (IAT .rdata:06db3114) on the
     // single-player branch and the same routine inlined on the multiplayer branch.
-    // RpcRetailVectorAppend is that insert, capacity policy and all. It APPENDS: a fresh
+    // RPCRetailVectorAppend is that insert, capacity policy and all. It APPENDS: a fresh
     // packet holds the three nulls FUN_06d9afb0 wrote.
-    unsigned char Count = 0;
+    unsigned char count = 0;
     if (SinglePlayer()) {
-        // Twelve bytes straight into TargetPos.
-        unsigned char VectorBytes[12];
-        if (!Stream.GetBytes(VectorBytes, sizeof(VectorBytes))) {
-            return FRpcMarshalStream::kDecodeOverrun;
+        // Twelve bytes straight into targetPos.
+        unsigned char vectorBytes[12];
+        if (!stream.GetBytes(vectorBytes, sizeof(vectorBytes))) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
-        memcpy(&Wire.TargetPos, VectorBytes, sizeof(VectorBytes));
-        if (!Stream.GetByte(Count)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+        memcpy(&m_Wire.targetPos, vectorBytes, sizeof(vectorBytes));
+        if (!stream.GetByte(count)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
     } else {
-        unsigned char Flags = 0;
-        if (!Stream.GetByte(Flags)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+        unsigned char flags = 0;
+        if (!stream.GetByte(flags)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
-        if (!RpcFireWeaponGetComponent(Stream, Wire.TargetPos.x, Flags,
-                                       kFireWeaponXSmall, kFireWeaponXMedium)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+        if (!RPCFireWeaponGetComponent(stream, m_Wire.targetPos.x, flags,
+                                       FIRE_WEAPON_X_SMALL, FIRE_WEAPON_X_MEDIUM)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
-        if (!RpcFireWeaponGetComponent(Stream, Wire.TargetPos.y, Flags,
-                                       kFireWeaponYSmall, kFireWeaponYMedium)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+        if (!RPCFireWeaponGetComponent(stream, m_Wire.targetPos.y, flags,
+                                       FIRE_WEAPON_Y_SMALL, FIRE_WEAPON_Y_MEDIUM)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
-        if (!RpcFireWeaponGetComponent(Stream, Wire.TargetPos.z, Flags,
-                                       kFireWeaponZSmall, kFireWeaponZMedium)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+        if (!RPCFireWeaponGetComponent(stream, m_Wire.targetPos.z, flags,
+                                       FIRE_WEAPON_Z_SMALL, FIRE_WEAPON_Z_MEDIUM)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
         // Bit 0x40 stands in for a count byte of 1.
-        if ((Flags & kFireWeaponOneHardpoint) != 0) {
-            Count = 1;
-        } else if (!Stream.GetByte(Count)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+        if ((flags & FIRE_WEAPON_ONE_HARDPOINT) != 0) {
+            count = 1;
+        } else if (!stream.GetByte(count)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
     }
 
     // An unsigned byte count and a byte counter, so 0 reads nothing.
-    for (unsigned int Index = 0; Index < (unsigned int)Count; ++Index) {
-        unsigned short Id = 0;
-        if (!Stream.GetWord(Id)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+    for (unsigned int index = 0; index < (unsigned int)count; ++index) {
+        unsigned short id = 0;
+        if (!stream.GetWord(id)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
-        RpcRetailVectorAppend(Wire.Hardpoints, Id);
+        RPCRetailVectorAppend(m_Wire.hardpoints, id);
     }
 
-    *OutLength = Stream.Length();
-    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See FPacketWireStats.
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See PacketWireStats.
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // ===========================================================================
 // ch1 0x12 FLPACKET_COMMON_PLAYER_TRADE -- LAB_06da7030 (+0x04) and LAB_06da7430 (+0x08), the
 // slots of vtable PTR_FUN_06db4498 (ctor FUN_06d9bad0, routing header 0x10012, registry size
-// 0x44, payload 0x24). One packet type carrying eight logical messages, picked by SubType.
+// 0x44, payload 0x24). One packet type carrying eight logical messages, picked by subType.
 //
 // THE SWITCH IS A JUMP TABLE, NOT A BITMASK (encoder 06da70b5, decoder 06da74b0): only the
 // eight powers of two map to a case; anything else, including any COMBINATION of bits, goes
@@ -580,7 +580,7 @@ unsigned int FPacket_FLPACKET_COMMON_FIREWEAPON::Decode(const unsigned char* Buf
 //
 // THE MP FLAG IS READ THE OPPOSITE WAY ROUND IN THE TWO DIRECTIONS (not a transcription slip):
 // the encoder's flag is IsMPServer() (06da70ad), the decoder's !IsMPServer() (06da74a8). So
-// the trailing ShipId dword is counted in the cursor only when the ENCODING end is the MP
+// the trailing shipID dword is counted in the cursor only when the ENCODING end is the MP
 // server and the DECODING end is not -- the same condition between a server and a client.
 // The dword is always written by Encode and normally read by Decode (except Decode sub-type
 // 0x40, which writes the packet's value into the input); only the cursor bump (bounds check,
@@ -591,17 +591,17 @@ unsigned int FPacket_FLPACKET_COMMON_FIREWEAPON::Decode(const unsigned char* Buf
 // code 0x16 (06da7541) where all its other checks store 0x17.
 //
 // FIELD WIDTHS:
-//   payload+0x00 SubType       one BYTE out, read back ZERO-extended.
-//   payload+0x04 Reason        one BYTE out, read back SIGN-extended. Sub-type 2 only, and
+//   payload+0x00 subType       one BYTE out, read back ZERO-extended.
+//   payload+0x04 reason        one BYTE out, read back SIGN-extended. Sub-type 2 only, and
 //                              sub-type 2 sends nothing else -- not even payload+0x08.
-//   payload+0x08 ShipId        dword, every sub-type except 2.
-//   payload+0x0c Money         dword, sub-type 4 only.
-//   payload+0x10 bAccepted     one BYTE out, read back NORMALISED to 0/1. Sub-type 0x40 only.
-//   payload+0x14 EquipArchId   dword, sub-types 8 and 0x10.
-//   payload+0x18 EquipCount    dword, sub-types 8 and 0x10.
-//   payload+0x1c EquipStatus   FLOAT out (x87), a plain dword move back. Sub-type 8 ONLY --
+//   payload+0x08 shipID        dword, every sub-type except 2.
+//   payload+0x0c money         dword, sub-type 4 only.
+//   payload+0x10 accepted     one BYTE out, read back NORMALISED to 0/1. Sub-type 0x40 only.
+//   payload+0x14 equipArchID   dword, sub-types 8 and 0x10.
+//   payload+0x18 equipCount    dword, sub-types 8 and 0x10.
+//   payload+0x1c equipStatus   FLOAT out (x87), a plain dword move back. Sub-type 8 ONLY --
 //                              sub-type 0x10's record is four bytes shorter.
-//   payload+0x20 EquipId       WORD, sub-types 8 and 0x10.
+//   payload+0x20 equipID       WORD, sub-types 8 and 0x10.
 // No quantizer appears anywhere in either body.
 // ===========================================================================
 
@@ -612,200 +612,200 @@ unsigned int FPacket_FLPACKET_COMMON_FIREWEAPON::Decode(const unsigned char* Buf
 // are described above.
 // ===========================================================================
 // LAB_06da7030 -- PLAYER_TRADE, packet vtable +0x04.
-unsigned int FPacket_FLPACKET_COMMON_PLAYER_TRADE::Encode(unsigned char** BufferHolder,
-                                                          unsigned int Capacity,
-                                                          unsigned int* OutLength) {
-    FRpcMarshalStream Stream(*this, *BufferHolder, Capacity);
-    Stream.PutHeaderUnchecked(RpcPacketHeaderWord(PacketId));
+unsigned int CCommonPlayerTradePacket::Encode(unsigned char** bufferHolder,
+                                                          unsigned int capacity,
+                                                          unsigned int* outLength) {
+    CRPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     // The sub-type goes out as ONE byte.
-    if (!Stream.PutByte((unsigned char)(Wire.SubType & 0xffu))) {
-        return FRpcMarshalStream::kEncodeOverflow;
+    if (!stream.PutByte((unsigned char)(m_Wire.subType & 0xffu))) {
+        return CRPCMarshalStream::ENCODE_OVERFLOW;
     }
-    const bool bAccountTrailer = IsMPServer();
+    const bool accountTrailer = IsMPServer();
 
     // The trailing dword, shared by every sub-type except 2.
-    bool bNeedTrailer = true;
+    bool needTrailer = true;
 
-    switch (Wire.SubType) {
-    case kPlayerTradeAcceptTrade:
-        if (!Stream.PutByte(Wire.bAccepted)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+    switch (m_Wire.subType) {
+    case PLAYER_TRADE_ACCEPT_TRADE:
+        if (!stream.PutByte(m_Wire.accepted)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         break;
-    case kPlayerTradeTerminateTrade:
+    case PLAYER_TRADE_TERMINATE_TRADE:
         // The LOW BYTE of payload+0x04, and nothing more.
-        if (!Stream.PutByte((unsigned char)(Wire.Reason & 0xffu))) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!stream.PutByte((unsigned char)(m_Wire.reason & 0xffu))) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        bNeedTrailer = false;
+        needTrailer = false;
         break;
-    case kPlayerTradeSetTradeMoney:
-        if (!Stream.PutDword(Wire.Money)) {
-            return FRpcMarshalStream::kEncodeOverflow;
-        }
-        break;
-    case kPlayerTradeAddTradeEquip:
-        if (!Stream.PutDword(Wire.EquipArchId) ||
-            !Stream.PutDword(Wire.EquipCount) ||
-            !Stream.PutFloat(Wire.EquipStatus) ||
-            !Stream.PutWord(Wire.EquipId)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+    case PLAYER_TRADE_SET_TRADE_MONEY:
+        if (!stream.PutDword(m_Wire.money)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         break;
-    case kPlayerTradeDelTradeEquip:
+    case PLAYER_TRADE_ADD_TRADE_EQUIP:
+        if (!stream.PutDword(m_Wire.equipArchID) ||
+            !stream.PutDword(m_Wire.equipCount) ||
+            !stream.PutFloat(m_Wire.equipStatus) ||
+            !stream.PutWord(m_Wire.equipID)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
+        }
+        break;
+    case PLAYER_TRADE_DEL_TRADE_EQUIP:
         // No status float on this branch.
-        if (!Stream.PutDword(Wire.EquipArchId) ||
-            !Stream.PutDword(Wire.EquipCount) ||
-            !Stream.PutWord(Wire.EquipId)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!stream.PutDword(m_Wire.equipArchID) ||
+            !stream.PutDword(m_Wire.equipCount) ||
+            !stream.PutWord(m_Wire.equipID)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         break;
-    case kPlayerTradeInitiateTrade:
-    case kPlayerTradeStopTradeRequest:
-    case kPlayerTradeRequestTrade:
+    case PLAYER_TRADE_INITIATE_TRADE:
+    case PLAYER_TRADE_STOP_TRADE_REQUEST:
+    case PLAYER_TRADE_REQUEST_TRADE:
         // These three reserve the trailer unconditionally, with no IsMPServer test.
-        Stream.Reserve(4u, FRpcMarshalStream::kEncodeOverflow);
-        if (Stream.Failed()) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        stream.Reserve(4u, CRPCMarshalStream::ENCODE_OVERFLOW);
+        if (stream.Failed()) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        if (!Stream.PutDwordUncounted(Wire.ShipId)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!stream.PutDwordUncounted(m_Wire.shipID)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        bNeedTrailer = false;
+        needTrailer = false;
         break;
     default:
         // Anything that is not one of the eight, including any combination of bits.
-        bNeedTrailer = false;
+        needTrailer = false;
         break;
     }
 
-    if (bNeedTrailer) {
-        if (bAccountTrailer) {
-            Stream.Reserve(4u, FRpcMarshalStream::kEncodeOverflow);
+    if (needTrailer) {
+        if (accountTrailer) {
+            stream.Reserve(4u, CRPCMarshalStream::ENCODE_OVERFLOW);
         }
-        if (Stream.Failed()) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (stream.Failed()) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        if (!Stream.PutDwordUncounted(Wire.ShipId)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!stream.PutDwordUncounted(m_Wire.shipID)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
     }
 
-    *OutLength = Stream.Length();
-    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See FPacketWireStats.
-    RpcRecordEncodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See PacketWireStats.
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // LAB_06da7430 -- PLAYER_TRADE, packet vtable +0x08.
-unsigned int FPacket_FLPACKET_COMMON_PLAYER_TRADE::Decode(const unsigned char* Buffer,
-                                                          unsigned int Size,
-                                                          unsigned int* OutLength) {
+unsigned int CCommonPlayerTradePacket::Decode(const unsigned char* buffer,
+                                                          unsigned int size,
+                                                          unsigned int* outLength) {
     // The buffer is taken WITHOUT a dereference.
-    FRpcMarshalStream Stream(*this, const_cast<unsigned char*>(Buffer), Size);
+    CRPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
 
-    unsigned char SubTypeByte = 0;
-    if (!Stream.GetByte(SubTypeByte)) {
-        return FRpcMarshalStream::kDecodeOverrun;
+    unsigned char subTypeByte = 0;
+    if (!stream.GetByte(subTypeByte)) {
+        return CRPCMarshalStream::DECODE_OVERRUN;
     }
     // Zero-extended, unlike the sub-type 2 field.
-    Wire.SubType = (unsigned int)SubTypeByte;
-    const bool bAccountTrailer = !IsMPServer();      // INVERTED relative to the encoder
+    m_Wire.subType = (unsigned int)subTypeByte;
+    const bool accountTrailer = !IsMPServer();      // INVERTED relative to the encoder
 
-    bool bNeedTrailer = true;
+    bool needTrailer = true;
 
-    switch (Wire.SubType) {
-    case kPlayerTradeTerminateTrade: {                      // 0x02
-        unsigned char Value = 0;
-        if (!Stream.GetByte(Value)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+    switch (m_Wire.subType) {
+    case PLAYER_TRADE_TERMINATE_TRADE: {                      // 0x02
+        unsigned char value = 0;
+        if (!stream.GetByte(value)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
         // Signed, where the sub-type byte above was not.
-        Wire.Reason = (unsigned int)(int)(signed char)Value;
-        bNeedTrailer = false;
+        m_Wire.reason = (unsigned int)(int)(signed char)value;
+        needTrailer = false;
         break;
     }
-    case kPlayerTradeAcceptTrade: {                      // 0x40
-        unsigned char Value = 0;
-        if (!Stream.GetByte(Value)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+    case PLAYER_TRADE_ACCEPT_TRADE: {                      // 0x40
+        unsigned char value = 0;
+        if (!stream.GetByte(value)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
         // Any non-zero byte comes back as 1.
-        Wire.bAccepted = (unsigned char)(Value != 0 ? 1 : 0);
+        m_Wire.accepted = (unsigned char)(value != 0 ? 1 : 0);
         // The ONE place in this decoder that uses the encoder's error code. Reproduced.
-        if (bAccountTrailer) {
-            Stream.Reserve(4u, FRpcMarshalStream::kEncodeOverflow);
+        if (accountTrailer) {
+            stream.Reserve(4u, CRPCMarshalStream::ENCODE_OVERFLOW);
         }
-        if (Stream.Failed()) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (stream.Failed()) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
         // Retail writes the EXISTING packet target into the input (06da755b); the pointer
         // advances four bytes even when MP omitted the Reserve.
-        if (!Stream.PutDwordUncounted(Wire.ShipId)) {
-            return FRpcMarshalStream::kEncodeOverflow;
+        if (!stream.PutDwordUncounted(m_Wire.shipID)) {
+            return CRPCMarshalStream::ENCODE_OVERFLOW;
         }
-        bNeedTrailer = false;
+        needTrailer = false;
         break;
     }
-    case kPlayerTradeSetTradeMoney:
-        if (!Stream.GetDword(Wire.Money)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+    case PLAYER_TRADE_SET_TRADE_MONEY:
+        if (!stream.GetDword(m_Wire.money)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
         break;
-    case kPlayerTradeAddTradeEquip: {                  // 0x08
-        unsigned int Status = 0;
-        if (!Stream.GetDword(Wire.EquipArchId) ||
-            !Stream.GetDword(Wire.EquipCount) ||
+    case PLAYER_TRADE_ADD_TRADE_EQUIP: {                  // 0x08
+        unsigned int status = 0;
+        if (!stream.GetDword(m_Wire.equipArchID) ||
+            !stream.GetDword(m_Wire.equipCount) ||
             // A dword move, so the float's bits come back untouched.
-            !Stream.GetDword(Status) ||
-            !Stream.GetWord(Wire.EquipId)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+            !stream.GetDword(status) ||
+            !stream.GetWord(m_Wire.equipID)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
-        memcpy(&Wire.EquipStatus, &Status, sizeof(float));
+        memcpy(&m_Wire.equipStatus, &status, sizeof(float));
         break;
     }
-    case kPlayerTradeDelTradeEquip:
-        if (!Stream.GetDword(Wire.EquipArchId) ||
-            !Stream.GetDword(Wire.EquipCount) ||
-            !Stream.GetWord(Wire.EquipId)) {
-            return FRpcMarshalStream::kDecodeOverrun;
+    case PLAYER_TRADE_DEL_TRADE_EQUIP:
+        if (!stream.GetDword(m_Wire.equipArchID) ||
+            !stream.GetDword(m_Wire.equipCount) ||
+            !stream.GetWord(m_Wire.equipID)) {
+            return CRPCMarshalStream::DECODE_OVERRUN;
         }
         break;
-    case kPlayerTradeInitiateTrade:
-    case kPlayerTradeRequestTrade:
-    case kPlayerTradeStopTradeRequest:
-        Stream.Reserve(4u, FRpcMarshalStream::kDecodeOverrun);
-        if (Stream.Failed()) {
-            return Stream.GetError();
+    case PLAYER_TRADE_INITIATE_TRADE:
+    case PLAYER_TRADE_REQUEST_TRADE:
+    case PLAYER_TRADE_STOP_TRADE_REQUEST:
+        stream.Reserve(4u, CRPCMarshalStream::DECODE_OVERRUN);
+        if (stream.Failed()) {
+            return stream.GetError();
         }
-        if (!Stream.GetDwordUncounted(Wire.ShipId)) {
-            return Stream.GetError();
+        if (!stream.GetDwordUncounted(m_Wire.shipID)) {
+            return stream.GetError();
         }
-        bNeedTrailer = false;
+        needTrailer = false;
         break;
     default:
-        bNeedTrailer = false;
+        needTrailer = false;
         break;
     }
 
-    if (bNeedTrailer) {
-        if (bAccountTrailer) {
-            Stream.Reserve(4u, FRpcMarshalStream::kDecodeOverrun);
+    if (needTrailer) {
+        if (accountTrailer) {
+            stream.Reserve(4u, CRPCMarshalStream::DECODE_OVERRUN);
         }
-        if (Stream.Failed()) {
-            return Stream.GetError();
+        if (stream.Failed()) {
+            return stream.GetError();
         }
-        if (!Stream.GetDwordUncounted(Wire.ShipId)) {
-            return Stream.GetError();
+        if (!stream.GetDwordUncounted(m_Wire.shipID)) {
+            return stream.GetError();
         }
     }
 
-    *OutLength = Stream.Length();
-    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See FPacketWireStats.
-    RpcRecordDecodedPacket(PacketId, Stream.Length());
+    *outLength = stream.Length();
+    // Retail runs the byte-statistics tail on the SUCCESS PATH ONLY. See PacketWireStats.
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
-// FUN_06d9bad0, the PLAYER_TRADE constructor, zeroes packet+0x20..+0x3c except EquipArchId
+// FUN_06d9bad0, the PLAYER_TRADE constructor, zeroes packet+0x20..+0x3c except equipArchID
 // (payload+0x14) = 0xffffffff ("none"); that store lives in
-// FPacket_FLPACKET_COMMON_PLAYER_TRADE's constructor in rpc_packet_registry.cpp.
+// CCommonPlayerTradePacket's constructor in rpc_packet_registry.cpp.

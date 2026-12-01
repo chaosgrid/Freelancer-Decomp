@@ -463,7 +463,7 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
         IMesh* Mesh = nullptr;
         IRenderableMesh* RMesh = nullptr;
         int const EngineIndex = static_cast<int>(Arch->EngineIndex);
-        if (DALib::Engine->QueryEngineComponent(EngineIndex, Iids::Mesh,
+        if (DALib::g_Engine->QueryEngineComponent(EngineIndex, Iids::Mesh,
                                                 reinterpret_cast<void**>(&Mesh)) < 0)
         {
             // No mesh block and no vertex source descriptor.
@@ -479,9 +479,9 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
             Mesh->GetFaceGroupMaterial(&Material);
         Mesh->GetFaceGroupPrimitiveType(&PrimitiveType);
         Mesh->CloseFaceGroup();
-        DALib::Renderer->SetArchetypeLod(static_cast<intptr_t>(EngineIndex), 0);
+        DALib::g_Renderer->SetArchetypeLod(static_cast<intptr_t>(EngineIndex), 0);
         // The result is not tested, as retail.
-        DALib::Engine->QueryEngineComponent(EngineIndex,
+        DALib::g_Engine->QueryEngineComponent(EngineIndex,
                                             Iids::RenderableMesh,
                                             reinterpret_cast<void**>(&RMesh));
         FCliDynamicAsteroidMesh* const Block =
@@ -769,7 +769,7 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
     if (bAnyVisible == 0)
         return;
 
-    IVertexBufferManager* const VbMgr = DALib::VertexBuffer;
+    IVertexBufferManager* const VbMgr = DALib::g_VertexBuffer;
     FVertexMemoryLock Lock;
     if (VbMgr->LockVertexMemory(static_cast<unsigned int>(MeshDesc.SrcFvf),
                                 static_cast<unsigned int>(MeshDesc.SrcCount), &Lock) < 0)
@@ -784,7 +784,7 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
     if (Material != nullptr)
         Material->Bind(nullptr);
 
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     ApplyRsTable(Pipe, kRsAsteroidOpaque);
     int SavedAlphaBlend = 0;
     Pipe->GetRenderState(D3DRS_ALPHAREF, &SavedAlphaBlend);

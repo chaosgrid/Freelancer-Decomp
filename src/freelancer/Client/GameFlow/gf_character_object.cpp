@@ -128,7 +128,7 @@ namespace
         }
         RefreshLoadingProgress();
 
-        DALib::Deform->Create(&Set->Instance, &Table, nullptr, nullptr, nullptr);
+        DALib::g_Deform->Create(&Set->Instance, &Table, nullptr, nullptr, nullptr);
         RefreshLoadingProgress();
 
         for (Index = 0; Index < 4; ++Index)
@@ -247,7 +247,7 @@ FCharacterHotspot::~FCharacterHotspot()
 void FCharacterHotspot::UpdateScreenRect(ICamera* Camera)
 {
     // FUN_00555f60.
-    const Vector* const Where = DALib::Engine->GetInstancePosition(Character->GetEngineInstance());
+    const Vector* const Where = DALib::g_Engine->GetInstancePosition(Character->GetEngineInstance());
     Vector Center;
     Center.x = Where->x;
     Center.y = Where->y;
@@ -362,7 +362,7 @@ FCharacterObject::~FCharacterObject()
     {
         if (AccessoryInstances[Index] != -1)
         {
-            DALib::Engine->DestroyInstance(AccessoryInstances[Index]);
+            DALib::g_Engine->DestroyInstance(AccessoryInstances[Index]);
             AccessoryInstances[Index] = -1;
         }
         AccessoryHardpoints[Index].destroy();
@@ -375,7 +375,7 @@ FCharacterObject::~FCharacterObject()
     if (bSharedDeform == 0)
     {
         if (Lod.Instance != nullptr)
-            DALib::Deform->Destroy(Lod.Instance);
+            DALib::g_Deform->Destroy(Lod.Instance);
         Lod.Instance = nullptr;
         for (Index = 0; Index < 4; ++Index)
         {
@@ -450,12 +450,12 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
 
     // With a root bone, the pose and the height (RoomObject slot 3 with the position's y).
     int Bone = -1;
-    DALib::Deform->GetFirstBone(Lod.Instance, &Bone);
+    DALib::g_Deform->GetFirstBone(Lod.Instance, &Bone);
     if (Bone != -1)
     {
-        DALib::Deform->SetPosePos(Lod.Instance, &Desc.Pos);
+        DALib::g_Deform->SetPosePos(Lod.Instance, &Desc.Pos);
         SetFloorHeight(Desc.Pos.y);
-        DALib::Deform->SetPoseOri(Lod.Instance, &Desc.Orient);
+        DALib::g_Deform->SetPoseOri(Lod.Instance, &Desc.Orient);
     }
     Hardpoints.analyze_instance(Bone);
     RefreshLoadingProgress();
@@ -483,7 +483,7 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
             Archetype::PushMaterialPathPair(&Paths, Name.Value, 0xffffffffu);
         }
 
-        const InstanceIndex Instance = MiscUtilLoadEngineInstance(Found->Mesh.c_str(), DALib::Data,
+        const InstanceIndex Instance = MiscUtilLoadEngineInstance(Found->Mesh.c_str(), DALib::g_Data,
                                                           nullptr, nullptr, &Paths,
                                                           &MaterialEntries, nullptr);
         AccessoryInstances[Index] = reinterpret_cast<long>(Instance);
@@ -505,7 +505,7 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
                 const InstanceIndex AccessoryPart = AccessoryHardpoints[Index].get_instance(AccessoryIndex);
                 const InstanceIndex CharacterPart =
                     Hardpoints.get_instance(CharacterIndex);
-                DALib::Hardpoint->ConnectHardpoints(CharacterPart, &CharacterKey, AccessoryPart,
+                DALib::g_Hardpoint->ConnectHardpoints(CharacterPart, &CharacterKey, AccessoryPart,
                                                     &AccessoryKey);
             }
         }
@@ -575,14 +575,14 @@ InstanceIndex FCharacterObject::GetEngineInstance()
 {
     // LAB_00444970: IDeformable slot 18 into an int that starts at -1.
     int Bone = -1;
-    DALib::Deform->GetFirstBone(Lod.Instance, &Bone);
+    DALib::g_Deform->GetFirstBone(Lod.Instance, &Bone);
     return static_cast<intptr_t>(Bone);
 }
 
 void FCharacterObject::SetFloorHeight(float Value)
 {
     // LAB_004449a0: IDeformable slot 24 with the value, +0x1c = value, +0x378 = 1.
-    DALib::Deform->SetHeight(Lod.Instance, Value);
+    DALib::g_Deform->SetHeight(Lod.Instance, Value);
     FloorHeight = Value;
     bPoseDirty = 1;
 }
@@ -606,9 +606,9 @@ void FCharacterObject::Update(double DeltaSeconds)
 
     // A pose other than last frame's (compared bitwise, dword by dword) marks the pose dirty.
     Vector Pos;
-    memcpy(&Pos, DALib::Engine->GetInstancePosition(GetEngineInstance()), sizeof(Pos));
+    memcpy(&Pos, DALib::g_Engine->GetInstancePosition(GetEngineInstance()), sizeof(Pos));
     Matrix Orient;
-    memcpy(&Orient, DALib::Engine->GetInstanceOrientation(GetEngineInstance()), sizeof(Orient));
+    memcpy(&Orient, DALib::g_Engine->GetInstanceOrientation(GetEngineInstance()), sizeof(Orient));
     if (bHasLastPose == 0 || memcmp(&LastPos, &Pos, sizeof(Pos)) != 0 ||
         memcmp(&LastOrient, &Orient, sizeof(Orient)) != 0)
     {
@@ -622,12 +622,12 @@ void FCharacterObject::Update(double DeltaSeconds)
     if (ActiveMotions != 0 || ActiveAims != 0 || bPoseDirty != 0)
     {
         float const Time = static_cast<float>(DeltaSeconds);
-        DALib::Anim->MixerWalk(static_cast<unsigned long>(
+        DALib::g_Anim->MixerWalk(static_cast<unsigned long>(
                                    static_cast<uintptr_t>(GetEngineInstance())),
                                Time);
         void* TimeArg = nullptr;
         memcpy(&TimeArg, &Time, sizeof(Time));
-        DALib::Engine->UpdateInstance(GetEngineInstance(), 0, TimeArg);
+        DALib::g_Engine->UpdateInstance(GetEngineInstance(), 0, TimeArg);
     }
 
     // Over a 3D window: the arrow cursor, and no name.
@@ -683,7 +683,7 @@ void FCharacterObject::PickLods(ICamera* Camera)
     const InstanceIndex Instance = GetEngineInstance();
     if (Instance != InvalidInstanceIndex)
     {
-        const Vector* const Where = DALib::Engine->GetInstancePosition(Instance);
+        const Vector* const Where = DALib::g_Engine->GetInstancePosition(Instance);
         float const X = Where->x;
         float const Y = Where->y;
         float const Z = Where->z;
@@ -759,7 +759,7 @@ void FCharacterObject::DrawOpaque(ICamera* Camera)
     Hotspot->UpdateScreenRect(RoomCamera);
     float Radius = 0.0f;
     Vector Center;
-    DALib::Deform->GetBoundSphere(Lod.Instance, &Radius, &Center);
+    DALib::g_Deform->GetBoundSphere(Lod.Instance, &Radius, &Center);
     if (!MiscUtilSphereInView(RoomCamera, &Center, Radius))
         return;
     if (Camera == nullptr)
@@ -770,7 +770,7 @@ void FCharacterObject::DrawOpaque(ICamera* Camera)
 
     PickLods(Camera);
     float const FrameTime = static_cast<float>(GetClientFrameTimeCapped());
-    DALib::Deform->SetLod(Lod.Instance, FrameTime, LodIds);
+    DALib::g_Deform->SetLod(Lod.Instance, FrameTime, LodIds);
 
     // FUN_0044b370.
     float const Height = GetFloorHeight();
@@ -781,7 +781,7 @@ void FCharacterObject::DrawOpaque(ICamera* Camera)
     Owner->LightObject(this); // FUN_0044ae80
     // The out int is an uninitialised stack slot in retail.
     int DrawnLod = 0;
-    DALib::Deform->Draw(Lod.Instance, Camera, LodIds, nullptr, &DrawnLod, 0);
+    DALib::g_Deform->Draw(Lod.Instance, Camera, LodIds, nullptr, &DrawnLod, 0);
 }
 
 void FCharacterObject::RestartOwnScript()
@@ -1198,7 +1198,7 @@ void ReleaseSharedCharacterLod()
 {
     // FUN_00443e90.
     if (G_SharedCharacterLod.Instance != nullptr)
-        DALib::Deform->Destroy(G_SharedCharacterLod.Instance);
+        DALib::g_Deform->Destroy(G_SharedCharacterLod.Instance);
     G_SharedCharacterLod.Instance = nullptr;
     int Index = 0;
     for (Index = 0; Index < 4; ++Index)
@@ -1337,7 +1337,7 @@ void PlacePlayerAtSetpoint(char const* SetpointName)
     if (Player == nullptr)
         return;
     void* const Instance = Player->Lod.Instance;
-    DALib::Deform->SetPosePos(Instance, &Pos);
-    DALib::Deform->SetPoseOri(Instance, &Orient);
+    DALib::g_Deform->SetPosePos(Instance, &Pos);
+    DALib::g_Deform->SetPoseOri(Instance, &Orient);
     Player->SetFloorHeight(Pos.y);
 }

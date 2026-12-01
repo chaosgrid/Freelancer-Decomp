@@ -1036,9 +1036,9 @@ void Win3DBeginDraw()
     ICamera* const Camera = AsCamera(Win3DGetCamera());
     Win3DSetViewport(Camera, kWin3DSourceFile, 0x487);
     Win3DApplyCamera(Camera);
-    DALib::MaterialBatcher->SetBinOrder(1, -1);
+    DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     EngineLightClearRegisteredList();
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     Pipe->SetRenderState(D3DRS_AMBIENT, -1);
     Pipe->SetRenderState(D3DRS_DITHERENABLE, 0);
 }
@@ -1046,7 +1046,7 @@ void Win3DBeginDraw()
 void Win3DEndDraw()
 {
     // FUN_0059e5a0.
-    DALib::MaterialBatcher->SetBinOrder(1, 1);
+    DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
 void Win3DDrawAll()
@@ -1090,7 +1090,7 @@ void Win3DDrawAll()
     UiOverlayPrepPipeline();
     ImeFocusDrawPass();
     MouseFrameUpdate();
-    DALib::MaterialBatcher->SetBinOrder(1, 1);
+    DALib::g_MaterialBatcher->SetBinOrder(1, 1);
 }
 
 void Win3D::DrawChildren()
@@ -1161,24 +1161,24 @@ void Win3DStartupManager(int Width, int Height)
     MouseInitCursors();
     Win3DImmedBatchCreateAll();
 
-    // A "FileSystem" for interface\interface.generic.vms under DALib::Data, the description
+    // A "FileSystem" for interface\interface.generic.vms under DALib::g_Data, the description
     // filled like every other client call site.
-    FFileSystemAggDesc Desc;
+    FileSystemAggDesc Desc;
     memset(&Desc, 0, sizeof(Desc));
-    Desc.Size = 0x34;
-    Desc.ComponentName = "FileSystem";
-    Desc.DataPath = "interface\\interface.generic.vms";
-    Desc.Access = GENERIC_READ;
-    Desc.ShareMode = FILE_SHARE_READ;
-    Desc.Creation = OPEN_EXISTING;
-    Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.FindHandle = 0xffffffffu;
+    Desc.size = 0x34;
+    Desc.componentName = "FileSystem";
+    Desc.dataPath = "interface\\interface.generic.vms";
+    Desc.access = GENERIC_READ;
+    Desc.shareMode = FILE_SHARE_READ;
+    Desc.creation = OPEN_EXISTING;
+    Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    Desc.findHandle = 0xffffffffu;
     IFileSystem* FsOut = nullptr;
-    if (static_cast<IFileSystem*>(DALib::Data)->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
+    if (static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                                                reinterpret_cast<void**>(&FsOut)) >= 0)
     {
         G_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
-            FsOut, Desc.DataPath, true, 0xffffffffu);
+            FsOut, Desc.dataPath, true, 0xffffffffu);
     }
     // Released whenever the out pointer is non-null, whatever the create returned.
     if (FsOut != nullptr)

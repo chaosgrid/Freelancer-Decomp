@@ -1,6 +1,6 @@
 // CPlayerAccount: the MD5-hashed player account kept in the registry, and its text key.
 //
-// MD5Hash is in DALib (src/DALib/md5hash.cpp), not duplicated here.
+// CMD5Hash is in DALib (src/DALib/md5hash.cpp), not duplicated here.
 //
 // Retail: Common.dll, class CPlayerAccount.
 
@@ -8,7 +8,7 @@
 #pragma comment(lib, "rpcrt4.lib") // For UuidCreate() in SeedMachineHash
 
 #include "common_net.h"
-#include "md5hash.h" // MD5Hash for CPlayerAccount
+#include "md5hash.h" // CMD5Hash for CPlayerAccount
 
 #include <windows.h>
 #include <mmsystem.h> // timeGetTime -- SeedMachineHash
@@ -46,7 +46,7 @@ namespace
     // FUN_06306720: seeds Hash with the machine's DigitalProductId (Windows 9x key first,
     // then the NT key; a UuidCreate fallback when neither has one) and the user name
     // (timeGetTime as text when GetUserNameA fails). Always returns true.
-    bool SeedMachineHash(MD5Hash& Hash)
+    bool SeedMachineHash(CMD5Hash& Hash)
     {
         HKEY Key9x = nullptr;
         HKEY KeyNT = nullptr;
@@ -151,8 +151,8 @@ void CPlayerAccount::GenerateAccount(const char* Name)
 {
     // 0x063065d0. AsString is called twice (length, then pointer), as retail does.
     TossHashes();
-    HashName = new MD5Hash();
-    HashVerify = new MD5Hash();
+    HashName = new CMD5Hash();
+    HashVerify = new CMD5Hash();
 
     if (!SeedMachineHash(*HashName))
     {
@@ -173,8 +173,8 @@ bool CPlayerAccount::LoadAccount()
 {
     // 0x063063a0: true once the key opened, whether or not the values were there.
     TossHashes();
-    HashName = new MD5Hash();
-    HashVerify = new MD5Hash();
+    HashName = new CMD5Hash();
+    HashVerify = new CMD5Hash();
 
     HKEY Key = nullptr;
     if (RegOpenKeyA(HKEY_CURRENT_USER, kAccountKeyPath, &Key) != ERROR_SUCCESS)
@@ -199,8 +199,8 @@ bool CPlayerAccount::LoadAccountFromStrings(const char* NameHash, const char* Ve
 {
     // 0x063062c0
     TossHashes();
-    HashName = new MD5Hash();
-    HashVerify = new MD5Hash();
+    HashName = new CMD5Hash();
+    HashVerify = new CMD5Hash();
     HashName->FromString(NameHash);
     HashVerify->FromString(VerifyHash);
     return true;
@@ -213,7 +213,7 @@ bool CPlayerAccount::VerifyAccount()
         return false;
 
     const char* NameStr = HashName->AsString();
-    MD5Hash TempHash;
+    CMD5Hash TempHash;
     TempHash.AddData((void*)NameStr, (unsigned long)strlen(NameStr));
     TempHash.CalcValue();
     return HashVerify->Compare(TempHash);
@@ -224,7 +224,7 @@ bool CPlayerAccount::GenerateTextKey(char* OutKey)
     // 0x06306df0: OutKey = MD5(machine seed [+ account index]) text + "-" + the last four
     // characters of the MD5 of that text. The three debug lines are retail's own.
     char DebugLine[0x2000];
-    MD5Hash KeyHash;
+    CMD5Hash KeyHash;
     if (!SeedMachineHash(KeyHash))
         return false;
 
@@ -235,7 +235,7 @@ bool CPlayerAccount::GenerateTextKey(char* OutKey)
     const char* RawKey = KeyHash.AsString();
     OutputDebugStringA(FormatDebugLine(DebugLine, "Raw key: %s\n", RawKey));
 
-    MD5Hash VerifyHash;
+    CMD5Hash VerifyHash;
     OutputDebugStringA(FormatDebugLine(DebugLine, "Raw key length: %d\n", (int)strlen(RawKey)));
     VerifyHash.AddData((void*)RawKey, (unsigned long)strlen(RawKey));
     VerifyHash.CalcValue();
@@ -256,7 +256,7 @@ bool CPlayerAccount::SetTextKey(char* Key)
     // "InstallKey" = Key, "MPAccountName" = MD5(Key) text and "MPAccountNameSig" = MD5 of
     // that text -- the two values LoadAccount reads back.
     char DebugLine[0x2000];
-    MD5Hash KeyHash;
+    CMD5Hash KeyHash;
     OutputDebugStringA(FormatDebugLine(DebugLine, "Key length: %d\n", 0x23));
     KeyHash.AddData(Key, 0x23);
     KeyHash.CalcValue();
@@ -272,14 +272,14 @@ bool CPlayerAccount::SetTextKey(char* Key)
 
     RegSetValueExA(RegKey, "InstallKey", 0, REG_SZ, reinterpret_cast<const BYTE*>(Key), (DWORD)strlen(Key));
 
-    MD5Hash NameHash;
+    CMD5Hash NameHash;
     NameHash.AddData(Key, (unsigned long)strlen(Key));
     NameHash.CalcValue();
     const char* NameHashStr = NameHash.AsString();
     RegSetValueExA(RegKey, "MPAccountName", 0, REG_SZ, reinterpret_cast<const BYTE*>(NameHashStr),
                    (DWORD)strlen(NameHashStr));
 
-    MD5Hash SigHash;
+    CMD5Hash SigHash;
     SigHash.AddData((void*)NameHashStr, (unsigned long)strlen(NameHashStr));
     SigHash.CalcValue();
     const char* SigHashStr = SigHash.AsString();
@@ -306,7 +306,7 @@ bool CPlayerAccount::GetTextKey(char* OutKey)
         if (RegQueryValueExA(Key, "InstallKey", nullptr, nullptr, (LPBYTE)Buffer, &BufSize) ==
             ERROR_SUCCESS)
         {
-            MD5Hash KeyHash;
+            CMD5Hash KeyHash;
             KeyHash.AddData(Buffer, 0x23);
             KeyHash.CalcValue();
             if (strcmp(LastFourChars(KeyHash.AsString()), Buffer + 0x24) == 0)
@@ -360,7 +360,7 @@ std::wstring CPlayerAccount::GetServerSignature(const char* Text)
     std::wstring Result(L"");
     if (HashVerify != nullptr)
     {
-        MD5Hash Signature;
+        CMD5Hash Signature;
         Signature.FromString(Text);
         unsigned char* SignatureBytes = Signature.GetStatePtr();
         unsigned char* VerifyBytes = HashVerify->GetStatePtr();

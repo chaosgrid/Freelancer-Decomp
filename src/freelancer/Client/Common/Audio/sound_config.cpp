@@ -101,13 +101,13 @@ void LoadClientSoundCfgIni(char const* FullPath)
             else if (Reader.is_value("ear_doppler_factor"))
             {
                 // Retail's own null test comes before the value is read.
-                if (DALib::Sound != nullptr)
-                    DALib::Sound->SetDopplerFactor(Reader.get_value_float(0)); // +0x48
+                if (DALib::g_Sound != nullptr)
+                    DALib::g_Sound->SetDopplerFactor(Reader.get_value_float(0)); // +0x48
             }
             else if (Reader.is_value("ear_rolloff_factor"))
             {
-                if (DALib::Sound != nullptr)
-                    DALib::Sound->SetRolloffFactor(Reader.get_value_float(0)); // +0x4c
+                if (DALib::g_Sound != nullptr)
+                    DALib::g_Sound->SetRolloffFactor(Reader.get_value_float(0)); // +0x4c
             }
         } while (Reader.read_value());
     } while (Reader.read_header());

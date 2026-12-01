@@ -426,7 +426,7 @@ public:
     void TradeLaneSolarActivate(bool bActivate, unsigned ShipId);
 
     // FUN_00539bc0 -- CObject::Alloc(Class) into Self->Object, Arch->create_instance,
-    // DALib::Engine UpdateInstance(Object+4, 0, 0), CBase::advise(true). The caller opens the
+    // DALib::g_Engine UpdateInstance(Object+4, 0, 0), CBase::advise(true). The caller opens the
     // object afterwards. Callers: GameObject create (LAB_005396f0 inlines it), the ship / solar
     // create tails, Beam FUN_0053f2f0, Debris FUN_005304b0.
     void CreateOfClass(CObject::Class ObjectClass, Archetype::Root* Arch);

@@ -52,7 +52,7 @@ void FEquipVisualSet::Clear()
     {
         if (Instances[Index] != -1)
         {
-            DALib::Engine->DestroyInstance(Instances[Index]);
+            DALib::g_Engine->DestroyInstance(Instances[Index]);
             Instances[Index] = -1;
         }
         ArchIds[Index] = 0;
@@ -117,7 +117,7 @@ bool FEquipVisualSet::Attach(int HpIndex, Archetype::Equipment const* Equip)
 
     // FUN_0041c540.
     Instances[HpIndex] = MiscUtilLoadEngineInstance(
-        Good->AttachmentArchetype.Value, DALib::Data, nullptr, nullptr,
+        Good->AttachmentArchetype.Value, DALib::g_Data, nullptr, nullptr,
         Archetype::CliObjMaterialPaths(Companion), &MaterialEntries, nullptr);
 
     char const* const HpChild = Good->HpChild.Value;
@@ -132,7 +132,7 @@ bool FEquipVisualSet::Attach(int HpIndex, Archetype::Equipment const* Equip)
         ParentKey.Crc = DACOM_CRC::GetCRC32(ParentKey.Name);
         const InstanceIndex Child = Instances[HpIndex];
         const InstanceIndex Parent = Summary->get_instance(HpIndex);
-        DALib::Hardpoint->ConnectHardpoints(Parent, &ParentKey, Child, &ChildKey);
+        DALib::g_Hardpoint->ConnectHardpoints(Parent, &ParentKey, Child, &ChildKey);
         return true;
     }
 
@@ -148,7 +148,7 @@ bool FEquipVisualSet::Attach(int HpIndex, Archetype::Equipment const* Equip)
     memcpy(&Payload[7], &OrientInfo.Orient, 9 * sizeof(float));
     const InstanceIndex Child = Instances[HpIndex];
     const InstanceIndex Parent = Summary->get_instance(HpIndex);
-    DALib::Engine->CreateJoint(Parent, Child, Payload);
+    DALib::g_Engine->CreateJoint(Parent, Child, Payload);
     return true;
 }
 
@@ -157,7 +157,7 @@ void FEquipVisualSet::Detach(int HpIndex)
     // FUN_00458160.
     if (Instances[HpIndex] != -1)
     {
-        DALib::Engine->DestroyInstance(Instances[HpIndex]);
+        DALib::g_Engine->DestroyInstance(Instances[HpIndex]);
         Instances[HpIndex] = -1;
     }
     ArchIds[HpIndex] = 0;

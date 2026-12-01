@@ -224,7 +224,7 @@ void ButtonScaler::Update()
         Xform.Rotation.E[2][0] = 0.0f;
         Xform.Rotation.E[2][1] = 0.0f;
         Xform.Rotation.E[2][2] = 1.0f;
-        const Transform* const Current = DALib::Engine->GetInstanceTransform(Instance);
+        const Transform* const Current = DALib::g_Engine->GetInstanceTransform(Instance);
         Xform.Translation.x = Current->Translation.x;
         Xform.Translation.y = Current->Translation.y;
         Xform.Translation.z = Current->Translation.z;
@@ -235,8 +235,8 @@ void ButtonScaler::Update()
         }
         G_ButtonScalerMath->Scale(Xform.Rotation, Xform.Rotation, Scale);
 
-        DALib::Engine->SetInstanceMatrix(Instance, &Xform);
-        DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+        DALib::g_Engine->SetInstanceMatrix(Instance, &Xform);
+        DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
     }
 
     if (!bActive)

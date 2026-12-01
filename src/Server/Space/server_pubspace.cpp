@@ -24,7 +24,7 @@
 #include "../../include/x86math.h"      // I3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "../../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "../../include/rpc_iclient.h"
-#include "../../include/rpc_iclient_args.h" // FPayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "../../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "../../include/common_casteroid.h"
 #include "../server_internal.h"
 #include <windows.h>
@@ -888,19 +888,19 @@ SERVER_API int __cdecl Activate(const unsigned int& obj_id, bool activate, int p
 }
 
 // SpaceObj::RequestSpaceScript -- retail 0x19b40. One 0x118-byte
-// FServerRequestSpaceScriptInfo (rpc_iclient_args.h) handed to
+// ServerRequestSpaceScriptInfo (rpc_iclient_args.h) handed to
 // IClient::SendServerRequestSpaceScript (+0xf8) for client_id (Content's Act_CallThorn
 // passes the mission's player id). Neither the client interface nor the name is tested.
 SERVER_API int __cdecl RequestSpaceScript(const unsigned int& obj_id_ref, const Vector& pos,
                                           const int& camera_mode, unsigned int client_id, const char* script_name) {
     if ((obj_id_ref & 0x3fffffff) == 0) return -4;
-    FServerRequestSpaceScriptInfo Payload;
-    Payload.ObjectId = obj_id_ref;
-    memcpy(&Payload.PosXBits, &pos.x, sizeof(float));
-    memcpy(&Payload.PosYBits, &pos.y, sizeof(float));
-    memcpy(&Payload.PosZBits, &pos.z, sizeof(float));
-    Payload.CameraMode = static_cast<unsigned int>(camera_mode);
-    safe_strcpy(Payload.Name, static_cast<int>(kRequestSpaceScriptNameSize), script_name);
+    ServerRequestSpaceScriptInfo Payload;
+    Payload.objectID = obj_id_ref;
+    memcpy(&Payload.posXBits, &pos.x, sizeof(float));
+    memcpy(&Payload.posYBits, &pos.y, sizeof(float));
+    memcpy(&Payload.posZBits, &pos.z, sizeof(float));
+    Payload.cameraMode = static_cast<unsigned int>(camera_mode);
+    safe_strcpy(Payload.name, static_cast<int>(REQUEST_SPACE_SCRIPT_NAME_SIZE), script_name);
     ::g_pClientInterface->SendServerRequestSpaceScript(client_id, Payload);
     return 0;
 }

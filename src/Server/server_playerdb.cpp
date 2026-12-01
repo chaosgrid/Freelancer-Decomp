@@ -18,7 +18,7 @@
 #include "../include/common_reputation.h"
 #include "../include/server_sysdb.h"
 #include "../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
-#include "../include/DALib.h"          // DALib::Data (SrvAsteroid's GetFileSysPath calls)
+#include "../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
 #include "../include/readfile.h"       // IFileSystem::GetFileSysPath (+0x84), create_restart_file
 #include "../include/server_characterset.h" // CCharacterSet (FUN_06d499c0)
 #include "../include/server_basedb.h"
@@ -3208,7 +3208,7 @@ bool PlayerDB::create_restart_file(const char* AccountDir) {
         // Retail builds the world path in place; the data directory gets its own buffer
         // here so the result does not depend on _makepath's handling of overlapping output.
         char DataPath[0x104];
-        DALib::Data->GetFileSysPath(DataPath, 0x104);
+        DALib::g_Data->GetFileSysPath(DataPath, 0x104);
         extern char g_InitialWorldPath[260];                                // .data:DAT_06d8f9c8
         char WorldPath[0x104];
         _makepath(WorldPath, nullptr, DataPath, g_InitialWorldPath, nullptr);

@@ -62,7 +62,7 @@ namespace
     {
         // Every pipeline call in FUN_00424f30 / FUN_00425080 / FUN_00425140 re-reads the DALib
         // import -- no null test anywhere.
-        return DALib::Pipeline;
+        return DALib::g_Pipeline;
     }
 
     // FUN_00424f30, cdecl, returns DAT_006679f8.
@@ -122,7 +122,7 @@ namespace
     // callers only reach it when FUN_00424f30 returned true.
     void EndSceneHalf()
     {
-        DALib::MaterialBatcher->FlushAll(1); // no null test
+        DALib::g_MaterialBatcher->FlushAll(1); // no null test
 
         FramePipeline()->EndScene(); // result not read
 
@@ -263,8 +263,8 @@ void TickClientFrame(double DeltaSeconds)
 void TickMaterialAnimationPlayback(float DeltaSeconds)
 {
     // FUN_0041b2e0. No null tests: both DALib globals are live from engine init on.
-    DALib::TextureLib->TickAllPlayback(0, DeltaSeconds);   // slot 0x20 (0, dt)
-    DALib::MatAnimLibrary->TickAnimationInstances(-1, DeltaSeconds);         // slot 0x18 (-1, dt)
+    DALib::g_TextureLib->TickAllPlayback(0, DeltaSeconds);   // slot 0x20 (0, dt)
+    DALib::g_MatAnimLibrary->TickAnimationInstances(-1, DeltaSeconds);         // slot 0x18 (-1, dt)
 }
 
 void EndClientRenderScene()

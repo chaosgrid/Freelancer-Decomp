@@ -132,7 +132,7 @@ namespace
     void DrawPart(FHudDamageIndicatorPart& Part, unsigned char const* Colour)
     {
         Part.Holder.SetColor(Colour);
-        DALib::Renderer->RenderInstance(Win3DGetCamera(), Part.Holder.EngineInstance, 1.0f, 0, nullptr,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), Part.Holder.EngineInstance, 1.0f, 0, nullptr,
                                nullptr);
     }
 
@@ -236,8 +236,8 @@ FHudDamageIndicatorPart::FHudDamageIndicatorPart(char const* Path, float Degrees
     Xform.Translation.y = 0.0f;
     Xform.Translation.z = -1.0f;
     // The instance is used as it is, -1 included, as in retail.
-    DALib::Engine->SetInstanceMatrix(Holder.EngineInstance, &Xform);   // +0x9c
-    DALib::Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);  // +0x6c
+    DALib::g_Engine->SetInstanceMatrix(Holder.EngineInstance, &Xform);   // +0x9c
+    DALib::g_Engine->UpdateInstance(Holder.EngineInstance, 0, nullptr);  // +0x6c
 }
 
 FHudDamageIndicatorPart::~FHudDamageIndicatorPart()

@@ -156,7 +156,7 @@ namespace
     // No function in OpenGL.cpp tests the pipeline for null before calling through it.
     IRenderPipeline* GetPipeline()
     {
-        return DALib::Pipeline;
+        return DALib::g_Pipeline;
     }
 
     void ApplyStageTable(IRenderPipeline* Pipe, int Stage, const int* Table)
@@ -1138,7 +1138,7 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
     // Frame 0 of the texture, additive blend.
     Vector Cur = {Line->Start.x, Line->Start.y, Line->Start.z};
     unsigned long Frame[5];
-    DALib::TextureLib->GetTextureFrame(Line->Texture, 0, Frame);
+    DALib::g_TextureLib->GetTextureFrame(Line->Texture, 0, Frame);
     Win3DEnable(kWin3DBlend);
     Win3DSetBlendFunc(kWin3DBlendOne, kWin3DBlendOne);
 
@@ -1296,7 +1296,7 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
     // Frame 0 of the texture, additive blend. No colour is set on this path.
     Vector Cur = {Line->Start.x, Line->Start.y, Line->Start.z};
     unsigned long Frame[5];
-    DALib::TextureLib->GetTextureFrame(Line->Texture, 0, Frame);
+    DALib::g_TextureLib->GetTextureFrame(Line->Texture, 0, Frame);
     Win3DEnable(kWin3DBlend);
     Win3DSetBlendFunc(kWin3DBlendOne, kWin3DBlendOne);
 

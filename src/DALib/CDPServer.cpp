@@ -11,86 +11,88 @@
 
 #include <list>
 
-CDPServer* CDPServer::m_pServer = nullptr;
+CDPServer* CDPServer::s_Server = nullptr;
 // .data:065ca254, seeded with timeGetTime() at DLL load by the static initializer LAB_065c4630.
-unsigned long CDPServer::m_dwLastMsgReceivedTime = timeGetTime();
+unsigned long CDPServer::s_LastMsgReceivedTime = timeGetTime();
 
 namespace
 {
-    enum EMsgType : unsigned long
+    enum MsgType : unsigned long
     {
-        kMsgReceive = 0,
-        kMsgPlayerCreated = 1,
-        kMsgConnectAborted = 2,
-        kMsgPlayerDestroyed = 3,
+        MSG_RECEIVE = 0,
+        MSG_PLAYER_CREATED = 1,
+        MSG_CONNECT_ABORTED = 2,
+        MSG_PLAYER_DESTROYED = 3,
     };
 
     // DPN_APPLICATION_DESC::dwFlags bit SetPassword toggles (DPNSESSION_REQUIREPASSWORD).
-    const unsigned long kFlagRequirePassword = 0x80;
+    const unsigned long FLAG_REQUIRE_PASSWORD = 0x80;
 
     // Module-wide registry; critical section is destroyed before the list.
     std::list<CDPClientProxy*> g_ClientProxies;
     CRITICAL_SECTION g_ClientProxiesCs;
-    struct FClientProxyRegistryInit
+    struct CClientProxyRegistryInit
     {
-        FClientProxyRegistryInit() { InitializeCriticalSection(&g_ClientProxiesCs); }
-        ~FClientProxyRegistryInit() { DeleteCriticalSection(&g_ClientProxiesCs); }
+        CClientProxyRegistryInit() { InitializeCriticalSection(&g_ClientProxiesCs); }
+        ~CClientProxyRegistryInit() { DeleteCriticalSection(&g_ClientProxiesCs); }
     } g_ClientProxyRegistryInit;
 }
 
 // Retail DALib.dll.c CDPServer::CDPServer(void) @ 0x4bf0.
 CDPServer::CDPServer()
 {
-    m_pServer = this;
+    s_Server = this;
 
-    const HRESULT Hr = CoCreateInstance(CLSID_DirectPlay8Server, nullptr, CLSCTX_INPROC_SERVER,
-                                         IID_IDirectPlay8Server, (void**)(&Server));
-    if (FAILED(Hr))
+    const HRESULT hr = CoCreateInstance(CLSID_DirectPlay8Server, nullptr, CLSCTX_INPROC_SERVER,
+                                         IID_IDirectPlay8Server, (void**)(&m_Server));
+    if (FAILED(hr))
     {
-        (*CriticalWarningFn)(0xd4, nullptr);
+        (*g_CriticalWarningFn)(0xd4, nullptr);
         return;
     }
 
-    Server->Initialize(this, &HandleDPServerMsg, 0);
+    m_Server->Initialize(this, &HandleDPServerMsg, 0);
 
-    AppDesc = DPN_APPLICATION_DESC{};
-    AppDesc.dwSize = sizeof(AppDesc);
-    AppDesc.dwFlags = 1;
-    AppDesc.dwMaxPlayers = 0x10;
-    AppDesc.pwszSessionName = SessionName;
-    wcscpy(SessionName, L"DPServer Generic");
-    Server->SetApplicationDesc(&AppDesc, 0);
-    AppDesc.pwszPassword = nullptr;
-    AppDesc.dwFlags &= ~kFlagRequirePassword;
-    Server->SetApplicationDesc(&AppDesc, 0);
+    m_AppDesc = DPN_APPLICATION_DESC{};
+    m_AppDesc.dwSize = sizeof(m_AppDesc);
+    m_AppDesc.dwFlags = 1;
+    m_AppDesc.dwMaxPlayers = 0x10;
+    m_AppDesc.pwszSessionName = m_SessionName;
+    wcscpy(m_SessionName, L"DPServer Generic");
+    m_Server->SetApplicationDesc(&m_AppDesc, 0);
+    // Retail clears the password and the password flag, both already clear, and sets the
+    // description a second time (065c4ce3).
+    m_AppDesc.pwszPassword = nullptr;
+    m_AppDesc.dwFlags &= ~FLAG_REQUIRE_PASSWORD;
+    m_Server->SetApplicationDesc(&m_AppDesc, 0);
 
     // Retail default guidApplication, hardcoded in the ctor.
-    AppDesc.guidApplication = {0xA690F026, 0x26F0, 0x4E57,
+    m_AppDesc.guidApplication = {0xA690F026, 0x26F0, 0x4E57,
                                 {0xAC, 0xA0, 0xEC, 0xF8, 0x68, 0xE4, 0x8D, 0x21}};
 
     // .text:065c4d24..065c4d53: connect timeout 1000 ms, five retries, keep-alive after 1000 ms.
-    DPN_CAPS Caps{};
-    Caps.dwSize = sizeof(Caps);
-    Caps.dwConnectTimeout = 1000;
-    Caps.dwConnectRetries = 5;
-    Caps.dwKeepAliveTimeout = 1000;
-    Server->SetCaps(&Caps, 0);
+    DPN_CAPS caps{};
+    caps.dwSize = sizeof(caps);
+    caps.dwConnectTimeout = 1000;
+    caps.dwConnectRetries = 5;
+    caps.dwKeepAliveTimeout = 1000;
+    m_Server->SetCaps(&caps, 0);
 }
 
 // Retail DALib.dll.c CDPServer::~CDPServer(void) @ 0x4d70.
 CDPServer::~CDPServer()
 {
-    bHosting = false;
-    IncomingMsgs.SetEmptyEvent();
+    m_Hosting = false;
+    m_IncomingMsgs.SetEmptyEvent();
     ReleaseHostAddresses();
 
-    if (Server != nullptr)
+    if (m_Server != nullptr)
     {
-        Server->Close(0);
-        Server->Release();
-        Server = nullptr;
+        m_Server->Close(0);
+        m_Server->Release();
+        m_Server = nullptr;
     }
-    m_pServer = nullptr;
+    s_Server = nullptr;
 }
 
 // Copy ctor @ 0x3bc0 / operator= @ 0x3d20 are the compiler's memberwise members (implicit).
@@ -98,45 +100,45 @@ CDPServer::~CDPServer()
 // Retail DALib.dll.c CDPServer::UpdateDescription @ 0x4e30.
 void CDPServer::UpdateDescription()
 {
-    if (Server != nullptr)
-        Server->SetApplicationDesc(&AppDesc, 0);
+    if (m_Server != nullptr)
+        m_Server->SetApplicationDesc(&m_AppDesc, 0);
 }
 
 // Retail DALib.dll.c CDPServer::SetGUID @ 0x4e50.
-void CDPServer::SetGUID(GUID& Guid)
+void CDPServer::SetGUID(GUID& guid)
 {
-    AppDesc.guidApplication = Guid;
+    m_AppDesc.guidApplication = guid;
 }
 
 // Retail .text:065c4e70: unbounded wcscpy into +0x50; UpdateDescription is inlined in retail.
-void CDPServer::SetSessionName(const wchar_t* Name)
+void CDPServer::SetSessionName(const wchar_t* name)
 {
-    wcscpy(SessionName, Name);
+    wcscpy(m_SessionName, name);
     UpdateDescription();
 }
 
 // Retail DALib.dll.c CDPServer::SetMaxPlayers @ 0x4ea0 (retail stores param+1 -- reserving one
 // slot for the server's own local player).
-void CDPServer::SetMaxPlayers(int MaxPlayers)
+void CDPServer::SetMaxPlayers(int maxPlayers)
 {
-    AppDesc.dwMaxPlayers = MaxPlayers + 1;
+    m_AppDesc.dwMaxPlayers = maxPlayers + 1;
     UpdateDescription();
 }
 
-// Retail .text:065c4ec0: no null check on NewPassword, unbounded wcscpy into +0x258,
+// Retail .text:065c4ec0: no null check on newPassword, unbounded wcscpy into +0x258,
 // UpdateDescription inlined.
-void CDPServer::SetPassword(const wchar_t* NewPassword)
+void CDPServer::SetPassword(const wchar_t* newPassword)
 {
-    if (NewPassword[0] == L'\0')
+    if (newPassword[0] == L'\0')
     {
-        AppDesc.pwszPassword = nullptr;
-        AppDesc.dwFlags &= ~kFlagRequirePassword;
+        m_AppDesc.pwszPassword = nullptr;
+        m_AppDesc.dwFlags &= ~FLAG_REQUIRE_PASSWORD;
     }
     else
     {
-        wcscpy(Password, NewPassword);
-        AppDesc.pwszPassword = Password;
-        AppDesc.dwFlags |= kFlagRequirePassword;
+        wcscpy(m_Password, newPassword);
+        m_AppDesc.pwszPassword = m_Password;
+        m_AppDesc.dwFlags |= FLAG_REQUIRE_PASSWORD;
     }
     UpdateDescription();
 }
@@ -145,26 +147,26 @@ void CDPServer::SetPassword(const wchar_t* NewPassword)
 // GetLocalHostAddresses() results and logs each URL (retail debug spew).
 void CDPServer::GetHostAddresses()
 {
-    if (Server == nullptr || NumHostAddresses != 0)
+    if (m_Server == nullptr || m_NumHostAddresses != 0)
         return;
 
-    NumHostAddresses = 64;
-    if (FAILED(Server->GetLocalHostAddresses(HostAddresses, &NumHostAddresses, 0)))
+    m_NumHostAddresses = 64;
+    if (FAILED(m_Server->GetLocalHostAddresses(m_HostAddresses, &m_NumHostAddresses, 0)))
     {
-        NumHostAddresses = 0;
+        m_NumHostAddresses = 0;
         return;
     }
 
-    for (DWORD i = 0; i < NumHostAddresses; ++i)
+    for (DWORD i = 0; i < m_NumHostAddresses; ++i)
     {
-        char Url[0x400];
-        DWORD UrlLen = sizeof(Url);
-        if (FAILED(HostAddresses[i]->GetURLA(Url, &UrlLen)))
+        char url[0x400];
+        DWORD urlLen = sizeof(url);
+        if (FAILED(m_HostAddresses[i]->GetURLA(url, &urlLen)))
             continue;
 
         OutputDebugStringA("\n");
         OutputDebugStringA("HOSTING URL: ");
-        OutputDebugStringA(Url);
+        OutputDebugStringA(url);
         OutputDebugStringA("\n\n");
     }
 }
@@ -172,15 +174,15 @@ void CDPServer::GetHostAddresses()
 // Retail DALib.dll.c CDPServer::ReleaseHostAddresses @ 0x4fd0 (protected).
 void CDPServer::ReleaseHostAddresses()
 {
-    for (DWORD i = 0; i < NumHostAddresses; ++i)
+    for (DWORD i = 0; i < m_NumHostAddresses; ++i)
     {
-        if (HostAddresses[i] != nullptr)
+        if (m_HostAddresses[i] != nullptr)
         {
-            HostAddresses[i]->Release();
-            HostAddresses[i] = nullptr;
+            m_HostAddresses[i]->Release();
+            m_HostAddresses[i] = nullptr;
         }
     }
-    NumHostAddresses = 0;
+    m_NumHostAddresses = 0;
 }
 
 // Retail DALib.dll.c CDPServer::CreateClientProxy @ 0x5020 (virtual factory hook).
@@ -191,29 +193,29 @@ CDPClientProxy* CDPServer::CreateClientProxy()
 
 // Retail DALib.dll.c CDPServer::BeginHosting @ 0x5080 -- builds a bare TCPIP-SP device address
 // (with an optional "port" component) and calls IDirectPlay8Server::Host once.
-bool CDPServer::BeginHosting(unsigned int Port)
+bool CDPServer::BeginHosting(unsigned int port)
 {
-    if (Server == nullptr)
+    if (m_Server == nullptr)
         return false;
-    if (bHosting)
+    if (m_Hosting)
         return true;
 
-    IDirectPlay8Address* DeviceAddr = nullptr;
+    IDirectPlay8Address* deviceAddr = nullptr;
     CoCreateInstance(CLSID_DirectPlay8Address, nullptr, CLSCTX_INPROC_SERVER, IID_IDirectPlay8Address,
-                      (void**)(&DeviceAddr));
-    if (DeviceAddr == nullptr)
+                      (void**)(&deviceAddr));
+    if (deviceAddr == nullptr)
         return false;
-    DeviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
-    if (Port != 0)
-        DeviceAddr->AddComponent(L"port", &Port, sizeof(Port), 2 /*DPNA_DATATYPE_DWORD*/);
+    deviceAddr->SetSP(&CLSID_DP8SP_TCPIP);
+    if (port != 0)
+        deviceAddr->AddComponent(L"port", &port, sizeof(port), 2 /*DPNA_DATATYPE_DWORD*/);
 
-    IDirectPlay8Address* Devices[1] = {DeviceAddr};
-    const HRESULT Hr = Server->Host(&AppDesc, Devices, 1, nullptr, nullptr, nullptr, 0);
-    DeviceAddr->Release();
-    if (FAILED(Hr))
+    IDirectPlay8Address* devices[1] = {deviceAddr};
+    const HRESULT hr = m_Server->Host(&m_AppDesc, devices, 1, nullptr, nullptr, nullptr, 0);
+    deviceAddr->Release();
+    if (FAILED(hr))
         return false;
 
-    bHosting = true;
+    m_Hosting = true;
     GetHostAddresses();
     return true;
 }
@@ -221,93 +223,93 @@ bool CDPServer::BeginHosting(unsigned int Port)
 // Retail DALib.dll.c CDPServer::StopHosting @ 0x5140.
 void CDPServer::StopHosting()
 {
-    if (Server != nullptr)
-        Server->Close(0);
+    if (m_Server != nullptr)
+        m_Server->Close(0);
 }
 
 // A failed port lookup still appends its seeded zero value.
-void CDPServer::GetPort(std::vector<unsigned long>& Ports)
+void CDPServer::GetPort(std::vector<unsigned long>& ports)
 {
-    for (DWORD i = 0; i < NumHostAddresses; ++i)
+    for (DWORD i = 0; i < m_NumHostAddresses; ++i)
     {
-        unsigned long Port = 0;
-        DWORD Size = 4;
-        DWORD Type = 2;
-        HostAddresses[i]->GetComponentByName(L"port", &Port, &Size, &Type);
-        Ports.push_back(Port);
+        unsigned long port = 0;
+        DWORD size = 4;
+        DWORD type = 2;
+        m_HostAddresses[i]->GetComponentByName(L"port", &port, &size, &type);
+        ports.push_back(port);
     }
 }
 
 // Retail DALib.dll.c CDPServer::SendTo @ 0x5360.
-bool CDPServer::SendTo(CDPClientProxy* Proxy, void* Data, unsigned long Size)
+bool CDPServer::SendTo(CDPClientProxy* proxy, void* data, unsigned long size)
 {
-    if (Server == nullptr || Proxy == nullptr)
+    if (m_Server == nullptr || proxy == nullptr)
         return false;
-    DPN_BUFFER_DESC BufferDesc{Size, (BYTE*)Data};
-    DPNHANDLE AsyncHandle = 0;
-    const HRESULT Hr = Server->SendTo(Proxy->PlayerId, &BufferDesc, 1, 0, Proxy, &AsyncHandle, 0x108);
-    return Hr == S_OK || Hr == DPNSUCCESS_PENDING;
+    DPN_BUFFER_DESC bufferDesc{size, (BYTE*)data};
+    DPNHANDLE asyncHandle = 0;
+    const HRESULT hr = m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, 0x108);
+    return hr == S_OK || hr == DPNSUCCESS_PENDING;
 }
 
 // Retail DALib.dll.c CDPServer::DisconnectClient @ 0x53d0.
-void CDPServer::DisconnectClient(unsigned long PlayerId)
+void CDPServer::DisconnectClient(unsigned long playerID)
 {
-    if (Server != nullptr)
-        Server->DestroyClient(PlayerId, nullptr, 0, 0);
+    if (m_Server != nullptr)
+        m_Server->DestroyClient(playerID, nullptr, 0, 0);
 }
 
 // Retail .text:065c53f0: dwSize = 0x5c, proxy dpnid at +0x8. True only for exactly S_OK, not for
 // any SUCCEEDED code.
-bool CDPServer::GetConnectionStats(CDPClientProxy* Proxy, DPN_CONNECTION_INFO* Info)
+bool CDPServer::GetConnectionStats(CDPClientProxy* proxy, DPN_CONNECTION_INFO* info)
 {
-    if (Server == nullptr || Proxy == nullptr || Info == nullptr)
+    if (m_Server == nullptr || proxy == nullptr || info == nullptr)
         return false;
-    Info->dwSize = sizeof(DPN_CONNECTION_INFO);
-    return Server->GetConnectionInfo(Proxy->PlayerId, Info, 0) == S_OK;
+    info->dwSize = sizeof(DPN_CONNECTION_INFO);
+    return m_Server->GetConnectionInfo(proxy->m_PlayerID, info, 0) == S_OK;
 }
 
-// Retail .text:065c5440 -- server-local stats via OwnPlayerId (+0x568); same `== S_OK` result.
-bool CDPServer::GetConnectionStats(DPN_CONNECTION_INFO* Info)
+// Retail .text:065c5440 -- server-local stats via m_OwnPlayerID (+0x568); same `== S_OK` result.
+bool CDPServer::GetConnectionStats(DPN_CONNECTION_INFO* info)
 {
-    if (Server == nullptr || Info == nullptr)
+    if (m_Server == nullptr || info == nullptr)
         return false;
-    Info->dwSize = sizeof(DPN_CONNECTION_INFO);
-    return Server->GetConnectionInfo(OwnPlayerId, Info, 0) == S_OK;
+    info->dwSize = sizeof(DPN_CONNECTION_INFO);
+    return m_Server->GetConnectionInfo(m_OwnPlayerID, info, 0) == S_OK;
 }
 
-unsigned int CDPServer::GetSendQSize(CDPClientProxy* Proxy)
+unsigned int CDPServer::GetSendQSize(CDPClientProxy* proxy)
 {
-    if (Server == nullptr || Proxy == nullptr)
+    if (m_Server == nullptr || proxy == nullptr)
         return 0;
-    DWORD NumMsgs = 0, NumBytes = 0;
-    Server->GetSendQueueInfo(Proxy->PlayerId, &NumMsgs, &NumBytes, 1);
-    return NumMsgs;
+    DWORD numMsgs = 0, numBytes = 0;
+    m_Server->GetSendQueueInfo(proxy->m_PlayerID, &numMsgs, &numBytes, 1);
+    return numMsgs;
 }
 
 // Retail DALib.dll.c CDPServer::GetSendQBytes @ 0x54c0. Returns the GetSendQueueInfo byte count
 // (GetSendQSize: the message count); the decompiled C's return values are decompiler artifacts.
-unsigned int CDPServer::GetSendQBytes(CDPClientProxy* Proxy)
+unsigned int CDPServer::GetSendQBytes(CDPClientProxy* proxy)
 {
-    if (Server == nullptr || Proxy == nullptr)
+    if (m_Server == nullptr || proxy == nullptr)
         return 0;
-    DWORD NumMsgs = 0, NumBytes = 0;
-    Server->GetSendQueueInfo(Proxy->PlayerId, &NumMsgs, &NumBytes, 1);
-    return NumBytes;
+    DWORD numMsgs = 0, numBytes = 0;
+    m_Server->GetSendQueueInfo(proxy->m_PlayerID, &numMsgs, &numBytes, 1);
+    return numBytes;
 }
 
 // Retail DALib.dll.c CDPServer::SetEnumResponse @ 0x5500.
-bool CDPServer::SetEnumResponse(void* Data, unsigned long Size)
+bool CDPServer::SetEnumResponse(void* data, unsigned long size)
 {
-    if (Size > sizeof(EnumResponseData))
+    if (size > sizeof(m_EnumResponseData))
         return false;
-    if (Data != nullptr)
+    if (data != nullptr)
     {
-        memcpy(EnumResponseData, Data, Size);
-        EnumResponseSize = Size;
+        memcpy(m_EnumResponseData, data, size);
+        m_EnumResponseSize = size;
     }
     else
     {
-        EnumResponseSize = 0;
+        m_EnumResponseSize = 0;
     }
     return true;
 }
@@ -315,110 +317,110 @@ bool CDPServer::SetEnumResponse(void* Data, unsigned long Size)
 // Retail .text:065c5560.
 unsigned long CDPServer::GetLastMsgTimestamp()
 {
-    return m_dwLastMsgReceivedTime;
+    return s_LastMsgReceivedTime;
 }
 
 // Retail DALib.dll.c CDPServer::CrashCleanup @ 0x5570 -- static emergency shutdown via the single
 // global server instance.
 void CDPServer::CrashCleanup()
 {
-    if (m_pServer != nullptr && m_pServer->Server != nullptr)
-        m_pServer->Server->Close(0);
+    if (s_Server != nullptr && s_Server->m_Server != nullptr)
+        s_Server->m_Server->Close(0);
 }
 
 // Retail DALib.dll.c CDPServer::HandleDPServerMsg @ 0x4670 -- DirectPlay8 IO-thread callback.
-long __stdcall CDPServer::HandleDPServerMsg(void* UserContext, unsigned long MessageId, void* MsgData)
+long __stdcall CDPServer::HandleDPServerMsg(void* userContext, unsigned long messageID, void* msgData)
 {
-    CDPServer* Self = static_cast<CDPServer*>(UserContext);
-    long Result = 0;
+    CDPServer* self = static_cast<CDPServer*>(userContext);
+    long result = 0;
 
-    switch (MessageId)
+    switch (messageID)
     {
     case DPN_MSGID_CREATE_PLAYER:
     {
-        const DPNMSG_CREATE_PLAYER* const Msg = static_cast<DPNMSG_CREATE_PLAYER*>(MsgData);
-        if (Msg->pvPlayerContext == nullptr)
+        const DPNMSG_CREATE_PLAYER* const msg = static_cast<DPNMSG_CREATE_PLAYER*>(msgData);
+        if (msg->pvPlayerContext == nullptr)
         {
             // Server's own local player being created.
-            Self->OwnPlayerId = Msg->dpnidPlayer;
+            self->m_OwnPlayerID = msg->dpnidPlayer;
             return 0;
         }
-        CDPClientProxy* const Proxy = static_cast<CDPClientProxy*>(Msg->pvPlayerContext);
-        Proxy->PlayerId = Msg->dpnidPlayer;
-        CDPMessage* const Message = new CDPMessage();
-        Message->Type = kMsgPlayerCreated;
-        Message->Owner = Proxy;
-        Self->IncomingMsgs.Add(Message);
+        CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->pvPlayerContext);
+        proxy->m_PlayerID = msg->dpnidPlayer;
+        CDPMessage* const message = new CDPMessage();
+        message->m_Type = MSG_PLAYER_CREATED;
+        message->m_Owner = proxy;
+        self->m_IncomingMsgs.Add(message);
         break;
     }
     case DPN_MSGID_DESTROY_PLAYER:
     {
-        const DPNMSG_DESTROY_PLAYER* const Msg = static_cast<DPNMSG_DESTROY_PLAYER*>(MsgData);
-        if (Msg->pvPlayerContext == nullptr)
+        const DPNMSG_DESTROY_PLAYER* const msg = static_cast<DPNMSG_DESTROY_PLAYER*>(msgData);
+        if (msg->pvPlayerContext == nullptr)
         {
-            Self->OwnPlayerId = 0;
+            self->m_OwnPlayerID = 0;
             return 0;
         }
-        CDPMessage* const Message = new CDPMessage();
-        Message->Type = kMsgPlayerDestroyed;
-        Message->Owner = Msg->pvPlayerContext;
-        Self->IncomingMsgs.Add(Message);
+        CDPMessage* const message = new CDPMessage();
+        message->m_Type = MSG_PLAYER_DESTROYED;
+        message->m_Owner = msg->pvPlayerContext;
+        self->m_IncomingMsgs.Add(message);
         break;
     }
     case DPN_MSGID_ENUM_HOSTS_QUERY:
     {
-        DPNMSG_ENUM_HOSTS_QUERY* const Msg = static_cast<DPNMSG_ENUM_HOSTS_QUERY*>(MsgData);
-        Msg->pvResponseData = Self->EnumResponseSize != 0 ? Self->EnumResponseData : nullptr;
-        Msg->dwResponseDataSize = Self->EnumResponseSize;
+        DPNMSG_ENUM_HOSTS_QUERY* const msg = static_cast<DPNMSG_ENUM_HOSTS_QUERY*>(msgData);
+        msg->pvResponseData = self->m_EnumResponseSize != 0 ? self->m_EnumResponseData : nullptr;
+        msg->dwResponseDataSize = self->m_EnumResponseSize;
         break;
     }
     case DPN_MSGID_INDICATE_CONNECT:
     {
-        DPNMSG_INDICATE_CONNECT* const Msg = static_cast<DPNMSG_INDICATE_CONNECT*>(MsgData);
-        CDPClientProxy* Proxy = Self->CreateClientProxy();
-        Proxy->Owner = Self;
-        Msg->pvPlayerContext = Proxy;
+        DPNMSG_INDICATE_CONNECT* const msg = static_cast<DPNMSG_INDICATE_CONNECT*>(msgData);
+        CDPClientProxy* proxy = self->CreateClientProxy();
+        proxy->m_Owner = self;
+        msg->pvPlayerContext = proxy;
 
         EnterCriticalSection(&g_ClientProxiesCs);
-        g_ClientProxies.push_back(Proxy);
+        g_ClientProxies.push_back(proxy);
         LeaveCriticalSection(&g_ClientProxiesCs);
         break;
     }
     case DPN_MSGID_INDICATED_CONNECT_ABORTED:
     {
-        const DPNMSG_INDICATED_CONNECT_ABORTED* const Msg = static_cast<DPNMSG_INDICATED_CONNECT_ABORTED*>(MsgData);
-        if (Msg->pvPlayerContext != nullptr)
+        const DPNMSG_INDICATED_CONNECT_ABORTED* const msg = static_cast<DPNMSG_INDICATED_CONNECT_ABORTED*>(msgData);
+        if (msg->pvPlayerContext != nullptr)
         {
-            CDPMessage* const Message = new CDPMessage();
-            Message->Type = kMsgConnectAborted;
-            Message->Owner = Msg->pvPlayerContext;
-            Self->IncomingMsgs.Add(Message);
+            CDPMessage* const message = new CDPMessage();
+            message->m_Type = MSG_CONNECT_ABORTED;
+            message->m_Owner = msg->pvPlayerContext;
+            self->m_IncomingMsgs.Add(message);
         }
         break;
     }
     case DPN_MSGID_SEND_COMPLETE:
     {
         // .text:065c48da: the send's user context is the CDPClientProxy SendTo passed.
-        const DPNMSG_SEND_COMPLETE* const Msg = static_cast<DPNMSG_SEND_COMPLETE*>(MsgData);
-        CDPClientProxy* const Proxy = static_cast<CDPClientProxy*>(Msg->pvUserContext);
-        if (Proxy != nullptr)
-            Proxy->OnMsgSent(Msg->dwSendTime);
+        const DPNMSG_SEND_COMPLETE* const msg = static_cast<DPNMSG_SEND_COMPLETE*>(msgData);
+        CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->pvUserContext);
+        if (proxy != nullptr)
+            proxy->OnMsgSent(msg->dwSendTime);
         break;
     }
     case DPN_MSGID_RECEIVE:
     {
-        const DPNMSG_RECEIVE* const Msg = static_cast<DPNMSG_RECEIVE*>(MsgData);
-        if (Msg->pvPlayerContext != nullptr)
+        const DPNMSG_RECEIVE* const msg = static_cast<DPNMSG_RECEIVE*>(msgData);
+        if (msg->pvPlayerContext != nullptr)
         {
-            CDPMessage* const Message = new CDPMessage();
-            Message->SenderId = Msg->dpnidSender;
-            Message->Size = Msg->dwReceiveDataSize;
-            Message->Data = Msg->pReceiveData;
-            Message->ReceiveBufferHandle = Msg->hBufferHandle;
-            Message->Owner = Msg->pvPlayerContext;
-            Self->IncomingMsgs.Add(Message);
-            Result = DPNSUCCESS_PENDING;
-            Self->m_dwLastMsgReceivedTime = timeGetTime();
+            CDPMessage* const message = new CDPMessage();
+            message->m_SenderID = msg->dpnidSender;
+            message->m_Size = msg->dwReceiveDataSize;
+            message->m_Data = msg->pReceiveData;
+            message->m_ReceiveBufferHandle = msg->hBufferHandle;
+            message->m_Owner = msg->pvPlayerContext;
+            self->m_IncomingMsgs.Add(message);
+            result = DPNSUCCESS_PENDING;
+            self->s_LastMsgReceivedTime = timeGetTime();
         }
         break;
     }
@@ -426,80 +428,80 @@ long __stdcall CDPServer::HandleDPServerMsg(void* UserContext, unsigned long Mes
         break;
     }
 
-    return Result;
+    return result;
 }
 
 // Retail DALib.dll.c CDPServer::DispatchMsgs @ 0x4940.
 void CDPServer::DispatchMsgs()
 {
-    if (!bHosting)
+    if (!m_Hosting)
         return;
 
-    CDPMsgList Working;
-    Working.Lock();
-    Working.CopyList(IncomingMsgs);
-    for (CDPMessage* Msg = Working.GetNextMsg(); Msg != nullptr; Msg = Working.GetNextMsg())
+    CDPMsgList working;
+    working.Lock();
+    working.CopyList(m_IncomingMsgs);
+    for (CDPMessage* msg = working.GetNextMsg(); msg != nullptr; msg = working.GetNextMsg())
     {
-        CDPClientProxy* const Proxy = static_cast<CDPClientProxy*>(Msg->Owner);
-        switch (Msg->Type)
+        CDPClientProxy* const proxy = static_cast<CDPClientProxy*>(msg->m_Owner);
+        switch (msg->m_Type)
         {
-        case kMsgReceive:
+        case MSG_RECEIVE:
         {
-            if (Msg->Size == 1)
+            if (msg->m_Size == 1)
             {
                 // Ping-quality response: echo back a byte derived from the proxy's link
                 // saturation.
                 // .text:065c49d0..065c49fc: the saturation clamped to 1.0, scaled to 0..255, and
                 // 0xff minus that.
-                double Saturation = Proxy->GetLinkSaturation();
-                if (Saturation > 1.0)
-                    Saturation = 1.0;
-                const unsigned char Quality =
-                    (unsigned char)(0xff - (long)(Saturation * 255.0));
-                DPN_BUFFER_DESC BufferDesc{1, (unsigned char*)(&Quality)};
-                DPNHANDLE AsyncHandle = 0;
-                if (Server != nullptr && Proxy != nullptr)
-                    Server->SendTo(Proxy->PlayerId, &BufferDesc, 1, 0, Proxy, &AsyncHandle, 0x108);
+                double saturation = proxy->GetLinkSaturation();
+                if (saturation > 1.0)
+                    saturation = 1.0;
+                const unsigned char quality =
+                    (unsigned char)(0xff - (long)(saturation * 255.0));
+                DPN_BUFFER_DESC bufferDesc{1, (unsigned char*)(&quality)};
+                DPNHANDLE asyncHandle = 0;
+                if (m_Server != nullptr && proxy != nullptr)
+                    m_Server->SendTo(proxy->m_PlayerID, &bufferDesc, 1, 0, proxy, &asyncHandle, 0x108);
             }
-            else if (Proxy != nullptr)
+            else if (proxy != nullptr)
             {
-                Proxy->OnReceive(Msg->Data, Msg->Size);
+                proxy->OnReceive(msg->m_Data, msg->m_Size);
             }
-            if (Msg->ReceiveBufferHandle != 0 && Server != nullptr)
-                Server->ReturnBuffer(Msg->ReceiveBufferHandle, 0);
+            if (msg->m_ReceiveBufferHandle != 0 && m_Server != nullptr)
+                m_Server->ReturnBuffer(msg->m_ReceiveBufferHandle, 0);
             break;
         }
-        case kMsgPlayerCreated:
-            if (Proxy != nullptr)
-                Proxy->OnConnect(0);
+        case MSG_PLAYER_CREATED:
+            if (proxy != nullptr)
+                proxy->OnConnect(0);
             break;
-        case kMsgConnectAborted:
+        case MSG_CONNECT_ABORTED:
         {
             EnterCriticalSection(&g_ClientProxiesCs);
-            g_ClientProxies.remove(Proxy);
+            g_ClientProxies.remove(proxy);
             LeaveCriticalSection(&g_ClientProxiesCs);
-            delete Proxy;
+            delete proxy;
             break;
         }
-        case kMsgPlayerDestroyed:
+        case MSG_PLAYER_DESTROYED:
         {
-            if (Proxy != nullptr)
-                Proxy->OnDisconnect();
+            if (proxy != nullptr)
+                proxy->OnDisconnect();
             EnterCriticalSection(&g_ClientProxiesCs);
-            g_ClientProxies.remove(Proxy);
+            g_ClientProxies.remove(proxy);
             LeaveCriticalSection(&g_ClientProxiesCs);
-            delete Proxy;
+            delete proxy;
             break;
         }
         default:
             break;
         }
-        delete Msg;
+        delete msg;
     }
-    Working.Unlock();
+    working.Unlock();
 
     EnterCriticalSection(&g_ClientProxiesCs);
-    for (std::list<CDPClientProxy*>::iterator It = g_ClientProxies.begin(); It != g_ClientProxies.end(); ++It)
-        (*It)->UpdateQueueHistory();
+    for (std::list<CDPClientProxy*>::iterator it = g_ClientProxies.begin(); it != g_ClientProxies.end(); ++it)
+        (*it)->UpdateQueueHistory();
     LeaveCriticalSection(&g_ClientProxiesCs);
 }

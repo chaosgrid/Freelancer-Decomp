@@ -112,7 +112,7 @@ void CSolar::init(CreateParms const& Parms)
         char const* const OpenAnimName = SolarArch->OpenAnim.Value;
         if (OpenAnimName[0] != '\0')
         {
-            GateAnim.Index = DALib::Anim->PlayScript(AsOpaqueDword(Archetype->get_script_index()),
+            GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(Archetype->get_script_index()),
                                                      this->EngineInstanceId,
                                                      OpenAnimName, nullptr, nullptr);
             if (GateAnim.Index == -1)
@@ -164,7 +164,7 @@ void CSolar::init_continual_anim(char const* AnimName)
     }
 
     FAnimScriptRef& Front = ContinualAnims.front();
-    Front.Index = DALib::Anim->PlayScript(AsOpaqueDword(Archetype->get_script_index()),
+    Front.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(Archetype->get_script_index()),
                                           this->EngineInstanceId, AnimName,
                                           nullptr, nullptr);
     if (Front.Index == -1)
@@ -178,7 +178,7 @@ void CSolar::init_continual_anim(char const* AnimName)
     }
 
     // Mode 2 (loop); the raw 0x3f800000 dwords are 1.0f.
-    DALib::Anim->EvalPlayback(Front.Index, 2, -2.0f, 1.0f, nullptr,
+    DALib::g_Anim->EvalPlayback(Front.Index, 2, -2.0f, 1.0f, nullptr,
                               AsOpaqueDword(0x3f800000),
                               AsOpaqueDword(0x3f800000), nullptr);
     AnimDB::Add(Front.Index);
@@ -400,7 +400,7 @@ void CSolar::configure_system_gate(char const* AnimName)
     if (AnimName[0] == '\0')
         return;
 
-    GateAnim.Index = DALib::Anim->PlayScript(AsOpaqueDword(Archetype->get_script_index()),
+    GateAnim.Index = DALib::g_Anim->PlayScript(AsOpaqueDword(Archetype->get_script_index()),
                                              this->EngineInstanceId, AnimName,
                                              nullptr, nullptr);
     if (GateAnim.Index != -1)
@@ -455,7 +455,7 @@ void CSolar::update_system_gate(float Dt)
             {
                 if (GateAnim.Index == -1)
                     return;
-                DALib::Anim->EvalPlayback(GateAnim.Index, 0, -2.0f, 1.0f, nullptr,
+                DALib::g_Anim->EvalPlayback(GateAnim.Index, 0, -2.0f, 1.0f, nullptr,
                                           AsOpaqueDword(0x3f800000),
                                           AsOpaqueDword(0x3f800000), nullptr);
                 AnimDB::Add(GateAnim.Index);
@@ -487,7 +487,7 @@ void CSolar::update_system_gate(float Dt)
             return;
         if (GateAnim.Index != -1)
         {
-            DALib::Anim->EvalPlayback(GateAnim.Index, 1, -2.0f, 1.0f, nullptr,
+            DALib::g_Anim->EvalPlayback(GateAnim.Index, 1, -2.0f, 1.0f, nullptr,
                                       AsOpaqueDword(0x3f800000),
                                       AsOpaqueDword(0x3f800000), nullptr);
             AnimDB::Add(GateAnim.Index);
@@ -500,7 +500,7 @@ void CSolar::update_system_gate(float Dt)
 
     case 3:
         // IAnimation2 slot 17 (+0x44).
-        if (DALib::Anim->FilterObjects(reinterpret_cast<void*>(GateAnim.Index)) == 0)
+        if (DALib::g_Anim->FilterObjects(reinterpret_cast<void*>(GateAnim.Index)) == 0)
             return;
         GateAnimState = 4;
         Code = 3;

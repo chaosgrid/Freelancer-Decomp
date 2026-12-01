@@ -89,8 +89,8 @@ FObjectProp::~FObjectProp()
     {
         std::list<InstanceIndex>::iterator It = Attached.begin();
         for (; It != Attached.end(); ++It)
-            DALib::Engine->DestroyInstance(*It);
-        DALib::Engine->DestroyInstance(Instance);
+            DALib::g_Engine->DestroyInstance(*It);
+        DALib::g_Engine->DestroyInstance(Instance);
     }
     Scripts.Destroy(); // FUN_00555a90
     if (Hardpoints != nullptr)
@@ -108,8 +108,8 @@ void FObjectProp::Update(double DeltaSeconds)
     float const Delta = static_cast<float>(DeltaSeconds);
     if (bRunningLights != 0)
         Flashlights.Update(Hardpoints, Delta);
-    DALib::Anim->MixerWalk(static_cast<unsigned long>(Instance), Delta);
-    DALib::Engine->UpdateInstance(Instance, 2, AsOpaqueDword(Delta));
+    DALib::g_Anim->MixerWalk(static_cast<unsigned long>(Instance), Delta);
+    DALib::g_Engine->UpdateInstance(Instance, 2, AsOpaqueDword(Delta));
 }
 
 InstanceIndex FObjectProp::GetEngineInstance()
@@ -201,7 +201,7 @@ void FObjectProp::Load(FPropData const& Data)
             Archetype::ICliObj* Companion = Arch->Companion;
             bEnvMap = Archetype::CliObjEnvmapMaterial(Companion)[0] != '\0' ? 1 : 0;
             long Handle = -1;
-            Instance = MiscUtilLoadEngineInstance(Arch->DaArchetype.Value, DALib::Data, &Scripts,
+            Instance = MiscUtilLoadEngineInstance(Arch->DaArchetype.Value, DALib::g_Data, &Scripts,
                                                   nullptr, Archetype::CliObjMaterialPaths(Companion),
                                                   &MaterialEntries, &Handle);
             RecomputeCompanionLod(Companion, Handle);
@@ -214,8 +214,8 @@ void FObjectProp::Load(FPropData const& Data)
     Transform Xform;
     Xform.Rotation = Data.Orient;
     Xform.Translation = Data.Pos;
-    DALib::Engine->SetInstanceMatrix(Instance, &Xform);
-    DALib::Engine->UpdateInstance(Instance, 0, nullptr);
+    DALib::g_Engine->SetInstanceMatrix(Instance, &Xform);
+    DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
 }
 
 void FObjectProp::LoadPetal(void const* RecordPtr, char const* Template)
@@ -246,7 +246,7 @@ void FObjectProp::LoadPetal(void const* RecordPtr, char const* Template)
     }
 
     char const* Mesh = Record->Mesh.c_str();
-    Instance = MiscUtilLoadEngineInstance(Mesh, DALib::Data, &Scripts, nullptr, &Extras,
+    Instance = MiscUtilLoadEngineInstance(Mesh, DALib::g_Data, &Scripts, nullptr, &Extras,
                                           &MaterialEntries, nullptr);
     delete[] Extras.Begin;
 }
@@ -338,16 +338,16 @@ void FObjectProp::AttachEquipment(void const* ItemPtr, HardpointSummary* Summary
     if (!Arch->is_attached())
         return;
 
-    InstanceIndex Child = MiscUtilLoadEngineInstance(Arch->DaArchetype.Value, DALib::Data, nullptr,
+    InstanceIndex Child = MiscUtilLoadEngineInstance(Arch->DaArchetype.Value, DALib::g_Data, nullptr,
                                              nullptr, Archetype::CliObjMaterialPaths(Companion),
                                              &MaterialEntries, nullptr);
     Attached.push_back(Child);
 
     // FUN_00406cd0.
-    ArchetypeIndex ArchHandle = DALib::Engine->GetInstanceArchetype(Child);
+    ArchetypeIndex ArchHandle = DALib::g_Engine->GetInstanceArchetype(Child);
     Archetype::CliObjRecomputeLodPickExplicit(Companion, reinterpret_cast<long>(ArchHandle),
                                               nullptr, false);
-    DALib::Engine->ReleaseHandle(ArchHandle);
+    DALib::g_Engine->ReleaseHandle(ArchHandle);
 
     // The item's HP_child goes to the loadout hardpoint (Hardpoint +0x18).
     char const* HpName = Item->get_hardpoint().Value;
@@ -363,6 +363,6 @@ void FObjectProp::AttachEquipment(void const* ItemPtr, HardpointSummary* Summary
     FHardpointKey ParentKey;
     ParentKey.Name = HpName;
     ParentKey.Crc = DACOM_CRC::GetCRC32(HpName);
-    DALib::Hardpoint->ConnectHardpoints(Parent, &ParentKey, Child,
+    DALib::g_Hardpoint->ConnectHardpoints(Parent, &ParentKey, Child,
                                         &ChildKey);
 }

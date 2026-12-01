@@ -41,7 +41,7 @@ void FontDeviceReset();
 void FontAtlasReleaseScratch();
 
 // Part of FUN_004174a0: destroy every page of the free-page pool DAT_00616644..48 (textures
-// only when DALib::Pipeline is set).
+// only when DALib::g_Pipeline is set).
 void FontAtlasReleasePagePool();
 
 // Release glyph-grid pages back to DAT_00616648 free-list (keep GPU textures).

@@ -79,7 +79,7 @@ IScriptEngine* __cdecl ThornScriptLoad(char const* Path)
     }
 
     // None of the CreateInstance / QueryInterface / Release results is tested.
-    ICOManager* const Manager = DALib::Dacom;
+    ICOManager* const Manager = DALib::g_Dacom;
 
     static_assert(sizeof(FAGGDESC14) == 0x14, "retail descriptor is 0x14 bytes");
     FAGGDESC14 Desc;

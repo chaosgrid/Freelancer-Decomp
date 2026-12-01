@@ -165,7 +165,7 @@ namespace
 
     void RenderStateSave(FRenderStateRestorer* Saver, int State)
     {
-        Saver->Pipeline = DALib::Pipeline;
+        Saver->Pipeline = DALib::g_Pipeline;
         Saver->State = State;
         Saver->Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, &Saver->Old);
     }
@@ -348,7 +348,7 @@ namespace
     // holds no record, so the handles need no separate test.
     int SetupPanelPipeline(FTexturePanels* This)
     {
-        IRenderPipeline* const Pipe = DALib::Pipeline;
+        IRenderPipeline* const Pipe = DALib::g_Pipeline;
         if (This->DetailShape != nullptr && This->Shape != nullptr)
         {
             Pipe->SetTextureStageTexture(0, This->Shape->GetGpuHandle(0));
@@ -808,7 +808,7 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
     int const First = Piece->FirstSegment;
     int const Last = Piece->LastSegment;
 
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     if (G_PanelBatcher.Pipeline != nullptr)
     {
         G_PanelBatcher.Pipeline->Release();
@@ -904,9 +904,9 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
 
     // With a detail shape, stage 1 goes back to DAT_005db178.
     if (DetailShape != nullptr)
-        PipelineApplyTssPairTable(DALib::Pipeline, 1, kTssStage2);
+        PipelineApplyTssPairTable(DALib::g_Pipeline, 1, kTssStage2);
 
-    DALib::Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
+    DALib::g_Pipeline->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
 }
 
 // -------------------------------------------------------------------- slot5 LAB_0050bc90
@@ -949,7 +949,7 @@ void FTexturePanels::Load(char const* IniPath,
     // A failed open or an empty file skips the parse but NOT the rest.
     INI_Reader Reader;
     char FullPath[0x104];
-    GetFileSysPath(FullPath, IniPath, DALib::Data);
+    GetFileSysPath(FullPath, IniPath, DALib::g_Data);
     if (Reader.open(FullPath, false) && Reader.read_header())
     {
         do
@@ -1169,10 +1169,10 @@ void FTexturePanels::Load(char const* IniPath,
 
     // A shape whose frame-0 handle (FUN_00425640) the pipeline rejects is dropped.
     if (Shape != nullptr &&
-        DALib::Pipeline->IsTexture(Shape->GetGpuHandle(0)) != 0)
+        DALib::g_Pipeline->IsTexture(Shape->GetGpuHandle(0)) != 0)
         Shape = nullptr;
     if (DetailShape != nullptr &&
-        DALib::Pipeline->IsTexture(DetailShape->GetGpuHandle(0)) != 0)
+        DALib::g_Pipeline->IsTexture(DetailShape->GetGpuHandle(0)) != 0)
         DetailShape = nullptr;
 
     // A VerifyState failure drops the detail shape and tries again, a second failure drops the
@@ -1180,11 +1180,11 @@ void FTexturePanels::Load(char const* IniPath,
     if (Shape != nullptr || DetailShape != nullptr)
     {
         SetupPanelPipeline(this);
-        if (DALib::Pipeline->VerifyState() < 0 && DetailShape != nullptr)
+        if (DALib::g_Pipeline->VerifyState() < 0 && DetailShape != nullptr)
         {
             DetailShape = nullptr;
             SetupPanelPipeline(this);
-            if (DALib::Pipeline->VerifyState() < 0)
+            if (DALib::g_Pipeline->VerifyState() < 0)
                 Shape = nullptr;
         }
         if (DetailShape == nullptr)
@@ -1300,12 +1300,12 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
     if (Shape0->AlphaCache < 0)
     {
         int Fmt = PixelFormatFromD3D(0);
-        DALib::TextureLib->GetGroupPixelFormat(Shape0->Texture, nullptr, &Fmt);
+        DALib::g_TextureLib->GetGroupPixelFormat(Shape0->Texture, nullptr, &Fmt);
         Shape0->AlphaCache = static_cast<int>(TextureFormatHasAlpha(Fmt));
     }
     unsigned char const bAlpha = static_cast<unsigned char>(Shape0->AlphaCache != 0);
 
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
 
     // DAT_005e09c8.
     for (unsigned long const* Pair = kRsCloudsDraw; Pair[0] != 0; Pair += 2)
@@ -1502,7 +1502,7 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
         if (bLocked == 0)
         {
             bLocked = 1;
-            if (DALib::VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, static_cast<unsigned int>(VertTotal),
+            if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, static_cast<unsigned int>(VertTotal),
                                                        &Desc) == GR_OK)
             {
                 unsigned const Fvf = static_cast<unsigned>(Desc.Listing.Fvf);
@@ -1570,7 +1570,7 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
     // After a lock (even a failed one) the buffer is unlocked and drawn.
     if (bLocked != 0)
     {
-        DALib::VertexBuffer->UnlockVertexMemory(&Desc);
+        DALib::g_VertexBuffer->UnlockVertexMemory(&Desc);
         Pipe->DrawPrimitiveVb(4, Desc.Listing.VertexBuffer, static_cast<unsigned int>(Desc.Listing.BaseVertex),
                               static_cast<unsigned int>(VertCount), nullptr);
     }
@@ -1604,28 +1604,28 @@ void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera)
         return;
 
     // FUN_004101e0 turns every registered light off; FUN_00422190(0).
-    DALib::MaterialBatcher->SetBinOrder(1u, -1);
-    PipelineSetRenderState(DALib::Pipeline, D3DRS_LIGHTING, 0);
+    DALib::g_MaterialBatcher->SetBinOrder(1u, -1);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 0);
     EngineLightClearRegisteredList();
     unsigned long Saved8b = 0;
-    PipelineGetRenderState(DALib::Pipeline, D3DRS_AMBIENT, &Saved8b);
-    PipelineSetRenderState(DALib::Pipeline, D3DRS_AMBIENT, static_cast<unsigned long>(-1));
+    PipelineGetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, &Saved8b);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, static_cast<unsigned long>(-1));
     Win3DSetDepthWrite(0);
 
     // FUN_00422440.
     FogApplyColorAndRange(&Nebula->FogColor.r, Nebula->FogStart, Nebula->FogEnd);
     G_NebulaCloudsPassWord = 0;
-    PipelineSetRenderState(DALib::Pipeline, D3DRS_CULLMODE, 1);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 1);
 
     FNebulaCloudsListNode* const Sentinel = Nebula->Clouds.Sentinel;
     for (FNebulaCloudsListNode* N = Sentinel->Next; N != Sentinel; N = N->Next)
         N->Clouds->DrawClouds(Camera, Nebula->ExclusionMgr);
 
     // FUN_00422190(1); FUN_00421ed0(0xb60).
-    DALib::MaterialBatcher->SetBinOrder(1u, 1);
-    PipelineSetRenderState(DALib::Pipeline, D3DRS_CULLMODE, 2);
-    PipelineSetRenderState(DALib::Pipeline, D3DRS_LIGHTING, 1);
-    PipelineSetRenderState(DALib::Pipeline, D3DRS_AMBIENT, Saved8b);
+    DALib::g_MaterialBatcher->SetBinOrder(1u, 1);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 2);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 1);
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, Saved8b);
     Win3DSetDepthWrite(1);
     Win3DDisable(0xb60);
 
@@ -1635,6 +1635,6 @@ void NebulaDrawCloudsPanels(FNebulaEffect* Nebula, FSpaceCamera* Camera)
 
     unsigned long LockDesc[5];
     LockDesc[4] = static_cast<unsigned long>(PixelFormatFromD3D(0));
-    DALib::Pipeline->LockBuffer(LockDesc);
-    DALib::Pipeline->UnlockBuffer();
+    DALib::g_Pipeline->LockBuffer(LockDesc);
+    DALib::g_Pipeline->UnlockBuffer();
 }

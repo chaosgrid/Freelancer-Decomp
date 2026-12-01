@@ -303,9 +303,9 @@ void NnPreferences::Update()
             Angles.y = 0.0f;
             Angles.z = 0.0f;
             Matrix Rotation = RotateMatrix(Angles);
-            DALib::Engine->SetInstanceOrientation(BigBox->MeshHolder.EngineInstance,
+            DALib::g_Engine->SetInstanceOrientation(BigBox->MeshHolder.EngineInstance,
                                                   &Rotation);
-            DALib::Engine->UpdateInstance(BigBox->MeshHolder.EngineInstance, 0, nullptr);
+            DALib::g_Engine->UpdateInstance(BigBox->MeshHolder.EngineInstance, 0, nullptr);
         }
     }
     else
@@ -755,9 +755,9 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             {
                 // The default video mode from the device caps.
                 unsigned long Ability4 = 0;
-                DALib::Pipeline->QueryDeviceAbility(4, &Ability4);
+                DALib::g_Pipeline->QueryDeviceAbility(4, &Ability4);
                 unsigned long VideoMemory = 0;
-                DALib::Pipeline->QueryDeviceAbility(3, &VideoMemory);
+                DALib::g_Pipeline->QueryDeviceAbility(3, &VideoMemory);
                 VideoMemory >>= 20;
                 RefreshRows(-1);
                 // The original looks the default mode up by width and colour depth; its list has
@@ -1528,13 +1528,13 @@ namespace
             double const DesktopAspect =
                 static_cast<double>(DesktopWidth) / static_cast<double>(DesktopHeight);
             unsigned int Count = 0;
-            DALib::Pipeline->GetDisplayModeCount(&Count);
+            DALib::g_Pipeline->GetDisplayModeCount(&Count);
             for (unsigned int Index = 0; Index < Count; ++Index)
             {
                 FPipelineDisplayMode Mode;
                 Mode.Field14 = PixelFormatFromD3D(0);
                 Mode.Format = PixelFormatFromD3D(0);
-                if (DALib::Pipeline->GetDisplayModeEnum(Index, &Mode) != 0)
+                if (DALib::g_Pipeline->GetDisplayModeEnum(Index, &Mode) != 0)
                     continue;
                 if (Mode.Format == 1)
                     continue;
@@ -1590,7 +1590,7 @@ namespace
 
         // The test ProbeModes uses for bBigVram: 32-bit modes need more than 16 MB.
         unsigned long VideoMemory = 0;
-        DALib::Pipeline->QueryDeviceAbility(3, &VideoMemory);
+        DALib::g_Pipeline->QueryDeviceAbility(3, &VideoMemory);
         bool const bHas32 = (VideoMemory >> 20) >= 0x11;
 
         for (int Index = 0; Index < kPrefVideoResolutionCount; ++Index)
@@ -1629,14 +1629,14 @@ bool NnPreferences::FindVideoMode(DisplaySettings* Out, int Width, int Height, i
     Out->width = 0;
     Out->height = 0;
     unsigned int Count = 0;
-    DALib::Pipeline->GetDisplayModeCount(&Count);
+    DALib::g_Pipeline->GetDisplayModeCount(&Count);
     for (unsigned int Index = 0; Index < Count; ++Index)
     {
         // +0x14 then +0x10 seeded with FUN_005b7010(0).
         FPipelineDisplayMode Mode;
         Mode.Field14 = PixelFormatFromD3D(0);
         Mode.Format = PixelFormatFromD3D(0);
-        if (DALib::Pipeline->GetDisplayModeEnum(Index, &Mode) != 0)
+        if (DALib::g_Pipeline->GetDisplayModeEnum(Index, &Mode) != 0)
             continue;
         if (Mode.Format == 1)
             continue;
@@ -2231,7 +2231,7 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
         // Gamma (ability 1) and environment maps (ability 8) need the device; without it the call
         // ends here, with no dirty update.
         unsigned long Ability = 0;
-        DALib::Pipeline->QueryDeviceAbility(Id == 0x534 ? 1u : 8u, &Ability);
+        DALib::g_Pipeline->QueryDeviceAbility(Id == 0x534 ? 1u : 8u, &Ability);
         if (Ability == 0)
             return;
     }
@@ -2457,7 +2457,7 @@ void NnPreferences::SetToggleOption(int Id, int Value, int Row)
     if (Id == 0x534 || Id == 0x657)
     {
         unsigned long Ability = 0;
-        DALib::Pipeline->QueryDeviceAbility(Id == 0x534 ? 1u : 8u, &Ability);
+        DALib::g_Pipeline->QueryDeviceAbility(Id == 0x534 ? 1u : 8u, &Ability);
         if (Ability == 0)
             return;
     }
@@ -2610,7 +2610,7 @@ void NnPreferences::ProbeModes(int)
     Mode.width = 0;
     Mode.height = 0;
     unsigned long VideoMemory = 0;
-    DALib::Pipeline->QueryDeviceAbility(3, &VideoMemory);
+    DALib::g_Pipeline->QueryDeviceAbility(3, &VideoMemory);
     VideoMemory >>= 20;
     bBigVram = static_cast<unsigned char>(VideoMemory >= 0x11);
     ModeCount = 0;
@@ -2780,7 +2780,7 @@ void NnPreferences::RefreshRows(int Id)
             if (Row.Id == 0x534 || Row.Id == 0x657)
             {
                 unsigned long Ability = 0;
-                DALib::Pipeline->QueryDeviceAbility(Row.Id == 0x534 ? 1u : 8u, &Ability);
+                DALib::g_Pipeline->QueryDeviceAbility(Row.Id == 0x534 ? 1u : 8u, &Ability);
                 bDisabled = Ability == 0;
             }
             else if (Row.Id == 0x67f)

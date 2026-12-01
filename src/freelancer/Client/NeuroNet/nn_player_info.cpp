@@ -467,7 +467,7 @@ void NnPlayerInfo::Draw()
     WinControl::Draw();                       // FUN_005a0760
 
     // Each visible row's bar is darkened past its attitude.
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     for (int Row = 0; Row < 6; ++Row)
     {
         int const Index = FirstRow + Row;
@@ -518,7 +518,7 @@ void NnPlayerInfo::Draw()
         }
 
         Pipe->SetRenderState(D3DRS_ZFUNC, 4);
-        DALib::Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0,
+        DALib::g_Renderer->RenderInstance(Win3DGetCamera(), Bar->MeshHolder.EngineInstance, 1.0f, 0,
                                nullptr, nullptr); // IRenderer2 +0x1c, &DAT_0067dbf8
     }
 

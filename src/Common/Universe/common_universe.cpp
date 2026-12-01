@@ -114,7 +114,7 @@ namespace
         GGateSystems.clear();
     }
 
-    // Inlined in Startup: a DOS file system rooted at the universe directory. DALib::Dacom is
+    // Inlined in Startup: a DOS file system rooted at the universe directory. DALib::g_Dacom is
     // not null-checked. The Desc layout is asserted in readfile.h.
     void CreateUniverseDirFs(char const* Directory)
     {
@@ -131,7 +131,7 @@ namespace
         Desc.FindHandle = 0xFFFFFFFF;
 
         void* Object = nullptr;
-        GENRESULT Result = DALib::Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Object);
+        GENRESULT Result = DALib::g_Dacom->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), &Object);
         GUniverseDirFs = (Result == GR_OK) ? reinterpret_cast<IFileSystem*>(Object) : nullptr;
     }
 
@@ -1028,7 +1028,7 @@ namespace Universe
             ReleaseUniverseDirFs();
 
             char FullPath[kPathChars];
-            GetFileSysPath(FullPath, RelPath, DALib::Data);
+            GetFileSysPath(FullPath, RelPath, DALib::g_Data);
 
             char Drive[kPathChars];
             char Dir[kPathChars];

@@ -1043,10 +1043,10 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
             // IDeformable slots 24 (only with an instance), 19 and 20 (always).
             if (Body->Deformable != nullptr)
             {
-                DALib::Deform->SetHeight(Body->Deformable, Pose.Translation.y);
+                DALib::g_Deform->SetHeight(Body->Deformable, Pose.Translation.y);
             }
-            DALib::Deform->SetPosePos(Body->Deformable, &Pose.Translation);
-            DALib::Deform->SetPoseOri(Body->Deformable, &Pose.Rotation);
+            DALib::g_Deform->SetPosePos(Body->Deformable, &Pose.Translation);
+            DALib::g_Deform->SetPoseOri(Body->Deformable, &Pose.Rotation);
 
             // One pass over the voice's scripts.
             std::list<std::string>& Scripts = Profile->GetScripts();
@@ -1077,7 +1077,7 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
                     // FUN_00434e90 on the stored name).
                     void* const AnimScript =
                         GetCharacterInfoDb()->AcquireScriptByName(Body->AnimNames[PlaybackSlot].Data);
-                    if (DALib::Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
+                    if (DALib::g_Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
                                             const_cast<char*>(ScriptName), nullptr, nullptr,
                                             FloatArg(1.0f), FloatArg(1.0f), nullptr,
                                             FloatArg(-1.0f), nullptr) != 0)
@@ -1127,7 +1127,7 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
                     Body->AnimNames[PlaybackSlot] = ScriptName;
                     void* const AnimScript =
                         GetCharacterInfoDb()->AcquireScriptByName(Body->AnimNames[PlaybackSlot].Data);
-                    if (DALib::Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
+                    if (DALib::g_Deform->Play(Body->Deformable, &Body->AnimIds[PlaybackSlot], AnimScript,
                                             const_cast<char*>(ScriptName), nullptr,
                                             FloatArg(0.3f), FloatArg(1.0f), FloatArg(1.0f),
                                             reinterpret_cast<void*>(static_cast<uintptr_t>(2)),
@@ -1429,8 +1429,8 @@ void FCommChannel::DrawFrame()
     Win3DSetViewport(Cam, kHudCommCpp, 0x660);
     Win3DApplyCamera(Cam);
     EngineLightClearRegisteredList();
-    DALib::Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
-    DALib::Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+    DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
 
     float const WinX = Window.WinPos.x;
     float const WinY = Window.WinPos.y;
@@ -1506,9 +1506,9 @@ void FCommChannel::DrawPortrait(FGameCamera* Cam, FEngineLight* Light, void* Bac
     {
         int Zeros[5] = {0, 0, 0, 0, 0};
         int OutLod = 0;
-        DALib::Deform->SetLod(Body->Deformable, 0.0f, Zeros);                  // slot 15
-        DALib::Deform->Draw(Body->Deformable, Cam, Zeros, nullptr, &OutLod, 0); // slot 16
-        DALib::MaterialBatcher->FlushAll(1);                                   // slot 10
+        DALib::g_Deform->SetLod(Body->Deformable, 0.0f, Zeros);                  // slot 15
+        DALib::g_Deform->Draw(Body->Deformable, Cam, Zeros, nullptr, &OutLod, 0); // slot 16
+        DALib::g_MaterialBatcher->FlushAll(1);                                   // slot 10
     }
     EngineLightClearRegisteredList();
 }
@@ -1708,7 +1708,7 @@ HUD_Receiver::~HUD_Receiver()
     Win3DDeleteTree(LowEndCommButton);
     if (Backdrop.Texture != nullptr)
     {
-        DALib::TextureLib->ReleaseTextureRecord(Backdrop.Texture); // slot +0x38
+        DALib::g_TextureLib->ReleaseTextureRecord(Backdrop.Texture); // slot +0x38
         Backdrop.Texture = nullptr;
     }
     if (Light != nullptr)

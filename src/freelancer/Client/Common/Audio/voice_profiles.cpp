@@ -123,25 +123,25 @@ char const* FVoiceProfile::GetSoundFile(unsigned int MsgId)
 IFileSystem* FVoiceProfile::OpenScriptFileSystem()
 {
     // LAB_00431590 — same AGGDESC as DALib::OpenData, backend "UTF". The only test is the
-    // string's length; DALib::Data is called untested.
+    // string's length; DALib::g_Data is called untested.
     if (UtfPath.empty())
         return nullptr;
 
-    FFileSystemAggDesc Desc;
+    FileSystemAggDesc Desc;
     memset(&Desc, 0, sizeof(Desc));
-    Desc.Size = 0x34;
-    Desc.ComponentName = "FileSystem";
-    Desc.BackendName = "UTF";
-    Desc.DataPath = UtfPath.c_str();
-    Desc.Access = GENERIC_READ;
-    Desc.ShareMode = FILE_SHARE_READ;
-    Desc.Creation = OPEN_EXISTING;
-    Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.FindHandle = 0xffffffffu;
+    Desc.size = 0x34;
+    Desc.componentName = "FileSystem";
+    Desc.backendName = "UTF";
+    Desc.dataPath = UtfPath.c_str();
+    Desc.access = GENERIC_READ;
+    Desc.shareMode = FILE_SHARE_READ;
+    Desc.creation = OPEN_EXISTING;
+    Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    Desc.findHandle = 0xffffffffu;
 
     IFileSystem* Out = nullptr;
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
-    if (static_cast<IFileSystem*>(DALib::Data)
+    if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&Out)) != 0)
         return nullptr;
     return Out;
@@ -161,7 +161,7 @@ void FVoiceProfile::ResolveScriptFile()
     // FUN_004312e0 — DATA\AUDIO\<nickname>.utf.
     char AudioDir[MAX_PATH];
     AudioDir[0] = '\0';
-    GetFileSysPath(AudioDir, "audio", static_cast<IFileSystem*>(DALib::Data));
+    GetFileSysPath(AudioDir, "audio", static_cast<IFileSystem*>(DALib::g_Data));
 
     char FullPath[MAX_PATH];
     FullPath[0] = '\0';

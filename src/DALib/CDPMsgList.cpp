@@ -10,8 +10,8 @@
 // Retail DALib.dll.c CDPMsgList::CDPMsgList(void) @ 0x41f0.
 CDPMsgList::CDPMsgList()
 {
-    InitializeCriticalSection(&Cs);
-    EmptyEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
+    InitializeCriticalSection(&m_Cs);
+    m_EmptyEvent = CreateEventA(nullptr, TRUE, FALSE, nullptr);
 }
 
 // Copy ctor @ 0x2c70 / operator= @ 0x2d20 are the compiler's memberwise members (implicit): they
@@ -20,111 +20,111 @@ CDPMsgList::CDPMsgList()
 // Retail DALib.dll.c CDPMsgList::~CDPMsgList(void) @ 0x4240.
 CDPMsgList::~CDPMsgList()
 {
-    DeleteCriticalSection(&Cs);
-    CloseHandle(EmptyEvent);
-    Messages.clear();
+    DeleteCriticalSection(&m_Cs);
+    CloseHandle(m_EmptyEvent);
+    m_Messages.clear();
 }
 
-// Retail .text:065c4300 (Cs at +0x10).
+// Retail .text:065c4300 (m_Cs at +0x10).
 void CDPMsgList::Lock()
 {
-    EnterCriticalSection(&Cs);
+    EnterCriticalSection(&m_Cs);
 }
 
 // Retail .text:065c4310.
 void CDPMsgList::Unlock()
 {
-    LeaveCriticalSection(&Cs);
+    LeaveCriticalSection(&m_Cs);
 }
 
-// Retail .text:065c45a0 (EmptyEvent at +0x28).
-void CDPMsgList::WaitForMsg(unsigned long TimeoutMs)
+// Retail .text:065c45a0 (m_EmptyEvent at +0x28).
+void CDPMsgList::WaitForMsg(unsigned long timeoutMs)
 {
-    WaitForSingleObject(EmptyEvent, TimeoutMs);
+    WaitForSingleObject(m_EmptyEvent, timeoutMs);
 }
 
 // Retail .text:065c45c0.
 void CDPMsgList::SetEmptyEvent()
 {
-    SetEvent(EmptyEvent);
+    SetEvent(m_EmptyEvent);
 }
 
 // Retail DALib.dll.c CDPMsgList::Add(CDPMessage*) @ 0x4320.
-void CDPMsgList::Add(CDPMessage* Message)
+void CDPMsgList::Add(CDPMessage* message)
 {
-    EnterCriticalSection(&Cs);
-    if (Messages.empty())
-        SetEvent(EmptyEvent);
-    Messages.push_back(Message);
-    LeaveCriticalSection(&Cs);
+    EnterCriticalSection(&m_Cs);
+    if (m_Messages.empty())
+        SetEvent(m_EmptyEvent);
+    m_Messages.push_back(message);
+    LeaveCriticalSection(&m_Cs);
 }
 
 // Retail DALib.dll.c CDPMsgList::GetNextMsg(void) @ 0x4390.
 CDPMessage* CDPMsgList::GetNextMsg()
 {
-    CDPMessage* Result = nullptr;
-    EnterCriticalSection(&Cs);
-    if (!Messages.empty())
+    CDPMessage* result = nullptr;
+    EnterCriticalSection(&m_Cs);
+    if (!m_Messages.empty())
     {
-        Result = Messages.front();
-        Messages.pop_front();
-        if (Messages.empty())
-            ResetEvent(EmptyEvent);
+        result = m_Messages.front();
+        m_Messages.pop_front();
+        if (m_Messages.empty())
+            ResetEvent(m_EmptyEvent);
     }
-    LeaveCriticalSection(&Cs);
-    return Result;
+    LeaveCriticalSection(&m_Cs);
+    return result;
 }
 
 // Retail DALib.dll.c CDPMsgList::PeekNextMsg(void) @ 0x43f0.
 CDPMessage* CDPMsgList::PeekNextMsg()
 {
-    CDPMessage* Result = nullptr;
-    EnterCriticalSection(&Cs);
-    if (!Messages.empty())
-        Result = Messages.front();
-    LeaveCriticalSection(&Cs);
-    return Result;
+    CDPMessage* result = nullptr;
+    EnterCriticalSection(&m_Cs);
+    if (!m_Messages.empty())
+        result = m_Messages.front();
+    LeaveCriticalSection(&m_Cs);
+    return result;
 }
 
-// Lock Dest before this; extraction does not reset the source list event.
-void CDPMsgList::ExtractMsgs(unsigned long Id, CDPMsgList& Dest)
+// Lock dest before this; extraction does not reset the source list event.
+void CDPMsgList::ExtractMsgs(unsigned long id, CDPMsgList& dest)
 {
-    EnterCriticalSection(&Dest.Cs);
-    EnterCriticalSection(&Cs);
-    for (std::list<CDPMessage*>::iterator It = Messages.begin(); It != Messages.end();)
+    EnterCriticalSection(&dest.m_Cs);
+    EnterCriticalSection(&m_Cs);
+    for (std::list<CDPMessage*>::iterator it = m_Messages.begin(); it != m_Messages.end();)
     {
-        if ((*It)->SenderId == Id)
+        if ((*it)->m_SenderID == id)
         {
-            if (Dest.Messages.empty())
-                SetEvent(Dest.EmptyEvent);
-            Dest.Messages.push_back(*It);
-            It = Messages.erase(It);
+            if (dest.m_Messages.empty())
+                SetEvent(dest.m_EmptyEvent);
+            dest.m_Messages.push_back(*it);
+            it = m_Messages.erase(it);
         }
         else
         {
-            ++It;
+            ++it;
         }
     }
-    LeaveCriticalSection(&Cs);
-    LeaveCriticalSection(&Dest.Cs);
+    LeaveCriticalSection(&m_Cs);
+    LeaveCriticalSection(&dest.m_Cs);
 }
 
 // Retail DALib.dll.c CDPMsgList::CopyList(CDPMsgList&) @ 0x44e0: despite the name, this moves
-// every message from Other into this list (not a copy), then clears Other and resets its event.
-// Retail locks Other first then this.
-void CDPMsgList::CopyList(CDPMsgList& Other)
+// every message from other into this list (not a copy), then clears other and resets its event.
+// Retail locks other first then this.
+void CDPMsgList::CopyList(CDPMsgList& other)
 {
-    EnterCriticalSection(&Other.Cs);
-    EnterCriticalSection(&Cs);
-    for (std::list<CDPMessage*>::iterator It = Other.Messages.begin(); It != Other.Messages.end(); ++It)
+    EnterCriticalSection(&other.m_Cs);
+    EnterCriticalSection(&m_Cs);
+    for (std::list<CDPMessage*>::iterator it = other.m_Messages.begin(); it != other.m_Messages.end(); ++it)
     {
-        CDPMessage* Message = *It;
-        if (Messages.empty())
-            SetEvent(EmptyEvent);
-        Messages.push_back(Message);
+        CDPMessage* message = *it;
+        if (m_Messages.empty())
+            SetEvent(m_EmptyEvent);
+        m_Messages.push_back(message);
     }
-    Other.Messages.clear();
-    ResetEvent(Other.EmptyEvent);
-    LeaveCriticalSection(&Cs);
-    LeaveCriticalSection(&Other.Cs);
+    other.m_Messages.clear();
+    ResetEvent(other.m_EmptyEvent);
+    LeaveCriticalSection(&m_Cs);
+    LeaveCriticalSection(&other.m_Cs);
 }

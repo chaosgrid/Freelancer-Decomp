@@ -20,6 +20,6 @@ void EndClientRenderFrame();
 void EndClientRenderScene();      // FUN_00425080
 void PresentClientRenderFrame();  // FUN_00425140
 
-// FUN_0041b2e0 (cdecl, dt) -- DALib::TextureLib slot 0x20 (0, dt), then DALib::MatAnimLibrary
+// FUN_0041b2e0 (cdecl, dt) -- DALib::g_TextureLib slot 0x20 (0, dt), then DALib::g_MatAnimLibrary
 // slot 0x18 (-1, dt): the streaming-texture and material-animation tick.
 void TickMaterialAnimationPlayback(float DeltaSeconds);

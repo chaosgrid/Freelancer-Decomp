@@ -207,7 +207,7 @@ void BaseData::read_from_ini(char const* RelPath, unsigned NewBaseId)
     BaseId = NewBaseId;
 
     char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::Data);
+    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
 
     INI_Reader Reader;
     if (Reader.open(FullPath, false))
@@ -337,7 +337,7 @@ void BaseDataList::load()
 void BaseDataList::load_market_data(char const* RelPath)
 {
     char FullPath[kPathChars];
-    GetFileSysPath(FullPath, RelPath, DALib::Data);
+    GetFileSysPath(FullPath, RelPath, DALib::g_Data);
 
     INI_Reader Reader;
     if (!Reader.open(FullPath, false))

@@ -103,7 +103,7 @@ The companion is copied or inherited together with the record. `Root::operator=`
 
 ## Mesh and physical parts
 
-`Root::load` calls `Archetype::Load(path)`. It puts the mesh into the `DALib::Engine` index (the key is `DACOM_CRC::GetCRC32` of the path) and records `EngineIndex`. Then, except for `.sph`, `PhyArch::LoadSurfaces` reads the neighbouring `.sur` (format in [common.md](common.md), section "Archetypes").
+`Root::load` calls `Archetype::Load(path)`. It puts the mesh into the `DALib::g_Engine` index (the key is `DACOM_CRC::GetCRC32` of the path) and records `EngineIndex`. Then, except for `.sph`, `PhyArch::LoadSurfaces` reads the neighbouring `.sur` (format in [common.md](common.md), section "Archetypes").
 
 `Munition::load` with an empty `DA_archetype` uses the shared beam archetype `BEAM_ARCH` (`LoadBeamArchIdx` at the end of `LoadEquipment`).
 

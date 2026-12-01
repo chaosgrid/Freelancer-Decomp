@@ -20,10 +20,10 @@
 #include "../../include/server_sysdb.h"
 #include "../../include/server_gameobject.h" // GameObject's +0x154..+0x160 slots (StarSystem::remove_player/unload)
 #include "../../include/common_cobjdb.h"  // IObjDB::GetZoneDb (SrvAsteroid_UpdateSystem, FUN_06d03480)
-#include "../../include/DALib.h"          // DALib::Data (SrvAsteroid's GetFileSysPath calls)
+#include "../../include/DALib.h"          // DALib::g_Data (SrvAsteroid's GetFileSysPath calls)
 #include "../../include/server_createinfo.h"
 #include "../../include/rpc_iclient.h"
-#include "../../include/rpc_iclient_args.h" // FServerSetReputationInfo / FPayloadServerActivateObject (add_player MP walk)
+#include "../../include/rpc_iclient_args.h" // ServerSetReputationInfo / PayloadServerActivateObject (add_player MP walk)
 #include "../server_internal.h"
 #include <windows.h>
 #include <cstdlib>
@@ -401,15 +401,15 @@ void StarSystem::add_player(unsigned int SessionId)
 
                 // SETREPUTATION for the solar's vibe. +0x0c is never written (stack residue
                 // in retail, zeroed here).
-                FServerSetReputationInfo Rep;
-                Rep.Rank = 0u;
-                Rep.Relations = nullptr;
-                Rep.RelationCount = 0;
-                Rep.DisplayName[0] = L'\0';
-                Rep.VibeHandle = static_cast<int>(Solar->VibeId);
-                ::Reputation::Vibe::AttitudeTowards(Rep.VibeHandle, PlayerRep,
-                                                    Rep.Attitude);
-                ::Reputation::Vibe::GetAffiliation(Rep.VibeHandle, Rep.Affiliation,
+                ServerSetReputationInfo Rep;
+                Rep.rank = 0u;
+                Rep.relations = nullptr;
+                Rep.relationCount = 0;
+                Rep.displayName[0] = L'\0';
+                Rep.vibeHandle = static_cast<int>(Solar->VibeId);
+                ::Reputation::Vibe::AttitudeTowards(Rep.vibeHandle, PlayerRep,
+                                                    Rep.attitude);
+                ::Reputation::Vibe::GetAffiliation(Rep.vibeHandle, Rep.affiliation,
                                                    false);
                 ::g_pClientInterface->SendServerSetReputation(SessionId, Rep);
 
@@ -444,13 +444,13 @@ void StarSystem::add_player(unsigned int SessionId)
                          Index < static_cast<unsigned int>(States.size()); ++Index) {
                         if (!States[Index])
                             continue;
-                        FPayloadServerActivateObject Activate;
-                        Activate.ObjectId = Solar->Id;
-                        Activate.bActivate = 1;
+                        PayloadServerActivateObject Activate;
+                        Activate.objectID = Solar->Id;
+                        Activate.activate = 1;
                         Activate.Pad_0x05[0] = 0;
                         Activate.Pad_0x05[1] = 0;
                         Activate.Pad_0x05[2] = 0;
-                        Activate.ActivateParam = Index;
+                        Activate.activateParam = Index;
                         ::g_pClientInterface->SendServerActivateObject(SessionId, Activate);
                     }
                 }
@@ -1585,13 +1585,13 @@ void StarSystem::sp_obj_update(SSPObjUpdateInfo const& Info, unsigned int Sessio
 
     // The timestamp narrowed to a float, the throttle a raw dword copy; the pad bytes are
     // never written.
-    FCommonUpdateObjectInfo Rec;
-    Rec.ObjectId = Info.ObjectId;
-    Rec.Orientation = Info.Orientation;
-    Rec.Position = Info.Position;
-    Rec.Timestamp = static_cast<float>(Info.Timestamp);
-    std::memcpy(&Rec.Throttle, &Info.ThrottleBits, sizeof(Rec.Throttle));
-    Rec.State = Info.State;
+    CommonUpdateObjectInfo Rec;
+    Rec.objectID = Info.ObjectId;
+    Rec.orientation = Info.Orientation;
+    Rec.position = Info.Position;
+    Rec.timestamp = static_cast<float>(Info.Timestamp);
+    std::memcpy(&Rec.throttle, &Info.ThrottleBits, sizeof(Rec.throttle));
+    Rec.state = Info.State;
 
     // Every player but the sender.
     for (SystemPlayerNode* Player = PlayerListHead->Next;
@@ -2229,11 +2229,11 @@ void StarSystem::arrive_ship(GameObject* Obj, GameObject* JumpObj, Vector const&
         }
     }
 
-    FPayloadServerSystemSwitchIn Record;
-    Record.ShipId = Obj->get_id();
-    Record.JumpObjTypeBits = Bits;
-    Record.Position = Pos;
-    Server_MatrixToQuat(Record.Orientation, Orient);
+    PayloadServerSystemSwitchIn Record;
+    Record.shipID = Obj->get_id();
+    Record.jumpObjTypeBits = Bits;
+    Record.position = Pos;
+    Server_MatrixToQuat(Record.orientation, Orient);
 
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Node = Head->Next; Node != Head; Node = Node->Next)
@@ -2361,7 +2361,7 @@ void StarSystem::add_ship(GameObject* Obj, PhySys::CreateParms* Parms, Vector co
     Raw->WorldPosition = Pos;
     Raw->Orientation = Orient;
 
-    DALib::Engine->UpdateInstance(Raw->EngineInstanceId, 0, nullptr);
+    DALib::g_Engine->UpdateInstance(Raw->EngineInstanceId, 0, nullptr);
 
     Obj->enter_system(this, Parms);
 
@@ -2554,10 +2554,10 @@ bool StarSystem::activate_object(GameObject* Obj, bool bOn, unsigned int Index)
         Solar = nullptr;
 
     // The pad bytes are never written.
-    FPayloadServerActivateObject Rec;
-    Rec.ObjectId = Obj->get_id();
-    Rec.bActivate = static_cast<unsigned char>(bOn);
-    Rec.ActivateParam = Index;
+    PayloadServerActivateObject Rec;
+    Rec.objectID = Obj->get_id();
+    Rec.activate = static_cast<unsigned char>(bOn);
+    Rec.activateParam = Index;
 
     SystemPlayerNode* const Sentinel = PlayerListHead;
     for (SystemPlayerNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
@@ -3049,12 +3049,12 @@ void StarSystem::notify_set_target(unsigned int const& ObjId, unsigned short con
 }
 
 // FUN_06d0e750.
-void StarSystem::broadcast_fuse(FServerBurnFuseInfo const& Info)
+void StarSystem::broadcast_fuse(ServerBurnFuseInfo const& Info)
 {
     SystemPlayerNode* const Head = PlayerListHead;
     for (SystemPlayerNode* Node = Head->Next; Node != Head; Node = Node->Next)
     {
-        if (!Node->View.is_object_id_visible(Info.ObjectId))
+        if (!Node->View.is_object_id_visible(Info.objectID))
             continue;
         g_pClientInterface->SendServerBurnFuse(Node->View.PlayerId, Info);
     }
@@ -3308,21 +3308,21 @@ void StarSystem::tractor_loot(::Loot* LootObj, EqObj* Ship, unsigned int Space, 
     Server_ControllerDispatch(0, pub::Controller::EMessage::LootAcquired, &Msg18);
 
     // The inlined constructor's defaults, then overwritten field by field.
-    FPayloadServerItemTractored Tractored;
-    Tractored.LootId = 0u;
-    Tractored.ShipId = 0u;
-    Tractored.TractorEquipId = SUBOBJ_ID_NONE;
-    Tractored.UnitsTaken = 0;
-    Tractored.LootId = LootObj->get_id();
-    Tractored.ShipId = Ship->get_id();
-    Tractored.TractorEquipId = TractorId;
-    Tractored.UnitsTaken = static_cast<unsigned short>(Take);
+    PayloadServerItemTractored Tractored;
+    Tractored.lootID = 0u;
+    Tractored.shipID = 0u;
+    Tractored.tractorEquipID = SUBOBJ_ID_NONE;
+    Tractored.unitsTaken = 0;
+    Tractored.lootID = LootObj->get_id();
+    Tractored.shipID = Ship->get_id();
+    Tractored.tractorEquipID = TractorId;
+    Tractored.unitsTaken = static_cast<unsigned short>(Take);
 
     // Every player that sees the ship.
     for (SystemPlayerNode* Node = PlayerListHead->Next;
          Node != PlayerListHead; Node = Node->Next)
     {
-        if (!Node->View.is_object_id_visible(Tractored.ShipId))
+        if (!Node->View.is_object_id_visible(Tractored.shipID))
             continue;
         ::g_pClientInterface->SendServerItemTractored(Node->View.PlayerId, Tractored);
     }
@@ -3364,15 +3364,15 @@ void StarSystem::use_item(GameObject* Obj, unsigned short EquipId, int Count)
         Players[OwnerPlayer].remove_equipment(EquipId, Count, false);
 
     // get_id() is called again here.
-    FPayloadServerUseItem Rec;
-    Rec.ObjectId = Obj->get_id();
-    Rec.EquipId = EquipId;
-    Rec.Count = static_cast<unsigned short>(Count);
+    PayloadServerUseItem Rec;
+    Rec.objectID = Obj->get_id();
+    Rec.equipID = EquipId;
+    Rec.count = static_cast<unsigned short>(Count);
 
     for (SystemPlayerNode* Node = PlayerListHead->Next;
          Node != PlayerListHead; Node = Node->Next)
     {
-        if (!Node->View.is_object_id_visible(Rec.ObjectId))
+        if (!Node->View.is_object_id_visible(Rec.objectID))
             continue;
         ::g_pClientInterface->SendServerUseItem(Node->View.PlayerId, Rec);
     }
@@ -3737,7 +3737,7 @@ StarSystem::StarSystem(StarSystem const& Other)
 // 34, .rdata:06d64f24) and free (ord 483). ??_7 is the one retail export this cannot emit.
 OWNERLIST_CARGODESC_EXPORTS
 
-// MD5Hash, IClient, IServerImpl, CDeadReckonedVector, pub::AI::ContentCallback: their
+// CMD5Hash, IClient, IServerImpl, CDeadReckonedVector, pub::AI::ContentCallback: their
 // Server.dll exports come from the declarations themselves (MD5HASH_API, RPC_ICLIENT_API,
 // SERVER_API, SHARED_INLINE_API), the way retail's headers produced them. No linker
 // /EXPORT aliases.

@@ -139,7 +139,7 @@ bool CAttachedEquip::Connect(char const* HpName)
 
     unsigned long const HpCrc = DACOM_CRC::GetCRC32(HpName);
     CObject* const Parent = (CObject*)(
-        DALib::Engine->GetInstanceUserData(ConnectionIndex));
+        DALib::g_Engine->GetInstanceUserData(ConnectionIndex));
     // A parent part whose hardpoint id list holds the CRC makes this a non-physical attachment.
     PhyArch::Part const* const Part = Parent->PhyPart;
     if (Part != nullptr &&
@@ -229,7 +229,7 @@ void CAttachedEquip::ComputeBoundingSphere(float& OutRadius, Vector& OutCenter) 
 {
     // FUN_06293740: the root instance's extent.
     long Root = GetRootIndex();
-    DALib::Engine->GetInstanceExtent(Root, 0, &OutRadius,
+    DALib::g_Engine->GetInstanceExtent(Root, 0, &OutRadius,
                                      &OutCenter);
 }
 
@@ -250,7 +250,7 @@ bool CAttachedEquip::GetCenterOfMass(Vector& Out) const
         ComputeBoundingSphere(BoundRadius, BoundCenter);
     }
     long Root = Attachment->GetRootIndex();
-    Transform const* Xform = DALib::Engine->GetInstanceTransform(Root);
+    Transform const* Xform = DALib::g_Engine->GetInstanceTransform(Root);
     Acquire3DMathEngine()->TransformXform(World, *Xform, BoundCenter);
     Out = World;
     return true;

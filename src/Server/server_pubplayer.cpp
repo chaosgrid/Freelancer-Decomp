@@ -28,7 +28,7 @@
 #include "../include/x86math.h"      // I3DMathEngine::MatrixToQuaternion (pub::Player::SetCamera)
 #include "../include/server_createinfo.h" // Server_Acquire3DMathEngine (FUN_06d5ff70)
 #include "../include/rpc_iclient.h"
-#include "../include/rpc_iclient_args.h" // FPayloadServerSetDirective (pub::AI::SubmitDirective)
+#include "../include/rpc_iclient_args.h" // PayloadServerSetDirective (pub::AI::SubmitDirective)
 #include "../include/server_savefile.h"   // SaveGame_Writer / ISave / Server_FLS1Transform
 #include "../include/common_casteroid.h"
 #include "server_internal.h"
@@ -73,15 +73,15 @@ SERVER_API int __cdecl MarkObj(unsigned int player_id, unsigned int obj_id, int 
 
 // Player::CfgInterfaceNotification -- retail 0x74a10. IClient::
 // SendServerCfgInterfaceNotification (+0x130) with a 12-byte
-// FPayloadServerCfgInterfaceNotification; retail leaves the three pad bytes unwritten,
+// PayloadServerCfgInterfaceNotification; retail leaves the three pad bytes unwritten,
 // and so does this. The client interface is not null-tested.
 SERVER_API int __cdecl CfgInterfaceNotification(unsigned int player_id, unsigned int notif_type,
                                       bool enable, int param) {
     if (!IsValidPlayer(player_id)) return -2;
-    FPayloadServerCfgInterfaceNotification Payload;
-    Payload.NotifType = notif_type;
-    Payload.Param = static_cast<unsigned int>(param);
-    Payload.bEnable = enable ? 1u : 0u;
+    PayloadServerCfgInterfaceNotification Payload;
+    Payload.notifType = notif_type;
+    Payload.param = static_cast<unsigned int>(param);
+    Payload.enable = enable ? 1u : 0u;
     ::g_pClientInterface->SendServerCfgInterfaceNotification(player_id, Payload);
     return 0;
 }
@@ -454,9 +454,9 @@ SERVER_API int __cdecl SetNumMissionFailures(const unsigned int& player_id, int 
 SERVER_API int __cdecl DisplayMissionMessage(const unsigned int& player_id, const FmtStr& fmt_str,
                                                MissionMessageType msg_type, bool broadcast) {
     if (!IsValidPlayer(player_id)) return -2;
-    CSetMissionMessage Record;
-    Record.Text = fmt_str;
-    Record.Type = static_cast<unsigned int>(msg_type);
+    SetMissionMessageInfo Record;
+    Record.text = fmt_str;
+    Record.type = static_cast<unsigned int>(msg_type);
     if (msg_type == 0) {
         Players[player_id].bSkipNextAutosave = 1;
     }
@@ -502,15 +502,15 @@ SERVER_API int __cdecl ReturnPlayerStats(unsigned int player_id, unsigned char* 
 SERVER_API int __cdecl SetCamera(unsigned int player_id, const Transform& transform, float fov, float aspect) {
     if (!IsValidPlayer(player_id)) return -2;
 
-    FPayloadServerSetCamera Block;
-    Block.Position = transform.Translation;
+    PayloadServerSetCamera Block;
+    Block.position = transform.Translation;
 
     // No null test on the engine and no seed for the quaternion (the call writes all
     // four dwords). Retail passes &transform, which works because Rotation is at +0x00.
-    Server_MathEngine()->MatrixToQuaternion(Block.Orient, transform.Rotation);
+    Server_MathEngine()->MatrixToQuaternion(Block.orient, transform.Rotation);
 
-    Block.Fov = fov;
-    Block.Aspect = aspect;
+    Block.fov = fov;
+    Block.aspect = aspect;
 
     // The client interface is not null-tested.
     ::g_pClientInterface->SendServerSetCamera(player_id, Block);
@@ -723,35 +723,35 @@ SERVER_API int __cdecl GetGroupMembers(unsigned int player_id, std::vector<unsig
 }
 
 // Player::SetMissionObjectives -- retail .text:06d55960. Touches no server-side mission
-// log: one FServerSetMissionObjectivesInfo to IClient slot 72 (+0x120), the client
+// log: one ServerSetMissionObjectivesInfo to IClient slot 72 (+0x120), the client
 // interface untested. The entry array is an eh-vector block (count cookie + count * 0x1c);
 // retail fills it without testing the pointer after a failed new.
 SERVER_API int __cdecl SetMissionObjectives(const unsigned int& player_id, const unsigned int& mission_id, const MissionObjective* objs, unsigned int count, const FmtStr& title, unsigned char type, const FmtStr& desc) {
     if (!IsValidPlayer(player_id)) return -2;
 
-    FServerSetMissionObjectivesInfo Payload;
-    Payload.MissionId = mission_id;
-    Payload.Count = count;
-    Payload.TextA = title;
-    Payload.MissionType = type;
-    Payload.TextB = desc;
+    ServerSetMissionObjectivesInfo Payload;
+    Payload.missionID = mission_id;
+    Payload.count = count;
+    Payload.textA = title;
+    Payload.missionType = type;
+    Payload.textB = desc;
 
-    FServerMissionObjectiveEntry* Entries = nullptr;
+    ServerMissionObjectiveEntry* Entries = nullptr;
     if (count != 0) {
         unsigned char* const Block = static_cast<unsigned char*>(
-            operator new(count * sizeof(FServerMissionObjectiveEntry) + 4));
+            operator new(count * sizeof(ServerMissionObjectiveEntry) + 4));
         if (Block != nullptr) {
             *reinterpret_cast<unsigned int*>(Block) = count;
-            Entries = reinterpret_cast<FServerMissionObjectiveEntry*>(Block + 4);
+            Entries = reinterpret_cast<ServerMissionObjectiveEntry*>(Block + 4);
             for (unsigned int I = 0; I < count; ++I)
-                new (&Entries[I]) FServerMissionObjectiveEntry;
+                new (&Entries[I]) ServerMissionObjectiveEntry;
         }
         for (unsigned int I = 0; I < count; ++I) {
-            Entries[I].Text = objs[I].Description;
-            Entries[I].State = objs[I].Type;
+            Entries[I].text = objs[I].Description;
+            Entries[I].state = objs[I].Type;
         }
     }
-    Payload.Entries = Entries;
+    Payload.entries = Entries;
 
     ::g_pClientInterface->SendServerSetMissionObjectives(player_id, Payload);
 
@@ -759,7 +759,7 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& player_id, const
         unsigned char* const Block = reinterpret_cast<unsigned char*>(Entries) - 4;
         unsigned int const Cookie = *reinterpret_cast<unsigned int*>(Block);
         for (unsigned int I = Cookie; I != 0; --I)
-            Entries[I - 1].~FServerMissionObjectiveEntry();
+            Entries[I - 1].~ServerMissionObjectiveEntry();
         operator delete(Block);                                           // FUN_06d5ffb0
     }
     return 0;
@@ -770,11 +770,11 @@ SERVER_API int __cdecl SetMissionObjectives(const unsigned int& player_id, const
 // mission log at +0x390 is not touched).
 SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& player_id, const unsigned int& mission_id, unsigned int index, const MissionObjective& obj) {
     if (!IsValidPlayer(player_id)) return -2;
-    FServerReplaceMissionObjectiveInfo Record;
-    Record.MissionId = mission_id;
-    Record.ObjectiveIndex = static_cast<unsigned char>(index);
-    Record.Text = obj.Description;
-    Record.ObjectiveType = obj.Type;
+    ServerReplaceMissionObjectiveInfo Record;
+    Record.missionID = mission_id;
+    Record.objectiveIndex = static_cast<unsigned char>(index);
+    Record.text = obj.Description;
+    Record.objectiveType = obj.Type;
     ::g_pClientInterface->SendServerReplaceMissionObjective(player_id, Record);
     return 0;
 }
@@ -783,10 +783,10 @@ SERVER_API int __cdecl ReplaceMissionObjective(const unsigned int& player_id, co
 // slot 73 (+0x124), the client interface untested.
 SERVER_API int __cdecl SetMissionObjectiveState(const unsigned int& player_id, const unsigned int& mission_id, int index, unsigned int state) {
     if (!IsValidPlayer(player_id)) return -2;
-    FServerMissionObjectiveStateInfo Record;
-    Record.MissionId = mission_id;
-    Record.ObjectiveIndex = static_cast<unsigned char>(index);
-    Record.State = state;
+    ServerMissionObjectiveStateInfo Record;
+    Record.missionID = mission_id;
+    Record.objectiveIndex = static_cast<unsigned char>(index);
+    Record.state = state;
     ::g_pClientInterface->SendServerSetMissionObjectiveState(player_id, Record);
     return 0;
 }

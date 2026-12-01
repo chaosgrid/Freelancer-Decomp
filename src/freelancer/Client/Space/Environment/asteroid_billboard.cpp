@@ -781,7 +781,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
     double const InvFadeSq = 1.0 / FadeSq;
     double const InnerSq = RadiusSq - FadeSq;
 
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     Pipe->SetModelview(Cam->GetViewTransform());
     // CULLMODE none, ALPHAREF saved and set to 0x80.
     Pipe->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
@@ -798,7 +798,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
 
     // Retail inlines SetInterfaces and Reset here; three vertices per rock.
     FAsteroidBillboardBatch& Batch = G_AsteroidBillboardBatch;
-    Batch.SetInterfaces(DALib::Pipeline, DALib::VertexBuffer);
+    Batch.SetInterfaces(DALib::g_Pipeline, DALib::g_VertexBuffer);
 
     int Deferred = 0;
     int const VertexTotal = RockCount * 3;

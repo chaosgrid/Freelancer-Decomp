@@ -12,7 +12,7 @@
 // A scene carries the ambient colour of the room (+0x6c, the first three dwords of the entity's
 // 0x3c-byte tail) and answers Thorn's fog and reverb facets. Neither facet looks at the object:
 // fog reads and writes the room fog state DAT_0066d2a8 (G_GfFog, below), reverb goes
-// straight to DALib::Sound's EAX preview. Its identity table is Thorn_Component's defaults plus
+// straight to DALib::g_Sound's EAX preview. Its identity table is Thorn_Component's defaults plus
 // two stdcall slots of its own, 23 / 24 (the ambient colour set / get).
 //
 // The spawn (FUN_0044ed90, entity type 9) remembers the last scene it made and hands it to every

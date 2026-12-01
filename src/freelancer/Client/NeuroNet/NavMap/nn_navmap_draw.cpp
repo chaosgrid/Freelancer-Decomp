@@ -45,7 +45,7 @@
 #include "common_reputation.h"      // Reputation::Vibe::GetGroupFeelingsTowards
 #include "common_misc.h"            // SinglePlayer
 #include "common_universe.h"
-#include "DALib.h"                  // DALib::Engine / Pipeline
+#include "DALib.h"                  // DALib::g_Engine / g_Pipeline
 #include "dacom.h"                  // FDUMP
 #include "engine/engbase.h"         // IEngine
 #include "Common/Fonts/font.h"                   // IFont
@@ -166,14 +166,14 @@ namespace
 
     void ApplyRenderStates(FNavMapStatePair const* Table)
     {
-        IRenderPipeline* const Pipeline = DALib::Pipeline;
+        IRenderPipeline* const Pipeline = DALib::g_Pipeline;
         for (FNavMapStatePair const* Pair = Table; Pair->State != 0; ++Pair)
             Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value); // +0xf0
     }
 
     void ApplyStageStates(int Stage, FNavMapStatePair const* Table)
     {
-        IRenderPipeline* const Pipeline = DALib::Pipeline;
+        IRenderPipeline* const Pipeline = DALib::g_Pipeline;
         for (FNavMapStatePair const* Pair = Table; Pair->State != 0; ++Pair)
             Pipeline->SetTextureStageState(Stage, Pair->State, Pair->Value); // +0xf8
     }
@@ -184,7 +184,7 @@ namespace
     class FNavMapLightingOff
     {
     public:
-        FNavMapLightingOff() : Pipeline(DALib::Pipeline), State(0x89), Saved(0)
+        FNavMapLightingOff() : Pipeline(DALib::g_Pipeline), State(0x89), Saved(0)
         {
             Pipeline->GetRenderState((D3DRENDERSTATETYPE)State, &Saved); // +0xf4
             Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, 0);
@@ -753,7 +753,7 @@ void NeuroNetNavMap::Draw()
         // The markers, with the map-marker option (0x1b) on.
         if (GetGameOption(kGameOptObjectsGroup) != 0) // FUN_005792b0
         {
-            IEngine* const Engine = DALib::Engine;
+            IEngine* const Engine = DALib::g_Engine;
             for (std::list<FNavMapItem*>::iterator It = Items.begin(); It != Items.end(); ++It)
             {
                 FNavMapItem* const Item = *It;
@@ -867,7 +867,7 @@ void NeuroNetNavMap::Draw()
     {
         // The info-card / legend / base-list modes -- the zoomed map
         // flat at depth -0.71 (identity rotation), its transform put back after.
-        IEngine* const Engine = DALib::Engine;
+        IEngine* const Engine = DALib::g_Engine;
         Transform Saved;
         memcpy(&Saved, Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance), sizeof(Saved));
         Transform Flat;
@@ -1658,7 +1658,7 @@ void NeuroNetNavMap::DrawGroupMarkers()
 
     // Each member in the current system -- the marker at its point,
     // unrotated (cos / sin of 0), scaled, at the zone depth.
-    IEngine* const Engine = DALib::Engine;
+    IEngine* const Engine = DALib::g_Engine;
     for (size_t Index = 0; Index < G_NavMapGroupPositions.size(); ++Index)
     {
         FNavMapGroupMember const& Member = G_NavMapGroupPositions[Index];
@@ -2100,7 +2100,7 @@ void NeuroNetNavMap::DrawTerrainPatches()
         return;
 
     // One draw per patch with its terrain texture on stage 0.
-    IRenderPipeline* const Pipeline = DALib::Pipeline;
+    IRenderPipeline* const Pipeline = DALib::g_Pipeline;
     for (int Patch = 0; Patch < TerrainPatchCount; ++Patch)
     {
         Pipeline->SetTextureStageTexture(
@@ -2373,7 +2373,7 @@ void NeuroNetNavMap::DrawTradeLanes()
     // The modelview at the zone depth, the line state.
     BeginMapLines(this, kNavMapZoneDepth);
     // The frame's texture on stage 0, the stage and render tables.
-    IRenderPipeline* const Pipeline = DALib::Pipeline;
+    IRenderPipeline* const Pipeline = DALib::g_Pipeline;
     Pipeline->SetTextureStageTexture(0, TradeLaneShapes[TradeLaneFrame]->GetGpuHandle(0));
     Pipeline->SetTextureStageState(0, 0xb, 0);
     ApplyStageStates(0, kNavMapTssTexture);

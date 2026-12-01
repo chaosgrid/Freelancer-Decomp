@@ -47,7 +47,7 @@ struct ExplosionDamageEvent;
 struct FLootRecord;   // server_gameobject.h, the 0x6c-byte loot element
 struct FServerLaunchRecord;  // server_gameobject.h, the ServerEquip launch record (0x54)
 struct FServerBulletRecord;  // server_gameobject.h, SrvGun::launch_bullets' record (0x48)
-struct FCommonUpdateObjectInfo;  // rpc_iclient_args.h, the IClient SendCommonUpdateObject argument (0x2c)
+struct CommonUpdateObjectInfo;  // rpc_iclient_args.h, the IClient SendCommonUpdateObject argument (0x2c)
 
 // The record StarSystem::send_mine_explosion (FUN_06d09270) fans out and
 // Observer::send_mine_explosion (FUN_06cf6df0) hands to IClient +0xd0
@@ -76,7 +76,7 @@ static_assert(sizeof(FCollisionDamage) == 0x14, "FCollisionDamage is the 0x14-by
 
 // rpc_iclient_args.h -- the IClient +0x15c (BURNFUSE) argument EqObj::light_fuse /
 // unlight_fuse build and StarSystem::broadcast_fuse fans out.
-struct FServerBurnFuseInfo;
+struct ServerBurnFuseInfo;
 
 // server_createinfo.h's CREATESHIP record, the first argument of
 // Observer::create_ship_for_player below. Pointer-only here as well.
@@ -406,7 +406,7 @@ public:
     // SendCommonUpdateObject) when already created on the client (+0x2F0), and its
     // CRemotePhysicsSimulation::RemoteUpdate(pos, orientation, time) either way.
     // Only caller: StarSystem::sp_obj_update.
-    void send_object_update(FCommonUpdateObjectInfo const* Rec);
+    void send_object_update(CommonUpdateObjectInfo const* Rec);
 
     // FUN_06cf70c0 (.text:06cf70c0, `RET 0x4`) -- if ObjId is a CShip this view can
     // see, IClient +0x1c4 (SendServerMiscObjUpdateObjectGroup)(view's PlayerId, ObjId, the ship's +0x1b4 group
@@ -889,7 +889,7 @@ public:
     //   .text:06d0bbcc .. 06d0bc0d  the ship (+0x34 block) whose CSimple id is
     //                               Info.ObjectId; none -> return
     //   .text:06d0bc0f .. 06d0bc21  PhySys::RCSet(ship, pos, orientation, time)
-    //   .text:06d0bc27 .. 06d0bc70  FCommonUpdateObjectInfo from Info
+    //   .text:06d0bc27 .. 06d0bc70  CommonUpdateObjectInfo from Info
     //   .text:06d0bc69 .. 06d0bc99  FUN_06cf65b0 (Observer::send_object_update)
     //                               for every player but SessionId
     void sp_obj_update(SSPObjUpdateInfo const& Info, unsigned int SessionId);
@@ -1311,7 +1311,7 @@ public:
     // broadcast_fuse -- FUN_06d0e750 (.text:06d0e750, RET 4). IClient +0x15c
     // (BURNFUSE) to every player of this system who can see Info.ObjectId
     // (FUN_06cf7370). Callers: EqObj::light_fuse / unlight_fuse.
-    void broadcast_fuse(FServerBurnFuseInfo const& Info);
+    void broadcast_fuse(ServerBurnFuseInfo const& Info);
 
     // ------------------------------------------------------------------
     // The IObjAffect notifiers Ship/EqObj/Guided call after changing a ship's
@@ -1378,7 +1378,7 @@ public:
     //            (.text:06d0cca4 PUSH 0x3f000000; JumpObj argument is Obj
     //            itself, EDI); else Bits 0x400 -> CShip::airlock_in(Pos, Orient);
     //            the CShip is the 0x503-narrowed object, not null-tested
-    //   .text:06d0ccb2 .. 06d0cd17  FPayloadServerSystemSwitchIn {Obj id, Bits,
+    //   .text:06d0ccb2 .. 06d0cd17  PayloadServerSystemSwitchIn {Obj id, Bits,
     //                               Pos, MatrixToQuaternion(Orient)} (the
     //                               StarSys.cpp engine, .data:DAT_06d8da08)
     //   .text:06d0cd22 .. 06d0cd4b  every player view with FUN_06cf73d0(view,
@@ -1405,7 +1405,7 @@ public:
     //   .text:06d0d13b .. 06d0d186  the raw object under the (& 1) test, NOT
     //                               null-tested after it: +0x2c = Pos, then
     //                               +0x08 = Orient (REP MOVSD, 9 dwords)
-    //   .text:06d0d188 .. 06d0d196  DALib::Engine vt +0x6c UpdateInstance(its
+    //   .text:06d0d188 .. 06d0d196  DALib::g_Engine vt +0x6c UpdateInstance(its
     //                               +0x04 instance, 0, 0)
     //   .text:06d0d199 .. 06d0d1a7  Obj->enter_system(this, Parms) (vt +0x170)
     //   .text:06d0d1ad .. 06d0d1d2  Ships.append(Obj), inlined (FUN_06d11850)

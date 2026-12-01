@@ -416,8 +416,8 @@ bool FScriptCamera::Activate(int const* ViewRect4)
     // FAGGDESC14 (the same shape ThornScriptLoad uses).
     static_assert(sizeof(FAGGDESC14) == 0x14, "retail descriptor is 0x14 bytes");
 
-    // No null test on DALib::Dacom.
-    ICOManager* const Manager = DALib::Dacom;
+    // No null test on DALib::g_Dacom.
+    ICOManager* const Manager = DALib::g_Dacom;
 
     FAGGDESC14 Desc;
     Desc.Size = 0x14;

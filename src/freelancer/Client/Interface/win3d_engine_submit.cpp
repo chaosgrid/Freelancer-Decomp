@@ -52,7 +52,7 @@ namespace
 
     IRenderPipeline* GetPipe()
     {
-        return DALib::Pipeline;
+        return DALib::g_Pipeline;
     }
 
     // DAT_00667e38 -- the material and tinted submits' lazily acquired 3DMathEngine; nothing
@@ -135,7 +135,7 @@ void FClientMeshHolder::SubmitWin3DEngineInstance(void* ArchAnchor, unsigned cha
         SlotFlags |= kDrawRotateOffset | kDrawConjugate;
     }
 
-    DALib::Renderer->RenderInstance(ArchAnchor, EngineInstance, 1.0f, SlotFlags, Xform, nullptr);
+    DALib::g_Renderer->RenderInstance(ArchAnchor, EngineInstance, 1.0f, SlotFlags, Xform, nullptr);
 }
 
 void SubmitWin3DTintedEngineInstance(void* ArchAnchor, InstanceIndex EngineInstance,
@@ -160,7 +160,7 @@ void SubmitWin3DTintedEngineInstance(void* ArchAnchor, InstanceIndex EngineInsta
     // Neither GetOverrideMaterial's result nor the material is tested, as retail.
     IMaterial* Material = nullptr;
     IFLAppearance* Ifl = nullptr;
-    if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
+    if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
     {
         void* OutMat = nullptr;
         Ifl->GetOverrideMaterial(static_cast<unsigned long>(MaterialSelector), &OutMat);
@@ -194,7 +194,7 @@ void SubmitWin3DTintedEngineInstance(void* ArchAnchor, InstanceIndex EngineInsta
         SlotFlags |= kDrawRotateOffset | kDrawConjugate;
     }
 
-    DALib::Renderer->RenderInstance(ArchAnchor, EngineInstance, 1.0f, SlotFlags, Xform, Material);
+    DALib::g_Renderer->RenderInstance(ArchAnchor, EngineInstance, 1.0f, SlotFlags, Xform, Material);
     Pipe->SetRenderState(kRsDepthFunction, SavedDepthFunc);
     Pipe->SetRenderState(kRsZWriteEnable, SavedZWrite);
 }
@@ -223,7 +223,7 @@ int SubmitWin3DMaterialEngineInstance(void* Camera, InstanceIndex EngineInstance
     if (EngineInstance == InvalidInstanceIndex)
         return 1;
 
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     int SavedDepthFunc = 0;
     int SavedZWrite = 0;
     Pipe->GetRenderState(kRsDepthFunction, &SavedDepthFunc);
@@ -233,7 +233,7 @@ int SubmitWin3DMaterialEngineInstance(void* Camera, InstanceIndex EngineInstance
     // Retail does not test the material before using it.
     IMaterial* Material = nullptr;
     IFLAppearance* Ifl = nullptr;
-    if (DALib::Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
+    if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
     {
         void* OutMat = nullptr;
         Ifl->GetOverrideMaterial(0, &OutMat);
@@ -274,7 +274,7 @@ int SubmitWin3DMaterialEngineInstance(void* Camera, InstanceIndex EngineInstance
         SlotFlags |= kDrawRotateOffset | kDrawConjugate;
     }
     int const Result =
-        DALib::Renderer->RenderInstance(Camera, EngineInstance, 1.0f, SlotFlags, Xform, Material);
+        DALib::g_Renderer->RenderInstance(Camera, EngineInstance, 1.0f, SlotFlags, Xform, Material);
 
     Pipe->SetRenderState(kRsDepthFunction, SavedDepthFunc);
     Pipe->SetRenderState(kRsZWriteEnable, SavedZWrite);

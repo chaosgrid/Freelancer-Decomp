@@ -134,7 +134,7 @@ namespace
     // FUN_004247a0.
     bool StartupRenderPipeline()
     {
-        IRenderPipeline* const Pipeline = DALib::Pipeline;
+        IRenderPipeline* const Pipeline = DALib::g_Pipeline;
         if (Pipeline == nullptr)
             return false;
         return Pipeline->Startup(nullptr) >= 0;
@@ -211,7 +211,7 @@ namespace
             // Local.width/height/color_bpp stay unset: every rung below writes them.
             Local.fullscreen = bFullscreen;
             unsigned long VideoMemory = 0;
-            DALib::Pipeline->QueryDeviceAbility(3, &VideoMemory);
+            DALib::g_Pipeline->QueryDeviceAbility(3, &VideoMemory);
             Width = 0x320;
             Height = 0x258;
             Format = 0x10;
@@ -219,7 +219,7 @@ namespace
             if (VideoMemory >= 0x11)
             {
                 unsigned long Ability4 = 0;
-                DALib::Pipeline->QueryDeviceAbility(4, &Ability4);
+                DALib::g_Pipeline->QueryDeviceAbility(4, &Ability4);
                 Format = 0x20;
                 if (Ability4 != 0)
                 {
@@ -354,7 +354,7 @@ namespace
             goto Done;
         {
             unsigned long Level = 0;
-            DALib::Pipeline->QueryDeviceAbility(0xf, &Level);
+            DALib::g_Pipeline->QueryDeviceAbility(0xf, &Level);
             if (Level != 0)
             {
                 unsigned const LevelIds[4] = {0, 0xcd, 0xce, 0xcf};
@@ -434,7 +434,7 @@ bool RenderMgrApplyGamma()
 {
     // FUN_00424510. A null pipeline returns false.
     bool bOk = false;
-    IRenderPipeline* const Pipe = DALib::Pipeline;
+    IRenderPipeline* const Pipe = DALib::g_Pipeline;
     if (Pipe != nullptr)
     {
         // A failed QueryInterface skips straight to the release test.
@@ -480,7 +480,7 @@ void ApplyMipFilterControlOption(float Value)
 // a mode and bring everything that depends on the surface size up to date.
 bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySettings* Out)
 {
-    IRenderPipeline* const Pipeline = DALib::Pipeline;
+    IRenderPipeline* const Pipeline = DALib::g_Pipeline;
     if (Pipeline == nullptr)
         return false;
     if (Mode->width == 0 || Mode->height == 0)
@@ -527,7 +527,7 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
 
     RenderMgrApplyGamma(); // result unread
 
-    if (DALib::VertexBuffer->VbMgrInit(reinterpret_cast<void*>(1), reinterpret_cast<void*>(0x252),
+    if (DALib::g_VertexBuffer->VbMgrInit(reinterpret_cast<void*>(1), reinterpret_cast<void*>(0x252),
                                        reinterpret_cast<void*>(0xfc00), nullptr) != 0)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kRenderMgrCppPath, 0x24b,
@@ -598,7 +598,7 @@ void ShutdownRenderMgr(bool bRestoreWindowedMode)
     HWND const Hwnd = G_RenderMgrWindow;
     G_bRenderMgrShuttingDown = true;
     ApplyGameWindowLayout(Hwnd, false, 10, 10);
-    if (DALib::Pipeline != nullptr && bRestoreWindowedMode)
+    if (DALib::g_Pipeline != nullptr && bRestoreWindowedMode)
     {
         if (g_display.width != 0 && g_display.height != 0 && g_display.fullscreen != 0)
         {
@@ -607,8 +607,8 @@ void ShutdownRenderMgr(bool bRestoreWindowedMode)
             Windowed.fullscreen = 0;
             SetRenderModeWithFallback(Hwnd, &Windowed);
         }
-        DALib::VertexBuffer->VbMgrReleaseAll();  // +0x10
-        DALib::Pipeline->DestroyGpuResources(); // +0x38
+        DALib::g_VertexBuffer->VbMgrReleaseAll();  // +0x10
+        DALib::g_Pipeline->DestroyGpuResources(); // +0x38
     }
     G_bRenderMgrShuttingDown = false;
 }
@@ -631,49 +631,49 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     if (!PumpInitMessages())
         return false;
 
-    if (DALib::Data == nullptr)
+    if (DALib::g_Data == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: could not find DATA directory (%s)\n", kMainCppPath,
               0x2f8, g_display.data_path.Text);
         return false;
     }
-    if (DALib::Hardpoint == nullptr)
+    if (DALib::g_Hardpoint == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x2fd,
               "IHardpoint");
         return false;
     }
-    if (DALib::Renderer == nullptr)
+    if (DALib::g_Renderer == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x302,
               "IRenderer");
         return false;
     }
-    if (DALib::TextureLib == nullptr)
+    if (DALib::g_TextureLib == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x307,
               "ITextureLibrary");
         return false;
     }
-    if (DALib::MaterialLib == nullptr)
+    if (DALib::g_MaterialLib == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x30c,
               "IMaterialLibrary");
         return false;
     }
-    if (DALib::VertexBuffer == nullptr)
+    if (DALib::g_VertexBuffer == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x311,
               "IVertexBufferManager");
         return false;
     }
-    if (DALib::Alchemy == nullptr)
+    if (DALib::g_Alchemy == nullptr)
     {
         // Reported, not fatal.
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x316,
               "IAlchemy");
     }
-    if (DALib::MaterialBatcher == nullptr)
+    if (DALib::g_MaterialBatcher == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: missing DA component (%s)\n", kMainCppPath, 0x31b,
               Iids::MaterialBatcher2);
@@ -760,7 +760,7 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     }
     // FUN_005b3ec0 writes [Display] from the options object.
     SavePerfOptions("PerfOptions.ini");
-    DALib::Alchemy->CreateVertexBuffer(); // +0x34, no null check (retail)
+    DALib::g_Alchemy->CreateVertexBuffer(); // +0x34, no null check (retail)
 
     if (!PlayStartupMovies())
         return false;
