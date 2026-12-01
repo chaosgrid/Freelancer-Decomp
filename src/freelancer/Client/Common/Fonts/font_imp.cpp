@@ -134,21 +134,21 @@ double FontImp::MeasurePangramRatio(int Height, int Width)
     Realize(Height);
     int Extent[2];
     MeasureString(Extent, kPangram, -1);
-    return static_cast<double>(static_cast<unsigned>(Extent[0])) / static_cast<double>(Width);
+    return (double)(unsigned)Extent[0] / (double)Width;
 }
 
 int FontImp::SearchScaleDelta(float Fixed, int ScreenW, int ScreenH, float Target)
 {
     // FUN_00416f50
-    int const StartHeight = static_cast<int>(
-        std::floor(static_cast<double>(ScreenH) * static_cast<double>(Fixed) + 0.5));
+    int const StartHeight = (int)(
+        std::floor((double)ScreenH * (double)Fixed + 0.5));
     int Delta = 0;
     Realize(StartHeight);
     int Extent[2];
     MeasureString(Extent, kPangram, -1);
     // The width becomes a float once, every ratio divides by it.
-    float const WidthF = static_cast<float>(ScreenW);
-    double Ratio = static_cast<double>(static_cast<unsigned>(Extent[0])) / WidthF;
+    float const WidthF = (float)ScreenW;
+    double Ratio = (double)(unsigned)Extent[0] / WidthF;
     // NaN takes 1.
     int Step = -1;
     if (!(Ratio > Target))
@@ -162,13 +162,13 @@ int FontImp::SearchScaleDelta(float Fixed, int ScreenW, int ScreenH, float Targe
     for (;;)
     {
         // Compared unsigned.
-        if (static_cast<unsigned>(GetLineHeight()) > static_cast<unsigned>(StartHeight + Delta))
+        if ((unsigned)GetLineHeight() > (unsigned)(StartHeight + Delta))
         {
             break;
         }
         Realize(StartHeight + Step + Delta);
         MeasureString(Extent, kPangram, -1);
-        Ratio = static_cast<double>(static_cast<unsigned>(Extent[0])) / WidthF;
+        Ratio = (double)(unsigned)Extent[0] / WidthF;
         if (Step > 0)
         {
             // Growing -- stop before taking a step that overshoots.
@@ -208,7 +208,7 @@ namespace
     // then tells 1280x720 from 1280x960.
     int FontSurfaceWidth()
     {
-        return static_cast<int>(std::floor(WidescreenEquivalentSurfaceWidth() + 0.5));
+        return (int)std::floor(WidescreenEquivalentSurfaceWidth() + 0.5);
     }
 }
 
@@ -229,14 +229,14 @@ int FontImp::ComputeScaleDelta()
     bool const bHadFont = Font != nullptr;
     int const OldHeight = RealizedHeight;
     // DAT_005c8da4 = 600.
-    Realize(static_cast<int>(std::floor(static_cast<double>(FixedHeight) * 600.0 + 0.5)));
+    Realize((int)std::floor((double)FixedHeight * 600.0 + 0.5));
     int Extent[2];
     MeasureString(Extent, kPangram, -1);
-    float const Target = static_cast<float>(static_cast<double>(static_cast<unsigned>(Extent[0])) *
-                                            static_cast<double>(kPangramWidthScale));
+    float const Target = (float)((double)(unsigned)Extent[0] *
+                                            (double)kPangramWidthScale);
     // FUN_00416f50's body inlined.
     int const Delta = SearchScaleDelta(FixedHeight, SurfaceWidth,
-                                       static_cast<int>(G_RenderSurfaceHeight), Target);
+                                       (int)G_RenderSurfaceHeight, Target);
     ScaleDeltaByWidth[SurfaceWidth] = Delta;
     if (bHadFont)
     {
@@ -260,10 +260,10 @@ int FontImp::ComputeScaleDeltaByRatio()
     }
     bool const bHadFont = Font != nullptr;
     int const OldHeight = RealizedHeight;
-    float const Target = static_cast<float>(MeasurePangramRatio(
-        static_cast<int>(std::floor(static_cast<double>(FixedHeight) * 600.0 + 0.5)), 0x320));
+    float const Target = (float)MeasurePangramRatio(
+        (int)std::floor((double)FixedHeight * 600.0 + 0.5), 0x320);
     int const Delta = SearchScaleDelta(FixedHeight, SurfaceWidth,
-                                       static_cast<int>(G_RenderSurfaceHeight), Target);
+                                       (int)G_RenderSurfaceHeight, Target);
     ScaleDeltaByWidth[SurfaceWidth] = Delta;
     if (bHadFont)
     {
@@ -280,11 +280,11 @@ void FontImp::RefreshScale(bool bRatioTarget)
         return;
     }
     LayoutGeneration = G_FontLayoutGeneration;
-    float const Base = static_cast<float>(static_cast<double>(GetFixedHeight()) *
-                                          static_cast<double>(static_cast<int>(G_RenderSurfaceHeight)));
+    float const Base = (float)((double)GetFixedHeight() *
+                                          (double)(int)G_RenderSurfaceHeight);
     int const Delta = bRatioTarget ? ComputeScaleDeltaByRatio() : ComputeScaleDelta();
-    Realize(static_cast<int>(
-        std::floor(static_cast<double>(Delta) + static_cast<double>(Base) + 0.5)));
+    Realize((int)(
+        std::floor((double)Delta + (double)Base + 0.5)));
 }
 
 bool FontImp::Init(FFontDesc const& Desc)
@@ -370,10 +370,10 @@ float FontImp::GetGlyphAdvance(wchar_t Ch)
     // GetCharWidthW (FUN_005b7445) result not checked.
     HDC const SelectedDc = Dc;
     HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
-    UINT const Glyph = static_cast<unsigned short>(Ch);
+    UINT const Glyph = (unsigned short)Ch;
     INT Width = 0;
     GetCharWidthW(Dc, Glyph, Glyph, &Width);
-    float const Advance = static_cast<float>(Width);
+    float const Advance = (float)Width;
     SelectObject(SelectedDc, Previous);
     return Advance;
 }
@@ -410,7 +410,7 @@ void FontImp::MeasureString(int* OutWH, wchar_t const* Text, int Len)
         HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
         if (Len == -1)
         {
-            Len = static_cast<int>(wcslen(Text));
+            Len = (int)wcslen(Text);
         }
 
         // The one-time OS probe.
@@ -446,10 +446,10 @@ void FontImp::MeasureString(int* OutWH, wchar_t const* Text, int Len)
             // unsigned, and the first failing glyph zeroes the result.
             Extent.cx = 0;
             Extent.cy = Metrics.tmHeight;
-            unsigned const Count = static_cast<unsigned>(Len);
+            unsigned const Count = (unsigned)Len;
             for (unsigned Index = 0; Index < Count; ++Index)
             {
-                UINT const Glyph = static_cast<unsigned short>(Text[Index]);
+                UINT const Glyph = (unsigned short)Text[Index];
                 INT GlyphWidth = 0;
                 bOk = GetCharWidthW(SelectedDc, Glyph, Glyph, &GlyphWidth);
                 if (!bOk)
@@ -481,14 +481,14 @@ int FontImp::ProbeString(int MaxWidth, wchar_t const* Text, int Len)
     unsigned Index = 0;
     if (Len == -1)
     {
-        Len = static_cast<int>(wcslen(Text));
+        Len = (int)wcslen(Text);
     }
     HDC const SelectedDc = Dc;
     HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
     // Stop once the sum reaches MaxWidth or the next character would pass it; both compares
     // are unsigned.
-    unsigned const Limit = static_cast<unsigned>(MaxWidth);
-    if (static_cast<unsigned>(Len) > 0u)
+    unsigned const Limit = (unsigned)MaxWidth;
+    if ((unsigned)Len > 0)
     {
         do
         {
@@ -496,10 +496,10 @@ int FontImp::ProbeString(int MaxWidth, wchar_t const* Text, int Len)
             {
                 break;
             }
-            UINT const Glyph = static_cast<unsigned short>(Text[Index]);
+            UINT const Glyph = (unsigned short)Text[Index];
             INT Width = 0;
             GetCharWidthW(Dc, Glyph, Glyph, &Width);
-            unsigned const Next = static_cast<unsigned>(Width) + Sum;
+            unsigned const Next = (unsigned)Width + Sum;
             if (Next > Limit)
             {
                 break;
@@ -507,7 +507,7 @@ int FontImp::ProbeString(int MaxWidth, wchar_t const* Text, int Len)
             ++Count;
             Sum = Next;
             ++Index;
-        } while (Index < static_cast<unsigned>(Len));
+        } while (Index < (unsigned)Len);
     }
     SelectObject(SelectedDc, Previous);
     return Count;
@@ -522,13 +522,13 @@ int FontImp::GetCharWidths(wchar_t const* Text, int Len, int* OutWidths)
     HGDIOBJ const Previous = SelectObject(SelectedDc, Font);
     if (Len == -1)
     {
-        Len = static_cast<int>(wcslen(Text));
+        Len = (int)wcslen(Text);
     }
     // Unsigned index loop; GetCharWidthW's result is not checked.
     int Sum = 0;
-    for (unsigned Index = 0; Index < static_cast<unsigned>(Len); ++Index)
+    for (unsigned Index = 0; Index < (unsigned)Len; ++Index)
     {
-        UINT const Glyph = static_cast<unsigned short>(Text[Index]);
+        UINT const Glyph = (unsigned short)Text[Index];
         INT Width = 0;
         GetCharWidthW(Dc, Glyph, Glyph, &Width);
         Sum += Width;

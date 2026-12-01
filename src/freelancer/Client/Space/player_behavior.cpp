@@ -53,7 +53,7 @@ namespace
             (G_MouseFlightHoldTimer >= kMouseFlightHoldThreshold);
         // The created surface height (DAT_00610854).
         if (bLockOrHoldReady && GetGameOption(kGameOptInverseMouse) != 0)
-            return static_cast<int>(G_RenderSurfaceHeight) - RawCursorY;
+            return (int)G_RenderSurfaceHeight - RawCursorY;
         return RawCursorY;
     }
 
@@ -177,7 +177,7 @@ void SetPlayerThrottle(float Throttle)
     G_PlayerThrottle = Throttle;
 
     // The low bound is a double -1.0 (.rdata:005d5060), the high a float 1.0 (.rdata:005c75dc).
-    if (static_cast<double>(Throttle) < -1.0)
+    if ((double)Throttle < -1.0)
         G_PlayerThrottle = -1.0f;
     else if (Throttle > 1.0f)
         G_PlayerThrottle = 1.0f;
@@ -292,7 +292,7 @@ void UpdateMouseFlightDirection()
     }
 
     // DAT_00616850 bit 0 is the left button (mouse.cpp).
-    bool const bMouseButtonHeld = (GetClientMouseButtons() & 1u) == 1u;
+    bool const bMouseButtonHeld = (GetClientMouseButtons() & 1) == 1;
 
     if ((!bMouseButtonHeld && !G_MouseFlightLocked) || bSuppressMouseFlight)
     {
@@ -332,29 +332,29 @@ void UpdateMouseFlightDirection()
     // Only an ordered-equal zero timer latches the origin.
     if (G_MouseFlightHoldTimer == 0.0f)
     {
-        G_MouseFlightOriginX = static_cast<float>(CursorX);
-        G_MouseFlightOriginY = static_cast<float>(MouseFlightAdjustedCursorY(CursorY));
+        G_MouseFlightOriginX = (float)CursorX;
+        G_MouseFlightOriginY = (float)MouseFlightAdjustedCursorY(CursorY);
     }
 
     // The sum is stored as float; the unrounded sum is compared (less or unordered goes to the
     // cancel-radius test).
     double const HoldSum =
-        GetClientFrameTimeCapped() + static_cast<double>(G_MouseFlightHoldTimer);
-    G_MouseFlightHoldTimer = static_cast<float>(HoldSum);
+        GetClientFrameTimeCapped() + (double)G_MouseFlightHoldTimer;
+    G_MouseFlightHoldTimer = (float)HoldSum;
 
-    if (HoldSum >= static_cast<double>(kMouseFlightHoldThreshold))
+    if (HoldSum >= (double)kMouseFlightHoldThreshold)
     {
         // The half width stays on the FPU.
-        double const HalfW = static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) * 0.5;
+        double const HalfW = (double)(int)G_RenderSurfaceWidth * 0.5;
         float const NormX =
-            static_cast<float>((static_cast<double>(CursorX) - HalfW) / HalfW);
+            (float)(((double)CursorX - HalfW) / HalfW);
         // The half height is stored as a float first.
         float const HalfH =
-            static_cast<float>(static_cast<double>(static_cast<int>(G_RenderSurfaceHeight)) * 0.5);
+            (float)((double)(int)G_RenderSurfaceHeight * 0.5);
         int const AdjustedY = MouseFlightAdjustedCursorY(CursorY);
-        float const NormY = static_cast<float>(
-            (static_cast<double>(AdjustedY) - static_cast<double>(HalfH)) /
-            static_cast<double>(HalfH));
+        float const NormY = (float)(
+            ((double)AdjustedY - (double)HalfH) /
+            (double)HalfH);
 
         // FUN_004c78d0's body, inlined in retail.
         SetPlayerBehaviorDirectionGated(NormX, NormY, 0.0f);
@@ -366,14 +366,14 @@ void UpdateMouseFlightDirection()
     // Below the threshold. dx is stored as a float, dy stays on the FPU; the constants are
     // DAT_005d6e20 / DAT_005d440c. Only an ordered r*r < sum forces the timer to the threshold.
     float const DeltaX =
-        static_cast<float>(static_cast<double>(CursorX) - static_cast<double>(G_MouseFlightOriginX));
+        (float)((double)CursorX - (double)G_MouseFlightOriginX);
     int const AdjustedY2 = MouseFlightAdjustedCursorY(CursorY);
     double const DeltaY =
-        static_cast<double>(AdjustedY2) - static_cast<double>(G_MouseFlightOriginY);
+        (double)AdjustedY2 - (double)G_MouseFlightOriginY;
     double const CancelRadius =
-        800.0 / static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) * 50.0;
+        800.0 / (double)(int)G_RenderSurfaceWidth * 50.0;
     double const DistSq =
-        static_cast<double>(DeltaX) * static_cast<double>(DeltaX) + DeltaY * DeltaY;
+        (double)DeltaX * (double)DeltaX + DeltaY * DeltaY;
     if (CancelRadius * CancelRadius < DistSq)
         G_MouseFlightHoldTimer = kMouseFlightHoldThreshold;
 }

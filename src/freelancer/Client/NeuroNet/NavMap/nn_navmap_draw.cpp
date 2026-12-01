@@ -219,7 +219,7 @@ namespace
             Vb->DestroyVb(Handle); // +0x10
             *Handle = nullptr;
         }
-        if (Vb->CreateVb(Fvf, static_cast<unsigned>(Count), reinterpret_cast<unsigned**>(Handle),
+        if (Vb->CreateVb(Fvf, (unsigned)Count, reinterpret_cast<unsigned**>(Handle),
                          0) != 0) // +0x0c
             return false;
         *OutOffset = 0;
@@ -242,7 +242,7 @@ namespace
         Desc.Diffuse.ByteSize = 4;
         Desc.Diffuse.Stride = 0x10;
         Desc.SrcFvf = 0x42;
-        Desc.SrcCount = static_cast<unsigned>(Count);
+        Desc.SrcCount = (unsigned)Count;
         return Desc;
     }
     FRpVertexSrcDesc MakeTexDesc(FNavMapTexVertex const* Source, int Count)
@@ -261,7 +261,7 @@ namespace
         Desc.Tex[0].ByteSize = 8;
         Desc.Tex[0].Stride = 0x18;
         Desc.SrcFvf = 0x142;
-        Desc.SrcCount = static_cast<unsigned>(Count);
+        Desc.SrcCount = (unsigned)Count;
         return Desc;
     }
 
@@ -329,29 +329,29 @@ namespace
 
     FNavMapFrame MakeZoneFrame(NeuroNetNavMap const* Map)
     {
-        double const Zoom = static_cast<double>(Map->ZoomScale);
+        double const Zoom = (double)Map->ZoomScale;
         float const Half0 = Map->MapSize.x * 0.5f; // exact
         float const Half1 = Map->MapSize.y * 0.5f;
         float const Half2 = Map->MapSize.z * 0.5f;
-        float const ZoomM1 = static_cast<float>(Zoom - 1.0);
+        float const ZoomM1 = (float)(Zoom - 1.0);
         float const Term0 =
-            static_cast<float>(static_cast<double>(Half0) * static_cast<double>(ZoomM1));
-        double const Term1 = static_cast<double>(Half1) * static_cast<double>(ZoomM1);
-        double const Term2 = static_cast<double>(Half2) * static_cast<double>(ZoomM1);
+            (float)((double)Half0 * (double)ZoomM1);
+        double const Term1 = (double)Half1 * (double)ZoomM1;
+        double const Term2 = (double)Half2 * (double)ZoomM1;
         float const Base0 =
-            static_cast<float>(static_cast<double>(-Half0) - static_cast<double>(Term0));
-        float const Base1 = static_cast<float>(static_cast<double>(-Half1) - Term1);
-        double const Base2 = static_cast<double>(-Half2) - Term2;
-        double const Pan0 = static_cast<double>(Map->PanOffset.x) * Zoom;
-        float const Pan1 = static_cast<float>(static_cast<double>(Map->PanOffset.y) * Zoom);
-        float const Pan2 = static_cast<float>(static_cast<double>(Map->PanOffset.z) * Zoom);
+            (float)((double)(-Half0) - (double)Term0);
+        float const Base1 = (float)((double)(-Half1) - Term1);
+        double const Base2 = (double)(-Half2) - Term2;
+        double const Pan0 = (double)Map->PanOffset.x * Zoom;
+        float const Pan1 = (float)((double)Map->PanOffset.y * Zoom);
+        float const Pan2 = (float)((double)Map->PanOffset.z * Zoom);
         FNavMapFrame Frame;
-        Frame.Origin.x = static_cast<float>(Pan0 + static_cast<double>(Base0));
-        Frame.Origin.y = static_cast<float>(static_cast<double>(Pan1) + static_cast<double>(Base1));
-        Frame.Origin.z = static_cast<float>(static_cast<double>(Pan2) + Base2);
-        Frame.Size[0] = static_cast<float>(static_cast<double>(Map->MapSize.x) * Zoom);
-        Frame.Size[1] = static_cast<float>(static_cast<double>(Map->MapSize.y) * Zoom);
-        Frame.Size[2] = static_cast<float>(static_cast<double>(Map->MapSize.z) * Zoom);
+        Frame.Origin.x = (float)(Pan0 + (double)Base0);
+        Frame.Origin.y = (float)((double)Pan1 + (double)Base1);
+        Frame.Origin.z = (float)((double)Pan2 + Base2);
+        Frame.Size[0] = (float)((double)Map->MapSize.x * Zoom);
+        Frame.Size[1] = (float)((double)Map->MapSize.y * Zoom);
+        Frame.Size[2] = (float)((double)Map->MapSize.z * Zoom);
         return Frame;
     }
 
@@ -407,25 +407,25 @@ namespace
     {
         // atan2 of (To.x - From.x, To.y - From.y) plus the constant, sin / cos of it; cos is
         // rounded to float before its multiply, sin is not.
-        double const Dx = static_cast<double>(To[0]) - static_cast<double>(From[0]);
-        double const Dy = static_cast<double>(To[1]) - static_cast<double>(From[1]);
+        double const Dx = (double)To[0] - (double)From[0];
+        double const Dy = (double)To[1] - (double)From[1];
         double const Angle = atan2(Dx, Dy) + kNavMapQuarterTurn;
-        float const CosF = static_cast<float>(cos(Angle));
-        double const SideX = sin(Angle) * static_cast<double>(Width);
-        float const SideXF = static_cast<float>(SideX);
+        float const CosF = (float)cos(Angle);
+        double const SideX = sin(Angle) * (double)Width;
+        float const SideXF = (float)SideX;
         float const SideYF =
-            static_cast<float>(static_cast<double>(CosF) * static_cast<double>(Width));
+            (float)((double)CosF * (double)Width);
         FNavMapBand Band;
-        Band.Near1[0] = static_cast<float>(SideX + static_cast<double>(From[0]));
-        Band.Near1[1] = static_cast<float>(static_cast<double>(SideYF) + static_cast<double>(From[1]));
-        Band.Far1[0] = static_cast<float>(static_cast<double>(SideXF) + static_cast<double>(To[0]));
-        Band.Far1[1] = static_cast<float>(static_cast<double>(SideYF) + static_cast<double>(To[1]));
+        Band.Near1[0] = (float)(SideX + (double)From[0]);
+        Band.Near1[1] = (float)((double)SideYF + (double)From[1]);
+        Band.Far1[0] = (float)((double)SideXF + (double)To[0]);
+        Band.Far1[1] = (float)((double)SideYF + (double)To[1]);
         // The other side, from the rounded
         // offsets.
-        Band.Near2[0] = static_cast<float>(static_cast<double>(From[0]) - static_cast<double>(SideXF));
-        Band.Near2[1] = static_cast<float>(static_cast<double>(From[1]) - static_cast<double>(SideYF));
-        Band.Far2[0] = static_cast<float>(static_cast<double>(To[0]) - static_cast<double>(SideXF));
-        Band.Far2[1] = static_cast<float>(static_cast<double>(To[1]) - static_cast<double>(SideYF));
+        Band.Near2[0] = (float)((double)From[0] - (double)SideXF);
+        Band.Near2[1] = (float)((double)From[1] - (double)SideYF);
+        Band.Far2[0] = (float)((double)To[0] - (double)SideXF);
+        Band.Far2[1] = (float)((double)To[1] - (double)SideYF);
         return Band;
     }
 
@@ -530,7 +530,7 @@ namespace
         unsigned const Id = Zone->GetId();
         for (int Index = 0; Index < MissionZoneCount; ++Index)
         {
-            if (MissionZoneIds[static_cast<size_t>(Index)] == Id)
+            if (MissionZoneIds[(size_t)Index] == Id)
                 return true;
         }
         return false;
@@ -684,15 +684,15 @@ void NeuroNetNavMap::Draw()
     // map camera in; the old viewport kept.
     int SavedViewport[4];
     Win3DGetViewport(0xba2, SavedViewport); // FUN_00422390
-    int Width = static_cast<int>(ScreenRectSize.x);  // ftol
-    int Height = static_cast<int>(ScreenRectSize.y);
-    int Top = static_cast<int>(ScreenRectMin.y);
-    int Left = static_cast<int>(ScreenRectMin.x);
-    int const SurfaceHeight = static_cast<int>(G_RenderSurfaceHeight); // DAT_00610854
+    int Width = (int)ScreenRectSize.x;  // ftol
+    int Height = (int)ScreenRectSize.y;
+    int Top = (int)ScreenRectMin.y;
+    int Left = (int)ScreenRectMin.x;
+    int const SurfaceHeight = (int)G_RenderSurfaceHeight; // DAT_00610854
     if (Top + Height > SurfaceHeight)
         Height = SurfaceHeight - Top;
-    if (Left + Width > static_cast<int>(G_RenderSurfaceWidth)) // DAT_00610850
-        Width = static_cast<int>(G_RenderSurfaceWidth) - Left;
+    if (Left + Width > (int)G_RenderSurfaceWidth) // DAT_00610850
+        Width = (int)G_RenderSurfaceWidth - Left;
     if (Top < 0)
         Top = 0;
     if (Left < 0)
@@ -759,20 +759,20 @@ void NeuroNetNavMap::Draw()
                     if (ViewMode == kNavMapViewSystem)
                     {
                         // DAT_005d3e0c: skipped when less (unordered is drawn).
-                        if (static_cast<double>(Item->Size) * static_cast<double>(SystemScale) <
-                            static_cast<double>(kNavMapMinDrawSize))
+                        if ((double)Item->Size * (double)SystemScale <
+                            (double)kNavMapMinDrawSize)
                             continue;
                     }
                     else if (ViewMode == kNavMapViewSystemZoomed)
                     {
                         const float* const Pos = (const float*)Engine->GetInstancePosition(
                             Item->Mesh.EngineInstance); // IEngine slot 36
-                        double const Dx = static_cast<double>(Pos[0]) -
-                                          static_cast<double>(PanOffset.x);
-                        double const Dy = static_cast<double>(Pos[1]) -
-                                          static_cast<double>(PanOffset.y);
+                        double const Dx = (double)Pos[0] -
+                                          (double)PanOffset.x;
+                        double const Dy = (double)Pos[1] -
+                                          (double)PanOffset.y;
                         // DAT_005d3e08: skipped when greater.
-                        if (Dy * Dy + Dx * Dx > static_cast<double>(kNavMapZoomDrawDist2))
+                        if (Dy * Dy + Dx * Dx > (double)kNavMapZoomDrawDist2)
                             continue;
                     }
                 }
@@ -833,8 +833,8 @@ void NeuroNetNavMap::Draw()
                 int const Tens = Number / 10; // IDIV 10
                 int const Ones = Number % 10;
                 Vector Left3;
-                Left3.x = static_cast<float>(static_cast<double>(Pos.x) -
-                                              static_cast<double>(kNavMapDigitHalfGap));
+                Left3.x = (float)((double)Pos.x -
+                                              (double)kNavMapDigitHalfGap);
                 Left3.y = Pos.y;
                 Left3.z = Pos.z;
                 FClientMeshHolder* const TensDigit = &DigitMeshes[Tens];
@@ -842,8 +842,8 @@ void NeuroNetNavMap::Draw()
                 Engine->UpdateInstance(TensDigit->EngineInstance, 0, nullptr);
                 DrawHolder(TensDigit, &Camera, 0x308);
                 Vector Right3;
-                Right3.x = static_cast<float>(static_cast<double>(Pos.x) +
-                                               static_cast<double>(kNavMapDigitHalfGap));
+                Right3.x = (float)((double)Pos.x +
+                                               (double)kNavMapDigitHalfGap);
                 Right3.y = Pos.y;
                 Right3.z = Pos.z;
                 FClientMeshHolder* const OnesDigit = &DigitMeshes[Ones];
@@ -879,10 +879,10 @@ void NeuroNetNavMap::Draw()
                 Engine->SetInstancePosition(LegendMesh.EngineInstance, &MeshPosition);
                 Transform Legend;
                 Legend = *Engine->GetInstanceTransform(LegendMesh.EngineInstance);
-                Legend.Rotation.E[0][0] = static_cast<float>(
-                    static_cast<double>(Legend.Rotation.E[0][0]) * kNavMapLegendScaleX);
-                Legend.Rotation.E[1][1] = static_cast<float>(
-                    static_cast<double>(Legend.Rotation.E[1][1]) * kNavMapLegendScaleY);
+                Legend.Rotation.E[0][0] = (float)(
+                    (double)Legend.Rotation.E[0][0] * kNavMapLegendScaleX);
+                Legend.Rotation.E[1][1] = (float)(
+                    (double)Legend.Rotation.E[1][1] * kNavMapLegendScaleY);
                 Engine->SetInstanceMatrix(LegendMesh.EngineInstance, &Legend);
                 Engine->UpdateInstance(LegendMesh.EngineInstance, 0, nullptr);
             }
@@ -894,14 +894,14 @@ void NeuroNetNavMap::Draw()
     // transition's ease), the tint put back to white after.
     if (bViewSwitch != 0)
     {
-        int const Whole = static_cast<int>(static_cast<double>(TransitionEase) *
-                                           static_cast<double>(kNavMap255)); // ftol
-        unsigned char const Alpha = static_cast<unsigned char>(Whole);
+        int const Whole = (int)((double)TransitionEase *
+                                           (double)kNavMap255); // ftol
+        unsigned char const Alpha = (unsigned char)Whole;
         ZoomedMapMesh.UserFloats[0] = 1.0f;
         ZoomedMapMesh.UserFloats[1] = 1.0f;
         ZoomedMapMesh.UserFloats[2] = 1.0f;
-        ZoomedMapMesh.UserFloats[4] = static_cast<float>(static_cast<double>(Alpha) *
-                                                         static_cast<double>(kNavMapInv255));
+        ZoomedMapMesh.UserFloats[4] = (float)((double)Alpha *
+                                                         (double)kNavMapInv255);
         DrawHolder(&ZoomedMapMesh, &Camera, 0x300);
         ZoomedMapMesh.UserFloats[0] = 1.0f;
         ZoomedMapMesh.UserFloats[1] = 1.0f;
@@ -954,27 +954,27 @@ void NeuroNetNavMap::Draw()
         int CursorZ = 0;
         GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ); // DAT_00616840 / 44
         Vector Near;
-        Near.x = static_cast<float>((static_cast<double>(CursorX) -
-                                     static_cast<double>(WinCamera->ScreenCenterX)) /
-                                    static_cast<double>(WinCamera->XScale) *
-                                    static_cast<double>(WinCamera->ZNear));
-        Near.y = static_cast<float>((static_cast<double>(CursorY) -
-                                     static_cast<double>(WinCamera->ScreenCenterY)) /
-                                    static_cast<double>(WinCamera->YScale) *
-                                    static_cast<double>(WinCamera->ZNear));
+        Near.x = (float)(((double)CursorX -
+                                     (double)WinCamera->ScreenCenterX) /
+                                    (double)WinCamera->XScale *
+                                    (double)WinCamera->ZNear);
+        Near.y = (float)(((double)CursorY -
+                                     (double)WinCamera->ScreenCenterY) /
+                                    (double)WinCamera->YScale *
+                                    (double)WinCamera->ZNear);
         Near.z = -WinCamera->ZNear;
         Matrix CameraRotation;
         CameraRotation = WinCamera->World; // DAT_0067dbfc
         Vector Rotated;
         NavMapMath()->TransformMatrix(Rotated, CameraRotation, Near); // slot 11 (+0x2c)
-        double const Length = sqrt(static_cast<double>(Rotated.x) * static_cast<double>(Rotated.x) +
-                                   static_cast<double>(Rotated.y) * static_cast<double>(Rotated.y) +
-                                   static_cast<double>(Rotated.z) * static_cast<double>(Rotated.z));
+        double const Length = sqrt((double)Rotated.x * (double)Rotated.x +
+                                   (double)Rotated.y * (double)Rotated.y +
+                                   (double)Rotated.z * (double)Rotated.z);
         double const InvLength = 1.0 / Length; // FDIVR DAT_005c75dc
         Vector Ray;
-        Ray.x = static_cast<float>(static_cast<double>(Rotated.x) * InvLength);
-        Ray.y = static_cast<float>(static_cast<double>(Rotated.y) * InvLength);
-        Ray.z = static_cast<float>(static_cast<double>(Rotated.z) * InvLength);
+        Ray.x = (float)((double)Rotated.x * InvLength);
+        Ray.y = (float)((double)Rotated.y * InvLength);
+        Ray.z = (float)((double)Rotated.z * InvLength);
 
         // The fifteen base rows -- both halves shown, pulsed when the
         // ray hits either (slot 4), coloured through SetProperty(0x33, &colour, 1), drawn.
@@ -1213,7 +1213,7 @@ void NeuroNetNavMap::DrawLabels()
     // follows the width of a 4:3 surface of this height, by range rather than exact match.
     // Retail, on the surface width itself: >= 1600 "NavMap1600", == 1024 "NavMap1024",
     // == 1280 or 1152 "NavMap1280", otherwise "NavMap800".
-    int const SurfaceWidth = static_cast<int>(WidescreenEquivalentSurfaceWidth() + 0.5);
+    int const SurfaceWidth = (int)(WidescreenEquivalentSurfaceWidth() + 0.5);
     char const* FontName = "NavMap800";
     if (SurfaceWidth >= 1600)
         FontName = "NavMap1600";
@@ -1229,8 +1229,8 @@ void NeuroNetNavMap::DrawLabels()
     memcpy(Colour, &G_NnPaletteCyan, sizeof(Colour));
     if (bTransition != 0 && (TransitionView == kNavMapViewUniverse || ViewMode == TransitionView))
     {
-        double const Fade = (kNavMapOne - static_cast<double>(TransitionEase)) * kNavMapByteMax;
-        Colour[3] = static_cast<unsigned char>(static_cast<int>(Fade)); // ftol, low byte
+        double const Fade = (kNavMapOne - (double)TransitionEase) * kNavMapByteMax;
+        Colour[3] = (unsigned char)(int)Fade; // ftol, low byte
     }
     unsigned Packed = 0;
     memcpy(&Packed, Colour, sizeof(Packed));
@@ -1253,7 +1253,7 @@ void NeuroNetNavMap::DrawLabels()
         {
             FNavMapItem* const Item = *It;
             if (Item->StridName == 0 || Item->bShown == 0 || Item->Kind != kNavMapItemSolar ||
-                (static_cast<unsigned>(Item->Type) & PassMasks[Pass]) == 0)
+                ((unsigned)Item->Type & PassMasks[Pass]) == 0)
                 continue;
             EnsureItemLabel(Font, Item); // FUN_004997d0
             DrawItemLabel(Font, Item);   // FUN_00499c20
@@ -1274,12 +1274,12 @@ void NeuroNetNavMap::EnsureItemLabel(IFont* Font, FNavMapItem* Item)
         Label->SetScale(1.0f, MapLabelOrigin.z); // FUN_004145d0
 
         // The name (empty when the ids is missing), its width cached.
-        if (GetIdsStringWWithRawFallback(static_cast<unsigned>(Item->StridName), Name, 0x80) == 0)
+        if (GetIdsStringWWithRawFallback((unsigned)Item->StridName, Name, 0x80) == 0)
             Name[0] = 0;
         Label->SetText(Name); // FUN_00415860
         int Extent[2] = {0, 0};
         Font->MeasureString(Extent, Name, -1); // IFont slot 8
-        Item->LabelWidth = static_cast<float>(static_cast<unsigned>(Extent[0])); // FILD qword
+        Item->LabelWidth = (float)(unsigned)Extent[0]; // FILD qword
         return;
     }
 
@@ -1288,7 +1288,7 @@ void NeuroNetNavMap::EnsureItemLabel(IFont* Font, FNavMapItem* Item)
     if (Item->bLabelCrowded == Item->bLabelStarred)
         return;
     Item->bLabelStarred = Item->bLabelCrowded;
-    if (GetIdsStringWWithRawFallback(static_cast<unsigned>(Item->StridName), Name, 0x80) == 0)
+    if (GetIdsStringWWithRawFallback((unsigned)Item->StridName, Name, 0x80) == 0)
         Name[0] = 0;
     if (Item->bLabelStarred != 0)
     {
@@ -1302,7 +1302,7 @@ void NeuroNetNavMap::EnsureItemLabel(IFont* Font, FNavMapItem* Item)
     Item->Label->SetText(G_NnTextScratchB);
     int Extent[2] = {0, 0};
     Font->MeasureString(Extent, G_NnTextScratchB, -1);
-    Item->LabelWidth = static_cast<float>(static_cast<unsigned>(Extent[0]));
+    Item->LabelWidth = (float)(unsigned)Extent[0];
 }
 
 void NeuroNetNavMap::DrawItemLabel(IFont* Font, FNavMapItem* Item)
@@ -1387,10 +1387,10 @@ void NeuroNetNavMap::DrawItemLabel(IFont* Font, FNavMapItem* Item)
         // have overlapped (X * 0.9, W * 1.2) as crowded.
         float const RectX = static_cast<float>(static_cast<double>(X) * kNavMapLabelRectX);
         float const RectW = static_cast<float>(static_cast<double>(Width) * kNavMapLabelRectW);
-        int const Count = static_cast<int>(LabelRects.size());
+        int const Count = (int)LabelRects.size();
         for (int Index = 0; Index < Count; ++Index)
         {
-            FNavMapLabelRect const& Rect = LabelRects[static_cast<size_t>(Index)];
+            FNavMapLabelRect const& Rect = LabelRects[(size_t)Index];
             if (static_cast<double>(Rect.W) + static_cast<double>(Rect.X) < static_cast<double>(RectX))
                 continue;
             if (static_cast<double>(RectX) + static_cast<double>(RectW) < static_cast<double>(Rect.X))
@@ -1455,7 +1455,7 @@ bool NeuroNetNavMap::PlaceLabel(float* X, float* Y, float W, float H, FNavMapIte
         // Port-only Hor+: as the label width above (retail: 1 / the surface width).
         float const InvWidth = static_cast<float>(kNavMapOne / WidescreenEquivalentSurfaceWidth());
         float const InvHeight = static_cast<float>(
-            kNavMapOne / static_cast<double>(static_cast<int>(G_RenderSurfaceHeight)));
+            kNavMapOne / static_cast<double>((int)G_RenderSurfaceHeight));
         for (int Step = 0; Step < 15 && !bPlaced; ++Step)
         {
             float const Dy = static_cast<float>(static_cast<double>(InvHeight) * static_cast<double>(Step));
@@ -1528,32 +1528,32 @@ bool NeuroNetNavMap::PlaceLabel(float* X, float* Y, float W, float H, FNavMapIte
 bool NeuroNetNavMap::LabelRectFits(float X, float Y, float W, float H)
 {
     // FUN_0049a1e0: the rect (X * 0.9 .. + W * 1.2, Y, H) inside the frame...
-    float const Left = static_cast<float>(static_cast<double>(X) * kNavMapLabelRectX);
-    float const Right = static_cast<float>(static_cast<double>(Left) +
-                                           static_cast<double>(W) * kNavMapLabelRectW);
+    float const Left = (float)((double)X * kNavMapLabelRectX);
+    float const Right = (float)((double)Left +
+                                           (double)W * kNavMapLabelRectW);
     if (Right > kNavMapLabelMaxRight)                                            // JZ: greater
         return false;
     if (Left < kNavMapLabelMinLeft)                                              // JNP: less
         return false;
-    if (static_cast<double>(H) - static_cast<double>(Y) > static_cast<double>(kNavMapLabelMaxDrop))
+    if ((double)H - (double)Y > (double)kNavMapLabelMaxDrop)
         return false;
-    if (-static_cast<double>(Y) < static_cast<double>(kNavMapLabelMinTop))
+    if (-(double)Y < (double)kNavMapLabelMinTop)
         return false;
 
     // ...and clear of every recorded one. A rect left of it, right of
     // it or above it is skipped; one it does not end above (Y + H not less than its Y) fails.
-    int const Count = static_cast<int>(LabelRects.size());
+    int const Count = (int)LabelRects.size();
     for (int Index = 0; Index < Count; ++Index)
     {
-        FNavMapLabelRect const& Rect = LabelRects[static_cast<size_t>(Index)];
-        if (static_cast<double>(Rect.W) + static_cast<double>(Rect.X) < static_cast<double>(Left))
+        FNavMapLabelRect const& Rect = LabelRects[(size_t)Index];
+        if ((double)Rect.W + (double)Rect.X < (double)Left)
             continue;
         if (Rect.X > Right)
             continue;
-        if (static_cast<double>(Rect.Y) + static_cast<double>(Rect.H) < static_cast<double>(Y))
+        if ((double)Rect.Y + (double)Rect.H < (double)Y)
             continue;
         // x87: fails unless Y + H is less than the rect's Y (unordered fails too).
-        if (!(static_cast<double>(Y) + static_cast<double>(H) < static_cast<double>(Rect.Y)))
+        if (!((double)Y + (double)H < (double)Rect.Y))
             return false;
     }
     return true;
@@ -1575,50 +1575,50 @@ void NeuroNetNavMap::DrawGroupMarkers()
     {
         GroupMarkerMesh.LoadFromPath(kNavMapGroupMarkerMesh, 0, false); // FUN_0059ec80
         unsigned char const* const Tint = reinterpret_cast<unsigned char const*>(&G_NnPaletteGreen);
-        GroupMarkerMesh.UserFloats[0] = static_cast<float>(static_cast<double>(Tint[0]) * static_cast<double>(kNavMapInv255));
-        GroupMarkerMesh.UserFloats[1] = static_cast<float>(static_cast<double>(Tint[1]) * static_cast<double>(kNavMapInv255));
-        GroupMarkerMesh.UserFloats[2] = static_cast<float>(static_cast<double>(Tint[2]) * static_cast<double>(kNavMapInv255));
-        GroupMarkerMesh.UserFloats[4] = static_cast<float>(static_cast<double>(Tint[3]) * static_cast<double>(kNavMapInv255));
+        GroupMarkerMesh.UserFloats[0] = (float)((double)Tint[0] * (double)kNavMapInv255);
+        GroupMarkerMesh.UserFloats[1] = (float)((double)Tint[1] * (double)kNavMapInv255);
+        GroupMarkerMesh.UserFloats[2] = (float)((double)Tint[2] * (double)kNavMapInv255);
+        GroupMarkerMesh.UserFloats[4] = (float)((double)Tint[3] * (double)kNavMapInv255);
     }
 
     // The map's origin -- every Zoom - 1 term with the rounded value,
     // the x / y pan products rounded before they are added, the z one not.
-    double const Zoom = static_cast<double>(ZoomScale);
+    double const Zoom = (double)ZoomScale;
     float const Half0 = MapSize.x * 0.5f;
     float const Half1 = MapSize.y * 0.5f;
     float const Half2 = MapSize.z * 0.5f;
-    float const ZoomM1 = static_cast<float>(Zoom - 1.0);
-    float const Term0 = static_cast<float>(static_cast<double>(Half0) * static_cast<double>(ZoomM1));
-    double const Term1 = static_cast<double>(Half1) * static_cast<double>(ZoomM1);
-    double const Term2 = static_cast<double>(Half2) * static_cast<double>(ZoomM1);
-    float const Base0 = static_cast<float>(static_cast<double>(-Half0) - static_cast<double>(Term0));
-    float const Base1 = static_cast<float>(static_cast<double>(-Half1) - Term1);
-    double const Base2 = static_cast<double>(-Half2) - Term2;
-    float const Pan0 = static_cast<float>(static_cast<double>(PanOffset.x) * Zoom);
-    float const Pan1 = static_cast<float>(static_cast<double>(PanOffset.y) * Zoom);
-    float const OriginX = static_cast<float>(static_cast<double>(Pan0) + static_cast<double>(Base0));
-    float const OriginY = static_cast<float>(static_cast<double>(Pan1) + static_cast<double>(Base1));
+    float const ZoomM1 = (float)(Zoom - 1.0);
+    float const Term0 = (float)((double)Half0 * (double)ZoomM1);
+    double const Term1 = (double)Half1 * (double)ZoomM1;
+    double const Term2 = (double)Half2 * (double)ZoomM1;
+    float const Base0 = (float)((double)(-Half0) - (double)Term0);
+    float const Base1 = (float)((double)(-Half1) - Term1);
+    double const Base2 = (double)(-Half2) - Term2;
+    float const Pan0 = (float)((double)PanOffset.x * Zoom);
+    float const Pan1 = (float)((double)PanOffset.y * Zoom);
+    float const OriginX = (float)((double)Pan0 + (double)Base0);
+    float const OriginY = (float)((double)Pan1 + (double)Base1);
     // OriginZ is built and only feeds the z the loop overwrites.
-    float const OriginZ = static_cast<float>(Zoom * static_cast<double>(PanOffset.z) + Base2);
-    float const SizeX = static_cast<float>(static_cast<double>(MapSize.x) * Zoom);
-    float const SizeY = static_cast<float>(static_cast<double>(MapSize.y) * Zoom);
-    float const SizeZ = static_cast<float>(static_cast<double>(MapSize.z) * Zoom);
+    float const OriginZ = (float)(Zoom * (double)PanOffset.z + Base2);
+    float const SizeX = (float)((double)MapSize.x * Zoom);
+    float const SizeY = (float)((double)MapSize.y * Zoom);
+    float const SizeZ = (float)((double)MapSize.z * Zoom);
 
     // The marker size -- ShipMarkerSize over max(zoom / 2, 1), or during
     // a transition the ease between the start and end distances' values.
-    double const Ship = static_cast<double>(ShipMarkerSize);
+    double const Ship = (double)ShipMarkerSize;
     double Size = 0.0;
     if (bTransition != 0)
     {
-        double StartDiv = static_cast<double>(MapExtentX) / static_cast<double>(ZoomDistance) * 0.5;
+        double StartDiv = (double)MapExtentX / (double)ZoomDistance * 0.5;
         if (StartDiv < 1.0)
             StartDiv = 1.0;
         double const StartSize = Ship / StartDiv;
-        double EndDiv = static_cast<double>(MapExtentX) /
-                        (static_cast<double>(TransitionDelta.z) + static_cast<double>(ZoomDistance)) * 0.5;
+        double EndDiv = (double)MapExtentX /
+                        ((double)TransitionDelta.z + (double)ZoomDistance) * 0.5;
         if (EndDiv < 1.0)
             EndDiv = 1.0;
-        Size = (Ship / EndDiv - StartSize) * static_cast<double>(TransitionEase) + StartSize;
+        Size = (Ship / EndDiv - StartSize) * (double)TransitionEase + StartSize;
     }
     else
     {
@@ -1628,11 +1628,11 @@ void NeuroNetNavMap::DrawGroupMarkers()
         Size = Ship / Div;
     }
     // To the frame (2EZ unrounded), times 60.
-    double const ExtentX = static_cast<double>(MapExtentX);
-    double const ExtentZ = static_cast<double>(MapExtentZ);
-    float const MarkerScale = static_cast<float>(Size / (ExtentZ + ExtentZ) *
-                                                 static_cast<double>(SizeX) *
-                                                 static_cast<double>(kNavMapGroupMarkerFactor));
+    double const ExtentX = (double)MapExtentX;
+    double const ExtentZ = (double)MapExtentZ;
+    float const MarkerScale = (float)(Size / (ExtentZ + ExtentZ) *
+                                                 (double)SizeX *
+                                                 (double)kNavMapGroupMarkerFactor);
 
     // Each member in the current system -- the marker at its point,
     // unrotated (cos / sin of 0), scaled, at the zone depth.
@@ -1642,20 +1642,20 @@ void NeuroNetNavMap::DrawGroupMarkers()
         FNavMapGroupMember const& Member = G_NavMapGroupPositions[Index];
         if (Member.SystemId != CurrentSystem->GetId())
             continue;
-        double const Scale = static_cast<double>(SystemScale);
-        double const MemberX = Scale * static_cast<double>(Member.Pos.x);
-        float const MemberZ = static_cast<float>(Scale * static_cast<double>(Member.Pos.z));
-        double const FrameX = (MemberX + ExtentX) / (ExtentX + ExtentX) * static_cast<double>(SizeX);
-        double const FrameY = (kNavMapOne - (static_cast<double>(MemberZ) + ExtentZ) / (ExtentZ + ExtentZ)) *
-                              static_cast<double>(SizeY);
-        float const PointX = static_cast<float>(static_cast<double>(OriginX) + FrameX);
-        float const PointY = static_cast<float>(static_cast<double>(OriginY) + FrameY);
+        double const Scale = (double)SystemScale;
+        double const MemberX = Scale * (double)Member.Pos.x;
+        float const MemberZ = (float)(Scale * (double)Member.Pos.z);
+        double const FrameX = (MemberX + ExtentX) / (ExtentX + ExtentX) * (double)SizeX;
+        double const FrameY = (kNavMapOne - ((double)MemberZ + ExtentZ) / (ExtentZ + ExtentZ)) *
+                              (double)SizeY;
+        float const PointX = (float)((double)OriginX + FrameX);
+        float const PointY = (float)((double)OriginY + FrameY);
         // Pz = OriginZ + SizeZ is computed and replaced by the depth.
-        static_cast<void>(static_cast<float>(static_cast<double>(OriginZ) + static_cast<double>(SizeZ)));
+        (void)(float)((double)OriginZ + (double)SizeZ);
 
         double const Angle = 0.0; // DAT_005c8ba8
-        float const Cos = static_cast<float>(cos(Angle));
-        float const Sin = static_cast<float>(sin(Angle));
+        float const Cos = (float)cos(Angle);
+        float const Sin = (float)sin(Angle);
         Transform Marker;
         Marker.Rotation.E[0][0] = Cos;
         Marker.Rotation.E[0][1] = -Sin;
@@ -1704,15 +1704,15 @@ void NeuroNetNavMap::DrawZoneShading()
 
     // The indices, then the triangle list.
     unsigned IndexOffset = 0;
-    if (G_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(static_cast<intptr_t>(-1)),
+    if (G_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>((intptr_t)(-1)),
                                          &IndexOffset, ShadeIndices,
-                                         static_cast<unsigned>(ShadeIndexCount)) != 0) // +0x18
+                                         (unsigned)ShadeIndexCount) != 0) // +0x18
         return;
-    if (G_NavMapIndexBuffer->SelectIb(reinterpret_cast<void*>(static_cast<intptr_t>(-1)),
+    if (G_NavMapIndexBuffer->SelectIb(reinterpret_cast<void*>((intptr_t)(-1)),
                                       ShadeVbOffset, 0, 0) != 0) // +0x24
         return;
-    G_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, static_cast<unsigned>(ShadeVertexCount), IndexOffset,
-                                       static_cast<unsigned>(ShadeIndexCount)); // +0x0c
+    G_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)ShadeVertexCount, IndexOffset,
+                                       (unsigned)ShadeIndexCount); // +0x0c
 
     // The state table 0x005d2e4c, twice.
     ApplyRenderStates(kNavMapRsOff);
@@ -2067,11 +2067,11 @@ void NeuroNetNavMap::DrawTerrainPatches()
 
     // The indices.
     unsigned IndexOffset = 0;
-    if (G_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(static_cast<intptr_t>(-1)),
+    if (G_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>((intptr_t)(-1)),
                                          &IndexOffset, TerrainIndices,
-                                         static_cast<unsigned>(TerrainIndexCount)) != 0)
+                                         (unsigned)TerrainIndexCount) != 0)
         return;
-    if (G_NavMapIndexBuffer->SelectIb(reinterpret_cast<void*>(static_cast<intptr_t>(-1)),
+    if (G_NavMapIndexBuffer->SelectIb(reinterpret_cast<void*>((intptr_t)(-1)),
                                       TerrainVbOffset, 0, 0) != 0)
         return;
 
@@ -2085,10 +2085,10 @@ void NeuroNetNavMap::DrawTerrainPatches()
         ApplyStageStates(0, kNavMapTssTexture);
         ApplyStageStates(1, kNavMapTssDiffuse);
         G_NavMapDraw->DrawIndexedPrimitive(
-            4, static_cast<unsigned>(TerrainMinIndex[Patch]),
-            static_cast<unsigned>(TerrainNumVertices[Patch]),
-            static_cast<unsigned>(TerrainStartIndex[Patch]) + IndexOffset,
-            static_cast<unsigned>(TerrainPatchIndexCount[Patch]));
+            4, (unsigned)TerrainMinIndex[Patch],
+            (unsigned)TerrainNumVertices[Patch],
+            (unsigned)TerrainStartIndex[Patch] + IndexOffset,
+            (unsigned)TerrainPatchIndexCount[Patch]);
     }
 
     // The texture off, the state table 0x005d2e4c.
@@ -2224,7 +2224,7 @@ bool NeuroNetNavMap::BuildTerrainPatches()
         }
 
         // White at that alpha, or texture 2's colour.
-        unsigned long Argb = (static_cast<unsigned long>(Alpha) << 24) | 0xffffffu;
+        unsigned long Argb = (static_cast<unsigned long>(Alpha) << 24) | 0xffffff;
         if (Shape == 2)
         {
             int const Red = static_cast<int>(static_cast<double>(Colour[0]) * static_cast<double>(kNavMap255));
@@ -2331,11 +2331,11 @@ bool NeuroNetNavMap::BuildTerrainPatches()
 void NeuroNetNavMap::DrawTradeLanes()
 {
     // FUN_004992b0. The animation frame, one step per 1/15 s.
-    double const Sum = GetClientFrameTimeCapped() + static_cast<double>(TradeLaneFrameTimer);
-    TradeLaneFrameTimer = static_cast<float>(Sum);
-    if (Sum > static_cast<double>(kNavMapTradeLaneFrameTime)) // TEST AH,0x41 + JNZ: on only when greater
+    double const Sum = GetClientFrameTimeCapped() + (double)TradeLaneFrameTimer;
+    TradeLaneFrameTimer = (float)Sum;
+    if (Sum > (double)kNavMapTradeLaneFrameTime) // TEST AH,0x41 + JNZ: on only when greater
     {
-        TradeLaneFrameTimer = static_cast<float>(Sum - static_cast<double>(kNavMapTradeLaneFrameTime));
+        TradeLaneFrameTimer = (float)(Sum - (double)kNavMapTradeLaneFrameTime);
         int const Frame = TradeLaneFrame + 1;
         TradeLaneFrame = Frame;
         if (Frame >= 0x10)
@@ -2365,15 +2365,15 @@ void NeuroNetNavMap::DrawTradeLanes()
 
     // The indices, the triangle list.
     unsigned IndexOffset = 0;
-    if (G_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>(static_cast<intptr_t>(-1)),
+    if (G_NavMapIndexBuffer->CopyIndices(reinterpret_cast<void*>((intptr_t)(-1)),
                                          &IndexOffset, TradeLaneIndices,
-                                         static_cast<unsigned>(TradeLaneIndexCount)) != 0)
+                                         (unsigned)TradeLaneIndexCount) != 0)
         return;
-    if (G_NavMapIndexBuffer->SelectIb(reinterpret_cast<void*>(static_cast<intptr_t>(-1)),
+    if (G_NavMapIndexBuffer->SelectIb(reinterpret_cast<void*>((intptr_t)(-1)),
                                       TradeLaneVbOffset, 0, 0) != 0)
         return;
-    G_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, static_cast<unsigned>(TradeLaneVertexCount), IndexOffset,
-                                       static_cast<unsigned>(TradeLaneIndexCount));
+    G_NavMapDraw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, (unsigned)TradeLaneVertexCount, IndexOffset,
+                                       (unsigned)TradeLaneIndexCount);
 
     // The texture off, the state table 0x005d2e4c.
     Pipeline->SetTextureStageTexture(0, nullptr);
@@ -2383,7 +2383,7 @@ void NeuroNetNavMap::DrawTradeLanes()
 bool NeuroNetNavMap::BuildTradeLanes()
 {
     // FUN_00498bd0: rebuilt only when the pan, zoom, system or segment count changed.
-    int const SegmentCount = static_cast<int>(LaneSegments.size());
+    int const SegmentCount = (int)LaneSegments.size();
     if (PanOffset.x == TradeLaneCachePan.x && PanOffset.y == TradeLaneCachePan.y &&
         PanOffset.z == TradeLaneCachePan.z && TradeLaneCacheZoom == ZoomScale &&
         TradeLaneCacheSystem == CurrentSystem->GetId() && TradeLaneCacheSegments == SegmentCount)
@@ -2412,7 +2412,7 @@ bool NeuroNetNavMap::BuildTradeLanes()
     for (int Segment = 0; Segment < SegmentCount; ++Segment)
     {
         // Both ends to the map frame.
-        FNavMapSegment const& Lane = LaneSegments[static_cast<size_t>(Segment)];
+        FNavMapSegment const& Lane = LaneSegments[(size_t)Segment];
         Vector From;
         Vector To;
         From = Lane.Start;
@@ -2426,7 +2426,7 @@ bool NeuroNetNavMap::BuildTradeLanes()
         TradeLaneIndexCount += 12;
         int const Offsets[12] = {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
         for (int Corner = 0; Corner < 12; ++Corner)
-            Index16[At++] = static_cast<unsigned short>(Base + Offsets[Corner]);
+            Index16[At++] = (unsigned short)(Base + Offsets[Corner]);
         TradeLaneVertexCount = Base + 8;
 
         // The side offset from atan2(dx, dy) + a quarter turn -- sin
@@ -2451,13 +2451,13 @@ bool NeuroNetNavMap::BuildTradeLanes()
         // The eight vertices -- on the line opaque at u 0.5, at the
         // edges transparent at u 1; v 0 at From, 1 at To.
         FNavMapTexVertex const Band[8] = {
-            {From.x, From.y, From.z, 0xffffffffu, 0.5f, 0.0f},
+            {From.x, From.y, From.z, 0xffffffff, 0.5f, 0.0f},
             {NearPlusX, NearPlusY, From.z, 0x00ffffffu, 1.0f, 0.0f},
-            {To.x, To.y, To.z, 0xffffffffu, 0.5f, 1.0f},
+            {To.x, To.y, To.z, 0xffffffff, 0.5f, 1.0f},
             {FarPlusX, FarPlusY, To.z, 0x00ffffffu, 1.0f, 1.0f},
-            {From.x, From.y, From.z, 0xffffffffu, 0.5f, 0.0f},
+            {From.x, From.y, From.z, 0xffffffff, 0.5f, 0.0f},
             {NearMinusX, NearMinusY, From.z, 0x00ffffffu, 1.0f, 0.0f},
-            {To.x, To.y, To.z, 0xffffffffu, 0.5f, 1.0f},
+            {To.x, To.y, To.z, 0xffffffff, 0.5f, 1.0f},
             {FarMinusX, FarMinusY, To.z, 0x00ffffffu, 1.0f, 1.0f}};
         for (int Corner = 0; Corner < 8; ++Corner)
         {

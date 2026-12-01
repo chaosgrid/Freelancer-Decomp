@@ -65,7 +65,7 @@ LoadingProgressBar::LoadingProgressBar()
     Bar = nullptr;
     Text = nullptr;
     G_LoadingScreenStarted = 0;
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DActive);
+    Flags = (unsigned char)(Flags & ~kWin3DActive);
     Field32c = 0;
     Fraction = 0.0f;
 }
@@ -104,12 +104,12 @@ void LoadingProgressBar::Update()
     if (G_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive);
+        Flags = (unsigned char)(Flags | kWin3DActive);
     }
     else
     {
         SetHiddenWithChildren(true);
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DActive);
+        Flags = (unsigned char)(Flags & ~kWin3DActive);
     }
     Win3D::Update();
 }
@@ -120,7 +120,7 @@ void LoadingProgressBar::UpdateInactive()
     if (G_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive);
+        Flags = (unsigned char)(Flags | kWin3DActive);
     }
     Win3D::UpdateInactive();
 }
@@ -173,8 +173,8 @@ void LoadingScreen::Refresh()
     // against 0.05f (DAT_00615108); an unordered dt counts as skipped.
     long long const SinceUpdate = Now - LastUpdateTicks;
     double const Seconds = Timing::seconds(SinceUpdate);
-    float const DeltaSeconds = static_cast<float>(Seconds);
-    if (static_cast<double>(0.05f) < fabs(Seconds))
+    float const DeltaSeconds = (float)Seconds;
+    if ((double)0.05f < fabs(Seconds))
     {
         Update(DeltaSeconds);
         ++G_LoadingScreenUpdateCount;
@@ -229,16 +229,16 @@ void LoadingScreen::Update(float DeltaSeconds)
         {
             // The sum stays double; it is stored once, and again after Period is subtracted
             // while it is still above Period.
-            double const Period = static_cast<double>(Bar->Period);
-            double Phase = static_cast<double>(DeltaSeconds) + static_cast<double>(Bar->Phase);
-            Bar->Phase = static_cast<float>(Phase);
+            double const Period = (double)Bar->Period;
+            double Phase = (double)DeltaSeconds + (double)Bar->Phase;
+            Bar->Phase = (float)Phase;
             if (Phase > Period)
             {
                 do
                 {
                     Phase -= Period;
                 } while (Phase > Period);
-                Bar->Phase = static_cast<float>(Phase);
+                Bar->Phase = (float)Phase;
             }
             // Unordered gives 1.0.
             Bar->Fraction = (DeltaSeconds < 1.0f) ? DeltaSeconds : 1.0f;

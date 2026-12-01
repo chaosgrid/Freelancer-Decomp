@@ -90,7 +90,7 @@ namespace
                 Fs->AddRef();
             // Mapping (+0x08) is left unwritten: Open stores it before anything reads it, and
             // Close reads it only behind a valid Handle.
-            Handle = 0xffffffffu;
+            Handle = 0xffffffff;
             Size = 0;
             View = 0;
         }
@@ -121,14 +121,14 @@ namespace
             Desc.Creation = OPEN_EXISTING;
             Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
             Desc.FindHandle = FindHandle;
-            Handle = static_cast<unsigned long>(Fs->OpenByDesc(&Desc));
-            if (Handle == 0xffffffffu)
+            Handle = (unsigned long)Fs->OpenByDesc(&Desc);
+            if (Handle == 0xffffffff)
                 return -8;
             Size = Fs->GetSize(Handle, 0);
-            Mapping = static_cast<unsigned long>(Fs->CreateMapping(Handle, 0, 2, 0, 0, 0));
-            if (Mapping == 0xffffffffu)
+            Mapping = (unsigned long)Fs->CreateMapping(Handle, 0, 2, 0, 0, 0);
+            if (Mapping == 0xffffffff)
                 return -6;
-            View = static_cast<unsigned long>(Fs->MapFileView(Mapping, 4, 0, 0, 0));
+            View = (unsigned long)Fs->MapFileView(Mapping, 4, 0, 0, 0);
             if (View != 0)
                 return 0;
             return -1;
@@ -137,9 +137,9 @@ namespace
         // FUN_005659b0.
         void Close()
         {
-            if (Handle != 0xffffffffu)
+            if (Handle != 0xffffffff)
             {
-                if (Mapping != 0xffffffffu)
+                if (Mapping != 0xffffffff)
                 {
                     if (View != 0)
                     {
@@ -149,7 +149,7 @@ namespace
                     Fs->CloseFile(Mapping);
                 }
                 Fs->CloseFile(Handle);
-                Handle = 0xffffffffu;
+                Handle = 0xffffffff;
             }
             if (Fs != nullptr)
             {
@@ -181,14 +181,14 @@ namespace
     // FUN_00565800 (thiscall on the TGA header). The header words are signed.
     int TgaPaletteEntries(unsigned char const* Header)
     {
-        unsigned char const Type = static_cast<unsigned char>(Header[2] & 7);
+        unsigned char const Type = (unsigned char)(Header[2] & 7);
         if (Type == kTgaColourMapped)
         {
             short Length = 0;
             short First = 0;
             memcpy(&Length, Header + 5, sizeof(Length));
             memcpy(&First, Header + 3, sizeof(First));
-            return static_cast<int>(Length) + static_cast<int>(First);
+            return (int)Length + (int)First;
         }
         if (Type == kTgaGreyscale)
             return 0x100;
@@ -208,7 +208,7 @@ namespace
         unsigned long Count = 0;
         for (int Bit = 0; Bit < 0x20; ++Bit)
         {
-            if ((Mask & 1u) != 0)
+            if ((Mask & 1) != 0)
                 ++Count;
             Mask >>= 1;
         }
@@ -316,9 +316,9 @@ bool Image::LoadBmp(char const* Path)
             Desc.SrcFormat = &TargetFormat;
             Desc.DstFormat = &ImageFormat;
             Desc.Pixels = Dib.dsBm.bmBits;
-            Desc.Width = static_cast<unsigned long>(Dib.dsBm.bmWidth);
-            Desc.Height = static_cast<unsigned long>(Dib.dsBm.bmHeight);
-            Desc.Pitch = static_cast<unsigned long>(Dib.dsBm.bmWidthBytes);
+            Desc.Width = (unsigned long)Dib.dsBm.bmWidth;
+            Desc.Height = (unsigned long)Dib.dsBm.bmHeight;
+            Desc.Pitch = (unsigned long)Dib.dsBm.bmWidthBytes;
             Desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
             Release();
@@ -354,7 +354,7 @@ bool Image::LoadTga(char const* Path)
     Desc.ShareMode = FILE_SHARE_READ;
     Desc.Creation = OPEN_EXISTING;
     Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.FindHandle = 0xffffffffu;
+    Desc.FindHandle = 0xffffffff;
     IFileSystem* SubFs = nullptr;
     if (DALib::g_Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                     reinterpret_cast<void**>(&SubFs)) != 0)
@@ -371,14 +371,14 @@ bool Image::LoadTga(char const* Path)
     bool bResult = false;
     {
         FImageMappedFile Mapped(SubFs);
-        if (Mapped.Open(Path, 0xffffffffu) >= 0)
+        if (Mapped.Open(Path, 0xffffffff) >= 0)
         {
             unsigned char const* const Header =
-                reinterpret_cast<unsigned char const*>(static_cast<uintptr_t>(Mapped.View));
+                reinterpret_cast<unsigned char const*>((uintptr_t)Mapped.View);
 
             // Seeded with FUN_005b7010(0).
-            unsigned long ImageFormat = static_cast<unsigned long>(PixelFormatFromD3D(0));
-            unsigned char const Type = static_cast<unsigned char>(Header[2] & 7);
+            unsigned long ImageFormat = (unsigned long)PixelFormatFromD3D(0);
+            unsigned char const Type = (unsigned char)(Header[2] & 7);
             if (Type == kTgaColourMapped && Header[1] == 1)
                 PixelFormatFind(&ImageFormat, 8, 0, 0, 0, 0);
             else if (Header[0x10] == 16)
@@ -391,14 +391,14 @@ bool Image::LoadTga(char const* Path)
                 PixelFormatFind(&ImageFormat, 0x18, 8, 8, 8, 0);
 
             // Anything under 32 bits fails.
-            unsigned long const Bpp = PixelFormatGetDesc(static_cast<int>(ImageFormat))->Bpp;
+            unsigned long const Bpp = PixelFormatGetDesc((int)ImageFormat)->Bpp;
             if (Bpp >= 0x20)
             {
                 // The header width and height are signed.
-                long const Width = static_cast<long>(TgaShort(Header + 0xc));
-                long const Height = static_cast<long>(TgaShort(Header + 0xe));
+                long const Width = (long)TgaShort(Header + 0xc);
+                long const Height = (long)TgaShort(Header + 0xe);
                 unsigned long const Pitch =
-                    ((Bpp + 7) >> 3) * static_cast<unsigned long>(Width);
+                    ((Bpp + 7) >> 3) * (unsigned long)Width;
                 unsigned long TargetFormat = 0;
                 PixelFormatFind(&TargetFormat, 0x20, 8, 8, 8, 8);
 
@@ -418,8 +418,8 @@ bool Image::LoadTga(char const* Path)
                 ImageDesc.SrcFormat = &TargetFormat; // +0x10 (see LoadBmp)
                 ImageDesc.DstFormat = &ImageFormat;  // +0x14
                 ImageDesc.Pixels = Pixels;
-                ImageDesc.Width = static_cast<unsigned long>(Width);
-                ImageDesc.Height = static_cast<unsigned long>(Height);
+                ImageDesc.Width = (unsigned long)Width;
+                ImageDesc.Height = (unsigned long)Height;
                 ImageDesc.Pitch = Pitch;
                 ImageDesc.DrawTile = &ScreenQuadDrawBigImageTile;
 
@@ -485,15 +485,15 @@ void Image::Draw()
     // or against the edge ImageSetWidescreenAlign asked for (the main menu logo). Retail
     // stretches it over the whole surface: left 0, top = height (DAT_00610854), right = width
     // (DAT_00610850), bottom 0.
-    LONG const ImageWidth = static_cast<LONG>(WidescreenEquivalentSurfaceWidth() + 0.5);
-    LONG const Spare = static_cast<LONG>(G_RenderSurfaceWidth) - ImageWidth;
+    LONG const ImageWidth = (LONG)(WidescreenEquivalentSurfaceWidth() + 0.5);
+    LONG const Spare = (LONG)G_RenderSurfaceWidth - ImageWidth;
     if (G_ImageWidescreenAlign < 0)
         Dest.left = 0;
     else if (G_ImageWidescreenAlign > 0)
         Dest.left = Spare;
     else
         Dest.left = Spare / 2;
-    Dest.top = static_cast<LONG>(G_RenderSurfaceHeight);
+    Dest.top = (LONG)G_RenderSurfaceHeight;
     Dest.right = Dest.left + ImageWidth;
     Dest.bottom = 0;
     float const Color[3] = {1.0f, 1.0f, 1.0f};

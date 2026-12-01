@@ -81,7 +81,7 @@ namespace
             StyleNode Style(kTextStyleBody);
             RdlAppendNode(Text, Style.Clone());
         }
-        LoadIdsIntoRdl(static_cast<unsigned>(Ids), Text); // result not read
+        LoadIdsIntoRdl((unsigned)Ids, Text); // result not read
     }
 }
 
@@ -99,7 +99,7 @@ int NnShipTrader::RowDword(size_t ArrayOffset, int Index) const
 {
     int Value = 0;
     unsigned char const* const Bytes = reinterpret_cast<unsigned char const*>(this);
-    memcpy(&Value, Bytes + ArrayOffset + static_cast<ptrdiff_t>(Index) * 4, sizeof(Value));
+    memcpy(&Value, Bytes + ArrayOffset + (ptrdiff_t)Index * 4, sizeof(Value));
     return Value;
 }
 
@@ -157,7 +157,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
                 RowShipClasses[Row] = 0;
 
             NameIds = Ship->IdsName; // +0x14
-            Price = static_cast<int>(ClientMarketGetPrice(Market, Hull->Id));
+            Price = (int)ClientMarketGetPrice(Market, Hull->Id);
 
             // Plus every addon of the package (GoodInfo +0x94) that is a good:
             // ftol(price * health) * count.
@@ -165,11 +165,11 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
                  It != Package->AddonLow.end(); ++It)
             {
                 unsigned const AddonGood = Arch2Good(It->ArchId);
-                if ((AddonGood & 0x3fffffffu) == 0)
+                if ((AddonGood & 0x3fffffff) == 0)
                     continue;
-                int const Unit = static_cast<int>(
-                    static_cast<double>(ClientMarketGetPrice(Market, AddonGood)) *
-                    static_cast<double>(It->Health));
+                int const Unit = (int)(
+                    (double)ClientMarketGetPrice(Market, AddonGood) *
+                    (double)It->Health);
                 Price += It->Count * Unit;
             }
 
@@ -182,20 +182,20 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
                 sprintf(Name, "ShipTraderShipMesh%d", Row);
                 Vector const Position = {
                     0.277f,
-                    static_cast<float>(0.13f - static_cast<double>(Row) * 0.068f),                            
+                    (float)(0.13f - (double)Row * 0.068f),                            
                     -1.288f};
                 Vector const Half = {0.036f, 0.041f, 0.0f};
                 Vector const Zero = {0.0f, 0.0f, 0.0f};
                 ShipMeshes[Row] = CreateStaticControl(Name, ShipGood->ItemIcon.Value, &Position, nullptr,
                                                       &Half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0, &Zero);
-                ShipMeshes[Row]->Flags = static_cast<unsigned char>(ShipMeshes[Row]->Flags & ~kWin3DPickable);
+                ShipMeshes[Row]->Flags = (unsigned char)(ShipMeshes[Row]->Flags & ~kWin3DPickable);
                 RowMeshPaths[Row] = ShipGood->ItemIcon.Value; // +0x78
             }
         }
 
         // The row offset is stored as a float first.
-        float const RowStep = static_cast<float>(static_cast<double>(Row) * 0.068f);
-        float const FrameY = static_cast<float>(-0.2f - static_cast<double>(RowStep)); // DAT_005d58c8
+        float const RowStep = (float)((double)Row * 0.068f);
+        float const FrameY = (float)(-0.2f - (double)RowStep); // DAT_005d58c8
         {
             sprintf(Name, "ShipTraderShipNameIconFrame%d", Row);
             Vector const Position = {0.916f, FrameY, 0.0f};
@@ -215,20 +215,20 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         {
             sprintf(Name, "ShipTraderShipName%d", Row);
             Vector const Position = {
-                0.97f, static_cast<float>(-0.167f - static_cast<double>(RowStep)), 0.0f}; // DAT_005d5890
+                0.97f, (float)(-0.167f - (double)RowStep), 0.0f}; // DAT_005d5890
             ShipNames[Row] = CreateTextControl(Name, "ItemName", &Position, nullptr, 0.264f, 0.03f,
-                                               1.6f, static_cast<unsigned>(NameIds), 0, 0, 1);
+                                               1.6f, (unsigned)NameIds, 0, 0, 1);
             RowNameIds[Row] = NameIds;
         }
 
         // The class; its y is kept for the price.
-        float const ClassY = static_cast<float>(-0.195f - static_cast<double>(RowStep)); // DAT_005d5874
+        float const ClassY = (float)(-0.195f - (double)RowStep); // DAT_005d5874
         {
             sprintf(Name, "ShipTraderShipClass%d", Row);
             Vector const Position = {0.97f, ClassY, 0.0f};
             RowClassTexts[Row] = CreateTextControl(
                 Name, "ItemName", &Position, nullptr, 0.15f, 0.03f, 1.6f,
-                static_cast<unsigned>(G_ShipTraderClassIds[RowShipClasses[Row]]), 0, 0, 1);
+                (unsigned)G_ShipTraderClassIds[RowShipClasses[Row]], 0, 0, 1);
         }
 
         // The price is created with the name's ids (as in retail), then given the formatted price.
@@ -236,7 +236,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
             sprintf(Name, "ShipTraderShipPrice%d", Row);
             Vector const Position = {1.078f, ClassY, 0.0f};
             ShipPrices[Row] = CreateTextControl(Name, "ItemName", &Position, nullptr, 0.153f, 0.03f,
-                                                1.6f, static_cast<unsigned>(NameIds), 2, 0, 1);
+                                                1.6f, (unsigned)NameIds, 2, 0, 1);
             FormatGroupedNumber(PriceText, Price, -1); // FUN_004779a0
             ShipPrices[Row]->SetProperty(kTextPropSetText, PointerArg(PriceText), 0);
         }
@@ -251,8 +251,8 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         Vector const ViewOffset = {0.005f, 0.078f, -1.288f};
         Vector const Ypr = {0.0f, 0.0f, 0.0f};
         Vector const ViewSize = {0.18f, -0.162f, 0.0f};
-        unsigned const RectColor = 0xffffdc0cu; // bytes 0c dc ff ff
-        unsigned const WireColor = 0xffffffffu;
+        unsigned const RectColor = 0xffffdc0c; // bytes 0c dc ff ff
+        unsigned const WireColor = 0xffffffff;
         ShipView = CreateShipViewControl(
             "ShipTrader3DShip", &RotSpeed, &ViewOffset, &Ypr, &ViewSize, nullptr, false, false,
             &RectColor, &WireColor);
@@ -299,7 +299,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         PlayerCash = CreateTextControl("PlayerCash", "Normal", &Position, nullptr, 0.413f, 0.03f,
                                        1.6f, 0, 1, 0, 0);
         wchar_t CashText[0x100];
-        FormatGroupedNumber(CashText, static_cast<int>(GetPlayerCreditsRetail()), IDS_CREDITS_DOLLAR); // FUN_004c4ce0
+        FormatGroupedNumber(CashText, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR); // FUN_004c4ce0
         PlayerCash->SetProperty(kTextPropSetText, PointerArg(CashText), 0);
     }
 
@@ -337,7 +337,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
                                                           ShipGood->ItemIcon.Value, &Position, nullptr,
                                                           &Half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0,
                                                           &Zero);
-                    CurrentShipMesh->Flags = static_cast<unsigned char>(CurrentShipMesh->Flags & ~kWin3DPickable);
+                    CurrentShipMesh->Flags = (unsigned char)(CurrentShipMesh->Flags & ~kWin3DPickable);
                 }
             }
 
@@ -360,7 +360,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
             {
                 Vector const Position = {0.135f, -0.167f, 0.0f};
                 CreateTextControl("ShipTraderCurrentShipName", "ItemName", &Position, nullptr, 0.26f,
-                                  0.03f, 1.6f, static_cast<unsigned>(Ship->IdsName), 0, 0, 1);
+                                  0.03f, 1.6f, (unsigned)Ship->IdsName, 0, 0, 1);
             }
 
             // The class (not kept).
@@ -371,7 +371,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
                 Vector const Position = {0.135f, -0.198f, 0.0f};
                 CreateTextControl("ShipTraderCurrentShipClass", "ItemName", &Position, nullptr,
                                   0.146f, 0.03f, 1.6f,
-                                  static_cast<unsigned>(G_ShipTraderClassIds[CurrentShipClass]), 0,
+                                  (unsigned)G_ShipTraderClassIds[CurrentShipClass], 0,
                                   0, 1);
             }
 
@@ -427,7 +427,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
         wchar_t Title[0x100];     // [ESP+0x340]
         if (GetIdsStringWWithRawFallback(IDS_SHIP_DEALER, Dealer, 0x40) == 0)
             Dealer[0] = 0;
-        if (GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseNameIds), BaseName, 0x40) == 0)
+        if (GetIdsStringWWithRawFallback((unsigned)BaseNameIds, BaseName, 0x40) == 0)
             BaseName[0] = 0;
         GetIdsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, Format, 0x3f);
         swprintf(Title, 0x100, Format, BaseName, Dealer);
@@ -446,7 +446,7 @@ bool NnShipTrader::Create(Win3D* NewParent, void* Data)
     }
 
     // What the player is worth: cash, loadout and ship at this market.
-    PlayerWorth = static_cast<int>(GetPlayerCreditsRetail());
+    PlayerWorth = (int)GetPlayerCreditsRetail();
     PlayerWorth += NnLoadoutResaleValue(&GetPlayerEquipDescListRetail(), nullptr, nullptr); // FUN_004c6f70
     PlayerWorth += NnShipResaleValue(GetPlayerShipArchetypeIdRetail(), true);              // FUN_004c6e90
 
@@ -478,11 +478,11 @@ void NnShipTrader::RefreshRows()
         RowStatus[Row] = kShipRowBuyable;
         float const MinLevel = ClientMarketGetMinLevel(Market, GoodId); // FUN_00438160
         float const MinRep = ClientMarketGetMinRep(Market, GoodId);     // FUN_004381c0
-        RowRequiredLevels[Row] = static_cast<int>(MinLevel);
+        RowRequiredLevels[Row] = (int)MinLevel;
 
         // A known level (0..0x3e6) below the requirement (unordered counts as below): in single
         // player the row is locked by rank and the reputation test is skipped.
-        if (Level >= 0 && Level < 0x3e7 && static_cast<double>(Level) < static_cast<double>(MinLevel))
+        if (Level >= 0 && Level < 0x3e7 && (double)Level < (double)MinLevel)
         {
             if (SinglePlayer())
                 RowStatus[Row] = kShipRowRankTooLow;
@@ -539,9 +539,9 @@ void NnShipTrader::RefreshRows()
     for (int Row = 0; Row < RowCount; ++Row)
     {
         ShipMeshes[Row]->SetProperty(kWinPropMesh, PointerArg(RowMeshPaths[Row]), 0);
-        ShipNames[Row]->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(RowNameIds[Row]), 0);
+        ShipNames[Row]->SetProperty(kTextPropSetIds, (uintptr_t)RowNameIds[Row], 0);
         RowClassTexts[Row]->SetProperty(
-            0x1e, static_cast<uintptr_t>(G_ShipTraderClassIds[RowShipClasses[Row]]), 0);
+            0x1e, (uintptr_t)G_ShipTraderClassIds[RowShipClasses[Row]], 0);
         FormatGroupedNumber(PriceText, RowPrices[Row], -1); // FUN_004779a0
         ShipPrices[Row]->SetProperty(kTextPropSetText, PointerArg(PriceText), 0);
 
@@ -783,9 +783,9 @@ void NnShipTrader::SelectRow(int Row)
             EquipDescList Addons;
             Addons.Items.assign(Package->AddonLow.begin(), Package->AddonLow.end());
             ShipView->LoadEquipment(&Addons);
-            ViewName->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(Ship->IdsName), 0);
+            ViewName->SetProperty(kTextPropSetIds, (uintptr_t)Ship->IdsName, 0);
             ViewClass->SetProperty(
-                0x1e, static_cast<uintptr_t>(G_ShipTraderClassIds[RowShipClasses[Row]]), 0);
+                0x1e, (uintptr_t)G_ShipTraderClassIds[RowShipClasses[Row]], 0);
             FactsIds = Ship->IdsInfo1;  // +0xec
             StatsIds = Ship->IdsInfo2;  // +0xf0
             ValuesIds = Ship->IdsInfo3; // +0xf4
@@ -796,8 +796,8 @@ void NnShipTrader::SelectRow(int Row)
         Archetype::Ship const* const Ship = Archetype::GetShip(GetPlayerShipArchetypeIdRetail());
         ShipView->LoadShip(&Ship->Nickname, true, false);
         ShipView->LoadEquipment(&GetPlayerEquipDescListRetail()); // FUN_004c4060
-        ViewName->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(Ship->IdsName), 0);
-        ViewClass->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(G_ShipTraderClassIds[CurrentShipClass]),
+        ViewName->SetProperty(kTextPropSetIds, (uintptr_t)Ship->IdsName, 0);
+        ViewClass->SetProperty(kTextPropSetIds, (uintptr_t)G_ShipTraderClassIds[CurrentShipClass],
                                0);
         FactsIds = Ship->IdsInfo1;
         StatsIds = Ship->IdsInfo2;

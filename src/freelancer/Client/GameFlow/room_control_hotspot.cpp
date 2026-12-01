@@ -63,7 +63,7 @@ void ExitDoorButton::Activate()
     State = 1;
     Elapsed = 0.0f;
     // The fade duration is DAT_0061650c; the 1.0 is the double at 0x005c89b8.
-    SetFadeTarget(1.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+    SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
     SetClientMouseCursorDrawFlag(0);
     ApplyClientLocationAudio(Location);
 }
@@ -77,9 +77,9 @@ void ExitDoorButton::Update(float Delta)
     {
         // The compare is on the unrounded sum, not on the float just stored; below the
         // duration or NaN keeps fading.
-        double const Sum = static_cast<double>(Delta) + static_cast<double>(Elapsed);
-        Elapsed = static_cast<float>(Sum);
-        if (!(Sum >= static_cast<double>(GetFadeDuration())))
+        double const Sum = (double)Delta + (double)Elapsed;
+        Elapsed = (float)Sum;
+        if (!(Sum >= (double)GetFadeDuration()))
             return;
         State = 2;
         SetClientMouseCursorDrawFlag(1);

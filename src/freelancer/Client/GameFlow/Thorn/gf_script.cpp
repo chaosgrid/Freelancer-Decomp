@@ -65,9 +65,9 @@ namespace
     {
         // Retail's three bit-field inserts into a byte whose low three bits were cleared.
         unsigned char Flags = 0;
-        Flags = static_cast<unsigned char>(Flags ^ (((bStreamer << 2) ^ Flags) & 4));
-        Flags = static_cast<unsigned char>(Flags ^ (((bSpatial << 1) ^ Flags) & 2));
-        Flags = static_cast<unsigned char>(Flags ^ ((bLoop ^ Flags) & 1));
+        Flags = (unsigned char)(Flags ^ (((bStreamer << 2) ^ Flags) & 4));
+        Flags = (unsigned char)(Flags ^ (((bSpatial << 1) ^ Flags) & 2));
+        Flags = (unsigned char)(Flags ^ ((bLoop ^ Flags) & 1));
         return Flags;
     }
 }
@@ -174,7 +174,7 @@ bool FGfScript::CollectSoundEvent(int EventId, FGfScriptSoundEvent* Out)
         return false;
     Out->StartMs = Event->StartMs;
     Out->EndMs = Event->StartMs + Event->DurationMs;
-    Out->bLoop = static_cast<unsigned char>((static_cast<unsigned>(Event->Flags) >> 3) & 1);
+    Out->bLoop = (unsigned char)(((unsigned)Event->Flags >> 3) & 1);
     int const EntityIndex = Event->PrimaryIndex;
     FThornEntitySnap const* const Snap =
         static_cast<FThornEntitySnap const*>(Engine->GetEntityDesc(EntityIndex));
@@ -182,7 +182,7 @@ bool FGfScript::CollectSoundEvent(int EventId, FGfScriptSoundEvent* Out)
         return false;
     if ((Snap->Flags & 1) != 0)
         return false;
-    Out->bSpatial = static_cast<unsigned char>((static_cast<unsigned>(Snap->Flags) >> 1) & 1);
+    Out->bSpatial = (unsigned char)(((unsigned)Snap->Flags >> 1) & 1);
     if (_stricmp(Snap->TemplateName, "PlayerShipSound") == 0)
         return false;
     FThornComponent* const Object = Spawned[EntityIndex];
@@ -199,7 +199,7 @@ void FGfScript::CollectSoundEvents()
 {
     if (Engine == nullptr)
         return;
-    int const Count = static_cast<int>(Engine->GetEventCount());
+    int const Count = (int)Engine->GetEventCount();
     int Index = 0;
     for (Index = 0; Index < Count; ++Index)
     {
@@ -338,7 +338,7 @@ ISoundSource* FGfScript::PlayStreamedSoundEvent(int EventId, int Offset)
     FScriptSoundKey Key;
     memset(&Key, 0, sizeof(Key));
     Key.Flags = MakeKeyFlags(Arch->IsStreamer(), Local.bSpatial, Local.bLoop);
-    Key.Offset = static_cast<unsigned>(Offset);
+    Key.Offset = (unsigned)Offset;
     PlayClientSoundArch(Arch, reinterpret_cast<unsigned*>(&Key), &Result, 0);
     return Result;
 }
@@ -391,20 +391,20 @@ bool FGfScript::Update(int Ms)
         {
             Engine->TickPlayback(GetSoundTailMs() + Ms);
             int const Clock = Engine->GetClockMs();
-            if (bLoop == 0 && static_cast<unsigned>(Clock) >= static_cast<unsigned>(Duration))
+            if (bLoop == 0 && (unsigned)Clock >= (unsigned)Duration)
                 bFinished = 1;
             if (bFade != 0 && bFadeStarted == 0)
             {
                 unsigned const RemainingMs =
-                    static_cast<unsigned>(Duration) - static_cast<unsigned>(Clock);
+                    (unsigned)Duration - (unsigned)Clock;
                 // The first compare is on the unrounded product still on the x87 stack; the
                 // float copy feeds the rest.
-                double const SecondsExact = static_cast<double>(RemainingMs) * 0.001;
-                float const Seconds = static_cast<float>(SecondsExact);
-                if (!(SecondsExact > static_cast<double>(GetFadeDuration())))
+                double const SecondsExact = (double)RemainingMs * 0.001;
+                float const Seconds = (float)SecondsExact;
+                if (!(SecondsExact > (double)GetFadeDuration()))
                 {
                     if (Seconds > 0.0f)
-                        SetFadeTarget(1.0f, static_cast<float>(1.0 / static_cast<double>(Seconds)));
+                        SetFadeTarget(1.0f, (float)(1.0 / (double)Seconds));
                     else
                         SetFadeImmediate(1.0f);
                     bFadeStarted = 1;
@@ -473,13 +473,13 @@ void FGfScript::Pause()
 void FGfScript::Advance(float Scale)
 {
     unsigned const RemainingMs =
-        static_cast<unsigned>(Duration) - static_cast<unsigned>(Engine->GetClockMs());
+        (unsigned)Duration - (unsigned)Engine->GetClockMs();
     if (RemainingMs == 0)
         return;
     double const Scaled =
-        static_cast<double>(RemainingMs) * static_cast<double>(Scale) + 0.5;
-    int Ms = static_cast<int>(floor(Scaled));
-    if (!(static_cast<double>(Scale) < 1.0))
+        (double)RemainingMs * (double)Scale + 0.5;
+    int Ms = (int)floor(Scaled);
+    if (!((double)Scale < 1.0))
         ++Ms;
     Update(Ms);
 }
@@ -506,7 +506,7 @@ void GfScriptCharacterAnimations(IScriptEngine* Script, bool bAcquire)
     // FUN_0044fa90.
     if (Script == nullptr)
         return;
-    int const Count = static_cast<int>(Script->GetEventCount());
+    int const Count = (int)Script->GetEventCount();
     for (int Index = 0; Index < Count; ++Index)
     {
         FThornMotionEventDesc const* const Desc =
@@ -531,7 +531,7 @@ void GfScriptFindBackgroundAudio(IScriptEngine* Script, unsigned char* OutAmbien
         *OutMusic = 0;
     if (Script == nullptr)
         return;
-    int const Count = static_cast<int>(Script->GetEntityCount());
+    int const Count = (int)Script->GetEntityCount();
     for (int Index = 0; Index < Count; ++Index)
     {
         FThornEntitySnap const* const Entity =
@@ -557,7 +557,7 @@ void GfScriptTouchEntities(IScriptEngine* Script, bool bAcquire)
     (void)bAcquire;
     if (Script == nullptr)
         return;
-    int const Count = static_cast<int>(Script->GetEntityCount());
+    int const Count = (int)Script->GetEntityCount();
     for (int Index = 0; Index < Count; ++Index)
         Script->GetEntityDesc(Index);
 }
@@ -641,11 +641,11 @@ static bool ScriptPathLeavesDataFolder(char const* Path)
         char const* End = Component;
         while (*End != '\0' && !IsScriptPathSeparator(*End))
         {
-            if (IsDBCSLeadByte(static_cast<BYTE>(*End)) && End[1] != '\0')
+            if (IsDBCSLeadByte((BYTE)(*End)) && End[1] != '\0')
                 ++End;
             ++End;
         }
-        size_t const Length = static_cast<size_t>(End - Component);
+        size_t const Length = (size_t)(End - Component);
         if (Length == 2 && Component[0] == '.' && Component[1] == '.')
         {
             --Depth;

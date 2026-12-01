@@ -163,7 +163,7 @@ uintptr_t NnNews::RowDword(size_t ArrayOffset, int Index) const
 {
     uintptr_t Value = 0;
     unsigned char const* const Bytes = reinterpret_cast<unsigned char const*>(this);
-    memcpy(&Value, Bytes + ArrayOffset + static_cast<ptrdiff_t>(Index) * 4, sizeof(Value));
+    memcpy(&Value, Bytes + ArrayOffset + (ptrdiff_t)Index * 4, sizeof(Value));
     return Value;
 }
 
@@ -239,8 +239,8 @@ bool NnNews::Create(Win3D* NewParent, void* Data)
     for (int Row = 0; Row < 5; ++Row)
     {
         // Stored once as float; the product and the difference are exact in double.
-        float const RowY = static_cast<float>(static_cast<double>(Top[1]) -
-                                              static_cast<double>(Row) * static_cast<double>(0.0615f));
+        float const RowY = (float)((double)Top[1] -
+                                              (double)Row * (double)0.0615f);
 
         sprintf(Name, "NewsHeadlineIcon%d", Row);
         {
@@ -353,9 +353,9 @@ void NnNews::LoadNews()
     News = new NewsBroadcastProperties[Count];
     NewsCount = Count;
 
-    unsigned char* const Taken = static_cast<unsigned char*>(::operator new(static_cast<size_t>(Count)));
+    unsigned char* const Taken = static_cast<unsigned char*>(::operator new((size_t)Count));
     if (Count > 0)
-        memset(Taken, 0, static_cast<size_t>(Count));
+        memset(Taken, 0, (size_t)Count);
 
     // Four passes over the nodes in list order, each copying the not-yet-taken nodes that pass
     // its test into the next slot. Retail finds node i by walking from the head for each i; one
@@ -389,7 +389,7 @@ void NnNews::LoadNews()
     ScrollOffset = 0;
     Field_0x57c = 0;
     Selected = 0;
-    Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(NewsCount - 1));
+    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(NewsCount - 1));
     ::operator delete(static_cast<void*>(Taken));
 }
 
@@ -413,7 +413,7 @@ void NnNews::RefreshRows()
         int Ids = 0;
         NewsIconFor(*this, Item.Icon, &Path, &Ids);
         HeadlineIcons[Row]->SetProperty(kWinPropMesh, PointerArg(Path), 0);
-        IconFrames[Row]->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
+        IconFrames[Row]->SetProperty(kWinPropToolTip, (uintptr_t)Ids, 0);
 
         FmtStrSprintf(&Item.Headline, Buffer, 0x400); // +0x28
         Headlines[Row]->SetProperty(kTextPropSetText, PointerArg(Buffer), 0);
@@ -423,10 +423,10 @@ void NnNews::RefreshRows()
         // one.
         Vector const* const Stored = &HeadlinePositions[Row];
         Vector Moved = {Stored->x, Stored->y, Stored->z};
-        unsigned const Lines = static_cast<unsigned>(
+        unsigned const Lines = (unsigned)(
             (Headlines[Row]->GetFontString())->ChildCount());
         if (Lines < 2)
-            Moved.y = static_cast<float>(static_cast<double>(Stored->y) - 0.016);
+            Moved.y = (float)((double)Stored->y - 0.016);
         Headlines[Row]->SetProperty(kWinPropOffset, PointerArg(&Moved), 0);
 
         uintptr_t const bSelected = (Index == Selected) ? 1u : 0u;
@@ -472,7 +472,7 @@ void NnNews::ShowSelected()
             StyleNode Style(kTextStyleBody);
             RdlAppendNode(Text, Style.Clone());
         }
-        AppendTextMaybeXmlRdl(Buffer, static_cast<unsigned>(wcslen(Buffer)), Text, false);
+        AppendTextMaybeXmlRdl(Buffer, (unsigned)wcslen(Buffer), Text, false);
         StoryText->SetScrollOrigin(0, 0); // FUN_005798b0
         StoryText->ClearContent();        // FUN_0057b370
         StoryText->AppendContent(Text);   // FUN_0057b3e0
@@ -496,7 +496,7 @@ void NnNews::ShowSelected()
         int Ids = 0;
         NewsIconFor(*this, Item.Icon, &Path, &Ids);
         StoryIcon->SetProperty(kWinPropMesh, PointerArg(Path), 0);
-        StoryIcon->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
+        StoryIcon->SetProperty(kWinPropToolTip, (uintptr_t)Ids, 0);
     }
 }
 
@@ -526,7 +526,7 @@ void NnNews::BuildTicker()
                 continue;
             FmtStrSprintf(&Item.Headline, Part, 0x100);
             wcscpy(Space, L" --- ");
-            int const Length = static_cast<int>(wcslen(Space)) + static_cast<int>(wcslen(Part)) + Total;
+            int const Length = (int)wcslen(Space) + (int)wcslen(Part) + Total;
             if (Length >= 0x400)
                 continue;
             wcscat(TickerBuffer, Part);
@@ -540,18 +540,18 @@ void NnNews::BuildTicker()
              It != Goods.end(); ++It)
         {
             FClientMarketGood const* const Entry = *It;
-            int const Type = static_cast<int>(Entry->Info.Type);
+            int const Type = (int)Entry->Info.Type;
             if (Type != TransactionSaleOnly && Type != TransactionBuyAndSell)
                 continue;
             unsigned const GoodId = Entry->Info.GoodId;
-            int const Price = static_cast<int>(
-                floor(static_cast<double>(ClientMarketGetPrice(Market, GoodId))));
+            int const Price = (int)(
+                floor((double)ClientMarketGetPrice(Market, GoodId)));
             GoodInfo const* const Good = GoodList::find_by_id(GoodId);
             if (Price <= 0)
                 continue;
             if (Good->IdsName == 0) // +0x88
                 continue;
-            if (GetIdsStringWWithRawFallback(static_cast<unsigned>(Good->IdsName), Part, 0x100) == 0)
+            if (GetIdsStringWWithRawFallback((unsigned)Good->IdsName, Part, 0x100) == 0)
             {
                 ID_String GoodName; // the ID_String at GoodInfo +0x48
                 GoodName.Id = Good->Id;
@@ -560,12 +560,12 @@ void NnNews::BuildTicker()
             }
             // wcslen is taken again every pass, as in retail.
             for (size_t Char = 0; Char < wcslen(Part); ++Char)
-                Part[Char] = static_cast<wchar_t>(towupper(Part[Char]));
+                Part[Char] = (wchar_t)towupper(Part[Char]);
             wcscpy(Space, L" ");
             _itow(Price, Number, 10);
             wcscpy(Separator, L" --- ");
-            int const Length = static_cast<int>(wcslen(Separator)) + static_cast<int>(wcslen(Number)) +
-                               static_cast<int>(wcslen(Space)) + static_cast<int>(wcslen(Part)) + Total;
+            int const Length = (int)wcslen(Separator) + (int)wcslen(Number) +
+                               (int)wcslen(Space) + (int)wcslen(Part) + Total;
             if (Length >= 0x400)
                 continue;
             wcscat(TickerBuffer, Part);
@@ -578,8 +578,8 @@ void NnNews::BuildTicker()
 
     // A width per character from the ticker font (IFont slot 10).
     TickerText = _wcsdup(TickerBuffer);
-    TickerLength = static_cast<int>(wcslen(TickerText));
-    TickerWidths = static_cast<int*>(::operator new(static_cast<size_t>(TickerLength) * 4));
+    TickerLength = (int)wcslen(TickerText);
+    TickerWidths = static_cast<int*>(::operator new((size_t)TickerLength * 4));
     FindMenuFontImp(G_NewsTickerStyle)->GetCharWidths(TickerText, -1, TickerWidths);
 
     TickerShow(0, 0.0f);
@@ -593,10 +593,10 @@ void NnNews::TickerShow(int Start, float Offset)
 
     // Every value here is exact in double (an integer-valued float, integer widths, a 24-bit
     // float times a small integer).
-    double X = -static_cast<double>(Offset);
+    double X = -(double)Offset;
     // Port-only Hor+: the ticker is interface, as wide as on a 4:3 surface of this height
     // (retail: the surface width times 0.73125f).
-    double const Limit = WidescreenEquivalentSurfaceWidth() * static_cast<double>(0.73125f);
+    double const Limit = WidescreenEquivalentSurfaceWidth() * (double)0.73125f;
 
     // Characters from Start (wrapping) while fewer than 0x100 are taken and X is below Limit
     // (unordered stops).
@@ -611,7 +611,7 @@ void NnNews::TickerShow(int Start, float Offset)
             if (!(X < Limit))
                 break;
             TickerView[Count] = TickerText[Index];
-            X += static_cast<double>(TickerWidths[Index]);
+            X += (double)TickerWidths[Index];
             ++Count;
         } while (Count < TickerLength);
     }
@@ -619,7 +619,7 @@ void NnNews::TickerShow(int Start, float Offset)
     // 0x23 takes the left trim (Offset) and right trim (Overhang) as float bits. Retail writes
     // the overhang over Start's stack slot (0x004a5d35) but still reads the original Offset.
     TickerView[Count] = L'\0';
-    float const Overhang = static_cast<float>(X - Limit);
+    float const Overhang = (float)(X - Limit);
     Ticker->SetProperty(kTextPropSetText, PointerArg(TickerView), 0);
     Ticker->SetProperty(0x22, 0, 1);
     Ticker->SetProperty(0x23, BitCast<uintptr_t>(Offset), BitCast<uintptr_t>(Overhang));
@@ -669,26 +669,26 @@ void NnNews::Update()
     double const Dt = GetClientFrameTimeCapped(); // FUN_0042d680
     if (TickerLength != 0)
     {
-        TickerScroll = static_cast<float>(Dt * 50.0 + static_cast<double>(TickerScroll));
+        TickerScroll = (float)(Dt * 50.0 + (double)TickerScroll);
 
         // Whole characters scrolled past are dropped.
         int Width = TickerWidths[TickerIndex];
-        if (static_cast<double>(TickerScroll) >= static_cast<double>(Width))
+        if ((double)TickerScroll >= (double)Width)
         {
             do
             {
-                TickerScroll = static_cast<float>(static_cast<double>(TickerScroll) -
-                                                  static_cast<double>(Width));
+                TickerScroll = (float)((double)TickerScroll -
+                                                  (double)Width);
                 TickerIndex = TickerIndex + 1;
                 if (!(TickerIndex < TickerLength))
                     TickerIndex = 0;
                 Width = TickerWidths[TickerIndex];
-            } while (static_cast<double>(Width) <= static_cast<double>(TickerScroll));
+            } while ((double)Width <= (double)TickerScroll);
         }
 
         // The remainder rounded to whole pixels.
-        float const Offset = static_cast<float>(
-            static_cast<int>(floor(static_cast<double>(TickerScroll) + 0.5)));
+        float const Offset = (float)(
+            (int)floor((double)TickerScroll + 0.5));
         TickerShow(TickerIndex, Offset);
     }
     Win3D::Update(); // FUN_005a17b0 (tail jump)
@@ -710,9 +710,9 @@ intptr_t NnNews::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     case kWinNotifyUnhighlight:
     {
         // Retail's case 0x3e falls through into the hover walk below.
-        if (Msg == kWinNotifyScrollValue && A == PointerArg(Scroll) && static_cast<int>(B) != ScrollOffset)
+        if (Msg == kWinNotifyScrollValue && A == PointerArg(Scroll) && (int)B != ScrollOffset)
         {
-            ScrollOffset = static_cast<int>(B);
+            ScrollOffset = (int)B;
             RefreshRows();
         }
 

@@ -144,7 +144,7 @@ BaseRichTextWin::BaseRichTextWin()
     if (HoverInfo.CaptionW != nullptr && HoverInfo.CaptionW[0] != L'\0')
         HoverInfo.CaptionW[0] = L'\0';
     HoverInfo.bLive = 0;
-    HoverInfo.Ids = static_cast<int>(reinterpret_cast<intptr_t>(this));
+    HoverInfo.Ids = (int)reinterpret_cast<intptr_t>(this);
     HoverInfo.IdsAlt = 0;
 
     bKeepScrolledToEnd = 0;
@@ -192,17 +192,17 @@ bool BaseRichTextWin::HitTest(Vector const* Ray)
     // stays double.
     if (bNeverHit != 0)
         return false;
-    double const T = static_cast<double>(Position.z) / Ray->z;
-    float const PointY = static_cast<float>(T * Ray->y);
+    double const T = (double)Position.z / Ray->z;
+    float const PointY = (float)(T * Ray->y);
     double const DeltaX = T * Ray->x - Position.x;
     if (DeltaX < 0.0)
         return false;
-    if (!(DeltaX <= static_cast<double>(WorldRect[2]) - WorldRect[0]))
+    if (!(DeltaX <= (double)WorldRect[2] - WorldRect[0]))
         return false;
-    double const DeltaY = static_cast<double>(Position.y) - PointY;
+    double const DeltaY = (double)Position.y - PointY;
     if (DeltaY < 0.0)
         return false;
-    if (!(DeltaY <= static_cast<double>(WorldRect[1]) - WorldRect[3]))
+    if (!(DeltaY <= (double)WorldRect[1] - WorldRect[3]))
         return false;
     return true;
 }
@@ -301,8 +301,8 @@ void BaseRichTextWin::Draw()
 
         if (ScrollBarV != nullptr)
         {
-            ScrollBarV->SetPage(static_cast<float>(PixelHeight));
-            ScrollBarV->SetStep(static_cast<float>(PixelHeight / 10));
+            ScrollBarV->SetPage((float)PixelHeight);
+            ScrollBarV->SetStep((float)(PixelHeight / 10));
         }
 
         RebuildLayoutIfDirty();
@@ -331,7 +331,7 @@ void BaseRichTextWin::Draw()
         LayoutList.execute(Trc, true);
 
         // Read the 16-bit DIB back out of the bitmap: deselect it, GetDIBits, reselect it.
-        unsigned int const BufferBytes = static_cast<unsigned int>(Pitch * Surface.Height);
+        unsigned int const BufferBytes = (unsigned int)(Pitch * Surface.Height);
         unsigned char* const Buffer = static_cast<unsigned char*>(operator new(BufferBytes));
         struct FDibInfo
         {
@@ -348,7 +348,7 @@ void BaseRichTextWin::Draw()
         Info.Header.biSizeImage = BufferBytes;
         SelectObject(Surface.Dc, Surface.PreviousObject);
         int const Lines = GetDIBits(Surface.Dc, Surface.Bitmap, 0,
-                                    static_cast<UINT>(Surface.Height), Buffer,
+                                    (UINT)Surface.Height, Buffer,
                                     reinterpret_cast<BITMAPINFO*>(&Info), 0);
         SelectObject(Surface.Dc, Surface.Bitmap);
 
@@ -362,7 +362,7 @@ void BaseRichTextWin::Draw()
                 for (int X = 0; X < Surface.Width; ++X)
                 {
                     if (Pixels[X] != 0)
-                        Pixels[X] = static_cast<unsigned short>(Pixels[X] | 0x8000);
+                        Pixels[X] = (unsigned short)(Pixels[X] | 0x8000);
                 }
                 Row += Pitch;
             }
@@ -371,11 +371,11 @@ void BaseRichTextWin::Draw()
         if (bSkipUpload == 0 && Image != nullptr)
         {
             // A1R5G5B5; the lookup's result is not tested.
-            unsigned long Format = static_cast<unsigned long>(PixelFormatFromD3D(0));
+            unsigned long Format = (unsigned long)PixelFormatFromD3D(0);
             PixelFormatFind(&Format, 0x10, 5, 5, 5, 1);
             GENRESULT const Result = Image->SetFromBuffer(
-                Buffer, &Format, static_cast<unsigned long>(Surface.Width),
-                static_cast<unsigned long>(Surface.Height), static_cast<unsigned long>(Pitch));
+                Buffer, &Format, (unsigned long)Surface.Width,
+                (unsigned long)Surface.Height, (unsigned long)Pitch);
             if (Result == 0)
                 bSurfaceDirty = 0;
             else
@@ -434,13 +434,13 @@ bool BaseRichTextWin::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     // FUN_0057afd0 (RET 0xc). 0xf005 is a scrollbar's value change; A is the sender.
     if (Msg == kWinMsgScroll)
     {
-        if (A == static_cast<unsigned>(reinterpret_cast<uintptr_t>(ScrollBarV)))
+        if (A == (unsigned)reinterpret_cast<uintptr_t>(ScrollBarV))
         {
             int const OriginX = ScrollX;
-            SetScrollOrigin(OriginX, static_cast<int>(ScrollBarV->GetValue()));
+            SetScrollOrigin(OriginX, (int)ScrollBarV->GetValue());
             return true;
         }
-        if (A == static_cast<unsigned>(reinterpret_cast<uintptr_t>(ScrollBarH)))
+        if (A == (unsigned)reinterpret_cast<uintptr_t>(ScrollBarH))
         {
             int OriginY;
             switch (AlignMode)
@@ -459,10 +459,10 @@ bool BaseRichTextWin::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
                 break;
             default:
                 // Retail passes the message id itself here.
-                OriginY = static_cast<int>(Msg);
+                OriginY = (int)Msg;
                 break;
             }
-            SetScrollOrigin(static_cast<int>(ScrollBarH->GetValue()), OriginY);
+            SetScrollOrigin((int)ScrollBarH->GetValue(), OriginY);
             return true;
         }
     }
@@ -529,9 +529,9 @@ void BaseRichTextWin::SetScrollOrigin(int NewScrollX, int NewScrollY)
     bLayoutDirty = bLayoutDirty != 0 ? 1 : 0;
     bSurfaceDirty = 1;
     if (ScrollBarV != nullptr)
-        ScrollBarV->SetValue(static_cast<float>(ScrollY));
+        ScrollBarV->SetValue((float)ScrollY);
     if (ScrollBarH != nullptr)
-        ScrollBarH->SetValue(static_cast<float>(ScrollX));
+        ScrollBarH->SetValue((float)ScrollX);
 }
 
 void BaseRichTextWin::GetScrollOrigin(int* OutScrollX, int* OutScrollY)
@@ -609,9 +609,9 @@ UiScroll* BaseRichTextWin::CreateScrollBarV()
     Payload.Bottom = NormHeight;
     Payload.Extra0 = 0.0f;
     int const Range = LayoutHeight > PixelHeight ? LayoutHeight : PixelHeight;
-    Payload.Extra1 = static_cast<float>(Range);
-    Payload.Extra2 = static_cast<float>(PixelHeight);
-    Payload.Extra3 = static_cast<float>(PixelHeight / 10);
+    Payload.Extra1 = (float)Range;
+    Payload.Extra2 = (float)PixelHeight;
+    Payload.Extra3 = (float)(PixelHeight / 10);
     Payload.Flag = 0;
 
     char Name[0x2000];
@@ -646,7 +646,7 @@ void BaseRichTextWin::ShowScrollBarV(bool bShow)
             return;
         ScrollBarV = CreateScrollBarV();
         if (ScrollBarV != nullptr)
-            ScrollBarV->SetValue(static_cast<float>(ScrollY));
+            ScrollBarV->SetValue((float)ScrollY);
         return;
     }
     if (ScrollBarV != nullptr)
@@ -670,8 +670,8 @@ void BaseRichTextWin::SetAttachOffset(Vector const* NewOffset)
     AttachOffset = *NewOffset;
     Vector Moved;
     float const DeltaZ = Position.z - Old[2];
-    Moved.x = static_cast<float>(static_cast<double>(Position.x) - Old[0] + AttachOffset.x);
-    Moved.y = static_cast<float>(static_cast<double>(Position.y) - Old[1] + AttachOffset.y);
+    Moved.x = (float)((double)Position.x - Old[0] + AttachOffset.x);
+    Moved.y = (float)((double)Position.y - Old[1] + AttachOffset.y);
     Moved.z = DeltaZ + AttachOffset.z;
     WinControl::SetPosition(&Moved);
 }
@@ -825,13 +825,13 @@ void BaseRichTextWin::EnsureSurface()
         if ((Pitch & 3) != 0)
             Pitch = Pitch - (Pitch & 3) + 4;
 
-        unsigned int const BufferBytes = static_cast<unsigned int>(Pitch * Surface.Height);
+        unsigned int const BufferBytes = (unsigned int)(Pitch * Surface.Height);
         unsigned char* const Buffer = static_cast<unsigned char*>(operator new(BufferBytes));
         memset(Buffer, 0, BufferBytes);
 
         // Both A1R5G5B5; results not tested.
-        unsigned long DstFormat = static_cast<unsigned long>(PixelFormatFromD3D(0));
-        unsigned long SrcFormat = static_cast<unsigned long>(PixelFormatFromD3D(0));
+        unsigned long DstFormat = (unsigned long)PixelFormatFromD3D(0);
+        unsigned long SrcFormat = (unsigned long)PixelFormatFromD3D(0);
         PixelFormatFind(&DstFormat, 0x10, 5, 5, 5, 1);
         PixelFormatFind(&SrcFormat, 0x10, 5, 5, 5, 1);
         FBigImageDesc Desc;
@@ -842,9 +842,9 @@ void BaseRichTextWin::EnsureSurface()
         Desc.SrcFormat = &SrcFormat;
         Desc.DstFormat = &DstFormat;
         Desc.Pixels = Buffer;
-        Desc.Width = static_cast<unsigned long>(Surface.Width);
-        Desc.Height = static_cast<unsigned long>(Surface.Height);
-        Desc.Pitch = static_cast<unsigned long>(Pitch);
+        Desc.Width = (unsigned long)Surface.Width;
+        Desc.Height = (unsigned long)Surface.Height;
+        Desc.Pitch = (unsigned long)Pitch;
         Desc.DrawTile = &ScreenQuadDrawBigImageTile;
 
         IDAComponent* Instance = nullptr;
@@ -927,21 +927,21 @@ void BaseRichTextWin::RebuildLayoutIfDirty()
         {
             ScrollBarV = CreateScrollBarV();
             if (ScrollBarV != nullptr)
-                ScrollBarV->SetValue(static_cast<float>(ScrollY));
+                ScrollBarV->SetValue((float)ScrollY);
         }
     }
 
     if (ScrollBarV != nullptr)
     {
         int const Range = LayoutHeight > PixelHeight ? LayoutHeight : PixelHeight;
-        ScrollBarV->SetRange(0.0f, static_cast<float>(Range));
+        ScrollBarV->SetRange(0.0f, (float)Range);
     }
 
     if (bKeepScrolledToEnd != 0)
     {
         // DAT_005d3e4c = 60.0f: follow the end while the view is within 60 pixels of it.
         int const Overflow = LayoutHeight - PixelHeight;
-        if (static_cast<double>(Overflow) - ScrollY <= 60.0)
+        if ((double)Overflow - ScrollY <= 60.0)
         {
             if (LayoutHeight > PixelHeight)
                 SetScrollOrigin(ScrollX, Overflow);
@@ -1001,7 +1001,7 @@ bool RichTextWin::Create(Win3D* NewParent, void* /*Data*/)
 void RichTextWin::Update()
 {
     // FUN_0057b530: the source list animated by the capped frame time rounded to float.
-    Content.update(static_cast<float>(GetClientFrameTimeCapped()));
+    Content.update((float)GetClientFrameTimeCapped());
     FeedToolTipIfHovered();
     Win3D::Update();
 }
@@ -1081,7 +1081,7 @@ namespace
 {
     // DAT_0067c40c -- the default text attributes (static initializer LAB_0057b8b0: byte 0 = 0,
     // bytes 1..3 = 0xff).
-    TextRenderAttributes const G_RichEditDefaultAttr = {0xffffff00u};
+    TextRenderAttributes const G_RichEditDefaultAttr = {0xffffff00};
 
     // The clone-into-list idiom every RDL append here uses (FUN_0046c800 / FUN_0046bb00, or the
     // same steps inline).
@@ -1135,26 +1135,26 @@ RichTextEditWin::~RichTextEditWin()
 void RichTextEditWin::Update()
 {
     // FUN_0057c360.
-    Content.update(static_cast<float>(GetClientFrameTimeCapped()));
+    Content.update((float)GetClientFrameTimeCapped());
     FeedToolTipIfHovered();
     Win3D::Update();
 
     // The caret blink, on a second read of the frame time. The double value is tested before
     // it is rounded: only <= 0 goes on (unordered leaves); then the shown flag flips and a value
     // still below zero gets the period added until it is not.
-    double Remaining = static_cast<double>(CaretTimer) - GetClientFrameTimeCapped();
-    CaretTimer = static_cast<float>(Remaining);
+    double Remaining = (double)CaretTimer - GetClientFrameTimeCapped();
+    CaretTimer = (float)Remaining;
     if (!(Remaining <= 0.0))
         return;
     bCaretVisible = (bCaretVisible == 0) ? 1 : 0;
     if (!(Remaining < 0.0))
         return;
-    double const Period = static_cast<double>(CaretPeriod);
+    double const Period = (double)CaretPeriod;
     do
     {
         Remaining += Period;
     } while (Remaining < 0.0);
-    CaretTimer = static_cast<float>(Remaining);
+    CaretTimer = (float)Remaining;
 }
 
 void RichTextEditWin::Draw()
@@ -1174,7 +1174,7 @@ void RichTextEditWin::Draw()
         int BufferSize = MaxLength;
         if (!(BufferSize > 0))
             BufferSize = 0x50;
-        ImeBox->SetInputBufferSize(static_cast<DWORD>(BufferSize));
+        ImeBox->SetInputBufferSize((DWORD)BufferSize);
         ImeBox->Resize(&Rect);
     }
 
@@ -1226,35 +1226,35 @@ void RichTextEditWin::Draw()
         }
 
         // Retail subtracts 2.0 twice from the scaled height. Each is stored back as float.
-        PosH = static_cast<float>(static_cast<double>(PosH) - static_cast<double>(ScrollX));
-        Depth = static_cast<float>(static_cast<double>(Depth) * static_cast<double>(CaretHeightScale) -
+        PosH = (float)((double)PosH - (double)ScrollX);
+        Depth = (float)((double)Depth * (double)CaretHeightScale -
                                    (2.0 + 2.0));
-        PosV = static_cast<float>(static_cast<double>(PosV) - static_cast<double>(OffsetV) + 2.0);
+        PosV = (float)((double)PosV - (double)OffsetV + 2.0);
 
         // Inside the window; every unordered compare skips.
-        float const HeightF = static_cast<float>(PixelHeight);
-        if (PosH >= 0.0f && static_cast<double>(PixelWidth) > static_cast<double>(PosH) &&
+        float const HeightF = (float)PixelHeight;
+        if (PosH >= 0.0f && (double)PixelWidth > (double)PosH &&
             PosV < HeightF && -Depth < PosV)
         {
             // Clip the line to the window.
             if (PosV < 0.0f)
             {
-                Depth = static_cast<float>(static_cast<double>(PosV) + static_cast<double>(Depth));
+                Depth = (float)((double)PosV + (double)Depth);
                 PosV = 0.0f;
             }
-            else if (!(static_cast<double>(PosV) + static_cast<double>(Depth) < static_cast<double>(HeightF)))
+            else if (!((double)PosV + (double)Depth < (double)HeightF))
             {
-                Depth = static_cast<float>(static_cast<double>(HeightF) - static_cast<double>(PosV));
+                Depth = (float)((double)HeightF - (double)PosV);
             }
 
-            PosH = static_cast<float>(static_cast<double>(ScreenRect[0]) + static_cast<double>(PosH));
-            PosV = static_cast<float>(static_cast<double>(ScreenRect[1]) + static_cast<double>(PosV));
+            PosH = (float)((double)ScreenRect[0] + (double)PosH);
+            PosV = (float)((double)ScreenRect[1] + (double)PosV);
 
             Win3DColor4ubv(CaretColor);
             Win3DDisable(kWin3DTexture2D);
             Win3DBegin(kWin3DLines);
             Win3DVertex3f(PosH, PosV, 0.0f);
-            Win3DVertex3f(PosH, static_cast<float>(static_cast<double>(PosV) + static_cast<double>(Depth)),
+            Win3DVertex3f(PosH, (float)((double)PosV + (double)Depth),
                           0.0f);
             Win3DEnd();
         }
@@ -1322,20 +1322,20 @@ bool RichTextEditWin::OnKeyDown(FHudCmdRecord const* Record)
             if (ImeBox != nullptr)
                 ImeBox->HandleKey(Key);
             if (Parent != nullptr)
-                Parent->ProcessMessage(kWinMsgEnter, static_cast<unsigned>(reinterpret_cast<uintptr_t>(this)), 0u);
+                Parent->ProcessMessage(kWinMsgEnter, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
             return true;
         case VK_ESCAPE:
             // Escape: the same with 0xf003.
             if (ImeBox != nullptr)
                 ImeBox->HandleKey(Key);
             if (Parent != nullptr)
-                Parent->ProcessMessage(kWinMsgEscape, static_cast<unsigned>(reinterpret_cast<uintptr_t>(this)), 0u);
+                Parent->ProcessMessage(kWinMsgEscape, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
             return true;
         case VK_END:
             // End.
             if (ImeBox != nullptr)
                 return false;
-            SetCaret(static_cast<int>(Cells.size()));
+            SetCaret((int)Cells.size());
             break;
         case VK_HOME:
             // Home.
@@ -1360,7 +1360,7 @@ bool RichTextEditWin::OnKeyDown(FHudCmdRecord const* Record)
             if (!Cells.empty())
             {
                 int const At = ClampedCellIndex(Caret);
-                if (At != static_cast<int>(Cells.size()))
+                if (At != (int)Cells.size())
                 {
                     Cells.erase(Cells.begin() + At);
                     SetCaret(Caret);
@@ -1393,11 +1393,11 @@ bool RichTextEditWin::OnKeyDown(FHudCmdRecord const* Record)
             // Ctrl+numpad plus: the size field (bits 3..7) up one, capped at 0xf8.
             if (bFixedStyle == 0 && (FormatMask & kTextAttrFontMask) != 0 && (Record->Modifiers & 0xc) != 0)
             {
-                unsigned char const Low = static_cast<unsigned char>(CurrentAttr.Packed & 0xffu);
+                unsigned char const Low = (unsigned char)(CurrentAttr.Packed & 0xff);
                 if ((Low & kTextAttrFontMask) < kTextAttrFontMask)
                 {
                     unsigned char const NewLow =
-                        static_cast<unsigned char>((((Low & kTextAttrFontMask) + 8u) & 0xffu) ^ (Low & kTextAttrStyleMask));
+                        (unsigned char)((((Low & kTextAttrFontMask) + 8) & 0xffu) ^ (Low & kTextAttrStyleMask));
                     CurrentAttr.Packed = (CurrentAttr.Packed & ~0xffu) | NewLow;
                 }
             }
@@ -1411,11 +1411,11 @@ bool RichTextEditWin::OnKeyDown(FHudCmdRecord const* Record)
             // 1, xor with the inverted low bits) is kept as is.
             if (bFixedStyle == 0 && (FormatMask & kTextAttrFontMask) != 0 && (Record->Modifiers & 0xc) != 0)
             {
-                unsigned char const Low = static_cast<unsigned char>(CurrentAttr.Packed & 0xffu);
+                unsigned char const Low = (unsigned char)(CurrentAttr.Packed & 0xff);
                 if ((Low & kTextAttrFontMask) != 0)
                 {
-                    unsigned char const NewLow = static_cast<unsigned char>(
-                        (((Low & kTextAttrFontMask) - 1u) & 0xffu) ^ (static_cast<unsigned>(~Low) & kTextAttrStyleMask));
+                    unsigned char const NewLow = (unsigned char)(
+                        (((Low & kTextAttrFontMask) - 1) & 0xffu) ^ ((unsigned)(~Low) & kTextAttrStyleMask));
                     CurrentAttr.Packed = (CurrentAttr.Packed & ~0xffu) | NewLow;
                 }
             }
@@ -1444,29 +1444,29 @@ bool RichTextEditWin::OnChar(FHudCmdRecord const* Record)
 
     // The character is the record's wParam word; a control character is consumed and nothing
     // else happens.
-    unsigned Ch = static_cast<unsigned short>(Record->Arg10);
-    if (iswcntrl(static_cast<wint_t>(Ch)))
+    unsigned Ch = (unsigned short)Record->Arg10;
+    if (iswcntrl((wint_t)Ch))
         return true;
 
     if (CaseMode == kRichCaseUpper)
-        Ch = towupper(static_cast<wint_t>(Ch));
+        Ch = towupper((wint_t)Ch);
     else if (CaseMode == kRichCaseLower)
-        Ch = towlower(static_cast<wint_t>(Ch));
+        Ch = towlower((wint_t)Ch);
 
     // An allow list replaces what it does not hold, a deny list what it does. Only the low word
     // is replaced.
-    wchar_t const Lookup = static_cast<wchar_t>(Ch & 0xffffu);
+    wchar_t const Lookup = (wchar_t)(Ch & 0xffff);
     bool const bInSet = FilterChars.find(Lookup) != FilterChars.end();
     if (bFilterIsAllowList != 0 ? !bInSet : bInSet)
-        Ch = (Ch & 0xffff0000u) | static_cast<unsigned short>(ReplacementChar);
+        Ch = (Ch & 0xffff0000) | (unsigned short)ReplacementChar;
 
     // Inserted at the caret with the current attributes, unless +0x4a0 != +0x4a4 or the text is
     // at its (non-zero) maximum length.
     if (SelectionStart == SelectionEnd &&
-        !(MaxLength != 0 && static_cast<unsigned>(Cells.size()) >= static_cast<unsigned>(MaxLength)))
+        !(MaxLength != 0 && (unsigned)Cells.size() >= (unsigned)MaxLength))
     {
         FRichEditCell Cell;
-        Cell.Ch = static_cast<wchar_t>(Ch & 0xffffu);
+        Cell.Ch = (wchar_t)(Ch & 0xffff);
         Cell.Attr = CurrentAttr;
         int const At = ClampedCellIndex(Caret);
         Cells.insert(Cells.begin() + At, Cell);
@@ -1476,7 +1476,7 @@ bool RichTextEditWin::OnChar(FHudCmdRecord const* Record)
 
     // The IME box sees only the character's low byte.
     if (ImeBox != nullptr)
-        ImeBox->HandleMultiByteChar(static_cast<char>(Ch & 0xffu));
+        ImeBox->HandleMultiByteChar((char)(Ch & 0xff));
     return true;
 }
 
@@ -1602,15 +1602,15 @@ void RichTextEditWin::SetText(wchar_t const* Text, TextRenderAttributes const* A
     wchar_t const* P = Text;
     while (*P != L'\0')
     {
-        if (MaxLength != 0 && static_cast<unsigned>(Cells.size()) >= static_cast<unsigned>(MaxLength))
+        if (MaxLength != 0 && (unsigned)Cells.size() >= (unsigned)MaxLength)
             break;
         wchar_t Ch;
         if (CaseMode == kRichCaseKeep)
             Ch = *P;
         else if (CaseMode == kRichCaseUpper)
-            Ch = static_cast<wchar_t>(towupper(static_cast<wint_t>(*P)));
+            Ch = (wchar_t)towupper((wint_t)(*P));
         else
-            Ch = static_cast<wchar_t>(towlower(static_cast<wint_t>(*P)));
+            Ch = (wchar_t)towlower((wint_t)(*P));
         bool const bInSet = FilterChars.find(Ch) != FilterChars.end();
         if (bFilterIsAllowList != 0 ? !bInSet : bInSet)
             Ch = ReplacementChar;
@@ -1621,7 +1621,7 @@ void RichTextEditWin::SetText(wchar_t const* Text, TextRenderAttributes const* A
         ++P;
     }
 
-    int const Count = static_cast<int>(Cells.size());
+    int const Count = (int)Cells.size();
     SelectionEnd = Count;
     SelectionStart = Count;
     Caret = Count;
@@ -1631,7 +1631,7 @@ void RichTextEditWin::SetText(wchar_t const* Text, TextRenderAttributes const* A
 int RichTextEditWin::GetText(wchar_t* Buffer, int MaxChars)
 {
     // FUN_0057c2c0 (RET 8).
-    int const Count = static_cast<int>(Cells.size());
+    int const Count = (int)Cells.size();
 
     if (MaxChars <= 0)
         return Count;
@@ -1652,7 +1652,7 @@ int RichTextEditWin::GetText(wchar_t* Buffer, int MaxChars)
 void RichTextEditWin::Activate()
 {
     // FUN_0057c750.
-    Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
     HudPushInputFocus(AsHudCmdHandler());
     RegisterEvent(USER_KEY);
     RegisterEvent(USER_CHAR);
@@ -1678,7 +1678,7 @@ void RichTextEditWin::Deactivate(bool bHide)
     UnregisterEvent(USER_CANCEL);
     HudPopInputFocus(AsHudCmdHandler());
     if (bHide)
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     if (bImeEnabled != 0)
     {
         IMEFocus* const Focus = IMEFocus::GetSingleton();
@@ -1754,7 +1754,7 @@ void RichTextEditWin::RebuildDisplay()
     }
     else
     {
-        TRANode const Node(RunAttr, 0xffffffffu, 0u);
+        TRANode const Node(RunAttr, 0xffffffff, 0);
         AppendNodeClone(TextDisplay, Node);
     }
 
@@ -1764,13 +1764,13 @@ void RichTextEditWin::RebuildDisplay()
     if (bFixedStyle == 0)
     {
         int Index = 0;
-        while (!Cells.empty() && static_cast<unsigned>(Index) < static_cast<unsigned>(Cells.size()))
+        while (!Cells.empty() && (unsigned)Index < (unsigned)Cells.size())
         {
             if (Cells[Index].Attr.Packed != RunAttr.Packed)
             {
                 AppendTextRun(Start, Index - Start);
                 RunAttr = Cells[Index].Attr;
-                TRANode const Node(RunAttr, 0xffffffffu, 0u);
+                TRANode const Node(RunAttr, 0xffffffff, 0);
                 AppendNodeClone(TextDisplay, Node);
                 Start = Index;
             }
@@ -1778,8 +1778,8 @@ void RichTextEditWin::RebuildDisplay()
         }
     }
 
-    if (!Cells.empty() && static_cast<unsigned>(Start) < static_cast<unsigned>(Cells.size()))
-        AppendTextRun(Start, static_cast<int>(Cells.size()) - Start);
+    if (!Cells.empty() && (unsigned)Start < (unsigned)Cells.size())
+        AppendTextRun(Start, (int)Cells.size() - Start);
 }
 
 void RichTextEditWin::SetCaret(int Position)
@@ -1790,15 +1790,15 @@ void RichTextEditWin::SetCaret(int Position)
     {
         Caret = 0;
     }
-    else if (static_cast<unsigned>(Position) > static_cast<unsigned>(Cells.size()))
+    else if ((unsigned)Position > (unsigned)Cells.size())
     {
-        Caret = static_cast<int>(Cells.size());
+        Caret = (int)Cells.size();
     }
 
     // The current attributes follow the cell before the caret; at 0, the first cell.
     if (Cells.empty())
         return;
-    int const Count = static_cast<int>(Cells.size());
+    int const Count = (int)Cells.size();
     if (Caret == Count)
         CurrentAttr = Cells[Count - 1].Attr;
     else if (Caret > 0)
@@ -1812,7 +1812,7 @@ void RichTextEditWin::AppendTextRun(int Start, int Count)
     // FUN_0057d1f0 (RET 8). Retail uses an _alloca buffer.
     if (Count <= 0)
         return;
-    std::vector<wchar_t> Buffer(static_cast<size_t>(Count) + 1);
+    std::vector<wchar_t> Buffer((size_t)Count + 1);
     if (bPasswordMode != 0)
     {
         int Index = 0;
@@ -1839,7 +1839,7 @@ void RichTextEditWin::AppendTextRun(int Start, int Count)
 int RichTextEditWin::ClampedCellIndex(int Position) const
 {
     // begin() advanced while (it != end && n > 0).
-    int const Count = static_cast<int>(Cells.size());
+    int const Count = (int)Cells.size();
     int Index = 0;
     int Remaining = Position;
     while (Index != Count && Remaining > 0)

@@ -66,7 +66,7 @@ void NeuroNetNavMap::BuildSystemItems()
     ClearSystemObject(&Object);
 
     // The object count is read before the null test, as in retail.
-    unsigned Count = static_cast<unsigned>(CurrentSystem->GetObjectCount());
+    unsigned Count = (unsigned)CurrentSystem->GetObjectCount();
     if (CurrentSystem == nullptr || IsSkippedSystem(CurrentSystem))
         Count = 0;
     SystemScale = CurrentSystem->GetNavMapScale();
@@ -109,30 +109,30 @@ void NeuroNetNavMap::BuildSystemItems()
         Archetype::ICliObj* const Companion = Arch->Companion;
         if ((Type & (OBJ_MOON | OBJ_PLANET)) != 0)
         {
-            double const A = -static_cast<double>(Object.Pos.x);
-            double const B = -static_cast<double>(Object.Pos.z);
+            double const A = -(double)Object.Pos.x;
+            double const B = -(double)Object.Pos.z;
             double const Length = sqrt(B * B + A * A);
             // x87: only "greater than 0" computes a heading (unordered does not).
             if (Length > 0.0)
             {
                 double const Inv = 1.0 / Length;
-                float const CosAngle = static_cast<float>(Inv * A);
-                float const SinAngle = static_cast<float>(Inv * B);
-                Heading = static_cast<float>(acos(static_cast<double>(CosAngle)) *
-                                             static_cast<double>(kNavMapRadToDeg));
+                float const CosAngle = (float)(Inv * A);
+                float const SinAngle = (float)(Inv * B);
+                Heading = (float)(acos((double)CosAngle) *
+                                             (double)kNavMapRadToDeg);
                 if (SinAngle > 0.0f)
-                    Heading = static_cast<float>(static_cast<double>(kNavMapFullTurn) -
-                                                 static_cast<double>(Heading));
+                    Heading = (float)((double)kNavMapFullTurn -
+                                                 (double)Heading);
             }
         }
 
         unsigned const Id = CreateID(Object.Nickname.Data);
-        double const Scale = static_cast<double>(SystemScale);
-        float const X = static_cast<float>(static_cast<double>(Object.Pos.x) * Scale);
-        float const Y = static_cast<float>(static_cast<double>(Object.Pos.y) * Scale);
-        float const Z = static_cast<float>(Scale * static_cast<double>(Object.Pos.z));
+        double const Scale = (double)SystemScale;
+        float const X = (float)((double)Object.Pos.x * Scale);
+        float const Y = (float)((double)Object.Pos.y * Scale);
+        float const Z = (float)(Scale * (double)Object.Pos.z);
         FNavMapItem* const Item = AddItem(
-            kNavMapItemSolar, static_cast<int>(Type), X, Y, Z, Arch->SolarRadius,
+            kNavMapItemSolar, (int)Type, X, Y, Z, Arch->SolarRadius,
             Archetype::CliSolarShapeName(Companion), Object.IdsName, Object.IdsInfo, Heading, Id,
             Object.Visit);
 
@@ -181,7 +181,7 @@ void NeuroNetNavMap::AddPlayerMarker()
 void NeuroNetNavMap::BuildLaneSegments()
 {
     // FUN_004981f0.
-    int const Count = static_cast<int>(LaneRings.size());
+    int const Count = (int)LaneRings.size();
     for (int Chain = 0; Chain < Count; ++Chain)
     {
         // A lane's first ring (no prev_ring, a next_ring) starts a
@@ -215,14 +215,14 @@ void NeuroNetNavMap::BuildLaneSegments()
                 break;
 
             FNavMapSegment Segment;
-            double const EndScale = static_cast<double>(SystemScale);
-            float const EndX = static_cast<float>(static_cast<double>(Next->Pos.x) * EndScale);
-            float const EndY = static_cast<float>(static_cast<double>(Next->Pos.y) * EndScale);
-            float const EndZ = static_cast<float>(static_cast<double>(Next->Pos.z) * EndScale);
-            double const StartScale = static_cast<double>(SystemScale);
-            Segment.Start.x = static_cast<float>(static_cast<double>(Pos.x) * StartScale);
-            Segment.Start.y = static_cast<float>(static_cast<double>(Pos.y) * StartScale);
-            Segment.Start.z = static_cast<float>(static_cast<double>(Pos.z) * StartScale);
+            double const EndScale = (double)SystemScale;
+            float const EndX = (float)((double)Next->Pos.x * EndScale);
+            float const EndY = (float)((double)Next->Pos.y * EndScale);
+            float const EndZ = (float)((double)Next->Pos.z * EndScale);
+            double const StartScale = (double)SystemScale;
+            Segment.Start.x = (float)((double)Pos.x * StartScale);
+            Segment.Start.y = (float)((double)Pos.y * StartScale);
+            Segment.Start.z = (float)((double)Pos.z * StartScale);
             Segment.End = {EndX, EndY, EndZ};
             LaneSegments.push_back(Segment); // FUN_004a3680(last, 1, &Segment)
 
@@ -249,7 +249,7 @@ void NeuroNetNavMap::BuildMapZones()
     int PassStart[3];
     for (int Pass = 0; Pass < 3; ++Pass)
     {
-        PassStart[Pass] = static_cast<int>(MapZones.size());
+        PassStart[Pass] = (int)MapZones.size();
         std::list<Universe::FSystemZone> const* const Zones = CurrentSystem->GetZones();
         for (std::list<Universe::FSystemZone>::const_iterator It = Zones->begin();
              It != Zones->end(); ++It)
@@ -305,7 +305,7 @@ bool NeuroNetNavMap::HasVisitedContent()
 
     // An object that is neither a lane ring nor a sun (0x84) -- or
     // has no solar archetype -- and is visited (the visit map's flags OR its own, bit 0).
-    unsigned const Count = static_cast<unsigned>(CurrentSystem->GetObjectCount());
+    unsigned const Count = (unsigned)CurrentSystem->GetObjectCount();
     for (unsigned Index = 0; Index < Count; ++Index)
     {
         if (!CurrentSystem->GetSystemObject(Index, &Object))
@@ -320,7 +320,7 @@ bool NeuroNetNavMap::HasVisitedContent()
     }
 
     // A visited map zone (the visit map OR the zone's own byte, IZone slot 32).
-    int const ZoneCount = static_cast<int>(MapZones.size());
+    int const ZoneCount = (int)MapZones.size();
     for (int Index = 0; Index < ZoneCount; ++Index)
     {
         Universe::IZone const* const Zone = MapZones[Index];

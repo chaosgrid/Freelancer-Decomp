@@ -102,7 +102,7 @@ void NnMissionMessageShowScanNotice(unsigned ScannerId, unsigned GoodId)
     Notice.begin_mad_lib(0x51e);
     Notice.append_good(G_NnMissionMessageGood);
     Notice.append_string(0x3ca);
-    Notice.append_int(static_cast<unsigned>(Count));
+    Notice.append_int((unsigned)Count);
     Notice.append_string(0x3cb);
     Notice.end_mad_lib();
 
@@ -335,7 +335,7 @@ bool NeuroNetMissionMessage::Create(Win3D* NewParent, void* Data)
         RdlAppendNode(Body, Temp->Clone());
         delete Temp;
     }
-    AppendTextMaybeXmlRdl(G_NnTextScratchB, static_cast<unsigned>(wcslen(G_NnTextScratchB)),
+    AppendTextMaybeXmlRdl(G_NnTextScratchB, (unsigned)wcslen(G_NnTextScratchB),
                           Body, false);
 
     Text->SetScrollOrigin(0, 0); // FUN_005798b0
@@ -391,8 +391,8 @@ void NeuroNetMissionMessage::Update()
         Elapsed = 20.0f; // 0x41a00000
 
     // Retail compares the double sum, before rounding, against 20.0f (DAT_005d2688).
-    double const Sum = GetClientFrameTimeCapped() + static_cast<double>(Elapsed);
-    Elapsed = static_cast<float>(Sum);
+    double const Sum = GetClientFrameTimeCapped() + (double)Elapsed;
+    Elapsed = (float)Sum;
     if (Sum > 20.0)
         Win3DDeleteTree(this);
 }
@@ -424,7 +424,7 @@ intptr_t NeuroNetMissionMessage::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             if (Desc != nullptr && !Desc->bEquipped && Player != nullptr)
             {
                 IObjAffect* const Affect = Player;
-                Affect->jettison_cargo(Desc->Id, Desc->Count, static_cast<int>(GetPlayerConnectionId()));
+                Affect->jettison_cargo(Desc->Id, Desc->Count, (int)GetPlayerConnectionId());
             }
         }
     }

@@ -86,7 +86,7 @@ namespace
     // the second scratch buffer (wcscpy), then FUN_0057e2c0 with its wcslen and no text pointer.
     void AppendScratchB(RenderDisplayList& Card)
     {
-        AppendTextMaybeXmlRdl(G_NnTextScratchB, static_cast<unsigned>(wcslen(G_NnTextScratchB)),
+        AppendTextMaybeXmlRdl(G_NnTextScratchB, (unsigned)wcslen(G_NnTextScratchB),
                               Card, false);
     }
 
@@ -120,7 +120,7 @@ namespace
     void AppendPricedItem(RenderDisplayList& Card, unsigned NameIds, float Price)
     {
         LoadIdsIntoRdl(NameIds, Card);
-        FormatGroupedNumber(G_NnTextScratchA, static_cast<int>(Price), -1); // ftol
+        FormatGroupedNumber(G_NnTextScratchA, (int)Price, -1); // ftol
         wcscpy(G_NnTextScratchB, kPriceLead);
         wcscat(G_NnTextScratchB, G_NnTextScratchA);
         wcscat(G_NnTextScratchB, kItemTail);
@@ -155,9 +155,9 @@ namespace
 void NnHelpSortGoodsByName(std::list<FClientMarketGood const*>* Goods)
 {
     // FUN_00475dd0 (cdecl).
-    int const Count = static_cast<int>(Goods->size());
-    std::vector<FNnHelpNameSortRecord> Records(static_cast<size_t>(Count));
-    std::vector<wchar_t> Names(static_cast<size_t>(Count) * 0x40);
+    int const Count = (int)Goods->size();
+    std::vector<FNnHelpNameSortRecord> Records((size_t)Count);
+    std::vector<wchar_t> Names((size_t)Count * 0x40);
 
     // Per node, in list order -- the record {entry, i} and the equipment's name (empty without
     // one).
@@ -170,11 +170,11 @@ void NnHelpSortGoodsByName(std::list<FClientMarketGood const*>* Goods)
         Records[Index].NameIndex = Index;
         Archetype::Equipment const* const Equip =
             Archetype::GetEquipment(Good2Arch(Entry->Info.GoodId));
-        wchar_t* const Name = &Names[static_cast<size_t>(Index) * 0x40];
+        wchar_t* const Name = &Names[(size_t)Index * 0x40];
         if (Equip == nullptr)
             Name[0] = L'\0';
         else
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(Equip->IdsName), Name, 0x40);
+            GetIdsStringWWithRawFallback((unsigned)Equip->IdsName, Name, 0x40);
     }
 
     // Bubble passes until one makes no swap.
@@ -186,8 +186,8 @@ void NnHelpSortGoodsByName(std::list<FClientMarketGood const*>* Goods)
         {
             FNnHelpNameSortRecord& A = Records[Pair];
             FNnHelpNameSortRecord& B = Records[Pair + 1];
-            if (_wcsicmp(&Names[static_cast<size_t>(A.NameIndex) * 0x40],
-                         &Names[static_cast<size_t>(B.NameIndex) * 0x40]) <= 0)
+            if (_wcsicmp(&Names[(size_t)A.NameIndex * 0x40],
+                         &Names[(size_t)B.NameIndex * 0x40]) <= 0)
                 continue;
 
             FNnHelpNameSortRecord const Saved = A;
@@ -232,7 +232,7 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             GoodInfo const* const Package = GoodList::find_by_id((*It)->Info.GoodId);
             GoodInfo const* const Hull = GoodList::find_by_id(Package->HullGoodId);
             Archetype::Ship const* const Ship = Archetype::GetShip(Hull->ShipArchId);
-            LoadIdsIntoRdl(static_cast<unsigned>(Ship->IdsName), *Card);
+            LoadIdsIntoRdl((unsigned)Ship->IdsName, *Card);
             AppendText(*Card, kItemTail);
             ++Listed;
         }
@@ -262,7 +262,7 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             // x87: skipped when the price is greater or unordered; listed when less or equal.
             if (!(Price <= Info->GoodBuyPrice))
                 continue;
-            AppendPricedItem(*Card, static_cast<unsigned>(Equip->IdsName), Price);
+            AppendPricedItem(*Card, (unsigned)Equip->IdsName, Price);
             ++Listed;
         }
         if (Listed == 0)
@@ -286,7 +286,7 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             // x87: skipped when the price is less or unordered; listed when greater or equal.
             if (!(Price >= Info->GoodSellPrice))
                 continue;
-            AppendPricedItem(*Card, static_cast<unsigned>(Equip->IdsName), Price);
+            AppendPricedItem(*Card, (unsigned)Equip->IdsName, Price);
             ++Listed;
         }
         if (Listed == 0)
@@ -311,9 +311,9 @@ void NnHelpAppendBaseGoods(RenderDisplayList* Card, unsigned BaseId, unsigned ch
             continue;
         Archetype::Equipment const* const Equip =
             Archetype::GetEquipment(Good2Arch(Entry->Info.GoodId));
-        if (static_cast<int>(Equip->get_hp_type()) == 3)
+        if ((int)Equip->get_hp_type() == 3)
             continue;
-        LoadIdsIntoRdl(static_cast<unsigned>(Equip->IdsName), *Card);
+        LoadIdsIntoRdl((unsigned)Equip->IdsName, *Card);
         AppendText(*Card, kItemTail);
         ++Listed;
     }
@@ -402,9 +402,9 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                 GetIdsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, Format, 0x80);
                 int const Half = G_NnTextScratchCapacity / 2;
                 wchar_t* const SecondHalf = &G_NnTextScratchA[Half]; // DAT_0066ec60
-                GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseName), G_NnTextScratchA,
+                GetIdsStringWWithRawFallback((unsigned)BaseName, G_NnTextScratchA,
                                              Half);
-                GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemName), SecondHalf, Half);
+                GetIdsStringWWithRawFallback((unsigned)SystemName, SecondHalf, Half);
                 _swprintf(G_NnTextScratchB, Format, G_NnTextScratchA, SecondHalf);
                 AppendScratchB(Card);
 
@@ -427,7 +427,7 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                     IdsInfo = Match.IdsInfo;  // +0x58
                     unsigned char MapFlags = 0;
                     GetPlayerVisitFlagsRetail(CreateID(Match.Nickname.Data), &MapFlags, 0, 0);
-                    VisitFlags = static_cast<unsigned char>(VisitFlags | MapFlags);
+                    VisitFlags = (unsigned char)(VisitFlags | MapFlags);
                     return IdsInfo != 0;
                 };
 
@@ -458,7 +458,7 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                 if (!bShow)
                 {
                     LoadMissionCreatedSolars();
-                    int const SolarCount = static_cast<int>(G_MissionCreatedSolars.size());
+                    int const SolarCount = (int)G_MissionCreatedSolars.size();
                     for (int Index = 0; Index < SolarCount; ++Index)
                     {
                         if (G_MissionCreatedSolars[Index].BaseId == BaseId)
@@ -475,12 +475,12 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                     // Two line breaks, the infocard, then the infocard
                     // map's entry of it.
                     AppendText(Card, kDoubleLineBreak);
-                    LoadIdsIntoRdl(static_cast<unsigned>(IdsInfo), Card);
+                    LoadIdsIntoRdl((unsigned)IdsInfo, Card);
                     FInfocardMapEntry const* Entry = nullptr; // [ESP+0x14]
                     unsigned char bCommodities = 0;           // [ESP+0x28]
                     unsigned char bEquipment = 0;             // [ESP+0x2c]
                     unsigned char bShips = 0;                 // [ESP+0x38]
-                    if (InfocardMapFind(static_cast<unsigned>(IdsInfo), &Entry))
+                    if (InfocardMapFind((unsigned)IdsInfo, &Entry))
                     {
                         // A section only when the visit bit and the
                         // entry's value for it are both set.
@@ -497,7 +497,7 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                         if ((VisitFlags & kVisitExtraInfo) != 0 && Entry->ExtraIds != 0)
                         {
                             AppendText(Card, kEmptyParagraph);
-                            LoadIdsIntoRdl(static_cast<unsigned>(Entry->ExtraIds), Card);
+                            LoadIdsIntoRdl((unsigned)Entry->ExtraIds, Card);
                         }
                     }
                 }
@@ -511,7 +511,7 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
             if (Player != nullptr)
             {
                 int const Capacity = G_NnTextScratchCapacity;
-                GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemName), G_NnTextScratchA,
+                GetIdsStringWWithRawFallback((unsigned)SystemName, G_NnTextScratchA,
                                              Capacity);
                 wcscpy(G_NnTextScratchB, G_NnTextScratchA);
                 GetIdsStringWWithRawFallback(IDS_SYSTEM_COMMA, G_NnTextScratchA, Capacity);
@@ -530,9 +530,9 @@ bool NnHelp::Create(Win3D* NewParent, void* Data)
                     // Its name (vt+0x84) after two line breaks, then its
                     // ids_info (vt+0x88) after an empty paragraph.
                     AppendText(Card, kDoubleLineBreak);
-                    LoadIdsIntoRdl(static_cast<unsigned>(Zone->GetName()), Card);
+                    LoadIdsIntoRdl((unsigned)Zone->GetName(), Card);
                     AppendText(Card, kEmptyParagraph);
-                    LoadIdsIntoRdl(static_cast<unsigned>(Zone->GetIdsInfo()), Card);
+                    LoadIdsIntoRdl((unsigned)Zone->GetIdsInfo(), Card);
                 }
             }
         }
@@ -661,8 +661,8 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
             // The hull (ids 0x457): ftol(hit / max * 100). The x87 divide and multiply are
             // carried in double here; only max is rounded to float.
             float const MaxHitPts = Simple->get_max_hit_pts();
-            int const Hull = static_cast<int>(static_cast<double>(Simple->get_hit_pts()) /
-                                              static_cast<double>(MaxHitPts) * 100.0);
+            int const Hull = (int)((double)Simple->get_hit_pts() /
+                                              (double)MaxHitPts * 100.0);
             GetIdsStringWWithRawFallback(IDS_HEALTH, G_NnTextScratchA, Capacity);
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
             FormatPercentLine(G_NnTextScratchA, Hull);
@@ -679,8 +679,8 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
                 // x87: skipped when not greater (or unordered).
                 if (ShieldMax > 0.0f)
                 {
-                    int const Shield = static_cast<int>(static_cast<double>(ShieldCur) /
-                                                        static_cast<double>(ShieldMax) * 100.0);
+                    int const Shield = (int)((double)ShieldCur /
+                                                        (double)ShieldMax * 100.0);
                     GetIdsStringWWithRawFallback(IDS_SHIELD, G_NnTextScratchA, Capacity);
                     wcscat(G_NnTextScratchB, G_NnTextScratchA);
                     FormatPercentLine(G_NnTextScratchA, Shield);
@@ -703,7 +703,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
                     wcscat(G_NnTextScratchB, GroupName);
                     wcscat(G_NnTextScratchB, kLineBreak);
 
-                    int const Vibe = static_cast<int>(Ship->VibeId); // [ESP+0x50], +0x104
+                    int const Vibe = (int)Ship->VibeId; // [ESP+0x50], +0x104
                     unsigned Affiliation = 0;                        // [ESP+0x44]
                     Reputation::Vibe::GetAffiliation(Vibe, Affiliation, false);
                     unsigned const AffiliationCard = Reputation::get_info_card(Affiliation);
@@ -759,9 +759,9 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
                 {
                     GoodInfo const* const Good = GoodList::find_by_archetype(Contents->Nickname.Id);
                     if (Good != nullptr)
-                        InfoIds = static_cast<unsigned>(Good->IdsInfo);
+                        InfoIds = (unsigned)Good->IdsInfo;
                     else
-                        InfoIds = static_cast<unsigned>(Contents->IdsInfo);
+                        InfoIds = (unsigned)Contents->IdsInfo;
                 }
             }
         }
@@ -778,7 +778,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
         if (Owner != nullptr && IsObjectClass(Owner, CObject::ClassEqObj))
         {
             CEqObj const* const EqObj = static_cast<CEqObj const*>(Owner);
-            int const Vibe = static_cast<int>(EqObj->VibeId); // [ESP+0x34]
+            int const Vibe = (int)EqObj->VibeId; // [ESP+0x34]
             unsigned Infocard = 0;                            // [ESP+0x10]
             Reputation::Vibe::GetInfocard(Vibe, Infocard);
             if (Infocard != 0)
@@ -797,7 +797,7 @@ void NnHelp::ShowObjectInfo(IObjRW* Object)
                     AppendText(Card, kLineBreak);
                     if ((Visit & kVisitExtraInfo) != 0 && Entry->ExtraIds != 0)
                     {
-                        LoadIdsIntoRdl(static_cast<unsigned>(Entry->ExtraIds), Card);
+                        LoadIdsIntoRdl((unsigned)Entry->ExtraIds, Card);
                         AppendText(Card, kLineBreak);
                     }
                 }

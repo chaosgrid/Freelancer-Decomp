@@ -30,7 +30,7 @@ namespace
     int FtolTrunc(float Value)
     {
         // MSVCRT _ftol: convert toward zero.
-        return static_cast<int>(Value);
+        return (int)Value;
     }
 
     void ClearLine()
@@ -41,7 +41,7 @@ namespace
     void FlushLine(RenderDisplayList& OutRdl)
     {
         const size_t Len = wcslen(G_DealerStatLine);
-        AppendTextMaybeXmlRdl(G_DealerStatLine, static_cast<unsigned int>(Len), OutRdl, false);
+        AppendTextMaybeXmlRdl(G_DealerStatLine, (unsigned int)Len, OutRdl, false);
         ClearLine();
     }
 
@@ -65,7 +65,7 @@ namespace
 
     void EmitFloat2Newline(wchar_t* Dest, float Value)
     {
-        _snwprintf(Dest, 255, L"%0.2f\n", static_cast<double>(Value));
+        _snwprintf(Dest, 255, L"%0.2f\n", (double)Value);
         Dest[255] = L'\0';
     }
 
@@ -91,7 +91,7 @@ namespace
     // HpAttachmentType band → class IDS; returns 0 if outside the five special bands.
     unsigned ClassIdsForHpType(HpAttachmentType Hp)
     {
-        const int Value = static_cast<int>(Hp);
+        const int Value = (int)Hp;
         if (Value >= 0x0f && Value <= 0x18)
             return 0x395;
         if (Value >= 0x19 && Value <= 0x22)
@@ -108,7 +108,7 @@ namespace
     // Tech level 1..10 inside a special band; 0 if unknown (matches jumptable case 10).
     int TechLevelForHpType(HpAttachmentType Hp)
     {
-        const int Value = static_cast<int>(Hp);
+        const int Value = (int)Hp;
         int BandStart = 0;
         if (Value >= 0x0f && Value <= 0x18)
             BandStart = 0x0f;
@@ -253,12 +253,12 @@ namespace
 
     HpAttachmentType MaxGunHpType(Archetype::Gun* Gun)
     {
-        HpAttachmentType Best = static_cast<HpAttachmentType>(0);
+        HpAttachmentType Best = (HpAttachmentType)0;
         const int Count = Gun->get_number_of_hp_types();
         for (int Index = 0; Index < Count; ++Index)
         {
             const HpAttachmentType Hp = Gun->get_hp_type_by_index(Index);
-            if (static_cast<int>(Best) < static_cast<int>(Hp))
+            if ((int)Best < (int)Hp)
                 Best = Hp;
         }
         return Best;

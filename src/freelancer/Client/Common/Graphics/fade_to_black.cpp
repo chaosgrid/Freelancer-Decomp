@@ -189,7 +189,7 @@ void UpdateFade(float DeltaSeconds)
         G_bFadeSkipStep = false;
         DeltaSeconds = 0.0f;
     }
-    else if (static_cast<double>(DeltaSeconds) > kMaxFadeStepCompare)
+    else if ((double)DeltaSeconds > kMaxFadeStepCompare)
     {
         DeltaSeconds = kMaxFadeStepSeconds;
     }
@@ -201,8 +201,8 @@ void UpdateFade(float DeltaSeconds)
     if (G_FadeLevel < G_FadeTarget)
     {
         // One rounding at the store (x87).
-        G_FadeLevel = static_cast<float>(static_cast<double>(G_FadeSpeed) * DeltaSeconds +
-                                         static_cast<double>(G_FadeLevel));
+        G_FadeLevel = (float)((double)G_FadeSpeed * DeltaSeconds +
+                                         (double)G_FadeLevel);
         if (!(G_FadeLevel >= G_FadeTarget))
             return;
         G_FadeLevel = G_FadeTarget;
@@ -218,8 +218,8 @@ void UpdateFade(float DeltaSeconds)
     }
 
     // One rounding at the store (x87).
-    G_FadeLevel = static_cast<float>(static_cast<double>(G_FadeLevel) -
-                                     static_cast<double>(G_FadeSpeed) * DeltaSeconds);
+    G_FadeLevel = (float)((double)G_FadeLevel -
+                                     (double)G_FadeSpeed * DeltaSeconds);
     if (!(G_FadeLevel <= G_FadeTarget))
         return;
     G_FadeLevel = G_FadeTarget;
@@ -255,8 +255,8 @@ void DrawFade(ICamera* Cam)
     // -- not the options object's requested mode.
     int Left = 0;
     int Top = 0;
-    int Right = static_cast<int>(G_RenderSurfaceWidth);
-    int Bottom = static_cast<int>(G_RenderSurfaceHeight);
+    int Right = (int)G_RenderSurfaceWidth;
+    int Bottom = (int)G_RenderSurfaceHeight;
     if (Cam != nullptr)
     {
         // The space camera from LAB_0054b000, the room camera (FUN_00438c90) from FUN_00558c10.
@@ -271,10 +271,10 @@ void DrawFade(ICamera* Cam)
 
     // Each corner pushed half a pixel outward.
     Win3DBegin(kWin3DQuads);
-    Win3DVertex3f(static_cast<float>(Left) - 0.5f, static_cast<float>(Top) - 0.5f, 0.0f);
-    Win3DVertex3f(static_cast<float>(Right) + 0.5f, static_cast<float>(Top) - 0.5f, 0.0f);
-    Win3DVertex3f(static_cast<float>(Right) + 0.5f, static_cast<float>(Bottom) + 0.5f, 0.0f);
-    Win3DVertex3f(static_cast<float>(Left) - 0.5f, static_cast<float>(Bottom) + 0.5f, 0.0f);
+    Win3DVertex3f((float)Left - 0.5f, (float)Top - 0.5f, 0.0f);
+    Win3DVertex3f((float)Right + 0.5f, (float)Top - 0.5f, 0.0f);
+    Win3DVertex3f((float)Right + 0.5f, (float)Bottom + 0.5f, 0.0f);
+    Win3DVertex3f((float)Left - 0.5f, (float)Bottom + 0.5f, 0.0f);
     Win3DEnd();
 
     // Depth test and write go back on; culling and blending are NOT restored, as in retail.

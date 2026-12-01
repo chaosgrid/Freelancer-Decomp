@@ -50,12 +50,12 @@ namespace
     // The UIListBox rows carry the CharacterInfo* as their data word.
     int InfoToItemData(CCharacterSet::CharacterInfo* Info)
     {
-        return static_cast<int>(reinterpret_cast<intptr_t>(Info));
+        return (int)reinterpret_cast<intptr_t>(Info);
     }
 
     CCharacterSet::CharacterInfo* ItemDataToInfo(int Data)
     {
-        return reinterpret_cast<CCharacterSet::CharacterInfo*>(static_cast<intptr_t>(Data));
+        return reinterpret_cast<CCharacterSet::CharacterInfo*>((intptr_t)Data);
     }
 
     void AppendStyle(UiRichTextWin* Win, unsigned short Style)
@@ -95,7 +95,7 @@ namespace
         int Row = 2;
         for (int Index = 0; Index < 3; ++Index, --Row)
         {
-            double const V = static_cast<double>(Row) * 0.1 + SlideT;
+            double const V = (double)Row * 0.1 + SlideT;
             Vector Position;
             if (V > 0.0)
             {
@@ -103,7 +103,7 @@ namespace
             }
             else
             {
-                Position = {static_cast<float>(V), 0.0f, 0.0f};
+                Position = {(float)V, 0.0f, 0.0f};
             }
             Images[Index]->SetPosition(&Position);
         }
@@ -153,7 +153,7 @@ PageCharacterSelectSingle::~PageCharacterSelectSingle()
 void PageCharacterSelectSingle::Destroy()
 {
     // LAB_0056b240. Hidden first.
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
 
     // Every child is destroyed; the StaticControls IntroFocus built are also deleted. The class
     // name is copied before Destroy and compared afterwards (14 bytes, terminator included).
@@ -248,7 +248,7 @@ bool PageCharacterSelectSingle::Create(Win3D* NewParent, void* /*Payload*/)
         for (unsigned Index = 0; Index < Count; ++Index)
         {
             CCharacterSet::CharacterInfo* const Info =
-                G_LoginMgr.CharacterAt(static_cast<int>(Index));
+                G_LoginMgr.CharacterAt((int)Index);
             if (Info == nullptr || Info->bIsRestart != 0)
                 continue;
             FCharSelectSingleEntry Entry;
@@ -265,22 +265,22 @@ bool PageCharacterSelectSingle::Create(Win3D* NewParent, void* /*Payload*/)
             ++Added;
         }
 
-        CharScroll->SetRange(0.0f, static_cast<float>(Added));
+        CharScroll->SetRange(0.0f, (float)Added);
         CharScroll->SetPage(20.0f);
         CharScroll->SetStep(1.0f);
         CharScroll->SetValue(0.0f);
         UpdateScrollVisibility();
 
-        CharSelDesc->FirstVisible = static_cast<int>(CharScroll->GetValue());
-        CharSelTime->FirstVisible = static_cast<int>(CharScroll->GetValue());
+        CharSelDesc->FirstVisible = (int)CharScroll->GetValue();
+        CharSelTime->FirstVisible = (int)CharScroll->GetValue();
     }
 
     CharacterShip->ClearContent();
     LoadCharacter->Flags =
-        static_cast<unsigned char>(LoadCharacter->Flags | kWin3DActive | kWin3DVisible);
+        (unsigned char)(LoadCharacter->Flags | kWin3DActive | kWin3DVisible);
     DeleteCharacter->Flags =
-        static_cast<unsigned char>(DeleteCharacter->Flags | kWin3DActive | kWin3DVisible);
-    MainMenu->Flags = static_cast<unsigned char>(MainMenu->Flags | kWin3DActive | kWin3DVisible);
+        (unsigned char)(DeleteCharacter->Flags | kWin3DActive | kWin3DVisible);
+    MainMenu->Flags = (unsigned char)(MainMenu->Flags | kWin3DActive | kWin3DVisible);
 
     CharSelDesc->bDrawFrame = 0;
     CharSelDesc->bDrawRowRules = 1;
@@ -331,7 +331,7 @@ bool PageCharacterSelectSingle::Create(Win3D* NewParent, void* /*Payload*/)
     // Retail repeats ShowDetails(nullptr)'s dash fill here, without the button changes.
     {
         RenderDisplayList Dash;
-        AppendTextMaybeXmlRdl(kDashText, static_cast<unsigned>(wcslen(kDashText)), Dash, false);
+        AppendTextMaybeXmlRdl(kDashText, (unsigned)wcslen(kDashText), Dash, false);
         CharacterShip->ClearContent();
         AppendStyle(CharacterShip, 0x5724);
         CharacterShip->AppendContent(Dash);
@@ -356,10 +356,10 @@ void PageCharacterSelectSingle::UpdateScrollVisibility()
     // FUN_0056bd10.
     if (CharSelDesc->ItemCount - 0x14 >= 1)
         CharScroll->Flags =
-            static_cast<unsigned char>(CharScroll->Flags | kWin3DActive | kWin3DVisible);
+            (unsigned char)(CharScroll->Flags | kWin3DActive | kWin3DVisible);
     else
         CharScroll->Flags =
-            static_cast<unsigned char>(CharScroll->Flags & ~(kWin3DActive | kWin3DVisible));
+            (unsigned char)(CharScroll->Flags & ~(kWin3DActive | kWin3DVisible));
 }
 
 void PageCharacterSelectSingle::ShowDetails(CCharacterSet::CharacterInfo const* Info)
@@ -368,7 +368,7 @@ void PageCharacterSelectSingle::ShowDetails(CCharacterSet::CharacterInfo const* 
     if (Info == nullptr)
     {
         RenderDisplayList Dash;
-        AppendTextMaybeXmlRdl(kDashText, static_cast<unsigned>(wcslen(kDashText)), Dash, false);
+        AppendTextMaybeXmlRdl(kDashText, (unsigned)wcslen(kDashText), Dash, false);
         CharacterShip->ClearContent();
         AppendStyle(CharacterShip, 0x5724);
         CharacterShip->AppendContent(Dash);
@@ -381,8 +381,8 @@ void PageCharacterSelectSingle::ShowDetails(CCharacterSet::CharacterInfo const* 
         CharacterLocation->ClearContent();
         AppendStyle(CharacterLocation, 0x5724);
         CharacterLocation->AppendContent(Dash);
-        LoadCharacter->Flags = static_cast<unsigned char>(LoadCharacter->Flags & ~kWin3DActive);
-        DeleteCharacter->Flags = static_cast<unsigned char>(DeleteCharacter->Flags & ~kWin3DActive);
+        LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags & ~kWin3DActive);
+        DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags & ~kWin3DActive);
         LoadCharacter->bInteractive = 0;
         DeleteCharacter->bInteractive = 0;
         return;
@@ -393,14 +393,14 @@ void PageCharacterSelectSingle::ShowDetails(CCharacterSet::CharacterInfo const* 
     CharacterMoney->ClearContent();
     AppendStyle(CharacterMoney, 0x5724);
     RenderDisplayList MoneyText;
-    AppendTextAsRdl(Number, static_cast<unsigned>(wcslen(Number)), MoneyText, false);
+    AppendTextAsRdl(Number, (unsigned)wcslen(Number), MoneyText, false);
     CharacterMoney->AppendContent(MoneyText);
 
     swprintf(Number, 0x80, L"%d", Info->Rank);
     CharacterRank->ClearContent();
     AppendStyle(CharacterRank, 0x5724);
     RenderDisplayList RankText;
-    AppendTextAsRdl(Number, static_cast<unsigned>(wcslen(Number)), RankText, false);
+    AppendTextAsRdl(Number, (unsigned)wcslen(Number), RankText, false);
     CharacterRank->AppendContent(RankText);
 
     // The ship's name only with a ship archetype that resolves; a missed lookup leaves the
@@ -412,12 +412,12 @@ void PageCharacterSelectSingle::ShowDetails(CCharacterSet::CharacterInfo const* 
         if (Ship != nullptr)
         {
             wchar_t ShipName[0x80];
-            if (GetIdsStringWWithRawFallback(static_cast<unsigned>(Ship->IdsName), ShipName,
+            if (GetIdsStringWWithRawFallback((unsigned)Ship->IdsName, ShipName,
                                              0x80) == 0)
                 ShipName[0] = L'\0';
             AppendStyle(CharacterShip, 0x5724);
             RenderDisplayList ShipText;
-            AppendTextAsRdl(ShipName, static_cast<unsigned>(wcslen(ShipName)), ShipText, false);
+            AppendTextAsRdl(ShipName, (unsigned)wcslen(ShipName), ShipText, false);
             CharacterShip->AppendContent(ShipText);
         }
     }
@@ -432,18 +432,18 @@ void PageCharacterSelectSingle::ShowDetails(CCharacterSet::CharacterInfo const* 
         unsigned const Length = GetIdsStringWWithRawFallback(
             (unsigned)System->GetStridName(), Buffer, 0x1000);
         if (Length == 0)
-            SystemName.Assign(L"IDS?", 0xffffffffu);
+            SystemName.Assign(L"IDS?", 0xffffffff);
         else
             SystemName.Assign(Buffer, Length);
         AppendStyle(CharacterLocation, 0x5724);
         RenderDisplayList LocationText;
-        AppendTextAsRdl(SystemName.Text, static_cast<unsigned>(wcslen(SystemName.Text)),
+        AppendTextAsRdl(SystemName.Text, (unsigned)wcslen(SystemName.Text),
                         LocationText, false);
         CharacterLocation->AppendContent(LocationText);
     }
 
-    LoadCharacter->Flags = static_cast<unsigned char>(LoadCharacter->Flags | kWin3DActive);
-    DeleteCharacter->Flags = static_cast<unsigned char>(DeleteCharacter->Flags | kWin3DActive);
+    LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags | kWin3DActive);
+    DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags | kWin3DActive);
     LoadCharacter->bInteractive = 1;
     DeleteCharacter->bInteractive = 1;
 }
@@ -505,12 +505,12 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
             {
                 // The confirm box said yes: everything live again.
                 bDeletePending = 0;
-                CharScroll->Flags = static_cast<unsigned char>(CharScroll->Flags | kWin3DActive);
-                CharSelDesc->Flags = static_cast<unsigned char>(CharSelDesc->Flags | kWin3DActive);
-                CharSelTime->Flags = static_cast<unsigned char>(CharSelTime->Flags | kWin3DActive);
-                MainMenu->Flags = static_cast<unsigned char>(MainMenu->Flags | kWin3DActive);
-                LoadCharacter->Flags = static_cast<unsigned char>(LoadCharacter->Flags | kWin3DActive);
-                DeleteCharacter->Flags = static_cast<unsigned char>(DeleteCharacter->Flags | kWin3DActive);
+                CharScroll->Flags = (unsigned char)(CharScroll->Flags | kWin3DActive);
+                CharSelDesc->Flags = (unsigned char)(CharSelDesc->Flags | kWin3DActive);
+                CharSelTime->Flags = (unsigned char)(CharSelTime->Flags | kWin3DActive);
+                MainMenu->Flags = (unsigned char)(MainMenu->Flags | kWin3DActive);
+                LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags | kWin3DActive);
+                DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags | kWin3DActive);
                 MainMenu->bInteractive = 1;
                 LoadCharacter->bInteractive = 1;
                 DeleteCharacter->bInteractive = 1;
@@ -537,7 +537,7 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
                     float Min = 0.0f;
                     float Max = 0.0f;
                     CharScroll->GetRange(&Min, &Max);
-                    CharScroll->SetRange(Min, static_cast<float>(Max - 1.0f));
+                    CharScroll->SetRange(Min, (float)(Max - 1.0f));
                     ShowDetails(nullptr);
                     RefillLists();
                     return true;
@@ -565,12 +565,12 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
             // First press: the confirm box over the page; everything inactive until it answers
             // (0x3006).
             bDeletePending = 1;
-            CharScroll->Flags = static_cast<unsigned char>(CharScroll->Flags & ~kWin3DActive);
-            CharSelDesc->Flags = static_cast<unsigned char>(CharSelDesc->Flags & ~kWin3DActive);
-            CharSelTime->Flags = static_cast<unsigned char>(CharSelTime->Flags & ~kWin3DActive);
-            MainMenu->Flags = static_cast<unsigned char>(MainMenu->Flags & ~kWin3DActive);
-            LoadCharacter->Flags = static_cast<unsigned char>(LoadCharacter->Flags & ~kWin3DActive);
-            DeleteCharacter->Flags = static_cast<unsigned char>(DeleteCharacter->Flags & ~kWin3DActive);
+            CharScroll->Flags = (unsigned char)(CharScroll->Flags & ~kWin3DActive);
+            CharSelDesc->Flags = (unsigned char)(CharSelDesc->Flags & ~kWin3DActive);
+            CharSelTime->Flags = (unsigned char)(CharSelTime->Flags & ~kWin3DActive);
+            MainMenu->Flags = (unsigned char)(MainMenu->Flags & ~kWin3DActive);
+            LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags & ~kWin3DActive);
+            DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags & ~kWin3DActive);
             MainMenu->bInteractive = 0;
             LoadCharacter->bInteractive = 0;
             DeleteCharacter->bInteractive = 0;
@@ -589,12 +589,12 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
             return false;
 
         bDeletePending = 0;
-        CharScroll->Flags = static_cast<unsigned char>(CharScroll->Flags | kWin3DActive);
-        CharSelDesc->Flags = static_cast<unsigned char>(CharSelDesc->Flags | kWin3DActive);
-        CharSelTime->Flags = static_cast<unsigned char>(CharSelTime->Flags | kWin3DActive);
-        MainMenu->Flags = static_cast<unsigned char>(MainMenu->Flags | kWin3DActive);
-        LoadCharacter->Flags = static_cast<unsigned char>(LoadCharacter->Flags | kWin3DActive);
-        DeleteCharacter->Flags = static_cast<unsigned char>(DeleteCharacter->Flags | kWin3DActive);
+        CharScroll->Flags = (unsigned char)(CharScroll->Flags | kWin3DActive);
+        CharSelDesc->Flags = (unsigned char)(CharSelDesc->Flags | kWin3DActive);
+        CharSelTime->Flags = (unsigned char)(CharSelTime->Flags | kWin3DActive);
+        MainMenu->Flags = (unsigned char)(MainMenu->Flags | kWin3DActive);
+        LoadCharacter->Flags = (unsigned char)(LoadCharacter->Flags | kWin3DActive);
+        DeleteCharacter->Flags = (unsigned char)(DeleteCharacter->Flags | kWin3DActive);
         MainMenu->bInteractive = 1;
         LoadCharacter->bInteractive = 1;
         DeleteCharacter->bInteractive = 1;
@@ -605,7 +605,7 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
     {
         // A click on row B (from ListBox::MouseEvent) selects it in both lists when
         // -1 <= B < count; the details follow even for an out-of-range B.
-        int const Row = static_cast<int>(B);
+        int const Row = (int)B;
         if (Row >= -1 && Row < CharSelDesc->ItemCount)
             CharSelDesc->SelectedIndex = Row;
         if (Row >= -1 && Row < CharSelTime->ItemCount)
@@ -644,8 +644,8 @@ bool PageCharacterSelectSingle::ProcessMessage(unsigned Msg, unsigned A, unsigne
     if (Msg == kWinMsgScroll)
     {
         // The bar moved.
-        CharSelDesc->FirstVisible = static_cast<int>(CharScroll->GetValue());
-        CharSelTime->FirstVisible = static_cast<int>(CharScroll->GetValue());
+        CharSelDesc->FirstVisible = (int)CharScroll->GetValue();
+        CharSelTime->FirstVisible = (int)CharScroll->GetValue();
         return true;
     }
     return false;
@@ -668,7 +668,7 @@ void PageCharacterSelectSingle::RefillLists()
 
     for (unsigned Index = 0; Index < Count; ++Index)
     {
-        CCharacterSet::CharacterInfo* const Info = G_LoginMgr.CharacterAt(static_cast<int>(Index));
+        CCharacterSet::CharacterInfo* const Info = G_LoginMgr.CharacterAt((int)Index);
         if (Info == nullptr || Info->bIsRestart != 0)
             continue;
         FCharSelectSingleEntry Entry;
@@ -685,13 +685,13 @@ void PageCharacterSelectSingle::RefillLists()
         ++Added;
     }
 
-    CharScroll->SetRange(0.0f, static_cast<float>(Added));
+    CharScroll->SetRange(0.0f, (float)Added);
     CharScroll->SetPage(20.0f);
     CharScroll->SetStep(1.0f);
     CharScroll->SetValue(0.0f);
     UpdateScrollVisibility(); // inlined in retail
-    CharSelDesc->FirstVisible = static_cast<int>(CharScroll->GetValue());
-    CharSelTime->FirstVisible = static_cast<int>(CharScroll->GetValue());
+    CharSelDesc->FirstVisible = (int)CharScroll->GetValue();
+    CharSelTime->FirstVisible = (int)CharScroll->GetValue();
 }
 
 void PageCharacterSelectSingle::Update()
@@ -755,9 +755,9 @@ void PageCharacterSelectSingle::Update()
         else
         {
             // -1.5 is DAT_005e2bb0.
-            Vector const BigPosition = {static_cast<float>(SlideT * -1.5), 0.0f, 0.0f};
+            Vector const BigPosition = {(float)(SlideT * -1.5), 0.0f, 0.0f};
             BigBox->SetPosition(&BigPosition);
-            Vector const SmallPosition = {0.0f, static_cast<float>(SlideT), 0.0f};
+            Vector const SmallPosition = {0.0f, (float)SlideT, 0.0f};
             SmallBox->SetPosition(&SmallPosition);
         }
 
@@ -788,9 +788,9 @@ void PageCharacterSelectSingle::Update()
         }
         else
         {
-            Vector const BigPosition = {static_cast<float>(SlideT * -1.5), 0.0f, 0.0f};
+            Vector const BigPosition = {(float)(SlideT * -1.5), 0.0f, 0.0f};
             BigBox->SetPosition(&BigPosition);
-            Vector const SmallPosition = {0.0f, static_cast<float>(SlideT), 0.0f};
+            Vector const SmallPosition = {0.0f, (float)SlideT, 0.0f};
             SmallBox->SetPosition(&SmallPosition);
         }
     }

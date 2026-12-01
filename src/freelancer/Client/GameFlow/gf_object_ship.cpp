@@ -239,11 +239,11 @@ void FObjectShipEngineFx::Update(float Delta)
     if (bStopping == 0)
     {
         // x87 compare: a negative or NaN Lifetime is endless.
-        if (!(static_cast<double>(Lifetime) >= 0.0))
+        if (!((double)Lifetime >= 0.0))
             return;
         // The float is stored, the unrounded difference compared; a NaN keeps counting.
-        double const Remaining = static_cast<double>(Lifetime) - static_cast<double>(Delta);
-        Lifetime = static_cast<float>(Remaining);
+        double const Remaining = (double)Lifetime - (double)Delta;
+        Lifetime = (float)Remaining;
         if (Remaining > 0.0 || Remaining != Remaining)
             return;
         if (Particles.Effect != nullptr)
@@ -255,7 +255,7 @@ void FObjectShipEngineFx::Update(float Delta)
 
     // Stopping: only the low byte of the result is tested.
     GENRESULT const Done = Particles.Effect->IsFinished(reinterpret_cast<void*>(4));
-    if ((static_cast<unsigned>(Done) & 0xffu) != 0)
+    if (((unsigned)Done & 0xff) != 0)
         Particles.Destroy();
 }
 
@@ -453,7 +453,7 @@ void FObjectShip::Update(double DeltaSeconds)
         EngineFx[Index].Update(Delta);
     }
 
-    DALib::g_Anim->MixerWalk(static_cast<unsigned long>(Instance), Delta);
+    DALib::g_Anim->MixerWalk((unsigned long)Instance, Delta);
     DALib::g_Engine->UpdateInstance(Instance, 0, AsOpaqueDword(Delta));
     if (bRunningLights != 0)
         Visuals.UpdateFlashLights(Delta);
@@ -481,7 +481,7 @@ void FObjectShip::DrawOpaque(ICamera* Camera)
     if (bShadow != 0)
     {
         float const Height = GetFloorHeight();
-        Owner->DrawShadow(static_cast<unsigned long>(Instance), Height, 0);
+        Owner->DrawShadow((unsigned long)Instance, Height, 0);
     }
     Owner->DrawObject(this);
 }
@@ -796,7 +796,7 @@ void FDealerShipObject::Load(FDealerShipDesc const& Desc)
     // FUN_00443920.
     bShadow = Desc.bShadow;
     // 1.6f is the float DAT_005cb908.
-    SetFloorHeight(static_cast<float>(static_cast<double>(Desc.Height) - static_cast<double>(1.6f)));
+    SetFloorHeight((float)((double)Desc.Height - (double)1.6f));
 
     // The material entries go into RoomObject +0x20.
     Archetype::ICliObj* const Companion = Desc.Ship->Companion;
@@ -825,7 +825,7 @@ void FDealerShipObject::Load(FDealerShipDesc const& Desc)
 void FDealerShipObject::Update(double DeltaSeconds)
 {
     // LAB_00443a10. No option test.
-    DALib::g_Engine->UpdateInstance(Instance, 0, AsOpaqueDword(static_cast<float>(DeltaSeconds)));
+    DALib::g_Engine->UpdateInstance(Instance, 0, AsOpaqueDword((float)DeltaSeconds));
 }
 
 InstanceIndex FDealerShipObject::GetEngineInstance()
@@ -840,7 +840,7 @@ void FDealerShipObject::DrawOpaque(ICamera* /*Camera*/)
     if (bShadow != 0)
     {
         float const Height = GetFloorHeight();
-        Owner->DrawShadow(static_cast<unsigned long>(Instance), Height, 0);
+        Owner->DrawShadow((unsigned long)Instance, Height, 0);
     }
     Owner->DrawObject(this);
 }
@@ -914,7 +914,7 @@ void GfShipApplyCollisionDamage(InstanceIndex InstancePtr)
             ParentKey.Name = HpName;
             ParentKey.Crc = DACOM_CRC::GetCRC32(HpName);
             long const Parent = Summary.find_name_instance(HpName);
-            DALib::g_Hardpoint->ConnectHardpoints(static_cast<intptr_t>(Parent),
+            DALib::g_Hardpoint->ConnectHardpoints((intptr_t)Parent,
                                                 &ParentKey, Child, &ChildKey);
         }
     }
@@ -931,7 +931,7 @@ void GfShipPlaceOnMount(InstanceIndex Instance, Csys const* Frame)
     Key.Name = "HpMount";
     Key.Crc = DACOM_CRC::GetCRC32("HpMount");
     HardpointInfo Mount;
-    if ((DALib::g_Hardpoint->GetHardpoint(ArchHandle, &Key, &Mount) & 0xffu) == 0)
+    if ((DALib::g_Hardpoint->GetHardpoint(ArchHandle, &Key, &Mount) & 0xff) == 0)
     {
         Mount.Position = {0.0f, 0.0f, 0.0f};
         MatrixSetIdentity(Mount.Orient);

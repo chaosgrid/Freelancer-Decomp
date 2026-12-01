@@ -146,7 +146,7 @@ namespace
 
     bool IsClass(CObject const* Object, unsigned Mask)
     {
-        return (static_cast<unsigned>(Object->ObjectClass) & Mask) == Mask;
+        return ((unsigned)Object->ObjectClass & Mask) == Mask;
     }
 
     // (class & 0x503) == 0x503, else null.
@@ -217,8 +217,8 @@ namespace
 
     bool IsShortNameShown(unsigned ShortName)
     {
-        return ShortName != 0 && ShortName != 0xffffffffu && ShortName != 0x30386u &&
-               ShortName != 0x303b8u;
+        return ShortName != 0 && ShortName != 0xffffffff && ShortName != 0x30386 &&
+               ShortName != 0x303b8;
     }
 
     // FUN_004347e0 into Buf; a zero result leaves an empty string (retail clears it at each
@@ -310,9 +310,9 @@ namespace
         int CursorY = 0;
         GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
         Vector Local;
-        Local.x = static_cast<float>((static_cast<double>(CursorX) - Cam->ScreenCenterX) /
+        Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
                                      Cam->XScale * Cam->ZNear);
-        Local.y = static_cast<float>((static_cast<double>(CursorY) - Cam->ScreenCenterY) /
+        Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
                                      Cam->YScale * Cam->ZNear);
         Local.z = -Cam->ZNear;
         Matrix Orientation;
@@ -330,12 +330,12 @@ namespace
         {
             Win3DTransformByMatrix(World, Orientation, Local); // FUN_00423b90
         }
-        double const Inv = 1.0 / sqrt(static_cast<double>(World.x) * World.x +
-                                      static_cast<double>(World.y) * World.y +
-                                      static_cast<double>(World.z) * World.z);
-        OutRay->x = static_cast<float>(World.x * Inv);
-        OutRay->y = static_cast<float>(World.y * Inv);
-        OutRay->z = static_cast<float>(World.z * Inv);
+        double const Inv = 1.0 / sqrt((double)World.x * World.x +
+                                      (double)World.y * World.y +
+                                      (double)World.z * World.z);
+        OutRay->x = (float)(World.x * Inv);
+        OutRay->y = (float)(World.y * Inv);
+        OutRay->z = (float)(World.z * Inv);
     }
 
     // The label both name paths of the layout pass build: the client object's Font::String
@@ -352,13 +352,13 @@ namespace
         Measure->MeasureString(Size, Name, -1);
         // Port-only Hor+: the list is interface, sized by height; its limit follows the width
         // of a 4:3 surface of this height (retail: the surface width).
-        float const Limit = static_cast<float>(
+        float const Limit = (float)(
             WidescreenEquivalentSurfaceWidth() * kLabelWidthScale * kLabelWidthFactor);
         // Width is loaded as unsigned (FILD qword {W, 0}); the loop leaves once it is not above
         // the limit or the compare is unordered.
-        while (static_cast<double>(static_cast<unsigned>(Size[0])) > Limit)
+        while ((double)(unsigned)Size[0] > Limit)
         {
-            int const Last = static_cast<int>(wcslen(Name)) - 1;
+            int const Last = (int)wcslen(Name) - 1;
             if (Last <= 0)
             {
                 break;
@@ -417,10 +417,10 @@ FHudContactEntry::FHudContactEntry(int InKind, IObjRW* Obj, float InDistance, un
         {
             Vector Center;
             float const Radius = Watched->cobject()->get_physical_radius_r(Center);
-            double const Dx = static_cast<double>(Center.x) - G_ContactPlayerPos.x;
-            double const Dy = static_cast<double>(Center.y) - G_ContactPlayerPos.y;
-            double const Dz = static_cast<double>(Center.z) - G_ContactPlayerPos.z;
-            Distance = static_cast<float>(sqrt(Dz * Dz + Dy * Dy + Dx * Dx) - Radius);
+            double const Dx = (double)Center.x - G_ContactPlayerPos.x;
+            double const Dy = (double)Center.y - G_ContactPlayerPos.y;
+            double const Dz = (double)Center.z - G_ContactPlayerPos.z;
+            Distance = (float)(sqrt(Dz * Dz + Dy * Dy + Dx * Dx) - Radius);
             if (Distance < 0.0f)
             {
                 Distance = 0.0f;
@@ -437,10 +437,10 @@ FHudContactEntry::FHudContactEntry(int InKind, IObjRW* Obj, float InDistance, un
         else
         {
             FPlayerWaypointRecord* const Record = GetPlayerWaypointRetail(Index);
-            double const Dx = static_cast<double>(Record->Pos.x) - G_ContactPlayerPos.x;
-            double const Dy = static_cast<double>(Record->Pos.y) - G_ContactPlayerPos.y;
-            double const Dz = static_cast<double>(Record->Pos.z) - G_ContactPlayerPos.z;
-            Distance = static_cast<float>(sqrt(Dz * Dz + Dy * Dy + Dx * Dx));
+            double const Dx = (double)Record->Pos.x - G_ContactPlayerPos.x;
+            double const Dy = (double)Record->Pos.y - G_ContactPlayerPos.y;
+            double const Dz = (double)Record->Pos.z - G_ContactPlayerPos.z;
+            Distance = (float)sqrt(Dz * Dz + Dy * Dy + Dx * Dx);
             if (Record->ObjectId != 0)
             {
                 // On an object -- the distance truncated (ftol) and the object's physical radius
@@ -448,10 +448,10 @@ FHudContactEntry::FHudContactEntry(int InKind, IObjRW* Obj, float InDistance, un
                 FClientGameobj* const Gameobj = ClientObjDb_FindObject(Record->ObjectId, 0);
                 if (Gameobj != nullptr)
                 {
-                    Distance = static_cast<float>(static_cast<int>(Distance));
+                    Distance = (float)(int)Distance;
                     Vector Center;
                     float const Radius = Gameobj->cobject()->get_physical_radius_r(Center);
-                    Distance = static_cast<float>(static_cast<double>(Distance) - Radius);
+                    Distance = (float)((double)Distance - Radius);
                 }
             }
         }
@@ -489,21 +489,21 @@ FHudContactEntry::FHudContactEntry(int InKind, IObjRW* Obj, float InDistance, un
             }
             // Retail stores the differences as floats; z is multiplied by its unrounded self,
             // y and x are squared as floats.
-            double const Dx = static_cast<double>(Pos.x) - G_ContactPlayerPos.x;
-            double const Dy = static_cast<double>(Pos.y) - G_ContactPlayerPos.y;
-            double const Dz = static_cast<double>(Pos.z) - G_ContactPlayerPos.z;
-            float const DxF = static_cast<float>(Dx);
-            float const DyF = static_cast<float>(Dy);
-            float const DzF = static_cast<float>(Dz);
-            Distance = static_cast<float>(sqrt(Dz * DzF + static_cast<double>(DyF) * DyF +
-                                               static_cast<double>(DxF) * DxF));
+            double const Dx = (double)Pos.x - G_ContactPlayerPos.x;
+            double const Dy = (double)Pos.y - G_ContactPlayerPos.y;
+            double const Dz = (double)Pos.z - G_ContactPlayerPos.z;
+            float const DxF = (float)Dx;
+            float const DyF = (float)Dy;
+            float const DzF = (float)Dz;
+            Distance = (float)sqrt(Dz * DzF + (double)DyF * DyF +
+                                               (double)DxF * DxF);
             IObjRW* const Resolved = Waypoint->ResolveObject();
             if (Resolved != nullptr)
             {
-                Distance = static_cast<float>(static_cast<int>(Distance));
+                Distance = (float)(int)Distance;
                 Vector Center;
                 float const Radius = Resolved->cobject()->get_physical_radius_r(Center);
-                Distance = static_cast<float>(static_cast<double>(Distance) - Radius);
+                Distance = (float)((double)Distance - Radius);
             }
         }
     }
@@ -588,7 +588,7 @@ bool HUD_ContactList::Create(Win3D* NewParent, void* Data)
     Vector const TitlePos = {-0.189f, 0.043f, 0.0f};   // 0xbe418937, 0x3d3020c5
     FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &TitlePos, nullptr, 0.269f,
                                        0.015f, 1.7f, IDS_FORMATION, 1, 0, 1);
-    FormationTitle->Flags = static_cast<unsigned char>(FormationTitle->Flags & ~(kWin3DActive | kWin3DVisible));
+    FormationTitle->Flags = (unsigned char)(FormationTitle->Flags & ~(kWin3DActive | kWin3DVisible));
 
     for (int Index = 0; Index < 8; ++Index)
     {
@@ -596,17 +596,17 @@ bool HUD_ContactList::Create(Win3D* NewParent, void* Data)
         _snprintf(ControlName, 0x100, "ContactListRangeText%d", Index);
         // The row's top stays unrounded for the range text and is rounded to float for the
         // name text.
-        double const RowTop = static_cast<double>(kRowTop) -
-                              static_cast<double>(Index) * static_cast<double>(kRowStep);
-        float const RowTopF = static_cast<float>(RowTop);
-        Vector const RangePos = {-0.126f, static_cast<float>(RowTop + kRangeRowOffset), 0.0f};
+        double const RowTop = (double)kRowTop -
+                              (double)Index * (double)kRowStep;
+        float const RowTopF = (float)RowTop;
+        Vector const RangePos = {-0.126f, (float)(RowTop + kRangeRowOffset), 0.0f};
         RangeTexts[Index] = CreateTextControl(ControlName, "HudSmall", &RangePos, nullptr, 0.043f,
                                               0.015f, 0.9f, 0, 1, 0, 0);
         RangeTexts[Index]->SetProperty(kTextPropClickable, 1, 0);
 
         _snprintf(ControlName, 0x100, "ContactListNameText%d", Index);
         Vector const NamePos = {-0.107f,
-                                static_cast<float>(static_cast<double>(RowTopF) + kNameRowOffset),
+                                (float)((double)RowTopF + kNameRowOffset),
                                 0.0f};
         NameTexts[Index] = CreateTextControl(ControlName, "HudSmall", &NamePos, nullptr, kLabelScale,
                                              kRowStep, 0.9f, 0, 0, 0, 1);
@@ -622,8 +622,8 @@ bool HUD_ContactList::Create(Win3D* NewParent, void* Data)
         _snprintf(ControlName, 0x100, "ContactListIcon%d", Index);
         Vector const IconPos = {
             -0.17f,
-            static_cast<float>(static_cast<double>(kIconRowTop) -
-                               static_cast<double>(Index) * static_cast<double>(kRowStep)),
+            (float)((double)kIconRowTop -
+                               (double)Index * (double)kRowStep),
             0.0f};
         Icons[Index] = CreateButtonControl(ControlName, "Interface\\hud\\HUD_contactwaypoint.3db",
                                            nullptr, "ui_select_item", nullptr, &IconPos, nullptr,
@@ -685,10 +685,10 @@ void HUD_ContactList::Render(FSpaceCamera* /*Camera*/, float /*DeltaSeconds*/)
     if (Mode != kTargetPanelContactList && Mode != kTargetPanelFormation)
     {
         LastPanelMode = -1;
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         return;
     }
-    Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
     if (Mode == LastPanelMode)
     {
         return;
@@ -698,20 +698,20 @@ void HUD_ContactList::Render(FSpaceCamera* /*Camera*/, float /*DeltaSeconds*/)
     if (Mode == kTargetPanelFormation)
     {
         // The formation list -- no filter buttons, the title shown.
-        ImportantButton->Flags = static_cast<unsigned char>(ImportantButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        ShipsButton->Flags = static_cast<unsigned char>(ShipsButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        SolarButton->Flags = static_cast<unsigned char>(SolarButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        AllButton->Flags = static_cast<unsigned char>(AllButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        LootButton->Flags = static_cast<unsigned char>(LootButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        FormationTitle->Flags = static_cast<unsigned char>(FormationTitle->Flags | kWin3DActive | kWin3DVisible);
+        ImportantButton->Flags = (unsigned char)(ImportantButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        ShipsButton->Flags = (unsigned char)(ShipsButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        SolarButton->Flags = (unsigned char)(SolarButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        AllButton->Flags = (unsigned char)(AllButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        LootButton->Flags = (unsigned char)(LootButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        FormationTitle->Flags = (unsigned char)(FormationTitle->Flags | kWin3DActive | kWin3DVisible);
         return;
     }
-    ImportantButton->Flags = static_cast<unsigned char>(ImportantButton->Flags | kWin3DActive | kWin3DVisible);
-    ShipsButton->Flags = static_cast<unsigned char>(ShipsButton->Flags | kWin3DActive | kWin3DVisible);
-    SolarButton->Flags = static_cast<unsigned char>(SolarButton->Flags | kWin3DActive | kWin3DVisible);
-    LootButton->Flags = static_cast<unsigned char>(LootButton->Flags | kWin3DActive | kWin3DVisible);
-    AllButton->Flags = static_cast<unsigned char>(AllButton->Flags | kWin3DActive | kWin3DVisible);
-    FormationTitle->Flags = static_cast<unsigned char>(FormationTitle->Flags & ~(kWin3DActive | kWin3DVisible));
+    ImportantButton->Flags = (unsigned char)(ImportantButton->Flags | kWin3DActive | kWin3DVisible);
+    ShipsButton->Flags = (unsigned char)(ShipsButton->Flags | kWin3DActive | kWin3DVisible);
+    SolarButton->Flags = (unsigned char)(SolarButton->Flags | kWin3DActive | kWin3DVisible);
+    LootButton->Flags = (unsigned char)(LootButton->Flags | kWin3DActive | kWin3DVisible);
+    AllButton->Flags = (unsigned char)(AllButton->Flags | kWin3DActive | kWin3DVisible);
+    FormationTitle->Flags = (unsigned char)(FormationTitle->Flags & ~(kWin3DActive | kWin3DVisible));
 }
 
 void HUD_ContactList::Update()
@@ -781,7 +781,7 @@ intptr_t HUD_ContactList::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 A == reinterpret_cast<uintptr_t>(RangeTexts[Row]) ||
                 A == reinterpret_cast<uintptr_t>(NameTexts[Row]))
             {
-                SelectEntry(static_cast<int>(ScrollPos) + Row);
+                SelectEntry((int)ScrollPos + Row);
                 PlayOrRewindUiSoundSlot(kUiSoundSelectItem);      // FUN_005645c0(0)
                 return 1;
             }
@@ -799,7 +799,7 @@ intptr_t HUD_ContactList::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 A != reinterpret_cast<uintptr_t>(NameTexts[Row]))
                 continue;
 
-            SelectEntry(static_cast<int>(ScrollPos) + Row);
+            SelectEntry((int)ScrollPos + Row);
             G_HudTargetPanel->SetMode(kTargetPanelTarget); // FUN_004e5460
             PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
             return 1;
@@ -810,7 +810,7 @@ intptr_t HUD_ContactList::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         if (!HudIsMousePickBlocked() && A == reinterpret_cast<uintptr_t>(Scroll))
         {
-            ScrollPos = static_cast<unsigned>(B);
+            ScrollPos = (unsigned)B;
         }
         return 0;
     }
@@ -820,7 +820,7 @@ intptr_t HUD_ContactList::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 void HUD_ContactList::SelectEntry(int Index)
 {
     // FUN_004cffa0 (this = the HUDItem face).
-    int const Count = static_cast<int>(Contacts.size());
+    int const Count = (int)Contacts.size();
     if (Count <= 0 || Index >= Count)
     {
         return;
@@ -874,7 +874,7 @@ bool HUD_ContactList::OnEvent(unsigned MsgId)
     {
         return false;
     }
-    int const Count = static_cast<int>(Contacts.size());
+    int const Count = (int)Contacts.size();
     if (Count == 0)
     {
         return false;
@@ -1104,7 +1104,7 @@ void HUD_ContactList::RebuildContacts()
         RangeLimit = Range;
         bLimited = true;
     }
-    float const RangeSq = static_cast<float>(static_cast<double>(Range) * Range);
+    float const RangeSq = (float)((double)Range * Range);
 
     int const PanelMode = G_HudTargetPanel->GetMode(false);
     if (PanelMode == kTargetPanelFormation)
@@ -1120,8 +1120,8 @@ void HUD_ContactList::RebuildContacts()
                 CShip const* const LeaderShip = AsShip(Leader->cobject());
                 if (LeaderShip != nullptr)
                 {
-                    AddShipEntry(LeaderShip, ClientObjDb_FindObject(Leader->get_id(), static_cast<int>(EClientGameobjKind::Ship)));
-                    int const FollowerCount = static_cast<int>(LeaderShip->FormationFollowers.size());
+                    AddShipEntry(LeaderShip, ClientObjDb_FindObject(Leader->get_id(), (int)EClientGameobjKind::Ship));
+                    int const FollowerCount = (int)LeaderShip->FormationFollowers.size();
                     for (int Follower = 0; Follower < FollowerCount; ++Follower)
                     {
                         // The 8-byte watchers of the follower array (CShip's FObjRWWatcher).
@@ -1131,7 +1131,7 @@ void HUD_ContactList::RebuildContacts()
                             continue;
                         }
                         FClientGameobj* const Gameobj =
-                            ClientObjDb_FindObject(FollowerRw->get_id(), static_cast<int>(EClientGameobjKind::Ship));
+                            ClientObjDb_FindObject(FollowerRw->get_id(), (int)EClientGameobjKind::Ship);
                         if (Gameobj == nullptr)
                         {
                             continue;
@@ -1149,7 +1149,7 @@ void HUD_ContactList::RebuildContacts()
         {
             // Multiplayer: the group member ids (FUN_004c5890 / FUN_004c58b0). Without a
             // formation leader the list is shown only when the player heads the group.
-            int const MemberCount = static_cast<int>(RetailU32QueueSize());
+            int const MemberCount = (int)RetailU32QueueSize();
             bool bShow = true;
             if (WatchedObject(PlayerShip->FormationLeader) ==
                 nullptr)
@@ -1160,7 +1160,7 @@ void HUD_ContactList::RebuildContacts()
             {
                 for (int Member = 0; Member < MemberCount; ++Member)
                 {
-                    unsigned const MemberId = RetailU32QueueAt(static_cast<unsigned>(Member));
+                    unsigned const MemberId = RetailU32QueueAt((unsigned)Member);
                     if (MemberId == 0)
                     {
                         continue;
@@ -1185,7 +1185,7 @@ void HUD_ContactList::RebuildContacts()
         if (FilterMode == kContactFilterImportant || FilterMode == kContactFilterShips ||
             FilterMode == kContactFilterAll)
         {
-            int const ShipKind = static_cast<int>(EClientGameobjKind::Ship);
+            int const ShipKind = (int)EClientGameobjKind::Ship;
             for (FClientGameobj* Gameobj = ClientObjDb_GetKindHead(&ShipKind); Gameobj != nullptr;
                  Gameobj = Gameobj->ListNext)
             {
@@ -1205,15 +1205,15 @@ void HUD_ContactList::RebuildContacts()
                 }
                 // Within scanner range (y, z, x squared, FUN_00422b80's float differences), or
                 // else another player's ship at any range.
-                float const Dx = static_cast<float>(static_cast<double>(Ship->WorldPosition.x) - PlayerPos.x);
-                float const Dy = static_cast<float>(static_cast<double>(Ship->WorldPosition.y) - PlayerPos.y);
-                float const Dz = static_cast<float>(static_cast<double>(Ship->WorldPosition.z) - PlayerPos.z);
+                float const Dx = (float)((double)Ship->WorldPosition.x - PlayerPos.x);
+                float const Dy = (float)((double)Ship->WorldPosition.y - PlayerPos.y);
+                float const Dz = (float)((double)Ship->WorldPosition.z - PlayerPos.z);
                 IObjRW* const GameobjRw = Gameobj;
                 bool bInRange = false;
                 if (GameobjRw != Player)
                 {
-                    double const DistSq = static_cast<double>(Dy) * Dy + static_cast<double>(Dz) * Dz +
-                                          static_cast<double>(Dx) * Dx;
+                    double const DistSq = (double)Dy * Dy + (double)Dz * Dz +
+                                          (double)Dx * Dx;
                     bInRange = DistSq < RangeSq;
                 }
                 if (!bInRange && (Ship->bIsPlayer == 0 || GameobjRw == Player))
@@ -1225,10 +1225,10 @@ void HUD_ContactList::RebuildContacts()
                 if (Ship->bIsPlayer == 0)
                 {
                     // An NPC needs a faction.
-                    int const Vibe = static_cast<int>(Ship->VibeId);
+                    int const Vibe = (int)Ship->VibeId;
                     unsigned Group = 0;
                     if (Reputation::Vibe::GetAffiliation(Vibe, Group, false) != 0 ||
-                        Group == 0xffffffffu)
+                        Group == 0xffffffff)
                     {
                         continue;
                     }
@@ -1272,7 +1272,7 @@ void HUD_ContactList::RebuildContacts()
         // Loot (filters loot, all).
         if (FilterMode == kContactFilterLoot || FilterMode == kContactFilterAll)
         {
-            int const LootKind = static_cast<int>(EClientGameobjKind::Loot);
+            int const LootKind = (int)EClientGameobjKind::Loot;
             for (FClientGameobj* Gameobj = ClientObjDb_GetKindHead(&LootKind); Gameobj != nullptr;
                  Gameobj = Gameobj->ListNext)
             {
@@ -1285,11 +1285,11 @@ void HUD_ContactList::RebuildContacts()
                     // |distance to the physical sphere| against the scanner range (x, y, z).
                     Vector Center;
                     float const Radius = Gameobj->cobject()->get_physical_radius_r(Center);
-                    float const Dx = static_cast<float>(static_cast<double>(Center.x) - PlayerPos.x);
-                    float const Dy = static_cast<float>(static_cast<double>(Center.y) - PlayerPos.y);
-                    float const Dz = static_cast<float>(static_cast<double>(Center.z) - PlayerPos.z);
-                    double const Gap = fabs(sqrt(static_cast<double>(Dx) * Dx + static_cast<double>(Dy) * Dy +
-                                                 static_cast<double>(Dz) * Dz) - Radius);
+                    float const Dx = (float)((double)Center.x - PlayerPos.x);
+                    float const Dy = (float)((double)Center.y - PlayerPos.y);
+                    float const Dz = (float)((double)Center.z - PlayerPos.z);
+                    double const Gap = fabs(sqrt((double)Dx * Dx + (double)Dy * Dy +
+                                                 (double)Dz * Dz) - Radius);
                     if (Gap > RangeLimit)
                     {
                         continue;
@@ -1298,11 +1298,11 @@ void HUD_ContactList::RebuildContacts()
                 else
                 {
                     Vector const& Pos = Gameobj->get_position();
-                    float const Dx = static_cast<float>(static_cast<double>(Pos.x) - PlayerPos.x);
-                    float const Dy = static_cast<float>(static_cast<double>(Pos.y) - PlayerPos.y);
-                    float const Dz = static_cast<float>(static_cast<double>(Pos.z) - PlayerPos.z);
-                    double const DistSq = static_cast<double>(Dx) * Dx + static_cast<double>(Dy) * Dy +
-                                          static_cast<double>(Dz) * Dz;
+                    float const Dx = (float)((double)Pos.x - PlayerPos.x);
+                    float const Dy = (float)((double)Pos.y - PlayerPos.y);
+                    float const Dz = (float)((double)Pos.z - PlayerPos.z);
+                    double const DistSq = (double)Dx * Dx + (double)Dy * Dy +
+                                          (double)Dz * Dz;
                     if (DistSq > kNearRangeSq)
                     {
                         continue;
@@ -1353,22 +1353,22 @@ void HUD_ContactList::RebuildContacts()
                 {
                     Vector Center;
                     float const Radius = Gameobj->cobject()->get_physical_radius_r(Center);
-                    float const Dx = static_cast<float>(static_cast<double>(Center.x) - PlayerPos.x);
-                    float const Dy = static_cast<float>(static_cast<double>(Center.y) - PlayerPos.y);
-                    float const Dz = static_cast<float>(static_cast<double>(Center.z) - PlayerPos.z);
-                    double const Gap = fabs(sqrt(static_cast<double>(Dx) * Dx + static_cast<double>(Dy) * Dy +
-                                                 static_cast<double>(Dz) * Dz) - Radius);
+                    float const Dx = (float)((double)Center.x - PlayerPos.x);
+                    float const Dy = (float)((double)Center.y - PlayerPos.y);
+                    float const Dz = (float)((double)Center.z - PlayerPos.z);
+                    double const Gap = fabs(sqrt((double)Dx * Dx + (double)Dy * Dy +
+                                                 (double)Dz * Dz) - Radius);
                     if (Gap > RangeLimit)
                     {
                         continue;
                     }
                 }
                 int const Attitude = Gameobj->GetCachedAttitude();
-                float const Dx = static_cast<float>(static_cast<double>(EqObj->WorldPosition.x) - PlayerPos.x);
-                float const Dy = static_cast<float>(static_cast<double>(EqObj->WorldPosition.y) - PlayerPos.y);
-                float const Dz = static_cast<float>(static_cast<double>(EqObj->WorldPosition.z) - PlayerPos.z);
-                double const DistSq = static_cast<double>(Dx) * Dx + static_cast<double>(Dy) * Dy +
-                                      static_cast<double>(Dz) * Dz;
+                float const Dx = (float)((double)EqObj->WorldPosition.x - PlayerPos.x);
+                float const Dy = (float)((double)EqObj->WorldPosition.y - PlayerPos.y);
+                float const Dz = (float)((double)EqObj->WorldPosition.z - PlayerPos.z);
+                double const DistSq = (double)Dx * Dx + (double)Dy * Dy +
+                                      (double)Dz * Dz;
                 // A hostile close by is shown under "important".
                 if (Attitude == -1 && FilterMode == kContactFilterImportant && DistSq < kNearRangeSq)
                 {
@@ -1491,9 +1491,9 @@ void HUD_ContactList::RebuildContacts()
                         // The differences stay on the FPU stack here (no float stores).
                         Vector Center;
                         float const Radius = Gameobj->cobject()->get_physical_radius_r(Center);
-                        double const Dx = static_cast<double>(Center.x) - PlayerPos.x;
-                        double const Dy = static_cast<double>(Center.y) - PlayerPos.y;
-                        double const Dz = static_cast<double>(Center.z) - PlayerPos.z;
+                        double const Dx = (double)Center.x - PlayerPos.x;
+                        double const Dy = (double)Center.y - PlayerPos.y;
+                        double const Dz = (double)Center.z - PlayerPos.z;
                         double const Gap = fabs(sqrt(Dx * Dx + Dy * Dy + Dz * Dz) - Radius);
                         if (Gap > RangeLimit)
                         {
@@ -1501,9 +1501,9 @@ void HUD_ContactList::RebuildContacts()
                         }
                     }
                     int const Attitude = Gameobj->GetCachedAttitude();
-                    double const Dx = static_cast<double>(Simple->WorldPosition.x) - PlayerPos.x;
-                    double const Dy = static_cast<double>(Simple->WorldPosition.y) - PlayerPos.y;
-                    double const Dz = static_cast<double>(Simple->WorldPosition.z) - PlayerPos.z;
+                    double const Dx = (double)Simple->WorldPosition.x - PlayerPos.x;
+                    double const Dy = (double)Simple->WorldPosition.y - PlayerPos.y;
+                    double const Dz = (double)Simple->WorldPosition.z - PlayerPos.z;
                     double const DistSq = Dx * Dx + Dy * Dy + Dz * Dz;
                     unsigned char bNear = 0;
                     if (Attitude == -1 && FilterMode == kContactFilterImportant && DistSq < kNearRangeSq)
@@ -1733,7 +1733,7 @@ void HUD_ContactList::Draw()
         G_bHudContactListRefreshRequested = 0;
     }
 
-    NameRefreshTimer = static_cast<float>(GetClientFrameTimeCapped() + NameRefreshTimer);
+    NameRefreshTimer = (float)(GetClientFrameTimeCapped() + NameRefreshTimer);
     for (int Row = 0; Row < 8; ++Row)
     {
         RowLabels[Row] = nullptr;
@@ -1750,11 +1750,11 @@ void HUD_ContactList::Draw()
     // subtraction; a NaN falls to the dirty test.
     bool bRebuilt = false;
     double const Timer = GetClientFrameTimeCapped() + RebuildTimer;
-    RebuildTimer = static_cast<float>(Timer);
+    RebuildTimer = (float)Timer;
     if (Timer >= kRebuildSeconds || bDirty != 0)
     {
         double const Left = Timer - kRebuildSeconds;
-        RebuildTimer = static_cast<float>(Left);
+        RebuildTimer = (float)Left;
         if (Left < 0.0)
         {
             RebuildTimer = 0.0f;
@@ -1780,7 +1780,7 @@ void HUD_ContactList::Draw()
     }
 
     // The first visible row, clamped (unsigned) to Count - 8.
-    unsigned const Count = static_cast<unsigned>(Contacts.size());
+    unsigned const Count = (unsigned)Contacts.size();
     unsigned MaxTop = 0;
     if (Count > 8)
     {
@@ -1800,7 +1800,7 @@ void HUD_ContactList::Draw()
         ++It;
     }
 
-    if (G_ContactListLastScroll == static_cast<int>(ScrollPos) && !bRebuilt)
+    if (G_ContactListLastScroll == (int)ScrollPos && !bRebuilt)
     {
         // The same rows as last time -- labels, icons and colours only.
         int Row = 0;
@@ -1855,15 +1855,15 @@ void HUD_ContactList::Draw()
                 unsigned long RepColour = 0;
                 HudReputationColor(&RepColour, Player, Entry.Object());   // FUN_0045a4e0
                 Colour = RepColour;
-                if ((Colour & 0xffffffu) == (G_NnPaletteWhite & 0xffffffu))
+                if ((Colour & 0xffffff) == (G_NnPaletteWhite & 0xffffff))
                 {
                     CShip const* const Ship = AsShip(Obj->cobject());
                     if (Ship != nullptr && Ship->bIsPlayer == 0)
                     {
-                        int const Vibe = static_cast<int>(Ship->VibeId);
+                        int const Vibe = (int)Ship->VibeId;
                         unsigned Group = 0;
                         if (Reputation::Vibe::GetAffiliation(Vibe, Group, false) != 0 ||
-                            Group == 0xffffffffu)
+                            Group == 0xffffffff)
                         {
                             bDirty = 1;
                             ++It;
@@ -1908,7 +1908,7 @@ void HUD_ContactList::Draw()
     }
 
     // Lay the rows out again.
-    G_ContactListLastScroll = static_cast<int>(ScrollPos);
+    G_ContactListLastScroll = (int)ScrollPos;
     bool bRefreshNames = false;
     if (NameRefreshTimer > kNameRefreshSeconds)
     {
@@ -1919,9 +1919,9 @@ void HUD_ContactList::Draw()
     int Row = 0;
     while (It != Contacts.end())
     {
-        Icons[Row]->Flags = static_cast<unsigned char>(Icons[Row]->Flags | kWin3DActive | kWin3DVisible);
-        RangeTexts[Row]->Flags = static_cast<unsigned char>(RangeTexts[Row]->Flags | kWin3DActive | kWin3DVisible);
-        NameTexts[Row]->Flags = static_cast<unsigned char>(NameTexts[Row]->Flags | kWin3DActive | kWin3DVisible);
+        Icons[Row]->Flags = (unsigned char)(Icons[Row]->Flags | kWin3DActive | kWin3DVisible);
+        RangeTexts[Row]->Flags = (unsigned char)(RangeTexts[Row]->Flags | kWin3DActive | kWin3DVisible);
+        NameTexts[Row]->Flags = (unsigned char)(NameTexts[Row]->Flags | kWin3DActive | kWin3DVisible);
 
         FHudContactEntry& Entry = *It;
         IObjRW* const Obj = Entry.Object();
@@ -1936,7 +1936,7 @@ void HUD_ContactList::Draw()
 
         // The range text -- metres under 2000, "N.NK" under 10000, "NK" under 99999, else
         // ids 0x3ce. FUN_00402180 is _vsnprintf into 0x2000 chars.
-        int const Metres = static_cast<int>(Entry.Distance);
+        int const Metres = (int)Entry.Distance;
         char RangeText[0x2000];
         NnTextControl* const RangeControl = RangeTexts[Row];
         if (Metres < 2000)
@@ -2007,7 +2007,7 @@ void HUD_ContactList::Draw()
             {
                 // A ship. Retail calls cobject() a second time to narrow it to a CSimple.
                 CSimple const* const Simple = AsSimple(Obj->cobject());
-                int const Vibe = static_cast<int>(Ship->VibeId);
+                int const Vibe = (int)Ship->VibeId;
                 bool bOwnPlayer = false;
                 if (Ship->bIsPlayer == 0 && Entry.bWatchListed == 0)
                 {
@@ -2206,7 +2206,7 @@ void HUD_ContactList::Draw()
             }
             NameText->Offset = NameText->HomeOffset;
             NameText->Offset.y =
-                static_cast<float>(static_cast<double>(NameText->Offset.y) - kGroupNameDrop);
+                (float)((double)NameText->Offset.y - kGroupNameDrop);
         }
         else
         {
@@ -2282,12 +2282,12 @@ void HUD_ContactList::Draw()
     // The rows past the end are hidden.
     for (int Hidden = Row; Hidden < 8; ++Hidden)
     {
-        RangeTexts[Hidden]->Flags = static_cast<unsigned char>(RangeTexts[Hidden]->Flags & ~(kWin3DActive | kWin3DVisible));
-        NameTexts[Hidden]->Flags = static_cast<unsigned char>(NameTexts[Hidden]->Flags & ~(kWin3DActive | kWin3DVisible));
-        Icons[Hidden]->Flags = static_cast<unsigned char>(Icons[Hidden]->Flags & ~(kWin3DActive | kWin3DVisible));
+        RangeTexts[Hidden]->Flags = (unsigned char)(RangeTexts[Hidden]->Flags & ~(kWin3DActive | kWin3DVisible));
+        NameTexts[Hidden]->Flags = (unsigned char)(NameTexts[Hidden]->Flags & ~(kWin3DActive | kWin3DVisible));
+        Icons[Hidden]->Flags = (unsigned char)(Icons[Hidden]->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 
-    Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(static_cast<int>(Contacts.size()) - 1));
+    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)((int)Contacts.size() - 1));
 
     SwapRowLabels(this);
     WinControl::Draw();

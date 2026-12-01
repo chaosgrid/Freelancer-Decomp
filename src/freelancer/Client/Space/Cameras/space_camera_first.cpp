@@ -283,13 +283,13 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         float Accel = 0.0f;
         if (DeltaSeconds > 0.0)
         {
-            Accel = static_cast<float>(
-                (static_cast<double>(LocalVelocity.z) - G_CockpitLastForwardSpeed) / DeltaSeconds);
+            Accel = (float)(
+                ((double)LocalVelocity.z - G_CockpitLastForwardSpeed) / DeltaSeconds);
         }
 
         // The lag the head wants, (1 - 1/(|a| + 1)) * 0.3f with a's sign, less the current lag,
         // times 0.01.
-        double Step = (1.0 - 1.0 / (fabs(static_cast<double>(Accel)) + 1.0)) * G_CockpitLagScale;
+        double Step = (1.0 - 1.0 / (fabs((double)Accel) + 1.0)) * G_CockpitLagScale;
         if (Accel < 0.0f)
             Step = -Step;
         Step = Step - G_CockpitHeadLag;
@@ -297,13 +297,13 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         Step = Step * 0.01;
 
         // At most 3 * dt either way.
-        const float Limit = static_cast<float>(DeltaSeconds * 3.0);
+        const float Limit = (float)(DeltaSeconds * 3.0);
         const float NegLimit = -Limit;
         if (Step < NegLimit)
             Step = NegLimit;
         else if (Step > Limit)
             Step = Limit;
-        G_CockpitHeadLag = static_cast<float>(Step + G_CockpitHeadLag);
+        G_CockpitHeadLag = (float)(Step + G_CockpitHeadLag);
         const float Lag = G_CockpitHeadLag;
 
         // The mesh's orientation back from the engine.
@@ -329,14 +329,14 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         LocalSpin = Spin;
 
         // Roll from the ship-space spin about Y, clamped.
-        double Roll = static_cast<double>(LocalSpin.y) * G_CockpitRollPerSpin;
+        double Roll = (double)LocalSpin.y * G_CockpitRollPerSpin;
         const float NegRollLimit = -G_CockpitRollLimit;
         if (Roll < NegRollLimit)
             Roll = NegRollLimit;
         else if (Roll > G_CockpitRollLimit)
             Roll = G_CockpitRollLimit;
         Vector RollAngles;
-        RollAngles.z = static_cast<float>(Roll);
+        RollAngles.z = (float)Roll;
         RollAngles.x = 0.0f;
         RollAngles.y = 0.0f;
         const Matrix RollMatrix = RotateMatrix(RollAngles);
@@ -357,7 +357,7 @@ void FFirstPersonCamera::Update(float DeltaSeconds)
         Vector Swing;
         Swing.x = Pivot.x;
         Swing.y = Pivot.y;
-        Swing.z = static_cast<float>(static_cast<double>(Pivot.z) + -static_cast<double>(Lag));
+        Swing.z = (float)((double)Pivot.z + -(double)Lag);
         Vector Swung;
         FirstPersonMathEngine()->TransformMatrix(Swung, RollMatrix,
                                                  Swing);
@@ -432,12 +432,12 @@ void FFirstPersonCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     const float Applied = FindPerfOption("cockpit")->Applied;
 
     // Strictly greater (ordered) clears depth outright; otherwise only with the HUD option on.
-    if (static_cast<double>(Applied) > 0.999 || GetGameOption(kGameOptHud) != 0)
+    if ((double)Applied > 0.999 || GetGameOption(kGameOptHud) != 0)
         ClearWin3DBuffers(kWin3DClearDepth);
 
     Space->EnvFxBeginCockpitPass();
 
-    if (static_cast<double>(Applied) > 0.999)
+    if ((double)Applied > 0.999)
     {
         // The cockpit mesh pass, under near/far 0.05 / 500 (.rdata 0x005c8914 / 0x005c8918).
         ICamera* const Camera = AsCamera(Space);
@@ -587,10 +587,10 @@ void FFirstPersonCamera::Load(const char* CockpitIniPath)
     // The closing 4:3 check, read through the vtable as the third-person loader does.
     ICamera* const Space = AsCamera(SpaceCameraOf(this));
 
-    const double TanX = tan(static_cast<double>(Space->GetHalfFovXDeg()) *
-                            static_cast<double>(kDegreesToRadians));
-    const double TanY = tan(static_cast<double>(Space->GetFovYDeg()) *
-                            static_cast<double>(kDegreesToRadians));
+    const double TanX = tan((double)Space->GetHalfFovXDeg() *
+                            (double)kDegreesToRadians);
+    const double TanY = tan((double)Space->GetFovYDeg() *
+                            (double)kDegreesToRadians);
     const double Aspect = TanX / TanY;
 
     // Warns only for an ordered >= (a NaN ratio stays silent).

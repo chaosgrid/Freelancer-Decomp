@@ -25,7 +25,7 @@ namespace
     // The "no script" value of +0x2c.
     void* NoAnimScript()
     {
-        return reinterpret_cast<void*>(static_cast<intptr_t>(-1));
+        return reinterpret_cast<void*>((intptr_t)(-1));
     }
 
     // FUN_00435100's stack record for the enumeration callback: the database at +0, the

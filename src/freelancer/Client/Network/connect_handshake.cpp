@@ -40,7 +40,7 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
     G_bWaitingForServer = true;
     int Result = 1;
     G_ConnectResult = 0;
-    float const StartTime = static_cast<float>(Timing::read()); // FSTP float
+    float const StartTime = (float)Timing::read(); // FSTP float
 
     if (!SinglePlayer())
     {
@@ -51,8 +51,8 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
     while (*bResponse == 0 && !G_bServerDisconnected && G_ConnectResult == 0 && G_Server != nullptr)
     {
         G_Server->Update(); // +0x2c
-        double const Elapsed = Timing::read() - static_cast<double>(StartTime);
-        double const Timeout = static_cast<double>(SinglePlayer() ? SpTimeout : MpTimeout);
+        double const Elapsed = Timing::read() - (double)StartTime;
+        double const Timeout = (double)(SinglePlayer() ? SpTimeout : MpTimeout);
         if (Timeout < Elapsed)
         {
             break;
@@ -95,8 +95,8 @@ int WaitForServerResponse(unsigned char* bResponse, float MpTimeout, float SpTim
                 }
                 G_Server->Update(); // +0x2c
                 // x87, against the float start: equal or unordered goes on.
-                double const Elapsed = Timing::read() - static_cast<double>(StartTime);
-                if (static_cast<double>(SpTimeout) < Elapsed)
+                double const Elapsed = Timing::read() - (double)StartTime;
+                if ((double)SpTimeout < Elapsed)
                 {
                     Result = 0;
                     break;

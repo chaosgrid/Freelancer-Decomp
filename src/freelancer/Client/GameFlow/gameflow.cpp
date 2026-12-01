@@ -113,8 +113,8 @@ namespace
     // {low word, high word}, both zero-extended.
     void UnpackCursorPoint(int* Out, unsigned long Packed)
     {
-        Out[0] = static_cast<int>(Packed & 0xffffu);
-        Out[1] = static_cast<int>(Packed >> 16);
+        Out[0] = (int)(Packed & 0xffff);
+        Out[1] = (int)(Packed >> 16);
     }
 
     // FUN_00558e00 (cdecl) -- the tracking for a mouse move. Locked -> false. Otherwise record
@@ -257,14 +257,14 @@ namespace
     {
         // Whole milliseconds are floor(sum * 1000.0) of the unrounded sum; the rest is the sum
         // rounded to float, less ms * 0.001.
-        double const Sum = static_cast<double>(G_GameflowMsRemainder) + DeltaSeconds;
-        float const SumAsFloat = static_cast<float>(Sum);
+        double const Sum = (double)G_GameflowMsRemainder + DeltaSeconds;
+        float const SumAsFloat = (float)Sum;
         double const Milliseconds = floor(Sum * 1000.0);
         G_GameflowMsRemainder =
-            static_cast<float>(static_cast<double>(SumAsFloat) - Milliseconds * 0.001);
-        G_GfScriptManager.Update(static_cast<int>(Milliseconds)); // FUN_00456650
+            (float)((double)SumAsFloat - Milliseconds * 0.001);
+        G_GfScriptManager.Update((int)Milliseconds); // FUN_00456650
 
-        float const Dt = static_cast<float>(DeltaSeconds);
+        float const Dt = (float)DeltaSeconds;
         TickClientLocationController(Dt); // FUN_00439540 on DAT_00668708
 
         // RoomObject slot 5 for every object whose +0x04 is clear.
@@ -317,7 +317,7 @@ namespace
         if (!ShouldSkipLocalServerTick())
         {
             TickGameflow(Dt);
-            TickMaterialAnimationPlayback(static_cast<float>(Dt)); // FUN_0041b2e0
+            TickMaterialAnimationPlayback((float)Dt); // FUN_0041b2e0
         }
         else
         {
@@ -342,7 +342,7 @@ namespace
         LoadingScreenReset(); // FUN_00579190
 
         SetClientAudioMode(kClientAudioModeRtc); // FUN_00428030
-        TickClientSoundMixer(GetClientRoomCamera(), static_cast<float>(Dt)); // FUN_00428040
+        TickClientSoundMixer(GetClientRoomCamera(), (float)Dt); // FUN_00428040
 
         int Result = 0;
         if (G_bGameflowMissionBriefing)
@@ -496,7 +496,7 @@ namespace
         // dword whose low byte it set).
         bFirstFramePending = 1;
         bBaseEntered = 0;
-        bFromIntro = static_cast<unsigned char>(Param);
+        bFromIntro = (unsigned char)Param;
         return true;
     }
 
@@ -530,7 +530,7 @@ namespace
                       kGameflowCpp, 0xa7, Location);
                 Location = 0;
             }
-            if ((Base & 0x3fffffffu) != 0)
+            if ((Base & 0x3fffffff) != 0)
                 EnterGameflowBase(Base, Location, State->bFromIntro != 0);
             RefreshLoadingProgress();
             State->bBaseEntered = 1;

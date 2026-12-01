@@ -50,7 +50,7 @@ int ComputeInitialEnvironment()
             G_LoginMgr.SelectAutoCharacter())                  // FUN_005ab0f0
         {
             // FUN_004c4810: the player's base (DAT_00673358) is set.
-            Result = (GetPlayerBaseIdRetail() & 0x3fffffffu) != 0 ? kClientStateBase
+            Result = (GetPlayerBaseIdRetail() & 0x3fffffff) != 0 ? kClientStateBase
                                                                   : kClientStateSpace;
         }
         if (Result == kClientStateQuit)

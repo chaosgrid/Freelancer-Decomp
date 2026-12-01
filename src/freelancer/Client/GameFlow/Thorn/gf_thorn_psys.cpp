@@ -113,7 +113,7 @@ GENRESULT DACOM_API FThornPsys::StopEffect()
 // LAB_00453ff0. 0.001 is the double DAT_005c75f8; Dt is stored as a float.
 GENRESULT DACOM_API FThornPsys::Tick(int DeltaMs)
 {
-    float const Dt = static_cast<float>(static_cast<double>(DeltaMs) * 0.001);
+    float const Dt = (float)((double)DeltaMs * 0.001);
     if (Particles.Effect == nullptr)
         return GR_OK;
 
@@ -155,7 +155,7 @@ void FThornPsys::Stop()
 // FUN_00450870.
 InstanceIndex FThornPsys::GetEngineInstance()
 {
-    return static_cast<intptr_t>(-1);
+    return (intptr_t)(-1);
 }
 
 // LAB_00453e50 -- FUN_005574d0 on +0x6c.
@@ -220,5 +220,5 @@ void FThornPlayerEnginePsys::Stop()
 // LAB_00454140 -- answers 0xfffffff9, the "not implemented" code, not -1.
 InstanceIndex FThornPlayerEnginePsys::GetEngineInstance()
 {
-    return static_cast<intptr_t>(kThornSlotNotImplemented);
+    return (intptr_t)kThornSlotNotImplemented;
 }

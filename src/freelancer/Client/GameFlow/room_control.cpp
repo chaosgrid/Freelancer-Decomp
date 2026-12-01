@@ -258,16 +258,16 @@ static void BuildCharacterPlacements(std::vector<FRoomCharPlacement>& Placements
 {
     int Wanted = 0;
     int Index = 0;
-    for (Index = 0; Index < static_cast<int>(Source.size()); ++Index)
+    for (Index = 0; Index < (int)Source.size(); ++Index)
     {
         if (Source[Index]->Posture != kSetpointPostureSpecial)
             ++Wanted;
     }
     // Retail reallocates to exactly that many.
-    if (Placements.capacity() < static_cast<size_t>(Wanted))
-        Placements.reserve(static_cast<size_t>(Wanted));
+    if (Placements.capacity() < (size_t)Wanted)
+        Placements.reserve((size_t)Wanted);
     // The grow paths FUN_004363b0 / FUN_00436bb0 are vector::insert's.
-    for (Index = 0; Index < static_cast<int>(Source.size()); ++Index)
+    for (Index = 0; Index < (int)Source.size(); ++Index)
     {
         CharPlaceInfo* const Info = Source[Index];
         if (Info->Posture == kSetpointPostureSpecial)
@@ -291,7 +291,7 @@ static bool CostumeHasParts(Costume const& Cost)
         bHas = true;
     if (Cost.PartIds[3] != 0)
         bHas = true;
-    if (static_cast<int>(Cost.AccessoryCount) > 0)
+    if ((int)Cost.AccessoryCount > 0)
         bHas = true;
     return bHas;
 }
@@ -306,7 +306,7 @@ static FCharacterObject* CreatePlacedCharacter(std::vector<FRoomCharPlacement>& 
                                                CharacterProperties const& Props,
                                                FRoomRuntime* Room)
 {
-    int CharType = static_cast<int>(Props.CharType);
+    int CharType = (int)Props.CharType;
     if (Props.SessionId != 0 && Props.SessionId != GetPlayerConnectionId())
         CharType = kSetpointCharRpc;
 
@@ -314,7 +314,7 @@ static FCharacterObject* CreatePlacedCharacter(std::vector<FRoomCharPlacement>& 
     int Index = 0;
     if (Props.NameAnsi != nullptr && Props.NameAnsi[0] != '\0')
     {
-        for (Index = 0; Index < static_cast<int>(Placements.size()); ++Index)
+        for (Index = 0; Index < (int)Placements.size(); ++Index)
         {
             if (Placements[Index].Character != nullptr)
                 continue;
@@ -327,12 +327,12 @@ static FCharacterObject* CreatePlacedCharacter(std::vector<FRoomCharPlacement>& 
     }
     else if (CharType == kSetpointCharPc || CharType == kSetpointCharRpc)
     {
-        for (Index = 0; Index < static_cast<int>(Placements.size()); ++Index)
+        for (Index = 0; Index < (int)Placements.size(); ++Index)
         {
             if (Placements[Index].Character != nullptr)
                 continue;
             CharPlaceInfo const* const Info = Placements[Index].Info;
-            if (CharType == Info->CharType && static_cast<int>(Props.Posture) == Info->Posture)
+            if (CharType == Info->CharType && (int)Props.Posture == Info->Posture)
             {
                 Found = Index;
                 break;
@@ -405,7 +405,7 @@ FRoomRuntime::FRoomRuntime()
 
     unsigned Index = 0;
     for (Index = 0; Index < 0x20; ++Index)
-        Handles64[Index] = 0xffffffffu;
+        Handles64[Index] = 0xffffffff;
 
     RoomLightCount = 0;
     for (Index = 0; Index < 0x80; ++Index)
@@ -490,8 +490,8 @@ FRoomRuntime::~FRoomRuntime()
     {
         if (Props[PropIndex]->bRoomMain == 1)
         {
-            Scripts.Script = 0xffffffffu;
-            MainScript = 0xffffffffu;
+            Scripts.Script = 0xffffffff;
+            MainScript = 0xffffffff;
         }
         if (Props[PropIndex] != nullptr)
             delete Props[PropIndex];
@@ -517,7 +517,7 @@ FRoomRuntime::~FRoomRuntime()
 
     Scripts.Destroy();
     MainInstance = kRoomObjectNoInstance;
-    MainScript = 0xffffffffu;
+    MainScript = 0xffffffff;
     Room->unfixup();
 
     SetFadeImmediate(1.0f); // FUN_00412070
@@ -537,7 +537,7 @@ void FRoomRuntime::LoadProps()
     for (Index = 0; Index < Room->Props.size(); ++Index)
     {
         RoomPropInfo const* Record = Room->Props[Index];
-        if (!RtcSlider::is_enabled(static_cast<unsigned long>(Record->PriorityId)))
+        if (!RtcSlider::is_enabled((unsigned long)Record->PriorityId))
             continue;
 
         FPropData Data;
@@ -556,7 +556,7 @@ void FRoomRuntime::LoadProps()
         Prop->bRoomMain = Record->bRoomMain ? 1 : 0;
         Prop->LightGroup = Record->LightGroup;
         Prop->Layer = Record->Layer;
-        Prop->RenderMode = static_cast<int>(Record->RenderType);
+        Prop->RenderMode = (int)Record->RenderType;
         Prop->bRunningLights = Record->bRunningLights ? 1 : 0;
         if (Record->bRoomMain)
         {
@@ -629,7 +629,7 @@ void FRoomRuntime::NotifyControllers(int /*A*/, int B, int C)
     for (Index = 0; Index < ControllerCount; ++Index)
     {
         RoomButton* const Button = Controllers[Index];
-        if (static_cast<int>(Button->Location) == C || Button->Behavior == C)
+        if ((int)Button->Location == C || Button->Behavior == C)
             Button->Activate();
     }
 }
@@ -653,7 +653,7 @@ namespace
     RoomCameraInfo const* FindRoomDataCamera(FRoomRuntime* Runtime, char const* CameraName)
     {
         std::vector<RoomCameraInfo*> const& Cameras = Runtime->Room->Cameras;
-        int const Count = static_cast<int>(Cameras.size());
+        int const Count = (int)Cameras.size();
         int Index = 0;
         for (Index = 0; Index < Count; ++Index)
         {
@@ -705,13 +705,13 @@ namespace
     // |A - B| < Eps, unrounded; not-less or NaN fails.
     bool CameraMoveNear(float A, float B, double Eps)
     {
-        return fabs(static_cast<double>(A) - static_cast<double>(B)) < Eps;
+        return fabs((double)A - (double)B) < Eps;
     }
 
     // DAT_005cbfc0 / DAT_005cbfb8 / DAT_005cbfb0 (doubles holding 1e-7f / 1e-4f / 1e-5f).
-    double const kCameraPosEps = static_cast<double>(1e-7f);
-    double const kCameraFovEps = static_cast<double>(1e-4f);
-    double const kCameraQuatEps = static_cast<double>(1e-5f);
+    double const kCameraPosEps = (double)(1e-7f);
+    double const kCameraFovEps = (double)(1e-4f);
+    double const kCameraQuatEps = (double)(1e-5f);
 
     // FUN_0044bd50 (thiscall, RET 4) -- true when a RoomData camera of that name exists and the
     // +0x500 camera already stands on it: the same ends and tolerances FUN_0044ba60 tests, on
@@ -816,10 +816,10 @@ void FRoomRuntime::UpdateCameraMove(float Delta)
         return;
 
     // Stored as a float; the unrounded sum is compared (a NaN is not done).
-    double const Elapsed = static_cast<double>(Delta) +
-                           static_cast<double>(CameraMoveElapsed);
-    CameraMoveElapsed = static_cast<float>(Elapsed);
-    bool const bDone = Elapsed > static_cast<double>(CameraMoveDuration);
+    double const Elapsed = (double)Delta +
+                           (double)CameraMoveElapsed;
+    CameraMoveElapsed = (float)Elapsed;
+    bool const bDone = Elapsed > (double)CameraMoveDuration;
 
     // The skip latch is FUN_00454910.
     if ((GfScriptSequenceSkipLatch() && bCameraMoveSkippable != 0) || bDone)
@@ -836,27 +836,27 @@ void FRoomRuntime::UpdateCameraMove(float Delta)
     }
 
     // DAT_005c8a5c pi, DAT_005c75dc 1.0, DAT_005c75e0 0.5, all floats; T is stored as a float.
-    double const Phase = static_cast<double>(CameraMoveElapsed) /
-                         static_cast<double>(CameraMoveDuration) *
-                         static_cast<double>(3.14159274101257324f);
-    float const T = static_cast<float>(1.0 - (cos(Phase) + 1.0) * 0.5);
+    double const Phase = (double)CameraMoveElapsed /
+                         (double)CameraMoveDuration *
+                         (double)3.14159274101257324f;
+    float const T = (float)(1.0 - (cos(Phase) + 1.0) * 0.5);
 
     // Pos = (To - From) * T + From. x's product and z's difference are rounded to floats on the
     // way, y stays on the x87 stack throughout.
-    double const DeltaX = static_cast<double>(CameraToPos.x) -
-                          static_cast<double>(CameraFromPos.x);
-    double const DeltaY = static_cast<double>(CameraToPos.y) -
-                          static_cast<double>(CameraFromPos.y);
-    float const DeltaZ = static_cast<float>(static_cast<double>(CameraToPos.z) -
-                                            static_cast<double>(CameraFromPos.z));
-    float const ScaledX = static_cast<float>(DeltaX * static_cast<double>(T));
+    double const DeltaX = (double)CameraToPos.x -
+                          (double)CameraFromPos.x;
+    double const DeltaY = (double)CameraToPos.y -
+                          (double)CameraFromPos.y;
+    float const DeltaZ = (float)((double)CameraToPos.z -
+                                            (double)CameraFromPos.z);
+    float const ScaledX = (float)(DeltaX * (double)T);
     Vector Pos;
-    Pos.x = static_cast<float>(static_cast<double>(ScaledX) +
-                                static_cast<double>(CameraFromPos.x));
-    Pos.y = static_cast<float>(DeltaY * static_cast<double>(T) +
-                                static_cast<double>(CameraFromPos.y));
-    Pos.z = static_cast<float>(static_cast<double>(DeltaZ) * static_cast<double>(T) +
-                                static_cast<double>(CameraFromPos.z));
+    Pos.x = (float)((double)ScaledX +
+                                (double)CameraFromPos.x);
+    Pos.y = (float)(DeltaY * (double)T +
+                                (double)CameraFromPos.y);
+    Pos.z = (float)((double)DeltaZ * (double)T +
+                                (double)CameraFromPos.z);
 
     // Slerp (slot 0x58), back to a matrix (slot 0x54).
     Quaternion Quat;
@@ -870,20 +870,20 @@ void FRoomRuntime::UpdateCameraMove(float Delta)
 
     // Each (To - From) * T + From rounded once.
     RoomCameraSetHalfFovX(Camera,
-                          static_cast<float>((static_cast<double>(CameraToHalfFovX) -
-                                              static_cast<double>(CameraFromHalfFovX)) *
-                                                 static_cast<double>(T) +
-                                             static_cast<double>(CameraFromHalfFovX)));
+                          (float)(((double)CameraToHalfFovX -
+                                              (double)CameraFromHalfFovX) *
+                                                 (double)T +
+                                             (double)CameraFromHalfFovX));
     RoomCameraSetZNear(Camera,
-                       static_cast<float>((static_cast<double>(CameraToZNear) -
-                                           static_cast<double>(CameraFromZNear)) *
-                                              static_cast<double>(T) +
-                                          static_cast<double>(CameraFromZNear)));
+                       (float)(((double)CameraToZNear -
+                                           (double)CameraFromZNear) *
+                                              (double)T +
+                                          (double)CameraFromZNear));
     RoomCameraSetZFar(Camera,
-                      static_cast<float>((static_cast<double>(CameraToZFar) -
-                                          static_cast<double>(CameraFromZFar)) *
-                                             static_cast<double>(T) +
-                                         static_cast<double>(CameraFromZFar)));
+                      (float)(((double)CameraToZFar -
+                                          (double)CameraFromZFar) *
+                                             (double)T +
+                                         (double)CameraFromZFar));
 }
 
 // LAB_0044ad80 (Event::Handler slot 0 of the +0x30 face; retail's offsets are 0x30 lower because
@@ -912,7 +912,7 @@ bool FRoomRuntime::TrackScriptCamera(int Arg0, FRoomCameraDoneCallback Done, voi
     // forward, clear backward. bArg4: when the camera already stands on the chosen one
     // (FUN_0044bd50), the step is repeated from there with bArg4 clear, and that answer is
     // returned. Otherwise the answer is FUN_0044ba60's move to it.
-    bool const bForward = static_cast<unsigned char>(Arg0) != 0;
+    bool const bForward = (unsigned char)Arg0 != 0;
     char const* const kFirstTrack = "Camera_Track_1"; // s_Camera_Track_1_005cb893+1
     char Name[0x100];
 
@@ -1173,14 +1173,14 @@ bool FRoomRuntime::FindStartScript(int* OutCharacterKey, int* OutBehaviorKey)
             ++Step;
         }
         unsigned const BehaviorId = Character->BehaviorId;
-        if (BehaviorId == 0xffffffffu)
+        if (BehaviorId == 0xffffffff)
             continue;
 
         ScriptBehavior const* Behavior = nullptr;
         MetaNode<ScriptBehavior>* BehaviorCursor = nullptr;
         while (Behaviors->List.traverse(BehaviorCursor, true))
         {
-            if (static_cast<unsigned>(BehaviorCursor->Data->BehaviorId) == BehaviorId)
+            if ((unsigned)BehaviorCursor->Data->BehaviorId == BehaviorId)
             {
                 Behavior = BehaviorCursor->Data;
                 break;
@@ -1193,7 +1193,7 @@ bool FRoomRuntime::FindStartScript(int* OutCharacterKey, int* OutBehaviorKey)
             continue;
         if (Behavior->bAutoplay == 1)
         {
-            *OutCharacterKey = static_cast<int>(Character->Key);
+            *OutCharacterKey = (int)Character->Key;
             *OutBehaviorKey = Behavior->BehaviorId;
             bFound = true;
         }
@@ -1210,7 +1210,7 @@ static void RoomControlRunStartScript(FRoomRuntime* Runtime, int CharacterKey, i
     for (Slot = 0; Slot < 0x40; ++Slot)
     {
         FCharacterObject* const Candidate = Runtime->Characters[Slot];
-        if (Candidate != nullptr && Candidate->Props.Key == static_cast<unsigned>(CharacterKey))
+        if (Candidate != nullptr && Candidate->Props.Key == (unsigned)CharacterKey)
         {
             Character = Candidate;
             break;
@@ -1222,9 +1222,9 @@ static void RoomControlRunStartScript(FRoomRuntime* Runtime, int CharacterKey, i
     if (Character == nullptr)
         return;
     StartCharacterBehaviorScript(Character, Runtime, Character->Placement,
-                                 static_cast<unsigned>(BehaviorKey), nullptr, nullptr);
+                                 (unsigned)BehaviorKey, nullptr, nullptr);
     GetLocalServerInterface()
-        ->GFObjSelect(static_cast<unsigned>(CharacterKey), GetPlayerConnectionId());
+        ->GFObjSelect((unsigned)CharacterKey, GetPlayerConnectionId());
     Runtime->SceneFlags[kRoomStartScriptRan] = 1;
 }
 
@@ -1237,11 +1237,11 @@ void FRoomRuntime::StartScenes()
 {
     RoomData* const Room = this->Room;
     int RecordIndex = 0;
-    for (RecordIndex = 0; RecordIndex < static_cast<int>(Room->AmbientScripts.size());
+    for (RecordIndex = 0; RecordIndex < (int)Room->AmbientScripts.size();
          ++RecordIndex)
     {
         AmbientScriptInfo const& Record = *Room->AmbientScripts[RecordIndex];
-        if (!RtcSlider::is_enabled(static_cast<unsigned long>(Record.Priority)))
+        if (!RtcSlider::is_enabled((unsigned long)Record.Priority))
             continue;
         if (Record.Type == kAmbientScriptAmbient)
         {
@@ -1297,7 +1297,7 @@ void FRoomRuntime::StartScenes()
                 continue;
             malloc_strcpy(&SceneAmbient[SceneAmbientCount], Script->Name);
             SceneAmbientFlag[SceneAmbientCount] =
-                static_cast<unsigned char>(Script->bFlag);
+                (unsigned char)Script->bFlag;
             ++SceneAmbientCount;
         }
         else if (Script->ScriptId == kAmbientScriptTraffic)
@@ -1306,7 +1306,7 @@ void FRoomRuntime::StartScenes()
                 continue;
             malloc_strcpy(&SceneTraffic[SceneTrafficCount], Script->Name);
             SceneTrafficFlag[SceneTrafficCount] =
-                static_cast<unsigned char>(Script->bFlag);
+                (unsigned char)Script->bFlag;
             ++SceneTrafficCount;
         }
         else if (Script->ScriptId == kAmbientScriptOnce)
@@ -1315,7 +1315,7 @@ void FRoomRuntime::StartScenes()
                 continue;
             malloc_strcpy(&SceneOnce[SceneOnceCount], Script->Name);
             SceneOnceFlag[SceneOnceCount] =
-                static_cast<unsigned char>(Script->bFlag);
+                (unsigned char)Script->bFlag;
             ++SceneOnceCount;
         }
     }
@@ -1339,7 +1339,7 @@ void FRoomRuntime::StartScenes()
         SceneFlags[kRoomEntryScriptStarted] = 1;
 
     if (GfObjectShip() != nullptr && Room->GoodscartScript != nullptr &&
-        RtcSlider::is_enabled(static_cast<unsigned long>(Room->GoodscartPriorityId)))
+        RtcSlider::is_enabled((unsigned long)Room->GoodscartPriorityId))
     {
         FGfScriptSequence* const Sequence = G_GfScriptManager.CreateSequence(this, 0);
         Csys Frame;
@@ -1421,7 +1421,7 @@ void FRoomRuntime::Update(double DeltaSeconds)
 {
     // LAB_0044ab70 (RoomControl slot 5). Called every frame by the gameflow RoomObject walk
     // FUN_00558ac0. The double is narrowed to float once and every callee receives that float.
-    float const Delta = static_cast<float>(DeltaSeconds);
+    float const Delta = (float)DeltaSeconds;
 
     UpdateCameraMove(Delta);
 
@@ -1546,11 +1546,11 @@ void FRoomShipPadTable::Build(FRoomRuntime* Runtime, FClientMarket* Market)
 {
     // FUN_00448a60.
     std::vector<ShipPlaceInfo*> const& Placements = Runtime->Room->ShipPlacements;
-    Count = static_cast<int>(Placements.size());
+    Count = (int)Placements.size();
 
     // FUN_00448ef0, then the temporary's element dtor.
     FRoomShipPad Blank = {};
-    Pads.resize(static_cast<size_t>(Count), Blank);
+    Pads.resize((size_t)Count, Blank);
     Blank.Clear();
 
     int Index = 0;
@@ -1743,34 +1743,34 @@ void FRoomRuntime::LoadFlashlights()
 {
     // The size is re-read every iteration.
     int SetIndex = 0;
-    for (SetIndex = 0; SetIndex < static_cast<int>(Room->FlashLightSets.size());
+    for (SetIndex = 0; SetIndex < (int)Room->FlashLightSets.size();
          ++SetIndex)
     {
         FlashLightSetInfo* Set = Room->FlashLightSets[SetIndex];
         // The resolved frame count (+0xe28).
-        int const Count = static_cast<int>(Set->Cursor);
+        int const Count = (int)Set->Cursor;
         if (Count <= 0)
             continue;
 
         // Period = (Count - 1) * gap (+0x10) + endpause (+0x18), rounded to float.
-        float const Period = static_cast<float>(
-            static_cast<double>(Count - 1) * static_cast<double>(Set->Gap) +
-            static_cast<double>(Set->EndPause));
+        float const Period = (float)(
+            (double)(Count - 1) * (double)Set->Gap +
+            (double)Set->EndPause);
         // DAT_005c8ba8 (0.0); a NaN period keeps Step 0.
         float Step = 0.0f;
         if (Period > 0.0)
-            Step = static_cast<float>(static_cast<double>(Set->Gap) /
-                                      static_cast<double>(Period));
+            Step = (float)((double)Set->Gap /
+                                      (double)Period);
 
         Vector const Black = {0.0f, 0.0f, 0.0f};
         // The count is re-read after every light.
         int LightIndex = 0;
-        for (LightIndex = 0; LightIndex < static_cast<int>(Set->Cursor); ++LightIndex)
+        for (LightIndex = 0; LightIndex < (int)Set->Cursor; ++LightIndex)
         {
             // operator new(0x7c), FUN_00557630; DAT_005cbf58 is the 0.25.
             float const Phase =
-                static_cast<float>(-(static_cast<double>(LightIndex) * static_cast<double>(Step)));
-            float const BulbSize = static_cast<float>(static_cast<double>(Set->Scale) * 0.25);
+                (float)(-((double)LightIndex * (double)Step));
+            float const BulbSize = (float)((double)Set->Scale * 0.25);
             FFlashLight* Light = new FFlashLight(reinterpret_cast<Vector const*>(&Set->ColorR),
                                                  &Black, Period, Phase, Set->Blink, BulbSize,
                                                  Set->Scale);
@@ -1797,23 +1797,23 @@ FRoomRuntime* CreateRoomRuntime(RoomData* Room)
     Runtime->LocationBase = LookupClientLocationBase(Runtime->BaseId);
     Runtime->Room = Room;
     Runtime->MainInstance = kRoomObjectNoInstance;
-    Runtime->MainScript = 0xffffffffu;
+    Runtime->MainScript = 0xffffffff;
     Runtime->LoadProps();
     Room->fixup(reinterpret_cast<long>(Runtime->MainInstance));
-    if (Runtime->MainScript != 0xffffffffu)
+    if (Runtime->MainScript != 0xffffffff)
         Runtime->Scripts.Load(Runtime->MainScript); // FUN_00555bf0
     Runtime->StartAnimations();
 
     // One FUN_00556fd0 wrapper per RoomData+0x144 light, no bound check.
     int LightIndex = 0;
-    for (LightIndex = 0; LightIndex < static_cast<int>(Room->Lights.size()); ++LightIndex)
+    for (LightIndex = 0; LightIndex < (int)Room->Lights.size(); ++LightIndex)
     {
         RoomLightInfo* Light = Room->Lights[LightIndex];
         Runtime->RoomLights[LightIndex] = GfLightWrapperCreate(
             &Light->Frame, reinterpret_cast<FD3dLight8 const*>(&Light->Mode),
             &Light->Direction, Light->Type);
     }
-    Runtime->RoomLightCount = static_cast<int>(Room->Lights.size());
+    Runtime->RoomLightCount = (int)Room->Lights.size();
 
     FRoomCamera* Cam = RoomCameraCreate(); // FUN_00556be0
     Runtime->Camera = Cam;
@@ -1829,7 +1829,7 @@ FRoomRuntime* CreateRoomRuntime(RoomData* Room)
     Runtime->BuildButtons();
 
     // The fade opened at the speed of its current duration (DAT_0061650c); DAT_005c89b8 is 1.0.
-    SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+    SetFadeTarget(0.0f, (float)(1.0 / (double)GetFadeDuration()));
     SetLetterboxTarget(0.0f, 3.0f);     // FUN_0041a0f0
     SetClientMouseCursorDrawFlag(1);    // FUN_0041dda0
     Runtime->RegisterEvent(USER_CANCEL);        // FUN_005760d0 on the +0x30 face
@@ -2057,9 +2057,9 @@ namespace
             else
             {
                 const double kInv255 = 1.0 / 255.0;
-                GfSetSceneAmbient(static_cast<float>(static_cast<double>(Override[0]) * kInv255),
-                                  static_cast<float>(static_cast<double>(Override[1]) * kInv255),
-                                  static_cast<float>(static_cast<double>(Override[2]) * kInv255));
+                GfSetSceneAmbient((float)((double)Override[0] * kInv255),
+                                  (float)((double)Override[1] * kInv255),
+                                  (float)((double)Override[2] * kInv255));
             }
         }
 
@@ -2114,7 +2114,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
     ApplyObjectLighting(this, Object);
 
     // The glare light is RoomData +0x10c; appearance slot 6, otherwise slot 7(0).
-    RoomData* Data = this->Room;
+    RoomData* Data = Room;
     if (RtcSlider::is_enabled("shadow_glare") && Data->bGlareLight)
     {
         // Engine slot 36 (+0x90): the instance position.
@@ -2176,7 +2176,7 @@ void FRoomRuntime::DrawObject(FRoomObject* Object)
                     if (DALib::g_Engine->QueryInterface(Iids::FLAppearance,
                                                       reinterpret_cast<void**>(&Appearance)) >= 0)
                     {
-                        Appearance->SetInstanceValue(static_cast<int>(EnvInstance),
+                        Appearance->SetInstanceValue((int)EnvInstance,
                                           const_cast<char*>("envmapbasic"));
                     }
                     if (Appearance != nullptr)
@@ -2239,10 +2239,10 @@ void FRoomRuntime::DrawShadow(unsigned long A, float B, unsigned char bFlag)
         unsigned long Pair[2] = {A, BitCast<unsigned long>(B)};
         if (bFlag != 0)
             Appearance->DrawFixedShadows(Camera, Pair, reinterpret_cast<void*>(1),
-                               reinterpret_cast<void*>(static_cast<intptr_t>(-1)));
+                               reinterpret_cast<void*>((intptr_t)(-1)));
         else
             Appearance->DrawFadingShadows(Camera, Pair, reinterpret_cast<void*>(1),
-                               reinterpret_cast<void*>(static_cast<intptr_t>(-1)));
+                               reinterpret_cast<void*>((intptr_t)(-1)));
     }
     if (Appearance != nullptr)
         Appearance->Release();
@@ -2279,14 +2279,14 @@ void FRoomRuntime::Draw()
     for (; It != G_RoomObjects.end(); ++It)
     {
         if ((*It)->Owner == this)
-            Layers.insert(static_cast<signed char>((*It)->Layer));
+            Layers.insert((signed char)(*It)->Layer);
     }
 
     // Slot 7, each object tagged into the batcher records.
     std::set<signed char>::iterator LayerIt = Layers.begin();
     for (; LayerIt != Layers.end(); ++LayerIt)
     {
-        ForEachRoomObjectInLayer(this, static_cast<unsigned char>(*LayerIt), [this](FRoomObject* Object) {
+        ForEachRoomObjectInLayer(this, (unsigned char)(*LayerIt), [this](FRoomObject* Object) {
             RoomBatcherTagObject(this, Object);
             Object->DrawOpaque(Camera);
             RoomBatcherUntagObject();
@@ -2297,7 +2297,7 @@ void FRoomRuntime::Draw()
     // Slot 8.
     for (LayerIt = Layers.begin(); LayerIt != Layers.end(); ++LayerIt)
     {
-        ForEachRoomObjectInLayer(this, static_cast<unsigned char>(*LayerIt), [this](FRoomObject* Object) {
+        ForEachRoomObjectInLayer(this, (unsigned char)(*LayerIt), [this](FRoomObject* Object) {
             Object->DrawTranslucent(Camera);
         });
     }
@@ -2326,7 +2326,7 @@ void FRoomRuntime::Draw()
     {
         for (LayerIt = Layers.begin(); LayerIt != Layers.end(); ++LayerIt)
         {
-            ForEachRoomObjectInLayer(this, static_cast<unsigned char>(*LayerIt), [this](FRoomObject* Object) {
+            ForEachRoomObjectInLayer(this, (unsigned char)(*LayerIt), [this](FRoomObject* Object) {
                 Object->DrawEffects(Camera);
             });
         }

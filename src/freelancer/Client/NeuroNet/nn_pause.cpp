@@ -139,9 +139,9 @@ bool NnPause::Create(Win3D* NewParent, void* Data)
     // Y = origin - i * step, kept in the x87 registers and stored once as float.
     for (int Index = 0; Index < Count; ++Index)
     {
-        float const RowY = static_cast<float>(static_cast<double>(RowOrigin) -
-                                              static_cast<double>(Index) *
-                                                  static_cast<double>(RowStep));
+        float const RowY = (float)((double)RowOrigin -
+                                              (double)Index *
+                                                  (double)RowStep);
         char Name[0x100];
 
         // Half extents {0.175, 0.028, 0}.
@@ -154,13 +154,13 @@ bool NnPause::Create(Win3D* NewParent, void* Data)
         if (Index == Count - 1)
         {
             WireButtonControl* const Wire = ButtonBox[Index];
-            Wire->WireState2 = static_cast<unsigned char>(Wire->WireState2 | kWire2FlushBatchers);
+            Wire->WireState2 = (unsigned char)(Wire->WireState2 | kWire2FlushBatchers);
         }
 
         // The 0.005 is DAT_005d3e44.
         sprintf(Name, "PauseButtonText%d", Index);
-        float const TextY = static_cast<float>(static_cast<double>(RowY) +
-                                               static_cast<double>(NnFloatBits(0x3ba3d70a)));
+        float const TextY = (float)((double)RowY +
+                                               (double)NnFloatBits(0x3ba3d70a));
         Vector const TextPosition = {NnFloatBits(0x32300000), TextY, -1.0f};
         ButtonText[Index] = CreateTextControl(Name, "ButtonText", &TextPosition, nullptr,
                                               NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f),

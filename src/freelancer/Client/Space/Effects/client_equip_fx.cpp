@@ -238,8 +238,8 @@ namespace
     // FUN_004fda00's colour byte: floor(c * 255.0 + 0.5) in double, truncated, low byte kept.
     unsigned char LightColorByte(float Component)
     {
-        double const Scaled = static_cast<double>(Component) * 255.0 + 0.5;
-        return static_cast<unsigned char>(static_cast<long>(floor(Scaled)));
+        double const Scaled = (double)Component * 255.0 + 0.5;
+        return (unsigned char)(long)floor(Scaled);
     }
 
     // FUN_004fd920 -- the destructor body; the Effect base destructor FUN_004f8dd0 follows.
@@ -280,22 +280,22 @@ namespace
         // The period (rand / 32768 * 0.2 + 0.9) * avg_delay is tested unrounded and kept as a
         // float for the rest.
         double const PeriodExt =
-            (static_cast<double>(rand()) * kRandUnit * kBlinkJitterScale + kBlinkJitterBase) *
+            ((double)rand() * kRandUnit * kBlinkJitterScale + kBlinkJitterBase) *
             View->AvgDelay;
-        float const Period = static_cast<float>(PeriodExt);
+        float const Period = (float)PeriodExt;
         // Only a period above zero (not NaN) blinks.
         if (PeriodExt > 0.0)
         {
             // The quotient stays unrounded for the duty below.
-            double const RateExt = 1.0 / static_cast<double>(Period);
-            Self->BlinkRate = static_cast<float>(RateExt);
+            double const RateExt = 1.0 / (double)Period;
+            Self->BlinkRate = (float)RateExt;
             // blink_duration at or below the period (or NaN) is used as is, above it the period.
             float const Lit = (View->BlinkDuration > Period) ? Period : View->BlinkDuration;
-            Self->BlinkDuty = static_cast<float>(RateExt * static_cast<double>(Lit));
+            Self->BlinkDuty = (float)(RateExt * (double)Lit);
         }
 
         Self->BlinkBrightness = 1.0f;
-        Self->BlinkPhase = static_cast<float>(static_cast<double>(rand()) * kRandUnit);
+        Self->BlinkPhase = (float)((double)rand() * kRandUnit);
 
         // The inlined ShapeDB lookup FDUMPs a miss; the record is not tested before use.
         FTexShape* const Shine = G_EffectShapeDB.Find("shine");
@@ -373,25 +373,25 @@ namespace
             Dir.z = World.Translation.z - CamPos->z;
 
             // The fast inverse square root on the float length^2, one Newton step in double.
-            float const LengthSq = static_cast<float>(
-                static_cast<double>(Dir.z) * Dir.z + static_cast<double>(Dir.y) * Dir.y +
-                static_cast<double>(Dir.x) * Dir.x);
+            float const LengthSq = (float)(
+                (double)Dir.z * Dir.z + (double)Dir.y * Dir.y +
+                (double)Dir.x * Dir.x);
             int Bits = BitCast<int>(LengthSq);
             Bits = 0x5f3759df - (Bits >> 1);
             float Guess = BitCast<float>(Bits);
             double const InvLength =
-                (kFastInvSqrtThreeHalves - static_cast<double>(Guess) * Guess * LengthSq *
+                (kFastInvSqrtThreeHalves - (double)Guess * Guess * LengthSq *
                                                kFastInvSqrtHalf) *
                 Guess;
-            Dir.x = static_cast<float>(Dir.x * InvLength);
-            Dir.y = static_cast<float>(Dir.y * InvLength);
-            Dir.z = static_cast<float>(Dir.z * InvLength);
+            Dir.x = (float)(Dir.x * InvLength);
+            Dir.y = (float)(Dir.y * InvLength);
+            Dir.z = (float)(Dir.z * InvLength);
 
             // The dot with the forward column, (z + y) + x, rounded to float.
-            float const Dot = static_cast<float>(
-                static_cast<double>(Dir.z) * World.Rotation.E[2][2] +
-                static_cast<double>(Dir.y) * World.Rotation.E[1][2] +
-                static_cast<double>(Dir.x) * World.Rotation.E[0][2]);
+            float const Dot = (float)(
+                (double)Dir.z * World.Rotation.E[2][2] +
+                (double)Dir.y * World.Rotation.E[1][2] +
+                (double)Dir.x * World.Rotation.E[0][2]);
 
             // Below the outer cosine no flare, between the two a linear fade, otherwise (NaN
             // too) full.
@@ -401,9 +401,9 @@ namespace
             }
             else if (Dot < View->FlareConeCos[0])
             {
-                Fade = static_cast<float>(
-                    (static_cast<double>(Dot) - View->FlareConeCos[1]) /
-                    (static_cast<double>(View->FlareConeCos[0]) - View->FlareConeCos[1]));
+                Fade = (float)(
+                    ((double)Dot - View->FlareConeCos[1]) /
+                    ((double)View->FlareConeCos[0] - View->FlareConeCos[1]));
             }
         }
 
@@ -424,7 +424,7 @@ namespace
         FColorRGB Bulb;
         Bulb.r = ScaledX + View->MinColor.r;
         Bulb.g = ScaledY + View->MinColor.g;
-        Bulb.b = static_cast<float>(static_cast<double>(Brightness) * Span.b + View->MinColor.b);
+        Bulb.b = (float)((double)Brightness * Span.b + View->MinColor.b);
 
         Glow.r = Glow.r * Fade;
         Glow.g = Glow.g * Fade;
@@ -460,7 +460,7 @@ namespace
     unsigned char FCliEquipLight::IsAlive()
     {
         FCliEquipLight* const Self = this;
-        return static_cast<unsigned char>(Self->EffectFlags & kEffectFlagLive);
+        return (unsigned char)(Self->EffectFlags & kEffectFlagLive);
     }
 
     // Slot 5 -- LAB_004fdcf0 (both arguments unread): bit 0 cleared, its old value back.
@@ -468,8 +468,8 @@ namespace
     {
         FCliEquipLight* const Self = this;
         unsigned char const Flags = Self->EffectFlags;
-        Self->EffectFlags = static_cast<unsigned char>(Flags & ~kEffectFlagLive);
-        return static_cast<unsigned char>(Flags & kEffectFlagLive);
+        Self->EffectFlags = (unsigned char)(Flags & ~kEffectFlagLive);
+        return (unsigned char)(Flags & kEffectFlagLive);
     }
 
     // Slot 6 -- FUN_004fdd00: the blink. Returns 1.
@@ -482,10 +482,10 @@ namespace
 
         // The unrounded new phase at or above 1.0 (NaN keeps it) wraps to x - floor(x).
         double const Phase =
-            static_cast<double>(Dt) * Self->BlinkRate + static_cast<double>(Self->BlinkPhase);
-        Self->BlinkPhase = static_cast<float>(Phase);
+            (double)Dt * Self->BlinkRate + (double)Self->BlinkPhase;
+        Self->BlinkPhase = (float)Phase;
         if (Phase >= 1.0)
-            Self->BlinkPhase = static_cast<float>(Phase - floor(Phase));
+            Self->BlinkPhase = (float)(Phase - floor(Phase));
 
         // Past the duty the light is dark.
         if (Self->BlinkPhase > Self->BlinkDuty)
@@ -495,10 +495,10 @@ namespace
         }
 
         // The triangle 2/duty * phase, folded above 1.0 as 2 - x.
-        double Wave = static_cast<double>(kBlinkPeak) / Self->BlinkDuty * Self->BlinkPhase;
+        double Wave = (double)kBlinkPeak / Self->BlinkDuty * Self->BlinkPhase;
         if (Wave > 1.0)
             Wave = kBlinkPeak - Wave;
-        Self->BlinkBrightness = static_cast<float>(Wave);
+        Self->BlinkBrightness = (float)Wave;
         return 1;
     }
 
@@ -613,7 +613,7 @@ namespace
         FCliEquipLight* Light = nullptr;
         if (Mem != nullptr)
         {
-            unsigned char const bPlayer = static_cast<unsigned char>(
+            unsigned char const bPlayer = (unsigned char)(
                 static_cast<IObjRW*>(Host) == GetPlayerObjRW() ? 1 : 0);
             Light = CliEquipLightConstruct(static_cast<FCliEquipLight*>(Mem), bPlayer);
         }
@@ -632,7 +632,7 @@ namespace
         Local.Rotation = Hardpoint.Orient;
         Local.Translation = Hardpoint.Position;
         long const Part = External->GetParentConnector(false);
-        Light->Attach(Host, static_cast<int>(Part), &Local);
+        Light->Attach(Host, (int)Part, &Local);
 
         // The arch's CliEQLight companion, null without an equipment.
         Archetype::ICliObj* const LightArch = (Equip != nullptr) ? Equip->Arch->Companion : nullptr;
@@ -727,7 +727,7 @@ namespace
             return false;
         CSimple* Simple = nullptr;
         if (Host != nullptr && Host->Object != nullptr &&
-            (static_cast<unsigned>(Host->Object->ObjectClass) & Mask) == Mask)
+            ((unsigned)Host->Object->ObjectClass & Mask) == Mask)
         {
             Simple = static_cast<CSimple*>(Host->Object);
         }
@@ -774,7 +774,7 @@ namespace
         // FUN_00531f30 (no test of the host), with FUN_00532170 inlined. The base destructor
         // follows.
         long const Index = Host->get_index();
-        RemoveAppearanceInstanceValue(static_cast<int>(Index));
+        RemoveAppearanceInstanceValue((int)Index);
     }
 
     void FCliCloakEquipFx::notify(Event Code, void* /*Param*/)
@@ -795,7 +795,7 @@ namespace
                 &static_cast<CECloakingDevice*>(Device)->CloakArch()->CloakOutFx);
             if (!FxId->IsEmpty())
             {
-                CliCreateEffectOneShot(FindEffectArch(&FxId->Id), Owner, static_cast<int>(Root),
+                CliCreateEffectOneShot(FindEffectArch(&FxId->Id), Owner, (int)Root,
                                        &Identity, nullptr);
             }
             return;
@@ -804,7 +804,7 @@ namespace
         {
             // cloakin_fx in world space at the host's frame (the Transform its orientation
             // points into) with its velocity, no companion.
-            RemoveAppearanceInstanceValue(static_cast<int>(Host->get_index()));
+            RemoveAppearanceInstanceValue((int)Host->get_index());
             Vector const Velocity = Host->get_velocity();
             Matrix const& Orientation = Host->get_orientation();
             ID_String const* const FxId = reinterpret_cast<ID_String const*>(
@@ -1078,7 +1078,7 @@ namespace
         FEffectCompanion Companion = {nullptr, nullptr, nullptr, nullptr};
         CProjectile const* Shot = nullptr;
         if (MunObject != nullptr &&
-            (static_cast<unsigned>(MunObject->ObjectClass) & 0x27u) == 0x27u)
+            ((unsigned)MunObject->ObjectClass & 0x27) == 0x27)
         {
             Shot = static_cast<CProjectile const*>(MunObject);
         }
@@ -1340,13 +1340,13 @@ namespace
             Transform Local;
             G_EngineNozzleMath->MulTransform(Local, Inverse, World);
             Transform const LocalCopy = Local;
-            OutPos->x = static_cast<float>(static_cast<double>(LocalCopy.Translation.x) +
-                                           static_cast<double>(OutPos->x));
+            OutPos->x = (float)((double)LocalCopy.Translation.x +
+                                           (double)OutPos->x);
             ++Count;
-            OutPos->y = static_cast<float>(static_cast<double>(LocalCopy.Translation.y) +
-                                           static_cast<double>(OutPos->y));
-            OutPos->z = static_cast<float>(static_cast<double>(LocalCopy.Translation.z) +
-                                           static_cast<double>(OutPos->z));
+            OutPos->y = (float)((double)LocalCopy.Translation.y +
+                                           (double)OutPos->y);
+            OutPos->z = (float)((double)LocalCopy.Translation.z +
+                                           (double)OutPos->z);
         }
 
         // Retail (00528f50 `fdivr` 1.0 / Count) has no test for 0: with nozzles but none resolved
@@ -1354,10 +1354,10 @@ namespace
         // returns 0 with *OutPos untouched (zero), as for an engine without nozzles above.
         if (Count == 0)
             return 0;
-        double const Inv = 1.0 / static_cast<double>(Count);
-        OutPos->x = static_cast<float>(Inv * static_cast<double>(OutPos->x));
-        OutPos->y = static_cast<float>(Inv * static_cast<double>(OutPos->y));
-        OutPos->z = static_cast<float>(Inv * static_cast<double>(OutPos->z));
+        double const Inv = 1.0 / (double)Count;
+        OutPos->x = (float)(Inv * (double)OutPos->x);
+        OutPos->y = (float)(Inv * (double)OutPos->y);
+        OutPos->z = (float)(Inv * (double)OutPos->z);
         return Count;
     }
 
@@ -1417,8 +1417,8 @@ namespace
         // angles +0x54 / +0x58 as unsigned ints to float, cone outside volume +0x5c raw.
         Archetype::FCliEngine const* const Comp = static_cast<Archetype::FCliEngine const*>(
             Wrapper->Equip != nullptr ? Wrapper->Equip->Arch->Companion : nullptr);
-        float const ConeInner = static_cast<float>(static_cast<long long>(Comp->InsideSoundCone));
-        float const ConeOuter = static_cast<float>(static_cast<long long>(Comp->OutsideSoundCone));
+        float const ConeInner = (float)(long long)Comp->InsideSoundCone;
+        float const ConeOuter = (float)(long long)Comp->OutsideSoundCone;
         float const ConeOutsideVol = Comp->OutsideConeAttenuation;
 
         // Per cue, in slot order: a found archetype gets an emitter (FUN_00527a70); the slot
@@ -1443,7 +1443,7 @@ namespace
                 SetClientSoundSourceCone(Emitter, ConeInner, ConeOuter);
                 SetClientSoundSourceConeOutsideVolume(Emitter, ConeOutsideVol);
             }
-            Emitter->SetPose(static_cast<int>(Wrapper->Host->get_index()),
+            Emitter->SetPose((int)Wrapper->Host->get_index(),
                              &PoseXform);
             Emitter->SetLooping(kEngineSoundLoop[Index]);
         }
@@ -1542,7 +1542,7 @@ namespace
             FCliEngineNozzleSlot* const Slot = CliEngineNozzlePushBack(Wrapper);
             Slot->SubObjId = Cur->SubObjId;
             Transform const* const Local = &HpXform;
-            int const Part = static_cast<int>(Cur->ParentInstance);
+            int const Part = (int)Cur->ParentInstance;
 
             // Trail: a failed allocation leaves null, used anyway; the creation reference is
             // dropped either way.
@@ -1646,14 +1646,14 @@ namespace
         InstanceIndex Root = Owner->EngineInstanceId;
         InstanceIndex Child = DALib::g_Engine->GetRelatedInstance(Root, 0, -1);
         while (Child != 0 && Child != InvalidInstanceIndex &&
-               static_cast<ptrdiff_t>(Child) != -1)
+               (ptrdiff_t)Child != -1)
         {
             FEngineName NameOut = {};
             FEngineName* Name = DALib::g_Engine->GetInstanceName(&NameOut, Child);
             char const* Text = "";
             if (Name != nullptr && Name->Text != nullptr)
                 Text = Name->Text;
-            int const ChildId = static_cast<int>(Child);
+            int const ChildId = (int)Child;
             if (std::strcmp(Text, "TLR_Right") == 0)
             {
                 Wrapper->TlrRight.ChildIndex = ChildId;
@@ -1693,13 +1693,13 @@ namespace
             {
                 Xform.Rotation = HpInfo.Orient;
                 Xform.Translation = HpInfo.Position;
-                CliCreateEffectOneShot(LaneFx, Host, static_cast<int>(Root), &Xform, nullptr);
+                CliCreateEffectOneShot(LaneFx, Host, (int)Root, &Xform, nullptr);
             }
             if (FindHardpoint_PS(Root, "HpLeftLane", HpHandle, HpInfo))
             {
                 Xform.Rotation = HpInfo.Orient;
                 Xform.Translation = HpInfo.Position;
-                CliCreateEffectOneShot(LaneFx, Host, static_cast<int>(Root), &Xform, nullptr);
+                CliCreateEffectOneShot(LaneFx, Host, (int)Root, &Xform, nullptr);
             }
         }
 
@@ -1715,7 +1715,7 @@ namespace
         Transform Xform;
         Xform.Rotation = HpInfo.Orient;
         Xform.Translation = HpInfo.Position;
-        CliCreateEffectOneShot(ShieldFx, Host, static_cast<int>(Root), &Xform, nullptr);
+        CliCreateEffectOneShot(ShieldFx, Host, (int)Root, &Xform, nullptr);
     }
 
     // FUN_0040c690 (the CliEQTradeLane companion's effect AddRef) is Archetype::
@@ -1807,7 +1807,7 @@ namespace
             ID_String const* const FxId = &Comp->ActiveEffect;
             if (!FxId->IsEmpty())
             {
-                CliCreateEffectOneShot(FindEffectArch(&FxId->Id), Owner, static_cast<int>(Index),
+                CliCreateEffectOneShot(FindEffectArch(&FxId->Id), Owner, (int)Index,
                                        &Identity, &Companion);
             }
             if (CliEquipHostIsPlayer(Host))
@@ -1872,7 +1872,7 @@ namespace
         if (!Operating->IsEmpty())
         {
             Wrapper->OperatingEffect = FindEffectArch(&Operating->Id);
-            Wrapper->OperatingEffect->AddRef(1u);
+            Wrapper->OperatingEffect->AddRef(1);
         }
         // tractor_complete_snd, acquired with no test of the lookup.
         ID_String const* const Complete = &Comp->CompleteSound;
@@ -1949,7 +1949,7 @@ namespace
             return;
         // Loot with units left (signed) stays on the arm.
         CLoot const* const Loot = Arm->GetTarget();
-        if (Loot != nullptr && static_cast<int>(Loot->Units) - Units > 0)
+        if (Loot != nullptr && (int)Loot->Units - Units > 0)
             return;
         // The player's host (a pointer compare), or any host outside single player.
         if (static_cast<IObjRW*>(Host) != GetPlayerObjRW() && SinglePlayer())
@@ -1976,7 +1976,7 @@ namespace
                 Identity.Rotation.E[1][1] = 1.0f;
                 Identity.Rotation.E[2][2] = 1.0f;
                 long const Index = Host->get_index();
-                CliCreateEffectOneShot(OperatingEffect, Host, static_cast<int>(Index), &Identity,
+                CliCreateEffectOneShot(OperatingEffect, Host, (int)Index, &Identity,
                                        &OperatingCompanion);
             }
             break;
@@ -2019,7 +2019,7 @@ namespace
                 break;
             if (Tractor->CountActiveArms() != 1)
                 break;
-            int const Failure = static_cast<int>(static_cast<TractorArm const*>(Param)->ErrorCode);
+            int const Failure = (int)static_cast<TractorArm const*>(Param)->ErrorCode;
             if (Failure == 2)
                 NnVoiceEnqueue(G_TargetOutOfRangeVoiceId, 0);
             else if (Failure > 2 && Failure <= 6)
@@ -2070,7 +2070,7 @@ namespace
         if (Particles->IsEmpty())
             return Wrapper;
         // The hardpoint handle is passed as the part index.
-        CliCreateEffectOneShot(FindEffectArch(&Particles->Id), Host, static_cast<int>(HpHandle),
+        CliCreateEffectOneShot(FindEffectArch(&Particles->Id), Host, (int)HpHandle,
                                &Xform, &Wrapper->Companion);
         return Wrapper;
     }
@@ -2115,7 +2115,7 @@ namespace
                     : GetPlayerConnectionId();
             if (Owner == GetPlayerConnectionId())
                 static_cast<IObjAffect*>(Host)->toggle_thrusters(
-                    false, static_cast<int>(GetPlayerConnectionId()));
+                    false, (int)GetPlayerConnectionId());
             break;
         }
         default:
@@ -2156,7 +2156,7 @@ namespace
         if (View->Particles.IsEmpty())
             return;
 
-        CliCreateEffectOneShot(FindEffectArch(&View->Particles.Id), Host, static_cast<int>(Part),
+        CliCreateEffectOneShot(FindEffectArch(&View->Particles.Id), Host, (int)Part,
                                &Local, &Companion);
     }
 
@@ -2231,7 +2231,7 @@ namespace
         IdentityXform.Rotation.E[0][0] = 1.0f;
         IdentityXform.Rotation.E[1][1] = 1.0f;
         IdentityXform.Rotation.E[2][2] = 1.0f;
-        Voice->SetPose(static_cast<int>(Host->get_index()),
+        Voice->SetPose((int)Host->get_index(),
                        &IdentityXform);
         Voice->Start(SoundArch, 0);
         return Wrapper;
@@ -2336,33 +2336,33 @@ namespace
             static_cast<Archetype::FCliTradeLane const*>(Equip->Arch->Companion);
         float const SpinAccel = Comp->SpinAccel;
         float const SpinMax = Comp->SpinMax;
-        double const Step = static_cast<double>(SpinAccel) * static_cast<double>(Dt);
+        double const Step = (double)SpinAccel * (double)Dt;
         if (ShipsUsingLane == 0)
         {
-            double const Speed = static_cast<double>(SpinSpeed) + Step;
-            SpinSpeed = static_cast<float>(Speed);
-            if (Speed > static_cast<double>(SpinMax))
+            double const Speed = (double)SpinSpeed + Step;
+            SpinSpeed = (float)Speed;
+            if (Speed > (double)SpinMax)
                 SpinSpeed = SpinMax;
         }
         else
         {
-            double const Speed = static_cast<double>(SpinSpeed) - Step;
-            SpinSpeed = static_cast<float>(Speed);
+            double const Speed = (double)SpinSpeed - Step;
+            SpinSpeed = (float)Speed;
             if (Speed < 0.0)
                 SpinSpeed = 0.0f;
         }
 
         // Wrapped by repeated subtraction on the unrounded value, stored once at the end.
-        double Angle = static_cast<double>(Dt) * static_cast<double>(SpinSpeed) +
-                       static_cast<double>(SpinAngle);
-        SpinAngle = static_cast<float>(Angle);
-        if (Angle > static_cast<double>(kTradeLaneFullTurn))
+        double Angle = (double)Dt * (double)SpinSpeed +
+                       (double)SpinAngle;
+        SpinAngle = (float)Angle;
+        if (Angle > (double)kTradeLaneFullTurn)
         {
             do
             {
-                Angle = Angle - static_cast<double>(kTradeLaneFullTurn);
-            } while (Angle > static_cast<double>(kTradeLaneFullTurn));
-            SpinAngle = static_cast<float>(Angle);
+                Angle = Angle - (double)kTradeLaneFullTurn;
+            } while (Angle > (double)kTradeLaneFullTurn);
+            SpinAngle = (float)Angle;
         }
 
         // Each bound joint channel is registered for this frame.
@@ -2478,7 +2478,7 @@ namespace
     {
         ISoundSource** const Snd = Wrapper->SoundEmitters;
         // Above 3 (unsigned) takes the common tail.
-        switch (static_cast<unsigned>(State))
+        switch ((unsigned)State)
         {
         case 0:
         {
@@ -2544,7 +2544,7 @@ namespace
                 if (Cur->GetHardpointOffset_NS(Xform))
                 {
                     CliCreateEffectOneShot(Wrapper->TrailEffect, Wrapper->Host,
-                                           static_cast<int>(Cur->ParentInstance),
+                                           (int)Cur->ParentInstance,
                                            &Xform, nullptr);
                 }
             }
@@ -2611,7 +2611,7 @@ namespace
             ISoundSource* const Emitter = Wrapper->SoundEmitters[Index];
             if (Emitter != nullptr)
             {
-                Emitter->SetPose(static_cast<int>(Wrapper->Host->get_index()),
+                Emitter->SetPose((int)Wrapper->Host->get_index(),
                                  &Pose);
             }
         }
@@ -2658,7 +2658,7 @@ namespace
         {
             // The slots whose sub-object id is the low word of Param lose both effects.
             unsigned short const SubObjId =
-                static_cast<unsigned short>(reinterpret_cast<uintptr_t>(Param));
+                (unsigned short)reinterpret_cast<uintptr_t>(Param);
             for (FCliEngineNozzleSlot* Slot = Nozzles.First(); Slot != Nozzles.Last(); ++Slot)
             {
                 if (Slot->SubObjId != SubObjId)
@@ -2751,30 +2751,30 @@ namespace
             if (Equip->IsActive())
             {
                 if (Engine->bCruiseActive != 0)
-                    Target = static_cast<double>(kEngineFxFull);
+                    Target = (double)kEngineFxFull;
                 else
-                    Target = static_cast<double>(Ship->Throttle);
+                    Target = (double)Ship->Throttle;
             }
 
             // Step FxThrottle toward the target by at most Dt * MAX_DELTA_FX_THROTTLE. The
             // difference and the step are stored as floats; the compare uses the unrounded step.
             // Otherwise the sign of the difference (NaN subtracts) picks FxThrottle +/- step.
             float const Diff =
-                static_cast<float>((Target - static_cast<double>(FxThrottle)) * static_cast<double>(Dt));
-            double const StepX87 = static_cast<double>(Dt) *
-                                   static_cast<double>(EngineEquipConsts::MAX_DELTA_FX_THROTTLE);
-            float const Step = static_cast<float>(StepX87);
+                (float)((Target - (double)FxThrottle) * (double)Dt);
+            double const StepX87 = (double)Dt *
+                                   (double)EngineEquipConsts::MAX_DELTA_FX_THROTTLE;
+            float const Step = (float)StepX87;
             float NewThrottle = 0.0f;
-            if (StepX87 > static_cast<double>(std::fabs(Diff)))
-                NewThrottle = static_cast<float>(Target);
+            if (StepX87 > (double)std::fabs(Diff))
+                NewThrottle = (float)Target;
             else if (Diff > 0.0f)
-                NewThrottle = static_cast<float>(static_cast<double>(Step) + static_cast<double>(FxThrottle));
+                NewThrottle = (float)((double)Step + (double)FxThrottle);
             else
-                NewThrottle = static_cast<float>(static_cast<double>(FxThrottle) - static_cast<double>(Step));
+                NewThrottle = (float)((double)FxThrottle - (double)Step);
 
             // Unchanged counts the steady time up by Dt; any change (or NaN) resets it.
             if (NewThrottle == FxThrottle)
-                ThrottleSteadyTime = static_cast<float>(static_cast<double>(Dt) + static_cast<double>(ThrottleSteadyTime));
+                ThrottleSteadyTime = (float)((double)Dt + (double)ThrottleSteadyTime);
             else
                 ThrottleSteadyTime = 0.0f;
 
@@ -2783,7 +2783,7 @@ namespace
             // New * MAX_ENGINE_FX_THROTTLE + (elapsed / charge) * (1 - MAX_ENGINE_FX_THROTTLE);
             // charge time 0 gives New itself; otherwise New * MAX_ENGINE_FX_THROTTLE.
             float Intensity = 0.0f;
-            double const MaxFx = static_cast<double>(EngineEquipConsts::MAX_ENGINE_FX_THROTTLE);
+            double const MaxFx = (double)EngineEquipConsts::MAX_ENGINE_FX_THROTTLE;
             if (Engine->bCruiseActive != 0)
             {
                 float const Elapsed = Engine->CruiseChargeTimeElapsed;
@@ -2793,10 +2793,10 @@ namespace
                     if (Charge > 0.0f)
                     {
                         double const Blend =
-                            static_cast<double>(NewThrottle) * MaxFx +
-                            (static_cast<double>(Elapsed) / static_cast<double>(Charge)) *
-                                (static_cast<double>(kEngineFxFull) - MaxFx);
-                        Intensity = static_cast<float>(Blend);
+                            (double)NewThrottle * MaxFx +
+                            ((double)Elapsed / (double)Charge) *
+                                ((double)kEngineFxFull - MaxFx);
+                        Intensity = (float)Blend;
                     }
                     else
                     {
@@ -2805,12 +2805,12 @@ namespace
                 }
                 else
                 {
-                    Intensity = static_cast<float>(static_cast<double>(NewThrottle) * MaxFx);
+                    Intensity = (float)((double)NewThrottle * MaxFx);
                 }
             }
             else
             {
-                Intensity = static_cast<float>(static_cast<double>(NewThrottle) * MaxFx);
+                Intensity = (float)((double)NewThrottle * MaxFx);
             }
 
             // Every nozzle particle gets the intensity, floored at 0 (NaN gives 0).
@@ -2855,10 +2855,10 @@ namespace
                 bool bUsingTradelane = false;
                 Host->is_using_tradelane(&bUsingTradelane);
                 Vector const Velocity = Host->get_velocity();
-                double const SpeedX87 = std::sqrt(static_cast<double>(Velocity.x) * Velocity.x +
-                                                  static_cast<double>(Velocity.y) * Velocity.y +
-                                                  static_cast<double>(Velocity.z) * Velocity.z);
-                float const Speed = static_cast<float>(SpeedX87);
+                double const SpeedX87 = std::sqrt((double)Velocity.x * Velocity.x +
+                                                  (double)Velocity.y * Velocity.y +
+                                                  (double)Velocity.z * Velocity.z);
+                float const Speed = (float)SpeedX87;
                 if (SpeedX87 > kEngineRumbleMinSpeed && !bUsingTradelane)
                 {
                     // An idle rumble restarts on its stashed archetype.
@@ -2867,8 +2867,8 @@ namespace
 
                     // Speed over the cruise speed; with the [AUDIO] option at 2, capped at 1
                     // (NaN takes 1).
-                    float Ratio = static_cast<float>(static_cast<double>(Speed) /
-                                                     static_cast<double>(CruiseSpeed));
+                    float Ratio = (float)((double)Speed /
+                                                     (double)CruiseSpeed);
                     if (GetGameOption(kGameOptAudioGroup) == 2 && !(Ratio < kEngineFxFull))
                         Ratio = kEngineFxFull;
 
@@ -2876,13 +2876,13 @@ namespace
                     Archetype::FCliEngine const* const Ranges = static_cast<Archetype::FCliEngine const*>(
                         (Equip != nullptr) ? Equip->Arch->Companion : nullptr);
                     int const PitchSpan = Ranges->RumblePitchRange[1] - Ranges->RumblePitchRange[0];
-                    Rumble->SetPitch(static_cast<float>(
-                        static_cast<double>(PitchSpan) * static_cast<double>(Ratio) +
-                        static_cast<double>(Ranges->RumblePitchRange[0])));
+                    Rumble->SetPitch((float)(
+                        (double)PitchSpan * (double)Ratio +
+                        (double)Ranges->RumblePitchRange[0]));
                     int const AttenSpan = Ranges->RumbleAttenRange[1] - Ranges->RumbleAttenRange[0];
-                    Rumble->SetAttenuation(static_cast<float>(
-                        static_cast<double>(AttenSpan) * static_cast<double>(Ratio) +
-                        static_cast<double>(Ranges->RumbleAttenRange[0])));
+                    Rumble->SetAttenuation((float)(
+                        (double)AttenSpan * (double)Ratio +
+                        (double)Ranges->RumbleAttenRange[0]));
                 }
                 else if (Rumble->IsActive() != 0)
                 {
@@ -2901,9 +2901,9 @@ namespace
                     (Equip != nullptr) ? Equip->Arch->Companion : nullptr);
                 int const PitchSpan =
                     Ranges->CharacterPitchRange[1] - Ranges->CharacterPitchRange[0];
-                CharacterLoop->SetPitch(static_cast<float>(
-                    static_cast<double>(PitchSpan) * static_cast<double>(Throttle) +
-                    static_cast<double>(Ranges->CharacterPitchRange[0])));
+                CharacterLoop->SetPitch((float)(
+                    (double)PitchSpan * (double)Throttle +
+                    (double)Ranges->CharacterPitchRange[0]));
             }
 
             // The attenuation offset. Before THROTTLE_STEADY_TIME (NaN counts as steady) it
@@ -2913,24 +2913,24 @@ namespace
             double Mod = 0.0;
             if (ThrottleSteadyTime < EngineEquipConsts::THROTTLE_STEADY_TIME)
             {
-                Mod = static_cast<double>(Dt) *
-                          static_cast<double>(EngineEquipConsts::DELTA_THROTTLE_ATTEN_MOD_CHANGING) +
-                      static_cast<double>(AttenMod);
-                AttenMod = static_cast<float>(Mod);
+                Mod = (double)Dt *
+                          (double)EngineEquipConsts::DELTA_THROTTLE_ATTEN_MOD_CHANGING +
+                      (double)AttenMod;
+                AttenMod = (float)Mod;
                 if (0.0 < Mod)
                     Mod = 0.0;
             }
             else
             {
-                Mod = static_cast<double>(Dt) *
-                          static_cast<double>(EngineEquipConsts::DELTA_THROTTLE_ATTEN_MOD_STEADY) +
-                      static_cast<double>(AttenMod);
-                AttenMod = static_cast<float>(Mod);
-                double const Floor = -static_cast<double>(EngineEquipConsts::THROTTLE_ATTEN_MOD_RANGE);
+                Mod = (double)Dt *
+                          (double)EngineEquipConsts::DELTA_THROTTLE_ATTEN_MOD_STEADY +
+                      (double)AttenMod;
+                AttenMod = (float)Mod;
+                double const Floor = -(double)EngineEquipConsts::THROTTLE_ATTEN_MOD_RANGE;
                 if (Floor > Mod)
                     Mod = Floor;
             }
-            AttenMod = static_cast<float>(Mod);
+            AttenMod = (float)Mod;
             CharacterLoop->SetAttenuation(AttenMod);
             return;
         }
@@ -2941,17 +2941,17 @@ namespace
         // -CRUISE_ATTEN_MOD_RANGE; before that 0.
         if (CruiseLoop != nullptr && CruiseLoop->IsActive() != 0)
         {
-            double const Time = static_cast<double>(Dt) + static_cast<double>(CruiseTime);
-            CruiseTime = static_cast<float>(Time);
+            double const Time = (double)Dt + (double)CruiseTime;
+            CruiseTime = (float)Time;
             float Atten = 0.0f;
-            if (Time > static_cast<double>(EngineEquipConsts::CRUISE_STEADY_TIME))
+            if (Time > (double)EngineEquipConsts::CRUISE_STEADY_TIME)
             {
-                Atten = static_cast<float>(
-                    (Time - static_cast<double>(EngineEquipConsts::CRUISE_STEADY_TIME)) *
-                    static_cast<double>(EngineEquipConsts::DELTA_CRUISE_ATTEN_MOD_STEADY));
-                double const Floor = -static_cast<double>(EngineEquipConsts::CRUISE_ATTEN_MOD_RANGE);
-                if (Floor > static_cast<double>(Atten))
-                    Atten = static_cast<float>(Floor);
+                Atten = (float)(
+                    (Time - (double)EngineEquipConsts::CRUISE_STEADY_TIME) *
+                    (double)EngineEquipConsts::DELTA_CRUISE_ATTEN_MOD_STEADY);
+                double const Floor = -(double)EngineEquipConsts::CRUISE_ATTEN_MOD_RANGE;
+                if (Floor > (double)Atten)
+                    Atten = (float)Floor;
             }
             CruiseLoop->SetAttenuation(Atten);
             return;
@@ -2990,7 +2990,7 @@ namespace
                 // own Ignite slot (a ship runs FUN_00545a90).
                 if (static_cast<CSimple*>(Obj)->get_hit_pts() <= Node.Value1)
                 {
-                    static_cast<FClientEquippedObj*>(Host)->LightFuse(0u, &Node.Fuse, SUBOBJ_ID_ROOT,
+                    static_cast<FClientEquippedObj*>(Host)->LightFuse(0, &Node.Fuse, SUBOBJ_ID_ROOT,
                                                                    Node.Value2, -1.0f);
                 }
                 // FUN_00432240 find in DAT_00675400.
@@ -3016,7 +3016,7 @@ namespace
                     if (Group->GetHitPoints() <= Node.Value1)
                     {
                         static_cast<FClientEquippedObj*>(Host)->LightFuse(
-                            0u, &Node.Fuse, Group->Arch->Id, Node.Value2, -1.0f);
+                            0, &Node.Fuse, Group->Arch->Id, Node.Value2, -1.0f);
                     }
                     // FUN_0052c7a0 (a find) in DAT_00675400.
                     ClientFuse* Proto = ClientFuseDB::Find(Node.Fuse.Id);
@@ -3073,33 +3073,33 @@ void FClientGameobj::CreateEquipFx(unsigned short EquipId)
     unsigned const Type = Equip->GetType();
     FClientEquip* Wrapper = nullptr;
 
-    if (Type == static_cast<unsigned>(EquipTypeLight))
+    if (Type == (unsigned)EquipTypeLight)
         Wrapper = CliLightEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeGun))
+    else if (Type == (unsigned)EquipTypeGun)
         Wrapper = CliGunEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeAttachedFX))
+    else if (Type == (unsigned)EquipTypeAttachedFX)
         Wrapper = CliAttachedFxEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeEngine))
+    else if (Type == (unsigned)EquipTypeEngine)
         Wrapper = CliEngineEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeShieldGen))
+    else if (Type == (unsigned)EquipTypeShieldGen)
         Wrapper = CliShieldGenEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeThruster))
+    else if (Type == (unsigned)EquipTypeThruster)
         Wrapper = CliThrusterEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeTractor))
+    else if (Type == (unsigned)EquipTypeTractor)
         Wrapper = CliTractorEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeMineDropper))
+    else if (Type == (unsigned)EquipTypeMineDropper)
         Wrapper = CliMineEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeCmDropper))
+    else if (Type == (unsigned)EquipTypeCmDropper)
         Wrapper = CliCmEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeShield))
+    else if (Type == (unsigned)EquipTypeShield)
         Wrapper = CliShieldEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeCloak))
+    else if (Type == (unsigned)EquipTypeCloak)
         Wrapper = CliCloakEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeRepairDroid))
+    else if (Type == (unsigned)EquipTypeRepairDroid)
         Wrapper = CliRepairDroidEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeInternalFX))
+    else if (Type == (unsigned)EquipTypeInternalFX)
         Wrapper = CliInternalFxEquipFxConstruct(Equip, this);
-    else if (Type == static_cast<unsigned>(EquipTypeTradeLane))
+    else if (Type == (unsigned)EquipTypeTradeLane)
         Wrapper = CliTradeLaneEquipFxConstruct(Equip, this);
     else
     {

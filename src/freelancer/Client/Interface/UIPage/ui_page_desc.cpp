@@ -28,7 +28,7 @@ namespace
     // Truncation toward zero.
     int Ftol(float Value)
     {
-        return static_cast<int>(Value);
+        return (int)Value;
     }
 }
 
@@ -64,7 +64,7 @@ void* FUiPageDesc::TrackedNew(unsigned Size)
 
 char* FUiPageDesc::TrackedDup(char const* Src)
 {
-    unsigned Length = static_cast<unsigned>(strlen(Src));
+    unsigned Length = (unsigned)strlen(Src);
     char* Copy = static_cast<char*>(TrackedNew(Length + 1));
     unsigned Index = 0;
     while (Src[Index] != '\0')
@@ -79,12 +79,12 @@ char* FUiPageDesc::TrackedDup(char const* Src)
 wchar_t* FUiPageDesc::TrackedWiden(char const* Src)
 {
     // Each byte is sign-extended into a 16-bit unit, so bytes >= 0x80 become 0xff80..0xffff.
-    unsigned Length = static_cast<unsigned>(strlen(Src));
+    unsigned Length = (unsigned)strlen(Src);
     wchar_t* Wide = static_cast<wchar_t*>(TrackedNew(Length * 2 + 2));
     unsigned Index = 0;
     while (Src[Index] != '\0')
     {
-        Wide[Index] = static_cast<wchar_t>(static_cast<short>(static_cast<signed char>(Src[Index])));
+        Wide[Index] = (wchar_t)(short)(signed char)Src[Index];
         ++Index;
     }
     Wide[Index] = 0;
@@ -217,7 +217,7 @@ bool FUiPageDesc::LoadFromFile(char const* FullPath)
             // without a first token.
             if (Line[0] == '#')
                 continue;
-            if (isspace(static_cast<int>(static_cast<signed char>(Line[0]))) != 0)
+            if (isspace((int)(signed char)Line[0]) != 0)
                 continue;
             if (sscanf(Line, "%s", Type) != 1)
                 continue;
@@ -350,7 +350,7 @@ bool FUiPageDesc::LoadFromFile(char const* FullPath)
         if (bOk)
         {
             Data.Aspect = 1.3333f;
-            unsigned Count = static_cast<unsigned>(EntryList.size());
+            unsigned Count = (unsigned)EntryList.size();
             FUiWidgetEntry** Array =
                 static_cast<FUiWidgetEntry**>(TrackedNew(Count * 4 + 4));
             Data.Entries = Array;

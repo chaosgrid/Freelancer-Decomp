@@ -156,8 +156,8 @@ void FTexShape::SetRect(float X, float Y, float W, float H, float UpperLeftU, fl
         ->GetTextureDim(reinterpret_cast<void*>(Frame[0]), &TexW, &TexH, &Levels);
 
     // The sizes are read unsigned.
-    float const FTexW = static_cast<float>(TexW);
-    float const FTexH = static_cast<float>(TexH);
+    float const FTexW = (float)TexW;
+    float const FTexH = (float)TexH;
 
     // A rect given in 0..1 is normalised, so scale it up to pixels (only when both are <= 1).
     if (X <= kOne && Y <= kOne)
@@ -186,8 +186,8 @@ void FTexShape::SetRect(float X, float Y, float W, float H, float UpperLeftU, fl
     V0 = (Y + kUvInset) / FTexH;
     U1 = (Right - kUvInset) / FTexW;
     V1 = (Bottom - kUvInset) / FTexH;
-    PixelW = static_cast<int>(W);
-    PixelH = static_cast<int>(H);
+    PixelW = (int)W;
+    PixelH = (int)H;
 
     // A negative corner means "take it from the rect".
     if (UpperLeftU < kZero)
@@ -203,9 +203,9 @@ void FTexShape::SetRect(float X, float Y, float W, float H, float UpperLeftU, fl
     // only -- V gets no matching term.
     float const SpanU = LowerRightU - UpperLeftU;
     float const SpanV = LowerRightV - UpperLeftV;
-    int OddSpan = static_cast<int>(SpanU) & static_cast<int>(0x80000001);
+    int OddSpan = (int)SpanU & (int)0x80000001;
     if (OddSpan < 0)
-        OddSpan = ((OddSpan - 1) | static_cast<int>(0xfffffffe)) + 1;
+        OddSpan = ((OddSpan - 1) | (int)0xfffffffe) + 1;
     float const HalfPixelU = (OddSpan == 1) ? kHalf : kZero;
 
     // The divisors fall back to 1 so a degenerate rect cannot divide by zero.
@@ -240,7 +240,7 @@ FShapeDB::FShapeDB() : LastFound(nullptr)
 
 unsigned FShapeDB::Count() const
 {
-    return static_cast<unsigned>(Shapes.size());
+    return (unsigned)Shapes.size();
 }
 
 // -------------------------------------------------------------------- FUN_00426e20
@@ -374,7 +374,7 @@ int FShapeDB::Load(char const* Path, IFileSystem* BaseDir)
                         Desc.ShareMode = FILE_SHARE_READ;
                         Desc.Creation = OPEN_EXISTING;
                         Desc.Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                        Desc.FindHandle = 0xffffffffu;
+                        Desc.FindHandle = 0xffffffff;
                         if (DALib::g_Data->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                                         reinterpret_cast<void**>(&Archive)) == GR_OK)
                         {
@@ -678,7 +678,7 @@ int FShapeDB::Load(char const* Path, IFileSystem* BaseDir)
         Library->GarbageCollect(*It);
     LoadedGroups.clear();
     Library->SetGenericSlot(4, SavedSlot4);
-    return static_cast<int>(Count());
+    return (int)Count();
 }
 
 // ---------------------------------------------------------------- in-place storage

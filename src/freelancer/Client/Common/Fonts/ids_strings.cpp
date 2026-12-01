@@ -37,7 +37,7 @@ namespace
         unsigned int const Index = *Ids >> 16;
         if (Index >= GIdsModules.size())
             return nullptr;
-        *Ids &= 0xffffu;
+        *Ids &= 0xffff;
         return GIdsModules[Index];
     }
 
@@ -72,7 +72,7 @@ unsigned int RegisterIdsResourceModule(HMODULE Module)
 {
     // FUN_0057d800, cdecl(module): returns the ids base of this DLL. No null test and no
     // duplicate test.
-    unsigned int const Base = static_cast<unsigned int>(GIdsModules.size()) << 16;
+    unsigned int const Base = (unsigned int)GIdsModules.size() << 16;
     GIdsModules.push_back(Module);
     return Base;
 }
@@ -94,8 +94,8 @@ unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
         return 0;
 
     // The block is a WORD.
-    unsigned short const Block = static_cast<unsigned short>((Ids >> 4) + 1);
-    unsigned int Entry = Ids & 0xfu;
+    unsigned short const Block = (unsigned short)((Ids >> 4) + 1);
+    unsigned int Entry = Ids & 0xf;
     HRSRC const ResourceInfo =
         FindResourceExA(Module, MAKEINTRESOURCEA(6), MAKEINTRESOURCEA(Block), 0);
     unsigned short const* Cursor = nullptr;
@@ -120,7 +120,7 @@ unsigned int GetIdsStringW(unsigned int Ids, wchar_t* Dest, int DestChars)
         return Length;
 
     // Unsigned min.
-    unsigned int Count = static_cast<unsigned int>(DestChars - 1);
+    unsigned int Count = (unsigned int)(DestChars - 1);
     if (!(Count < Length))
         Count = Length;
     wcsncpy(Dest, reinterpret_cast<wchar_t const*>(Cursor + 1), Count);
@@ -146,13 +146,13 @@ unsigned int GetIdsStringWWithRawFallback(unsigned int Ids, wchar_t* Dest, int D
     HMODULE const Module = TakeIdsModule(&Ids);
     wchar_t const* RawData = nullptr;
     unsigned int RawWordCount = 0;
-    if (!LoadRawTextResource(Module, Ids & 0xffffu, &RawData, &RawWordCount))
+    if (!LoadRawTextResource(Module, Ids & 0xffff, &RawData, &RawWordCount))
         return 0;
 
     // Unsigned min; the text starts one word into the resource. Dest is written without a null
     // test.
     unsigned int Count = RawWordCount - 1;
-    unsigned int const Room = static_cast<unsigned int>(DestChars - 1);
+    unsigned int const Room = (unsigned int)(DestChars - 1);
     if (!(Count < Room))
         Count = Room;
     memcpy(Dest, RawData + 1, Count * sizeof(wchar_t));
@@ -177,7 +177,7 @@ namespace
     // The escape switch's "Override" term for 'I' and 'L'.
     inline unsigned int PositiveOverride(int Override)
     {
-        return Override > 0 ? static_cast<unsigned int>(Override) : 0u;
+        return Override > 0 ? (unsigned int)Override : 0;
     }
 }
 
@@ -237,13 +237,13 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
             ++DigitCount;
         }
         Digits[DigitCount] = L'\0';
-        unsigned char const Index = static_cast<unsigned char>(MsvcrtWtoi(Digits));
+        unsigned char const Index = (unsigned char)MsvcrtWtoi(Digits);
 
         // "v<digit>" -- the digit is the LOW BYTE of the next wchar, compared signed.
         int Override = -1;
         if (*Src == L'v')
         {
-            signed char const Next = static_cast<signed char>(Src[1] & 0xff);
+            signed char const Next = (signed char)(Src[1] & 0xff);
             if (Next >= '0' && Next <= '9')
             {
                 Override = Next - '0';
@@ -261,7 +261,7 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
             if (Found != nullptr)
             {
                 Cursor += FormatFmtStrMadLib(Found->Subtree, Cursor,
-                                             static_cast<int>(End - Cursor), bIncludeMission);
+                                             (int)(End - Cursor), bIncludeMission);
             }
             break;
 
@@ -276,7 +276,7 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
         case L'S':
         case L's':
             // The value's ids, skipped when it is 2.
-            Found = FmtStrFindValue(Fmt, Index, static_cast<unsigned short>(Ch));
+            Found = FmtStrFindValue(Fmt, Index, (unsigned short)Ch);
             if (Found != nullptr && Found->Value != 2)
                 AppendIdsStringOrWarn(&Cursor, End, Found->Value);
             break;
@@ -300,7 +300,7 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
             if (Found != nullptr)
             {
                 wchar_t Number[0x20];
-                FormatGroupedNumber(Number, static_cast<int>(Found->Value), 0x1f);
+                FormatGroupedNumber(Number, (int)Found->Value, 0x1f);
                 size_t const Length = wcslen(Number);
                 if (Cursor + Length < End)
                 {
@@ -381,15 +381,15 @@ int FormatFmtStrMadLib(FmtStr const* Fmt, wchar_t* Dest, int DestChars, bool bIn
         --Cursor;
         *Cursor = L'\0';
     }
-    return static_cast<int>(Cursor - Dest);
+    return (int)(Cursor - Dest);
 }
 
 void AppendIdsStringOrWarn(wchar_t** pCursor, wchar_t* pEnd, unsigned int Ids)
 {
     // Retail FUN_004bb140 (cdecl).
     wchar_t* Cursor = *pCursor;
-    unsigned int RemainingChars = static_cast<unsigned int>(pEnd - Cursor);
-    unsigned int Copied = GetIdsStringWWithRawFallback(Ids, Cursor, static_cast<int>(RemainingChars));
+    unsigned int RemainingChars = (unsigned int)(pEnd - Cursor);
+    unsigned int Copied = GetIdsStringWWithRawFallback(Ids, Cursor, (int)RemainingChars);
     if (Copied == 0)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Failed to load ids: %u",

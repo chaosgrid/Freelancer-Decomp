@@ -67,8 +67,8 @@ namespace
     // low byte stored -- no clamp.
     unsigned char ColorByte(float Component, float Scale)
     {
-        double const V = static_cast<double>(Scale) * static_cast<double>(Component) * kByteScale;
-        return static_cast<unsigned char>(static_cast<long>(V));
+        double const V = (double)Scale * (double)Component * kByteScale;
+        return (unsigned char)(long)V;
     }
 
     void SetBatchColorRgb(FEffectVertexBatch* Batch, float Scale, float R, float G, float B)
@@ -114,11 +114,11 @@ unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
     // Retail hardcodes EFT_CODE_PROJ_EFFECT (0x2c) for the beam bucket.
     constexpr unsigned kBeamEffectTypeId = EFT_CODE_PROJ_EFFECT;
     EffectTypeId = kBeamEffectTypeId;
-    FEffectTypeInfo* TypeInfo = EffectTypeInfoByIndex(static_cast<int>(kBeamEffectTypeId));
+    FEffectTypeInfo* TypeInfo = EffectTypeInfoByIndex((int)kBeamEffectTypeId);
     if (TypeInfo != nullptr)
         Priority = TypeInfo->Priority;
 
-    EffectFlags = static_cast<unsigned char>(EffectFlags & ~kEffectFlagDeactivated);
+    EffectFlags = (unsigned char)(EffectFlags & ~kEffectFlagDeactivated);
     // Inlined FUN_004f7af0.
     LinkToTypeList();
 
@@ -141,7 +141,7 @@ unsigned char FBeamEffect::Start(FEffectArch* EffectArch)
     // Texture miss: frozen and marked dead.
     LinkToTypeList();
     FreezeToWorld();
-    EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+    EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
     return 0;
 }
 
@@ -160,11 +160,11 @@ float FBeamEffect::GetWorldPos(Vector* Out)
 // LAB_004f97a0 — vtable[+0x04].
 void FBeamEffect::Kill()
 {
-    if ((BeamFlags & kBeamFlagHit) != 0u)
+    if ((BeamFlags & kBeamFlagHit) != 0)
     {
         LinkToTypeList();
         FreezeToWorld();
-        EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+        EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
         return;
     }
 
@@ -175,7 +175,7 @@ void FBeamEffect::Kill()
         {
             LinkToTypeList();
             FreezeToWorld();
-            EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+            EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
         }
         else
         {
@@ -195,7 +195,7 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 {
     // No code_beam texture: the visibility bit as it stands.
     if (G_BeamEffectTexture == nullptr)
-        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
+        return (unsigned char)(BeamFlags & kBeamFlagVisible);
 
     // Below the perf level (or unordered) the beam is killed (FUN_004f7bd0 inlined).
     float const Perf = GetPerfGenericEffectPerf();
@@ -205,7 +205,7 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
 // 0x005d9aac, 0x005d9d84 and 0x005da3f8. Link if needed, then the FUN_004f7db0 body inlined
 // (except that the empty-watcher branch calls FUN_004f7bd0 itself), then EffectFlags |= 2.
         FEffectBase::Kill();
-        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
+        return (unsigned char)(BeamFlags & kBeamFlagVisible);
     }
 
     Vector WorldPos;
@@ -221,18 +221,18 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     float const NegZ = -ViewPos.z;
     float const FarEdge = NegZ + Radius;
     if (!(CamIface->GetZNear() < FarEdge))
-        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
+        return (unsigned char)(BeamFlags & kBeamFlagVisible);
 
     // The pbubble test: NegZ - Radius must be strictly inside Near + (Far - Near) * (1 - perf)
     // (NaN leaves).
     FEffectTypeInfo const* const TypeInfo =
-        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
+        EffectTypeInfoByIndex((int)EffectTypeId);
     float const NearDistance = NegZ - Radius;
     float const Threshold = (TypeInfo->PbubbleFar - TypeInfo->PbubbleNear) *
-                                static_cast<float>(1.0 - static_cast<double>(Perf)) +
+                                (float)(1.0 - (double)Perf) +
                             TypeInfo->PbubbleNear;
     if (!(Threshold > NearDistance))
-        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
+        return (unsigned char)(BeamFlags & kBeamFlagVisible);
 
     // The two side planes (camera +0x80/+0x88 and +0x90/+0x94): outside when the plane distance
     // is greater than the radius or NaN.
@@ -240,12 +240,12 @@ unsigned char FBeamEffect::UpdateVisibility(float Dt, FSpaceCamera* Cam)
     float const DistY = fabsf(ViewPos.y) * Cam->PlaneY.y + ViewPos.z * Cam->PlaneY.z;
     if (!(DistX <= Radius) || !(DistY <= Radius))
     {
-        BeamFlags = static_cast<unsigned char>(BeamFlags & ~kBeamFlagVisible);
-        return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
+        BeamFlags = (unsigned char)(BeamFlags & ~kBeamFlagVisible);
+        return (unsigned char)(BeamFlags & kBeamFlagVisible);
     }
 
-    BeamFlags = static_cast<unsigned char>(BeamFlags | kBeamFlagVisible);
-    return static_cast<unsigned char>(BeamFlags & kBeamFlagVisible);
+    BeamFlags = (unsigned char)(BeamFlags | kBeamFlagVisible);
+    return (unsigned char)(BeamFlags & kBeamFlagVisible);
 }
 
 // LAB_004f9c20 — vtable[+0x18].
@@ -274,14 +274,14 @@ unsigned char FBeamEffect::TickDraw(float Dt, FSpaceCamera* Cam)
 
     // FUN_004f7bd0 inlined, then the dead bit retail sets again (already set by the kill).
     FEffectBase::Kill();
-    EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+    EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
     return 0;
 }
 
 // LAB_004fa0a0.
 unsigned char FBeamEffect::BuildGeometry(FSpaceCamera* Cam)
 {
-    BeamFlags = static_cast<unsigned char>(BeamFlags & ~kBeamFlagVisible);
+    BeamFlags = (unsigned char)(BeamFlags & ~kBeamFlagVisible);
     if (!BeamGeometryOptionEnabled())
         return 0;
 
@@ -291,7 +291,7 @@ unsigned char FBeamEffect::BuildGeometry(FSpaceCamera* Cam)
     // With a watched object (+0x44, and that minus eight, non-null) and an engine instance
     // (+0x40 != -1): instance transform x local; otherwise the local transform at +0x10.
     Watchable const* const Watched = Watcher.target();
-    if (Watched != nullptr && reinterpret_cast<uintptr_t>(Watched) - 8u != 0u &&
+    if (Watched != nullptr && reinterpret_cast<uintptr_t>(Watched) - 8 != 0 &&
         EngineIndex != -1)
     {
         const float* const InstanceRaw = (const float*)DALib::g_Engine->GetInstanceTransform(
@@ -311,15 +311,15 @@ unsigned char FBeamEffect::BuildGeometry(FSpaceCamera* Cam)
     float Intensity = 1.0f;
     if (FadeTimeLeft > 0.0f)
     {
-        double const Quotient = static_cast<double>(FadeTimeLeft) / 0.3f;
-        Intensity = static_cast<float>(Quotient);
+        double const Quotient = (double)FadeTimeLeft / 0.3f;
+        Intensity = (float)Quotient;
         if (Quotient <= 0.0)
             return 0;
     }
 
     FBeamEffectArch* const Arch = this->Arch;
 
-    if ((BeamFlags & kBeamFlagHit) != 0u)
+    if ((BeamFlags & kBeamFlagHit) != 0)
     {
         BuildSingleSegment(UseXform, 0.0f, Intensity);
         return 1;
@@ -344,7 +344,7 @@ int FBeamEffect::BuildSingleSegment(Transform const* WorldXform, float T, float 
     FEffectVertexBatch* const Batch = &G_EffectVertexBatch;
 
     float NearR = Arch->RadiusNear;
-    if (T == 0.0f && (BeamFlags & kBeamFlagUseLookDir) != 0u)
+    if (T == 0.0f && (BeamFlags & kBeamFlagUseLookDir) != 0)
     {
         if (!IsFirstPersonCameraCurrent())
             NearR = Arch->RadiusNearAlt;
@@ -357,8 +357,8 @@ int FBeamEffect::BuildSingleSegment(Transform const* WorldXform, float T, float 
     // No clamps here (unlike FUN_004fb1e0). The Z sums round once at the store.
     float const Delta0 = Arch->Radius0 - NearR;
     float const Delta1 = Arch->Radius1 - NearR;
-    float const EndR = static_cast<float>(static_cast<double>(Delta1) * T + NearR);
-    float const StartRNeg = static_cast<float>(-(static_cast<double>(Delta0) * T + NearR));
+    float const EndR = (float)((double)Delta1 * T + NearR);
+    float const StartRNeg = (float)(-((double)Delta0 * T + NearR));
 
     Vector WorldT;
     WorldT = WorldXform->Translation;
@@ -420,7 +420,7 @@ int FBeamEffect::BuildSingleSegment(Transform const* WorldXform, float T, float 
         UvV0 = kHalf;
         UvV1 = kOne;
     }
-    float const UvVMid = (UvV0 + UvV1) * static_cast<float>(kHalf); // *0.5 double
+    float const UvVMid = (UvV0 + UvV1) * (float)kHalf; // *0.5 double
 
     float UvU0;
     float UvU1;
@@ -444,25 +444,25 @@ int FBeamEffect::BuildSingleSegment(Transform const* WorldXform, float T, float 
     Batch->U = kUvCore;
     Batch->V = UvVMid;
     unsigned short const I0 =
-        static_cast<unsigned short>(Batch->Append(WorldT.x, WorldT.y, WorldT.z));
+        (unsigned short)Batch->Append(WorldT.x, WorldT.y, WorldT.z);
 
     SetBatchColorRgb(Batch, Scale0, Arch->ColorTipR, Arch->ColorTipG, Arch->ColorTipB);
     Batch->U = kHalf;
     Batch->V = UvV0;
-    unsigned short const I1 = static_cast<unsigned short>(
+    unsigned short const I1 = (unsigned short)(
         Batch->Append(XfTipPosX.x, XfTipPosX.y, XfTipPosX.z));
 
     Batch->V = UvV1;
-    unsigned short const I2 = static_cast<unsigned short>(
+    unsigned short const I2 = (unsigned short)(
         Batch->Append(XfTipPosY.x, XfTipPosY.y, XfTipPosY.z));
 
     Batch->U = kOne;
     Batch->V = UvV1;
-    unsigned short const I3 = static_cast<unsigned short>(
+    unsigned short const I3 = (unsigned short)(
         Batch->Append(XfTipNegX.x, XfTipNegX.y, XfTipNegX.z));
 
     Batch->V = UvV0;
-    unsigned short const I4 = static_cast<unsigned short>(
+    unsigned short const I4 = (unsigned short)(
         Batch->Append(XfTipNegY.x, XfTipNegY.y, XfTipNegY.z));
 
     // Second structure (NOT a tip-radius mirror): NearR XY arms + local-Z Start/End, Scale1,
@@ -476,31 +476,31 @@ int FBeamEffect::BuildSingleSegment(Transform const* WorldXform, float T, float 
     Batch->U = 0.0f;
     Batch->V = UvU0;
     unsigned short const A0 =
-        static_cast<unsigned short>(Batch->Append(WorldT.x, WorldT.y, WorldT.z));
+        (unsigned short)Batch->Append(WorldT.x, WorldT.y, WorldT.z);
 
     SetBatchColorRgb(Batch, Scale1, Arch->ColorCoreR, Arch->ColorCoreG, Arch->ColorCoreB);
     Batch->U = kUvMid;
     Batch->V = UvU1;
-    unsigned short const A1 = static_cast<unsigned short>(
+    unsigned short const A1 = (unsigned short)(
         Batch->Append(XfStart.x, XfStart.y, XfStart.z));
 
     SetBatchColorRgb(Batch, Scale1, Arch->ColorMidR, Arch->ColorMidG, Arch->ColorMidB);
     Batch->U = kUvMid;
     Batch->V = UvU1;
-    unsigned short const A2 = static_cast<unsigned short>(
+    unsigned short const A2 = (unsigned short)(
         Batch->Append(XfEnd.x, XfEnd.y, XfEnd.z));
 
     SetBatchColorRgb(Batch, Scale1, Arch->ColorTipR, Arch->ColorTipG, Arch->ColorTipB);
     Batch->U = kUvMid;
     Batch->V = UvU0;
-    unsigned short const A3 = static_cast<unsigned short>(
+    unsigned short const A3 = (unsigned short)(
         Batch->Append(XfPosX.x, XfPosX.y, XfPosX.z));
 
-    unsigned short const A4 = static_cast<unsigned short>(
+    unsigned short const A4 = (unsigned short)(
         Batch->Append(XfNegX.x, XfNegX.y, XfNegX.z));
-    unsigned short const A5 = static_cast<unsigned short>(
+    unsigned short const A5 = (unsigned short)(
         Batch->Append(XfPosY.x, XfPosY.y, XfPosY.z));
-    unsigned short const A6 = static_cast<unsigned short>(
+    unsigned short const A6 = (unsigned short)(
         Batch->Append(XfNegY.x, XfNegY.y, XfNegY.z));
 
     // All indices (tip, then second).
@@ -588,9 +588,9 @@ int FBeamEffect::BuildMultiSegment(Transform const* WorldXform, float T, float I
     SetVec(&MidLocal, 0.0f, 0.0f, MidR * T);
     Vector StartLocal;                                    // +0x14c
     SetVec(&StartLocal, 0.0f, 0.0f,
-           static_cast<float>(-(static_cast<double>(Delta0) * T + NearR)));
+           (float)(-((double)Delta0 * T + NearR)));
     Vector EndLocal;                                      // +0x128
-    SetVec(&EndLocal, 0.0f, 0.0f, static_cast<float>(static_cast<double>(Delta1) * T + NearR));
+    SetVec(&EndLocal, 0.0f, 0.0f, (float)((double)Delta1 * T + NearR));
 
     // Nine HudTransformPoint calls: each axis, its negation, then the Start point.
     Vector Tmp;                                           // +0x30
@@ -653,7 +653,7 @@ int FBeamEffect::BuildMultiSegment(Transform const* WorldXform, float T, float I
         UvV0 = kHalf;
         UvV1 = kOne;
     }
-    float const UvVMid = static_cast<float>((static_cast<double>(UvV0) + UvV1) * 0.5);
+    float const UvVMid = (float)(((double)UvV0 + UvV1) * 0.5);
 
     float UvU0;                                            // +0x20
     float UvU1;                                            // +0x28
@@ -677,25 +677,25 @@ int FBeamEffect::BuildMultiSegment(Transform const* WorldXform, float T, float I
     Batch->U = kUvCore;
     Batch->V = UvVMid;
     unsigned short const I0 =                              // +0x90
-        static_cast<unsigned short>(Batch->Append(WorldT.x, WorldT.y, WorldT.z));
+        (unsigned short)Batch->Append(WorldT.x, WorldT.y, WorldT.z);
 
     SetBatchColorRgb(Batch, Scale0, Arch->ColorTipR, Arch->ColorTipG, Arch->ColorTipB);
     Batch->U = kHalf;
     Batch->V = UvV0;
-    unsigned short const I1 = static_cast<unsigned short>( // +0x98
+    unsigned short const I1 = (unsigned short)( // +0x98
         Batch->Append(XfTipPosX.x, XfTipPosX.y, XfTipPosX.z));
     // V is read from +0x24 before that slot is reused for the position -- still V0.
     Batch->U = kOne;
     Batch->V = UvV0;
-    unsigned short const I2 = static_cast<unsigned short>( // +0x2c
+    unsigned short const I2 = (unsigned short)( // +0x2c
         Batch->Append(XfTipPosY.x, XfTipPosY.y, XfTipPosY.z));
     Batch->U = kOne;
     Batch->V = UvV1;
-    unsigned short const I3 = static_cast<unsigned short>( // EBP
+    unsigned short const I3 = (unsigned short)( // EBP
         Batch->Append(XfTipNegX.x, XfTipNegX.y, XfTipNegX.z));
     Batch->U = kHalf;
     Batch->V = UvV1;
-    unsigned short const I4 = static_cast<unsigned short>( // +0x84
+    unsigned short const I4 = (unsigned short)( // +0x84
         Batch->Append(XfTipNegY.x, XfTipNegY.y, XfTipNegY.z));
 
     // Tube, trail_brightness.
@@ -703,39 +703,39 @@ int FBeamEffect::BuildMultiSegment(Transform const* WorldXform, float T, float I
     Batch->U = 0.0f;
     Batch->V = UvU1;
     unsigned short const A0 =                              // +0x8c
-        static_cast<unsigned short>(Batch->Append(WorldT.x, WorldT.y, WorldT.z));
+        (unsigned short)Batch->Append(WorldT.x, WorldT.y, WorldT.z);
 
     SetBatchColorRgb(Batch, Scale1, Arch->ColorCoreR, Arch->ColorCoreG, Arch->ColorCoreB);
     Batch->U = kUvMid;
     Batch->V = UvU0;
-    unsigned short const A1 = static_cast<unsigned short>( // +0x88
+    unsigned short const A1 = (unsigned short)( // +0x88
         Batch->Append(XfStart.x, XfStart.y, XfStart.z));
 
     // outter_color, U 0.25, the second trail V: the NearR ring.
     SetBatchColorRgb(Batch, Scale1, Arch->ColorTipR, Arch->ColorTipG, Arch->ColorTipB);
     Batch->U = kUvMid;
     Batch->V = UvU1;
-    unsigned short const A2 = static_cast<unsigned short>( // +0x1c
+    unsigned short const A2 = (unsigned short)( // +0x1c
         Batch->Append(XfNearPosX.x, XfNearPosX.y, XfNearPosX.z));
-    unsigned short const B0 = static_cast<unsigned short>( // +0x18
+    unsigned short const B0 = (unsigned short)( // +0x18
         Batch->Append(XfNearNegX.x, XfNearNegX.y, XfNearNegX.z));
-    unsigned short const B1 = static_cast<unsigned short>( // +0x14
+    unsigned short const B1 = (unsigned short)( // +0x14
         Batch->Append(XfNearPosY.x, XfNearPosY.y, XfNearPosY.z));
-    unsigned short const B2 = static_cast<unsigned short>( // +0x24
+    unsigned short const B2 = (unsigned short)( // +0x24
         Batch->Append(XfNearNegY.x, XfNearNegY.y, XfNearNegY.z));
 
     // sec_core_color, U 0, the first trail V: Mid.
     SetBatchColorRgb(Batch, Scale1, Arch->ColorBand1R, Arch->ColorBand1G, Arch->ColorBand1B);
     Batch->U = 0.0f;
     Batch->V = UvU0;
-    unsigned short const B3 = static_cast<unsigned short>( // +0xa0
+    unsigned short const B3 = (unsigned short)( // +0xa0
         Batch->Append(XfMid.x, XfMid.y, XfMid.z));
 
     // tail_color, U 0.25, the second trail V: Mid + End.
     SetBatchColorRgb(Batch, Scale1, Arch->ColorMidR, Arch->ColorMidG, Arch->ColorMidB);
     Batch->U = kUvMid;
     Batch->V = UvU1;
-    unsigned short const B4 = static_cast<unsigned short>( // +0x94 (stored after SUB ESP,0xc)
+    unsigned short const B4 = (unsigned short)( // +0x94 (stored after SUB ESP,0xc)
         Batch->Append(XfEndMid.x, XfEndMid.y, XfEndMid.z));
 
     // FUN_004fc950 with the float-rounded products trail_brightness * sec_outter_color, U 0.25,
@@ -744,13 +744,13 @@ int FBeamEffect::BuildMultiSegment(Transform const* WorldXform, float T, float I
                     Scale1 * Arch->ColorBand2B);
     Batch->V = UvU0;
     Batch->U = kUvMid;
-    unsigned short const C0 = static_cast<unsigned short>( // +0x20
+    unsigned short const C0 = (unsigned short)( // +0x20
         Batch->Append(XfNearPosXMid.x, XfNearPosXMid.y, XfNearPosXMid.z));
-    unsigned short const C1 = static_cast<unsigned short>( // +0x10
+    unsigned short const C1 = (unsigned short)( // +0x10
         Batch->Append(XfNearNegXMid.x, XfNearNegXMid.y, XfNearNegXMid.z));
-    unsigned short const C2 = static_cast<unsigned short>( // +0x9c
+    unsigned short const C2 = (unsigned short)( // +0x9c
         Batch->Append(XfNearPosYMid.x, XfNearPosYMid.y, XfNearPosYMid.z));
-    unsigned short const C3 = static_cast<unsigned short>( // +0x28 (stored after three PUSHes)
+    unsigned short const C3 = (unsigned short)( // +0x28 (stored after three PUSHes)
         Batch->Append(XfNearNegYMid.x, XfNearNegYMid.y, XfNearNegYMid.z));
 
     Batch->PushTriangle(I0, I1, I2);

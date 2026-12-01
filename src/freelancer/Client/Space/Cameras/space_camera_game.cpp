@@ -101,7 +101,7 @@ void FGameCamera::Construct()
     if (Watched.target() != nullptr)
         Watched.set(nullptr);
 
-    Flags = static_cast<unsigned char>(Flags & ~(kGameCameraClearColour | kGameCameraClearDepth));
+    Flags = (unsigned char)(Flags & ~(kGameCameraClearColour | kGameCameraClearDepth));
 
     bFlagF4 = 0;
     bFlagF5 = 0;
@@ -176,7 +176,7 @@ void FGameCamera::BeginFrame()
 {
     // FUN_0051b4b0. The letterbox advances and, when it moved, re-cuts this camera's viewport.
     FSpaceCamera* const Space = SpaceCameraOf(this);
-    const float DeltaSeconds = static_cast<float>(GetClientFrameTimeCapped());
+    const float DeltaSeconds = (float)GetClientFrameTimeCapped();
     UpdateLetterbox(Space, DeltaSeconds);
 
     if ((Flags & (kGameCameraClearColour | kGameCameraClearDepth)) != 0)
@@ -198,9 +198,9 @@ void FGameCamera::Clear()
     if ((Flags & kGameCameraClearColour) != 0)
     {
         // The colour bytes scaled by 1/255 (double 0x005c89c8).
-        Red = static_cast<float>(ClearColor[0] * (1.0 / 255.0));
-        Green = static_cast<float>(ClearColor[1] * (1.0 / 255.0));
-        Blue = static_cast<float>(ClearColor[2] * (1.0 / 255.0));
+        Red = (float)(ClearColor[0] * (1.0 / 255.0));
+        Green = (float)(ClearColor[1] * (1.0 / 255.0));
+        Blue = (float)(ClearColor[2] * (1.0 / 255.0));
 
         // With the letterbox showing and any colour byte non-zero, the whole surface is cleared
         // black first and the colour goes into the camera's own viewport afterwards.
@@ -392,7 +392,7 @@ void FHudCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
 
     FSpaceCamera* const Space = SpaceCameraOf(this);
     Win3DApplyCamera(AsCamera(Space));
-    const float DeltaSeconds = static_cast<float>(GetClientFrameTimeCapped());
+    const float DeltaSeconds = (float)GetClientFrameTimeCapped();
     HudElementListRender(Space, DeltaSeconds);
 }
 
@@ -411,7 +411,7 @@ bool FHudCamera::OnEvent(unsigned MsgId)
     switch (MsgId)
     {
     case USER_RADIO:
-        Record.Op = static_cast<int>(MsgId);
+        Record.Op = (int)MsgId;
         break;
     case USER_X_ROTATE:
         G_HudKeySteerPosX = (HudCommandRecord()->bKeyDown != 0) ? 1.0f : 0.0f;
@@ -497,10 +497,10 @@ namespace
         // The unrounded sum is compared with 1.0f; only "below" leaves (a NaN scans). Then one
         // second comes off the stored float.
         const double Clock = GetClientFrameTimeCapped() + G_HudVisitScanClock;
-        G_HudVisitScanClock = static_cast<float>(Clock);
+        G_HudVisitScanClock = (float)Clock;
         if (Clock < 1.0f)
             return;
-        G_HudVisitScanClock = static_cast<float>(static_cast<double>(G_HudVisitScanClock) - 1.0f);
+        G_HudVisitScanClock = (float)((double)G_HudVisitScanClock - 1.0f);
 
         IObjRW* const Player = GetPlayerObjRW();
         if (Player == nullptr)
@@ -534,29 +534,29 @@ namespace
                     const unsigned char Visit = Solar->GetVisitValue();
 
                     // Already visited (bit 0) or never to be (bit 7).
-                    if ((Visit & 0x81u) != 0)
+                    if ((Visit & 0x81) != 0)
                         continue;
 
                     // Each component rounded to float; |d| sums y*y + z*z first.
-                    const float Dx = static_cast<float>(static_cast<double>(Solar->WorldPosition.x) - PlayerPos.x);
-                    const float Dy = static_cast<float>(static_cast<double>(Solar->WorldPosition.y) - PlayerPos.y);
-                    const float Dz = static_cast<float>(static_cast<double>(Solar->WorldPosition.z) - PlayerPos.z);
-                    double SumSq = static_cast<double>(Dy) * Dy + static_cast<double>(Dz) * Dz;
-                    SumSq = SumSq + static_cast<double>(Dx) * Dx;
+                    const float Dx = (float)((double)Solar->WorldPosition.x - PlayerPos.x);
+                    const float Dy = (float)((double)Solar->WorldPosition.y - PlayerPos.y);
+                    const float Dz = (float)((double)Solar->WorldPosition.z - PlayerPos.z);
+                    double SumSq = (double)Dy * Dy + (double)Dz * Dz;
+                    SumSq = SumSq + (double)Dx * Dx;
                     const float Radius = Solar->Radius;
                     const double Gap = sqrt(SumSq) - Radius;
 
                     // The visit range: radius * 7, at least 10000, and 7000 outright for bit 0x10.
-                    double Range = static_cast<double>(Radius) * kSolarVisitRadiusScale;
+                    double Range = (double)Radius * kSolarVisitRadiusScale;
                     if (Range < kSolarVisitMinRange)
                         Range = kSolarVisitMinRange;
-                    if ((Visit & 0x10u) != 0)
+                    if ((Visit & 0x10) != 0)
                         Range = kSolarVisitFlag10Range;
 
                     // Strictly inside: the object id marked with the visit byte | 1, server told.
                     if (Gap < Range)
                         SetPlayerVisitFlagsRetail(Solar->Id,
-                                                  static_cast<unsigned char>(Visit | 0x01u), true);
+                                                  (unsigned char)(Visit | 0x01u), true);
                 }
             }
         }
@@ -584,12 +584,12 @@ namespace
                         Universe::IZone const* const Zone =
                             static_cast<Universe::IZone const*>(Result.Items[Index]);
                         const unsigned char Visit = Zone->GetVisit();
-                        if ((Visit & 0x81u) != 0)
+                        if ((Visit & 0x81) != 0)
                             continue;
                         if (!Zone->InZone(PlayerPos, kZoneQueryRadius))
                             continue;
                         SetPlayerVisitFlagsRetail(Zone->GetId(),
-                                                  static_cast<unsigned char>(Visit | 0x29u), true);
+                                                  (unsigned char)(Visit | 0x29u), true);
                     }
                 }
             }
@@ -604,7 +604,7 @@ namespace
             RadarRange = static_cast<CEScanner*>(Scanner)->GetRadarRange();
 
         // Every ship Gameobj (ManagerKind 1).
-        int Kind = static_cast<int>(EClientGameobjKind::Ship);
+        int Kind = (int)EClientGameobjKind::Ship;
         for (FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind); Go != nullptr; Go = Go->ListNext)
         {
             // Already counted (+0xa4), or the player.
@@ -620,19 +620,19 @@ namespace
                 continue;
 
             // Squared distance in double, strictly inside the squared radar range.
-            const double Dx = static_cast<double>(Ship->WorldPosition.x) - PlayerPos.x;
-            const double Dy = static_cast<double>(Ship->WorldPosition.y) - PlayerPos.y;
-            const double Dz = static_cast<double>(Ship->WorldPosition.z) - PlayerPos.z;
+            const double Dx = (double)Ship->WorldPosition.x - PlayerPos.x;
+            const double Dy = (double)Ship->WorldPosition.y - PlayerPos.y;
+            const double Dz = (double)Ship->WorldPosition.z - PlayerPos.z;
             double DistSq = Dz * Dz + Dy * Dy;
             DistSq = DistSq + Dx * Dx;
-            const double RangeSq = static_cast<double>(RadarRange) * RadarRange;
+            const double RangeSq = (double)RadarRange * RadarRange;
             if (!(RangeSq > DistSq))
                 continue;
 
             Go->SetFieldA4(1);
 
             // A non-zero GetAffiliation answer skips it.
-            int VibeId = static_cast<int>(Ship->VibeId);
+            int VibeId = (int)Ship->VibeId;
             unsigned Affiliation = 0;
             if (Reputation::Vibe::GetAffiliation(VibeId, Affiliation, false) != 0)
                 continue;
@@ -641,9 +641,9 @@ namespace
             // byte | 0x41 and sent.
             unsigned char Flags = 0;
             GetPlayerVisitFlagsRetail(Affiliation, &Flags, 0, 1);
-            if ((Flags & 0x01u) != 0)
+            if ((Flags & 0x01) != 0)
                 continue;
-            SetPlayerVisitFlagsRetail(Affiliation, static_cast<unsigned char>(Flags | 0x41u), true);
+            SetPlayerVisitFlagsRetail(Affiliation, (unsigned char)(Flags | 0x41u), true);
         }
     }
 }
@@ -659,7 +659,7 @@ void FHudCamera::Update(float DeltaSeconds)
     // cursor on and bars out.
     if (Ship != nullptr)
     {
-        if (Ship->is_control_excluded(4u))
+        if (Ship->is_control_excluded(4))
         {
             if (!IsClientServerTickPaused())
             {
@@ -680,7 +680,7 @@ void FHudCamera::Update(float DeltaSeconds)
     // control 4, or a NeuroNet window is up. Retail asks the exclusion even with no ship.
     if (G_bHudFireHeld != 0)
     {
-        if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || Ship->is_control_excluded(4u) || G_bNnScreenUp)
+        if (!KeyMapIsCommandHeld(USER_FIRE_WEAPONS) || Ship->is_control_excluded(4) || G_bNnScreenUp)
             G_bHudFireHeld = 0;
     }
 
@@ -703,7 +703,7 @@ void FHudCamera::Update(float DeltaSeconds)
     // Firing while the latch is up.
     if (G_bHudFireHeld != 0)
     {
-        Win3DBroadcast(kWinMsgConfirmAnswer, 0u, 0u);
+        Win3DBroadcast(kWinMsgConfirmAnswer, 0, 0);
 
         // The watched object's +4 is the adjustor whose slot 0x34 fires (FUN_00534870), called
         // directly here as in cli_launcher.
@@ -715,8 +715,8 @@ void FHudCamera::Update(float DeltaSeconds)
         {
             // The first frame after the key changed fires with no hardpoint list at all.
             G_HudFireChanged = 0;
-            CliShipFireWeapons(reinterpret_cast<IObjAffect*>(Object + 4), nullptr, 0u, &Aim,
-                               static_cast<int>(GetPlayerConnectionId()));   // DAT_00673344
+            CliShipFireWeapons(reinterpret_cast<IObjAffect*>(Object + 4), nullptr, 0, &Aim,
+                               (int)GetPlayerConnectionId());   // DAT_00673344
         }
         else if (Ship != nullptr)
         {
@@ -737,7 +737,7 @@ void FHudCamera::Update(float DeltaSeconds)
             }
             if (Count != 0)
                 CliShipFireWeapons(reinterpret_cast<IObjAffect*>(Object + 4), HardpointIds, Count, &Aim,
-                                   static_cast<int>(GetPlayerConnectionId()));
+                                   (int)GetPlayerConnectionId());
         }
     }
 
@@ -763,15 +763,15 @@ void FHudCamera::Update(float DeltaSeconds)
         Delta.x = Steer.x - PrevSteer.x;
         Delta.y = Steer.y - PrevSteer.y;
         Delta.z = Steer.z - PrevSteer.z;
-        const double LenSq = static_cast<double>(Delta.z) * Delta.z +
-                             static_cast<double>(Delta.y) * Delta.y +
-                             static_cast<double>(Delta.x) * Delta.x;
-        const float LenSqF = static_cast<float>(LenSq);
+        const double LenSq = (double)Delta.z * Delta.z +
+                             (double)Delta.y * Delta.y +
+                             (double)Delta.x * Delta.x;
+        const float LenSqF = (float)LenSq;
         int Bits = *reinterpret_cast<const int*>(&LenSqF);
         Bits = 0x5f3759df - (Bits >> 1);
         const float Seed = *reinterpret_cast<const float*>(&Bits);
         const double Length =
-            ((1.5 - static_cast<double>(Seed) * Seed * LenSq * 0.5) * Seed) * LenSq;
+            ((1.5 - (double)Seed * Seed * LenSq * 0.5) * Seed) * LenSq;
         if (Length > 0.5)
             G_HudSteerRamp = 0.0f;
     }
@@ -795,18 +795,18 @@ void FHudCamera::Update(float DeltaSeconds)
 
     // No steering drops the ramp; otherwise it grows by rate * dt, capped at 1.
     {
-        const double LenSq = static_cast<double>(Steer.y) * Steer.y +
-                             static_cast<double>(Steer.x) * Steer.x +
-                             static_cast<double>(Steer.z) * Steer.z;
+        const double LenSq = (double)Steer.y * Steer.y +
+                             (double)Steer.x * Steer.x +
+                             (double)Steer.z * Steer.z;
         if (LenSq < 0.01)
         {
             G_HudSteerRamp = 0.0f;
         }
         else
         {
-            const double Ramp = static_cast<double>(G_HudSteerRampRate) * DeltaSeconds +
+            const double Ramp = (double)G_HudSteerRampRate * DeltaSeconds +
                                 G_HudSteerRamp;
-            G_HudSteerRamp = static_cast<float>(Ramp);
+            G_HudSteerRamp = (float)Ramp;
             if (Ramp > 1.0f)
                 G_HudSteerRamp = 1.0f;
         }
@@ -827,15 +827,15 @@ void FHudCamera::Update(float DeltaSeconds)
         {
             const Vector TargetPos = Target->get_position();
             const Vector& OwnPos = Object->get_position();
-            const double Dx = static_cast<double>(TargetPos.x) - OwnPos.x;
-            const double Dy = static_cast<double>(TargetPos.y) - OwnPos.y;
-            const double Dz = static_cast<double>(TargetPos.z) - OwnPos.z;
-            const float DzF = static_cast<float>(Dz);   // rounded, then multiplied by
+            const double Dx = (double)TargetPos.x - OwnPos.x;
+            const double Dy = (double)TargetPos.y - OwnPos.y;
+            const double Dz = (double)TargetPos.z - OwnPos.z;
+            const float DzF = (float)Dz;   // rounded, then multiplied by
             const double LenSq = Dz * DzF + Dy * Dy + Dx * Dx;
-            const float InvLen = static_cast<float>(1.0 / sqrt(LenSq));
+            const float InvLen = (float)(1.0 / sqrt(LenSq));
             Vector Dir;
-            Dir.x = static_cast<float>(Dx * InvLen);
-            Dir.y = static_cast<float>(Dy * InvLen);
+            Dir.x = (float)(Dx * InvLen);
+            Dir.y = (float)(Dy * InvLen);
             Dir.z = DzF * InvLen;
 
             const Matrix& Rot = Object->get_transform().Rotation;
@@ -843,18 +843,18 @@ void FHudCamera::Update(float DeltaSeconds)
             Nose.x = -Rot.E[0][2];
             Nose.y = -Rot.E[1][2];
             Nose.z = -Rot.E[2][2];
-            const double Dot = static_cast<double>(Nose.z) * Dir.z +
-                               static_cast<double>(Nose.y) * Dir.y +
-                               static_cast<double>(Nose.x) * Dir.x;
+            const double Dot = (double)Nose.z * Dir.z +
+                               (double)Nose.y * Dir.y +
+                               (double)Nose.x * Dir.x;
 
-            double Scale = (1.0 - pow(Dot, static_cast<double>(G_HudShiftSteerExponent))) * 1.5;
+            double Scale = (1.0 - pow(Dot, (double)G_HudShiftSteerExponent)) * 1.5;
             if (Scale < 0.1)
                 Scale = 0.1f;
             if (Scale > 1.0)
                 Scale = 1.0f;
-            Steer.x = static_cast<float>(Steer.x * Scale);
-            Steer.y = static_cast<float>(Steer.y * Scale);
-            Steer.z = static_cast<float>(Steer.z * Scale);
+            Steer.x = (float)(Steer.x * Scale);
+            Steer.y = (float)(Steer.y * Scale);
+            Steer.z = (float)(Steer.z * Scale);
         }
     }
     else
@@ -867,9 +867,9 @@ void FHudCamera::Update(float DeltaSeconds)
     // Any axis moved by more than 1e-6 squared since the last send (a NaN counts as moved) ->
     // sent as (-y, -x, -z), in that argument order; the unnegated vector is remembered.
     const float kSendThresholdSq = 1.0000001111620804e-06f;   // .rdata 0x005dc124
-    const double DiffX = static_cast<double>(Steer.x) - LastSent.x;
-    const double DiffY = static_cast<double>(Steer.y) - LastSent.y;
-    const double DiffZ = static_cast<double>(Steer.z) - LastSent.z;
+    const double DiffX = (double)Steer.x - LastSent.x;
+    const double DiffY = (double)Steer.y - LastSent.y;
+    const double DiffZ = (double)Steer.z - LastSent.z;
     if (!(DiffX * DiffX <= kSendThresholdSq) || !(DiffY * DiffY <= kSendThresholdSq) ||
         !(DiffZ * DiffZ <= kSendThresholdSq))
     {
@@ -892,8 +892,8 @@ void FHudCamera::UpdateShake()
     // (.rdata 0x005db098; compared unrounded).
     if (G_CameraShakeAmount > 0.0f)
     {
-        const double Decayed = static_cast<double>(G_CameraShakeAmount) - G_CameraShakeDecay;
-        G_CameraShakeAmount = static_cast<float>(Decayed);
+        const double Decayed = (double)G_CameraShakeAmount - G_CameraShakeDecay;
+        G_CameraShakeAmount = (float)Decayed;
         if (Decayed < 9.999999747378752e-05f)
             G_CameraShakeAmount = 0.0f;
     }
@@ -914,7 +914,7 @@ void FHudCamera::UpdateShake()
     if ((Ship->ShipFlags & kShipFlagHullHit) != 0)
     {
         G_CameraShakeAmount = 0.02f;
-        Ship->ShipFlags = static_cast<unsigned char>(Ship->ShipFlags & ~kShipFlagHullHit);
+        Ship->ShipFlags = (unsigned char)(Ship->ShipFlags & ~kShipFlagHullHit);
     }
 
     // Bit 1, a shield hit: raises the amplitude to 0.005f (.rdata 0x005d3e44) unless already
@@ -923,7 +923,7 @@ void FHudCamera::UpdateShake()
     {
         if (!(G_CameraShakeAmount > 0.005f))
             G_CameraShakeAmount = 0.005f;
-        Ship->ShipFlags = static_cast<unsigned char>(Ship->ShipFlags & ~kShipFlagShieldHit);
+        Ship->ShipFlags = (unsigned char)(Ship->ShipFlags & ~kShipFlagShieldHit);
     }
 
     // In a jump with a jump effect: the effect's amplitude unless the current one is strictly
@@ -931,8 +931,8 @@ void FHudCamera::UpdateShake()
     if (Ship->JumpState != kJumpStateNone && Ship->JumpEffect != nullptr)
     {
         double const Jump = Ship->JumpEffect->ShakeAmplitude();
-        if (!(static_cast<double>(G_CameraShakeAmount) > Jump))
-            G_CameraShakeAmount = static_cast<float>(Jump);
+        if (!((double)G_CameraShakeAmount > Jump))
+            G_CameraShakeAmount = (float)Jump;
     }
 }
 
@@ -950,9 +950,9 @@ void FHudCamera::ApplyShake(Matrix* Orientation)
         const float Amp = G_CameraShakeAmount;
         const float NegAmp = -G_CameraShakeAmount;
         const int Random = rand();
-        const double Angle = static_cast<double>(Random) * 3.0517578125e-05f *
-                                 (static_cast<double>(Amp) - NegAmp) + NegAmp;
-        const float CosA = static_cast<float>(cos(Angle));
+        const double Angle = (double)Random * 3.0517578125e-05f *
+                                 ((double)Amp - NegAmp) + NegAmp;
+        const float CosA = (float)cos(Angle);
         const double SinA = sin(Angle);
 
         // Rows 0 and 2.
@@ -960,9 +960,9 @@ void FHudCamera::ApplyShake(Matrix* Orientation)
         {
             const float Row0 = Orientation->E[0][Column];
             const float Row2 = Orientation->E[2][Column];
-            Orientation->E[0][Column] = static_cast<float>(SinA * Row2 + static_cast<double>(Row0) * CosA);
+            Orientation->E[0][Column] = (float)(SinA * Row2 + (double)Row0 * CosA);
             Orientation->E[2][Column] =
-                static_cast<float>(static_cast<double>(CosA) * Row2 - Row0 * SinA);
+                (float)((double)CosA * Row2 - Row0 * SinA);
         }
     }
 
@@ -971,9 +971,9 @@ void FHudCamera::ApplyShake(Matrix* Orientation)
         const float Amp = G_CameraShakeAmount;
         const float NegAmp = -G_CameraShakeAmount;
         const int Random = rand();
-        const double Angle = static_cast<double>(Random) * 3.0517578125e-05f *
-                                 (static_cast<double>(Amp) - NegAmp) + NegAmp;
-        const float CosB = static_cast<float>(cos(Angle));
+        const double Angle = (double)Random * 3.0517578125e-05f *
+                                 ((double)Amp - NegAmp) + NegAmp;
+        const float CosB = (float)cos(Angle);
         const double SinB = sin(Angle);
 
         for (int Column = 0; Column < 3; ++Column)
@@ -981,9 +981,9 @@ void FHudCamera::ApplyShake(Matrix* Orientation)
             const float Row0 = Orientation->E[0][Column];
             const float Row1 = Orientation->E[1][Column];
             Orientation->E[0][Column] =
-                static_cast<float>(static_cast<double>(CosB) * Row0 - SinB * Row1);
+                (float)((double)CosB * Row0 - SinB * Row1);
             Orientation->E[1][Column] =
-                static_cast<float>(static_cast<double>(CosB) * Row1 + Row0 * SinB);
+                (float)((double)CosB * Row1 + Row0 * SinB);
         }
     }
 }
@@ -996,7 +996,7 @@ void CameraOrientFromForwardAndUp(Matrix* Out, Matrix const* M, const Vector* Up
     const float A8 = M->E[2][2];   // retail spills it to a float local and reloads it
 
     // Summed as (a2*u0 + a8*u2) + a5*u1.
-    double Dot = A2 * Up->x + static_cast<double>(A8) * Up->z;
+    double Dot = A2 * Up->x + (double)A8 * Up->z;
     Dot = Dot + A5 * Up->y;
 
     float Rx;
@@ -1007,16 +1007,16 @@ void CameraOrientFromForwardAndUp(Matrix* Out, Matrix const* M, const Vector* Up
     {
         // R = Up x F, normalised. z is rounded to float once and the square uses z * (float)z;
         // the reciprocal length is rounded to float before use.
-        const double X = static_cast<double>(A8) * Up->y - A5 * Up->z;
-        const double Y = A2 * Up->z - static_cast<double>(A8) * Up->x;
+        const double X = (double)A8 * Up->y - A5 * Up->z;
+        const double Y = A2 * Up->z - (double)A8 * Up->x;
         const double Z = A5 * Up->x - A2 * Up->y;
-        const float Zf = static_cast<float>(Z);
+        const float Zf = (float)Z;
         double SumSq = Z * Zf + Y * Y;
         SumSq = SumSq + X * X;
-        const float Inv = static_cast<float>(1.0f / sqrt(SumSq));
-        Rx = static_cast<float>(X * Inv);
-        Ry = static_cast<float>(Y * Inv);
-        Rz = static_cast<float>(static_cast<double>(Zf) * Inv);
+        const float Inv = (float)(1.0f / sqrt(SumSq));
+        Rx = (float)(X * Inv);
+        Ry = (float)(Y * Inv);
+        Rz = (float)((double)Zf * Inv);
     }
     else
     {
@@ -1027,9 +1027,9 @@ void CameraOrientFromForwardAndUp(Matrix* Out, Matrix const* M, const Vector* Up
     }
 
     // C = F x R, each component rounded to float.
-    const float C0 = static_cast<float>(static_cast<double>(Rz) * A5 - static_cast<double>(Ry) * A8);
-    const float C1 = static_cast<float>(static_cast<double>(A8) * Rx - static_cast<double>(Rz) * A2);
-    const float C2 = static_cast<float>(static_cast<double>(Ry) * A2 - static_cast<double>(Rx) * A5);
+    const float C0 = (float)((double)Rz * A5 - (double)Ry * A8);
+    const float C1 = (float)((double)A8 * Rx - (double)Rz * A2);
+    const float C2 = (float)((double)Ry * A2 - (double)Rx * A5);
 
     // Columns {R, C, F}.
     Out->E[0][0] = Rx;

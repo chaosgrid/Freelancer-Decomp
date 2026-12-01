@@ -97,7 +97,7 @@ namespace
     {
         if (!G_bButtonMontageLoaded)
             LoadButtonMontage();
-        int const Count = static_cast<int>(G_ButtonMontageTiles.size());
+        int const Count = (int)G_ButtonMontageTiles.size();
         for (int Index = 0; Index < Count; ++Index)
         {
             if (_stricmp(G_ButtonMontageTiles[Index].Name.c_str(), Path) == 0)
@@ -116,9 +116,9 @@ namespace
         int CursorY = 0;
         GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
         Vector Local;
-        Local.x = static_cast<float>((static_cast<double>(CursorX) - Cam->ScreenCenterX) /
+        Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
                                      Cam->XScale * Cam->ZNear);
-        Local.y = static_cast<float>((static_cast<double>(CursorY) - Cam->ScreenCenterY) /
+        Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
                                      Cam->YScale * Cam->ZNear);
         Local.z = -Cam->ZNear;
         Matrix CamOrientation;
@@ -126,12 +126,12 @@ namespace
         Vector World;
         Win3DTransformByMatrix(World, CamOrientation, Local); // FUN_00423b90
         double const Inv =
-            kOne / sqrt(static_cast<double>(World.x) * World.x +
-                        static_cast<double>(World.y) * World.y +
-                        static_cast<double>(World.z) * World.z);
-        Ray->x = static_cast<float>(World.x * Inv);
-        Ray->y = static_cast<float>(World.y * Inv);
-        Ray->z = static_cast<float>(World.z * Inv);
+            kOne / sqrt((double)World.x * World.x +
+                        (double)World.y * World.y +
+                        (double)World.z * World.z);
+        Ray->x = (float)(World.x * Inv);
+        Ray->y = (float)(World.y * Inv);
+        Ray->z = (float)(World.z * Inv);
     }
 
     // The mouse ray FUN_0055b950 and LAB_0055c690 build inline: the near-plane
@@ -144,29 +144,29 @@ namespace
         int CursorY = 0;
         GetClientSoftwareCursor(&CursorX, &CursorY, nullptr); // DAT_00616840 / DAT_00616844
         Vector Local;
-        Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX),
-                               static_cast<float>(CursorY));
+        Cam->ScreenToNearPlane(Local, (float)CursorX,
+                               (float)CursorY);
         Matrix CamOrientation;
         CamOrientation = Cam->World;
         Vector World;
         ButtonMathEngine()->TransformMatrix(World, CamOrientation, Local);
         double const Inv =
-            kOne / sqrt(static_cast<double>(World.x) * World.x +
-                        static_cast<double>(World.y) * World.y +
-                        static_cast<double>(World.z) * World.z);
-        Ray->x = static_cast<float>(World.x * Inv);
-        Ray->y = static_cast<float>(World.y * Inv);
-        Ray->z = static_cast<float>(World.z * Inv);
+            kOne / sqrt((double)World.x * World.x +
+                        (double)World.y * World.y +
+                        (double)World.z * World.z);
+        Ray->x = (float)(World.x * Inv);
+        Ray->y = (float)(World.y * Inv);
+        Ray->z = (float)(World.z * Inv);
     }
 
     // The holder tint FUN_00559aa0 and Draw write before FUN_0059efa0: bytes 0..2 into +0x14 / +0x18 / +0x1c, byte 3 into +0x24,
     // each times 1/255.
     void SetHolderTint(FClientMeshHolder* Holder, unsigned char const* Rgba)
     {
-        Holder->UserFloats[0] = static_cast<float>(static_cast<double>(Rgba[0]) * kInv255);
-        Holder->UserFloats[1] = static_cast<float>(static_cast<double>(Rgba[1]) * kInv255);
-        Holder->UserFloats[2] = static_cast<float>(static_cast<double>(Rgba[2]) * kInv255);
-        Holder->UserFloats[4] = static_cast<float>(static_cast<double>(Rgba[3]) * kInv255);
+        Holder->UserFloats[0] = (float)((double)Rgba[0] * kInv255);
+        Holder->UserFloats[1] = (float)((double)Rgba[1] * kInv255);
+        Holder->UserFloats[2] = (float)((double)Rgba[2] * kInv255);
+        Holder->UserFloats[4] = (float)((double)Rgba[3] * kInv255);
     }
 
     // FUN_00559aa0 (cdecl Button, Rgba; Draw pushes +0x335 as a third argument that the
@@ -284,8 +284,8 @@ NnButtonControl::NnButtonControl()
     Colour[1] = 0;
     Colour[2] = 0;
     Colour[3] = 0;
-    ButtonBits = static_cast<unsigned char>(ButtonBits & kButtonDoubleClick);
-    ButtonBits2 = static_cast<unsigned char>((ButtonBits2 & ~(kButtonNoMeshRender | kButtonDrawWhileInactive)) |
+    ButtonBits = (unsigned char)(ButtonBits & kButtonDoubleClick);
+    ButtonBits2 = (unsigned char)((ButtonBits2 & ~(kButtonNoMeshRender | kButtonDrawWhileInactive)) |
         kButtonEnabled | kButtonLightWhilePressed | kButtonPulseWhenHovered);
 }
 
@@ -359,7 +359,7 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
     // FUN_0055a6b0 (RET 8).
     Win3DReparent(this, NewParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
     INI_Reader* const Ini = static_cast<INI_Reader*>(Data);
     if (Ini != nullptr)
@@ -440,19 +440,19 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
             if (Ini->is_value("no_mesh_render"))
             {
                 unsigned char const Bit = (Ini->get_value_float(0) != 0.0f) ? kButtonNoMeshRender : 0;
-                ButtonBits2 = static_cast<unsigned char>((ButtonBits2 & ~kButtonNoMeshRender) | Bit);
+                ButtonBits2 = (unsigned char)((ButtonBits2 & ~kButtonNoMeshRender) | Bit);
                 continue;
             }
             if (Ini->is_value("action_button"))
             {
                 unsigned char const Bit = (Ini->get_value_float(0) != 0.0f) ? kButtonAction : 0;
-                ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonAction) | Bit);
+                ButtonBits = (unsigned char)((ButtonBits & ~kButtonAction) | Bit);
                 continue;
             }
             if (Ini->is_value("no_color_change"))
             {
                 unsigned char const Bit = (Ini->get_value_float(0) != 0.0f) ? kButtonNoColorChange : 0;
-                ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonNoColorChange) | Bit);
+                ButtonBits = (unsigned char)((ButtonBits & ~kButtonNoColorChange) | Bit);
                 continue;
             }
             if (Ini->is_value("no_z_enable"))
@@ -462,11 +462,11 @@ bool NnButtonControl::Create(Win3D* NewParent, void* Data)
             }
             if (Ini->is_value("tooltip"))
             {
-                ToolTipIds = static_cast<int>(Ini->get_value_float(0)); // ftol
+                ToolTipIds = (int)Ini->get_value_float(0); // ftol
                 continue;
             }
             if (Ini->is_value("tooltip2"))
-                ToolTip2Ids = static_cast<int>(Ini->get_value_float(0)); // ftol
+                ToolTip2Ids = (int)Ini->get_value_float(0); // ftol
         }
 
         // The ButtonMontage tile of the (possibly just loaded) mesh path.
@@ -495,7 +495,7 @@ void NnButtonControl::Update()
         {
             if ((ButtonBits & kButtonLitWhilePressed) == 0)
             {
-                ButtonBits = static_cast<unsigned char>(ButtonBits | kButtonLitWhilePressed);
+                ButtonBits = (unsigned char)(ButtonBits | kButtonLitWhilePressed);
                 TellParent(this, kWinNotifyCapturedEnter);
                 if (Parent != nullptr)
                 {
@@ -506,7 +506,7 @@ void NnButtonControl::Update()
         }
         else if ((ButtonBits & kButtonLitWhilePressed) != 0)
         {
-            ButtonBits = static_cast<unsigned char>(ButtonBits & ~kButtonLitWhilePressed);
+            ButtonBits = (unsigned char)(ButtonBits & ~kButtonLitWhilePressed);
             TellParent(this, kWinNotifyCapturedLeave);
             TellParent(this, kWinNotifyUnhighlight);
         }
@@ -516,8 +516,8 @@ void NnButtonControl::Update()
     // (x87: "not above", unordered included, stops).
     if (bBlink == 0)
         return;
-    double Timer = GetClientFrameTimeCapped() + static_cast<double>(BlinkTimer); // FUN_0042d680
-    BlinkTimer = static_cast<float>(Timer);
+    double Timer = GetClientFrameTimeCapped() + (double)BlinkTimer; // FUN_0042d680
+    BlinkTimer = (float)Timer;
     if (!(Timer > kOne))
         return;
     unsigned char Phase = bBlinkPhase;
@@ -526,7 +526,7 @@ void NnButtonControl::Update()
         Timer = Timer - kOne;
         Phase = (Phase == 0) ? 1 : 0;
     } while (Timer > kOne);
-    BlinkTimer = static_cast<float>(Timer);
+    BlinkTimer = (float)Timer;
     bBlinkPhase = Phase;
 }
 
@@ -551,7 +551,7 @@ void NnButtonControl::Draw()
         return;
 
     DrawChildren(); // FUN_0059e5c0
-    unsigned char const SavedSelected = static_cast<unsigned char>((ButtonBits >> 6) & 1);
+    unsigned char const SavedSelected = (unsigned char)((ButtonBits >> 6) & 1);
 
     if (bSpin != 0)
     {
@@ -563,19 +563,19 @@ void NnButtonControl::Draw()
             double const Step = Frame * SpinSpeed;
             if ((ButtonBits & kButtonHovered) != 0)
             {
-                SpinAngle = static_cast<float>(Step + SpinAngle);
+                SpinAngle = (float)(Step + SpinAngle);
             }
             else if (SpinAngle > 180.0f) // DAT_005da41c
             {
                 double const Angle = Step + Step + SpinAngle;
-                SpinAngle = static_cast<float>(Angle);
+                SpinAngle = (float)Angle;
                 if (Angle > 359.0) // DAT_005e1734
                     SpinAngle = 0.0f;
             }
             else
             {
                 double const Angle = SpinAngle - (Step + Step);
-                SpinAngle = static_cast<float>(Angle);
+                SpinAngle = (float)Angle;
                 if (Angle < kOne) // TEST AH,5 / JP: not below skips
                     SpinAngle = 0.0f;
             }
@@ -602,7 +602,7 @@ void NnButtonControl::Draw()
     if ((Flags & kWin3DActive) == 0)
     {
         // Inactive: grey, and the selected / lit bits are dropped.
-        ButtonBits = static_cast<unsigned char>(ButtonBits & ~(kButtonSelected | kButtonLitWhilePressed));
+        ButtonBits = (unsigned char)(ButtonBits & ~(kButtonSelected | kButtonLitWhilePressed));
         SetRgba(Glow, 0x80, 0x80, 0x80, 0xff);
         SetRgba(Body, 0x80, 0x80, 0x80, 0xff);
     }
@@ -655,17 +655,17 @@ void NnButtonControl::Draw()
     Win3DDisable(kWin3DDepthTest); // FUN_00421ed0(0xb71)
     if (((ButtonBits2 & kButtonNoMeshRender) != 0 || bGlow != 0) && HasInstance(this))
     {
-        GlowArgb = (static_cast<unsigned long>(Glow[3]) << 24) |
-                   (static_cast<unsigned long>(Glow[0]) << 16) |
-                   (static_cast<unsigned long>(Glow[1]) << 8) |
-                   static_cast<unsigned long>(Glow[2]);
+        GlowArgb = ((unsigned long)Glow[3] << 24) |
+                   ((unsigned long)Glow[0] << 16) |
+                   ((unsigned long)Glow[1] << 8) |
+                   (unsigned long)Glow[2];
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), MeshHolder.EngineInstance,
                                               1, Glow, 1, 1.0f, 0); // FUN_00434630
     }
     Win3DDisable(kWin3DDepthTest); // FUN_00421ed0(0xb71)
 
     // Bit 6 goes back to what it was before the inactive arm could clear it.
-    ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonSelected) | (SavedSelected << 6));
+    ButtonBits = (unsigned char)((ButtonBits & ~kButtonSelected) | (SavedSelected << 6));
     PostDraw(); // vt+0x9c
 }
 
@@ -677,7 +677,7 @@ void NnButtonControl::MouseEnter(Vector const* /*Ray*/)
         NnUiPulseReset(); // FUN_0059d580
         TellParent(this, kWinNotifyHighlight);
     }
-    ButtonBits = static_cast<unsigned char>(ButtonBits | kButtonHovered);
+    ButtonBits = (unsigned char)(ButtonBits | kButtonHovered);
     if ((ButtonBits2 & kButtonEnabled) != 0)
         PlayUiRolloverSound(); // FUN_00564700
 }
@@ -688,7 +688,7 @@ void NnButtonControl::MouseLeave(Vector const* /*Ray*/)
     if (ToolTipIds != 0)
         NnToolTipHideGlobal(); // FUN_004be390
     TellParent(this, kWinNotifyUnhighlight);
-    ButtonBits = static_cast<unsigned char>(ButtonBits & ~kButtonHovered);
+    ButtonBits = (unsigned char)(ButtonBits & ~kButtonHovered);
 }
 
 bool NnButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
@@ -710,7 +710,7 @@ bool NnButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
         // The release of a press this button captured.
         if (Event->Button != kWin3DMouseLeft || Event->Action != kWin3DMouseRelease)
             return false;
-        ButtonBits = static_cast<unsigned char>(ButtonBits & ~(kButtonCaptured | kButtonLitWhilePressed));
+        ButtonBits = (unsigned char)(ButtonBits & ~(kButtonCaptured | kButtonLitWhilePressed));
         Win3DRemoveCapture(this); // FUN_0059d960
 
         // The cursor ray (FUN_004bdd40), through the math engine.
@@ -721,7 +721,7 @@ bool NnButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
         {
             // Released off the button.
             TellParent(this, kWinNotifyRelease);
-            ButtonBits = static_cast<unsigned char>(ButtonBits & ~kButtonHovered);
+            ButtonBits = (unsigned char)(ButtonBits & ~kButtonHovered);
             return true;
         }
 
@@ -729,7 +729,7 @@ bool NnButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
         // a non-empty +0x360.
         if (UiSoundSlot != -1)
         {
-            PlayOrRewindUiSoundSlot(static_cast<unsigned>(UiSoundSlot)); // FUN_005645c0
+            PlayOrRewindUiSoundSlot((unsigned)UiSoundSlot); // FUN_005645c0
         }
         else if (!SoundName.empty())
         {
@@ -755,11 +755,11 @@ bool NnButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
     if (Event->Action != kWin3DMousePress && Event->Action != kWin3DMouseDoubleClick)
         return false;
     if (Event->Action == kWin3DMouseDoubleClick)
-        ButtonBits = static_cast<unsigned char>(ButtonBits | kButtonDoubleClick);
+        ButtonBits = (unsigned char)(ButtonBits | kButtonDoubleClick);
     else
-        ButtonBits = static_cast<unsigned char>(ButtonBits & ~kButtonDoubleClick);
+        ButtonBits = (unsigned char)(ButtonBits & ~kButtonDoubleClick);
     TellParent(this, kWinNotifyPress);
-    ButtonBits = static_cast<unsigned char>(ButtonBits | kButtonCaptured | kButtonLitWhilePressed);
+    ButtonBits = (unsigned char)(ButtonBits | kButtonCaptured | kButtonLitWhilePressed);
     if (Parent != nullptr)
     {
         NnUiPulseReset(); // FUN_0059d580
@@ -810,26 +810,26 @@ intptr_t NnButtonControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     switch (Msg)
     {
     case kWinPropLit:
-        ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonSelected) | (A != 0 ? kButtonSelected : 0));
+        ButtonBits = (unsigned char)((ButtonBits & ~kButtonSelected) | (A != 0 ? kButtonSelected : 0));
         return 0;
     case kWinNotifyHighlight:
-        ButtonBits = static_cast<unsigned char>(ButtonBits | kButtonFocused);
+        ButtonBits = (unsigned char)(ButtonBits | kButtonFocused);
         return 0;
     case kWinNotifyUnhighlight:
-        ButtonBits = static_cast<unsigned char>(ButtonBits & ~kButtonFocused);
+        ButtonBits = (unsigned char)(ButtonBits & ~kButtonFocused);
         return 0;
     case kButtonPropGetCommand:
         *reinterpret_cast<int*>(A) = CommandId;
         return 0;
     case kButtonPropNoMeshRender:
-        ButtonBits2 = static_cast<unsigned char>((ButtonBits2 & ~kButtonNoMeshRender) | (A != 0 ? kButtonNoMeshRender : 0));
+        ButtonBits2 = (unsigned char)((ButtonBits2 & ~kButtonNoMeshRender) | (A != 0 ? kButtonNoMeshRender : 0));
         return 0;
     case kWinPropColour:
         memcpy(Colour, reinterpret_cast<void const*>(A), sizeof(Colour));
         bUseColour = (B == 1) ? 1 : 0;
         return 0;
     case kWinPropDrawInactive:
-        ButtonBits2 = static_cast<unsigned char>((ButtonBits2 & ~kButtonDrawWhileInactive) | (A != 0 ? kButtonDrawWhileInactive : 0));
+        ButtonBits2 = (unsigned char)((ButtonBits2 & ~kButtonDrawWhileInactive) | (A != 0 ? kButtonDrawWhileInactive : 0));
         return 0;
     case kButtonPropGlow:
         bGlow = (A != 0) ? 1 : 0;
@@ -850,7 +850,7 @@ void NnButtonControl::Activate()
     // FUN_0055a660.
     if (CommandId != 0)
     {
-        HudPostCommand(static_cast<unsigned>(CommandId), 0); // FUN_005763b0
+        HudPostCommand((unsigned)CommandId, 0); // FUN_005763b0
         return;
     }
     TellParent(this, kWinNotifyClick);
@@ -915,9 +915,9 @@ void NnButtonControl::Init(char const* NewMeshPath, char const* NewMesh2,
     }
 
     HalfExtents = *NewHalfExtents;
-    ButtonBits2 = static_cast<unsigned char>((ButtonBits2 & ~kButtonNoMeshRender) | (bNoMeshRender & kButtonNoMeshRender));
-    ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonAction) | ((bActionButton << 3) & kButtonAction));
-    ButtonBits = static_cast<unsigned char>((ButtonBits & ~kButtonNoColorChange) | ((bNoColorChange << 5) & kButtonNoColorChange));
+    ButtonBits2 = (unsigned char)((ButtonBits2 & ~kButtonNoMeshRender) | (bNoMeshRender & kButtonNoMeshRender));
+    ButtonBits = (unsigned char)((ButtonBits & ~kButtonAction) | ((bActionButton << 3) & kButtonAction));
+    ButtonBits = (unsigned char)((ButtonBits & ~kButtonNoColorChange) | ((bNoColorChange << 5) & kButtonNoColorChange));
     bNoZEnable = bNewNoZEnable;
     ToolTipIds = NewToolTipIds;
     ToolTip2Ids = NewToolTip2Ids;
@@ -1178,8 +1178,8 @@ void NnToggleButtonControl::Update()
     // The blink, as ButtonControl's.
     if (bBlink == 0)
         return;
-    double Timer = GetClientFrameTimeCapped() + static_cast<double>(BlinkTimer); // FUN_0042d680
-    BlinkTimer = static_cast<float>(Timer);
+    double Timer = GetClientFrameTimeCapped() + (double)BlinkTimer; // FUN_0042d680
+    BlinkTimer = (float)Timer;
     if (!(Timer > kOne))
         return;
     unsigned char Phase = bBlinkPhase;
@@ -1188,7 +1188,7 @@ void NnToggleButtonControl::Update()
         Timer = Timer - kOne;
         Phase = (Phase == 0) ? 1 : 0;
     } while (Timer > kOne);
-    BlinkTimer = static_cast<float>(Timer);
+    BlinkTimer = (float)Timer;
     bBlinkPhase = Phase;
 }
 
@@ -1220,8 +1220,8 @@ void NnToggleButtonControl::Draw()
     {
         Matrix Saved;
         Saved = *DALib::g_Engine->GetInstanceOrientation(Instance); // vt+0x98
-        float const C = static_cast<float>(cos(kToggleGlowAngle));
-        float const S = static_cast<float>(sin(kToggleGlowAngle));
+        float const C = (float)cos(kToggleGlowAngle);
+        float const S = (float)sin(kToggleGlowAngle);
         Matrix Turned;
         Turned.E[0][0] = C;
         Turned.E[0][1] = 0.0f;
@@ -1235,10 +1235,10 @@ void NnToggleButtonControl::Draw()
         DALib::g_Engine->SetInstanceOrientation(Instance, &Turned);
         DALib::g_Engine->UpdateInstance(Instance, 0, nullptr);
         unsigned char Glow[4];
-        Glow[0] = static_cast<unsigned char>(GlowArgb >> 16);
-        Glow[1] = static_cast<unsigned char>(GlowArgb >> 8);
-        Glow[2] = static_cast<unsigned char>(GlowArgb);
-        Glow[3] = static_cast<unsigned char>(GlowArgb >> 24);
+        Glow[0] = (unsigned char)(GlowArgb >> 16);
+        Glow[1] = (unsigned char)(GlowArgb >> 8);
+        Glow[2] = (unsigned char)GlowArgb;
+        Glow[3] = (unsigned char)(GlowArgb >> 24);
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), Instance, 1, Glow, 1, 1.0f,
                                                0); // FUN_00434630
         DALib::g_Engine->SetInstanceOrientation(Instance, &Saved);
@@ -1323,6 +1323,6 @@ void NnToggleButtonControl::Activate()
     // 0x26), then the state flips and the parent hears 0x30 with the new state as B.
     NnButtonControl::Activate();
     ToggleState = (ToggleState == 0) ? 1 : 0;
-    TellParentWithValue(this, kWinNotifyToggled, static_cast<uintptr_t>(ToggleState));
+    TellParentWithValue(this, kWinNotifyToggled, (uintptr_t)ToggleState);
 }
 

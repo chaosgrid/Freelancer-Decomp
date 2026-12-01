@@ -128,7 +128,7 @@ Win3D* NnPlayerInfoFactory::Create(Win3D* Parent, void* Payload)
 {
     // FUN_004a9100: operator_new(0x428), the ctor inlined.
     NnPlayerInfo* const Window =
-        new NnPlayerInfo(static_cast<unsigned char>(reinterpret_cast<uintptr_t>(Payload)));
+        new NnPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(Payload));
     Window->ClassName = ClassName;
     if (!Window->Create(Parent, Payload))
     {
@@ -214,7 +214,7 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
     {
         Vector const Position = {0.01f, 0.172f, 0.0f}; // 0x3c23d70a, 0x3e3020c5
         FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &Position, true);
-        FactionInfoCard->Flags = static_cast<unsigned char>(FactionInfoCard->Flags & ~kWin3DVisible);
+        FactionInfoCard->Flags = (unsigned char)(FactionInfoCard->Flags & ~kWin3DVisible);
     }
     // ids 0x32b "Close the Infocard."
     {
@@ -230,8 +230,8 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
         CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &Position,
                                               nullptr, 0.262f, 0.03f, 1.9f, IDS_CLOSE, 1, 0, 1);
     }
-    CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
-    CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
+    CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
+    CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
 
     // Six faction rows.
     char ControlName[0x80];
@@ -239,14 +239,14 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
     {
         // The row's base Y (DAT_005d4958 / DAT_005d4954), kept extended for the frame and stored
         // as a float for the rest.
-        double const RowY = static_cast<double>(-0.01f) -
-                            static_cast<double>(Row) * static_cast<double>(0.068f);
-        float const RowYf = static_cast<float>(RowY);
+        double const RowY = (double)(-0.01f) -
+                            (double)Row * (double)0.068f;
+        float const RowYf = (float)RowY;
 
         sprintf(ControlName,"PlayerInfoFactionFrame%d", Row);
         {
             Vector const Position = {-0.231f,               
-                                     static_cast<float>(RowY + static_cast<double>(0.149f)),
+                                     (float)(RowY + (double)0.149f),
                                      0.0f}; // DAT_005d2c10
             Vector const Half = {0.173f, 0.034f, 0.0f}; // 0x3e3126e9, 0x3d0b4396
             FactionFrames[Row] = CreateWireButtonControl(ControlName,"ui_item_select", &Position, &Half,
@@ -257,7 +257,7 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
         {
             Vector const Position = {
                 NnFloatBits(0xbe666667),                        
-                static_cast<float>(static_cast<double>(RowYf) + static_cast<double>(0.16f)),
+                (float)((double)RowYf + (double)0.16f),
                 0.0f}; // DAT_005d4938
             FactionNames[Row] = CreateTextControl(ControlName,"ItemName", &Position, nullptr, 0.358f,
                                                   0.04f, 1.5f, 0, 1, 0, 0);
@@ -265,7 +265,7 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
 
         // Shared by both bars (0.134f is 0x005d4918).
         float const BarY =
-            static_cast<float>(static_cast<double>(RowYf) + static_cast<double>(0.134f));
+            (float)((double)RowYf + (double)0.134f);
         Vector const Half = {0.061f, 0.014f, 0.0f}; // 0x3d79db23, 0x3c656042
         Vector const Zero = {0.0f, 0.0f, 0.0f};
 
@@ -278,7 +278,7 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
         // The HUD chrome colour with a third of its alpha, as both of property 0x18's arguments.
         unsigned char Colour[4];
         memcpy(Colour, G_HudChromeColorRgba, sizeof(Colour)); // DAT_00679bb4
-        Colour[3] = static_cast<unsigned char>(Colour[3] / 3);
+        Colour[3] = (unsigned char)(Colour[3] / 3);
         UnfriendlyBars[Row]->SetProperty(kStaticPropColours, reinterpret_cast<uintptr_t>(Colour),
                                          reinterpret_cast<uintptr_t>(Colour));
 
@@ -307,13 +307,13 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
     {
         if (Ids == 1)
         {
-            Y = static_cast<float>(static_cast<double>(Y) + static_cast<double>(0.015f));
+            Y = (float)((double)Y + (double)0.015f);
         }
         else
         {
             // DAT_005d4248 / DAT_005d011c, stored once as a float.
-            float const PairY = static_cast<float>(
-                static_cast<double>(0.19f) - static_cast<double>(Y) - static_cast<double>(0.03f));
+            float const PairY = (float)(
+                (double)0.19f - (double)Y - (double)0.03f);
 
             sprintf(ControlName,"PlayerInfoHeading%d", Pair);
             Vector const HeadingPosition = {0.19f, PairY, 0.0f}; // 0x3e428f5c
@@ -329,12 +329,12 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
 
             if (!SinglePlayer() && (TableIndex == 1 || TableIndex == 2))
             {
-                Heading->Flags = static_cast<unsigned char>(Heading->Flags & ~(kWin3DActive | kWin3DVisible));
-                StatValues[Pair]->Flags = static_cast<unsigned char>(StatValues[Pair]->Flags & ~(kWin3DActive | kWin3DVisible));
+                Heading->Flags = (unsigned char)(Heading->Flags & ~(kWin3DActive | kWin3DVisible));
+                StatValues[Pair]->Flags = (unsigned char)(StatValues[Pair]->Flags & ~(kWin3DActive | kWin3DVisible));
             }
             else
             {
-                Y = static_cast<float>(static_cast<double>(Y) + static_cast<double>(0.03f));
+                Y = (float)((double)Y + (double)0.03f);
             }
             ++Pair;
         }
@@ -342,7 +342,7 @@ bool NnPlayerInfo::Create(Win3D* NewParent, void* Data)
         Ids = kHeadingIds[TableIndex];
     }
 
-    Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(-1));
+    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(-1));
     FactionCount = 0;
     SetOffset(0.0f, 0.0f, 0.0f); // slot 31
     SetPosition(&Position);       // slot 5
@@ -357,7 +357,7 @@ intptr_t NnPlayerInfo::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         if (A != reinterpret_cast<uintptr_t>(Scroll))
             return 0;
-        FirstRow = static_cast<int>(B);
+        FirstRow = (int)B;
         return 1;
     }
     if (Msg != kWinNotifyClick)
@@ -373,16 +373,16 @@ intptr_t NnPlayerInfo::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         // Every statistic shown again (outside single player not the worth and next-level
         // pairs).
-        FactionInfoCard->Flags = static_cast<unsigned char>(FactionInfoCard->Flags & ~kWin3DVisible);
-        CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
+        FactionInfoCard->Flags = (unsigned char)(FactionInfoCard->Flags & ~kWin3DVisible);
+        CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
         for (int Stat = 0; Stat < 13; ++Stat)
         {
             if (SinglePlayer() || (Stat != 1 && Stat != 2))
             {
-                StatValues[Stat]->Flags = static_cast<unsigned char>(StatValues[Stat]->Flags | kWin3DActive | kWin3DVisible);
+                StatValues[Stat]->Flags = (unsigned char)(StatValues[Stat]->Flags | kWin3DActive | kWin3DVisible);
                 StatHeadings[Stat]->Flags =
-                    static_cast<unsigned char>(StatHeadings[Stat]->Flags | kWin3DActive | kWin3DVisible);
+                    (unsigned char)(StatHeadings[Stat]->Flags | kWin3DActive | kWin3DVisible);
             }
         }
         PlayerStatsTitle->SetProperty(kTextPropSetIds, 0x640, 0);
@@ -425,18 +425,18 @@ void NnPlayerInfo::Draw()
         int const Index = FirstRow + Row;
         if (Index >= FactionCount)
         {
-            FactionNames[Row]->Flags = static_cast<unsigned char>(FactionNames[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
+            FactionNames[Row]->Flags = (unsigned char)(FactionNames[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
             FactionFrames[Row]->Flags =
-                static_cast<unsigned char>(FactionFrames[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
+                (unsigned char)(FactionFrames[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
             UnfriendlyBars[Row]->Flags =
-                static_cast<unsigned char>(UnfriendlyBars[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
-            FriendlyBars[Row]->Flags = static_cast<unsigned char>(FriendlyBars[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
+                (unsigned char)(UnfriendlyBars[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
+            FriendlyBars[Row]->Flags = (unsigned char)(FriendlyBars[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
             continue;
         }
-        FactionNames[Row]->Flags = static_cast<unsigned char>(FactionNames[Row]->Flags | kWin3DActive | kWin3DVisible);
-        FactionFrames[Row]->Flags = static_cast<unsigned char>(FactionFrames[Row]->Flags | kWin3DActive | kWin3DVisible);
-        UnfriendlyBars[Row]->Flags = static_cast<unsigned char>(UnfriendlyBars[Row]->Flags | kWin3DActive | kWin3DVisible);
-        FriendlyBars[Row]->Flags = static_cast<unsigned char>(FriendlyBars[Row]->Flags | kWin3DActive | kWin3DVisible);
+        FactionNames[Row]->Flags = (unsigned char)(FactionNames[Row]->Flags | kWin3DActive | kWin3DVisible);
+        FactionFrames[Row]->Flags = (unsigned char)(FactionFrames[Row]->Flags | kWin3DActive | kWin3DVisible);
+        UnfriendlyBars[Row]->Flags = (unsigned char)(UnfriendlyBars[Row]->Flags | kWin3DActive | kWin3DVisible);
+        FriendlyBars[Row]->Flags = (unsigned char)(FriendlyBars[Row]->Flags | kWin3DActive | kWin3DVisible);
 
         FNnPlayerInfoFaction const& Faction = Factions.data()[Index];
 
@@ -484,9 +484,9 @@ void NnPlayerInfo::Draw()
             Bar = UnfriendlyBars[Row];
             float const HalfX = Bar->HalfExtents.x;
             float const HalfY = Bar->HalfExtents.y;
-            float const X = static_cast<float>(
-                static_cast<double>(HalfX) +
-                static_cast<double>(HalfX + HalfX) * static_cast<double>(Faction.Attitude));
+            float const X = (float)(
+                (double)HalfX +
+                (double)(HalfX + HalfX) * (double)Faction.Attitude);
             Pipe->SetRenderState(D3DRS_ZENABLE, 1);
             Pipe->SetRenderState(D3DRS_ZFUNC, 8);
             Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
@@ -503,9 +503,9 @@ void NnPlayerInfo::Draw()
             Bar = FriendlyBars[Row];
             float const HalfX = Bar->HalfExtents.x;
             float const HalfY = Bar->HalfExtents.y;
-            float const X = static_cast<float>(
-                static_cast<double>(HalfX) -
-                static_cast<double>(HalfX + HalfX) * static_cast<double>(Faction.Attitude));
+            float const X = (float)(
+                (double)HalfX -
+                (double)(HalfX + HalfX) * (double)Faction.Attitude);
             Pipe->SetRenderState(D3DRS_ZENABLE, 1);
             Pipe->SetRenderState(D3DRS_ZFUNC, 8);
             Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
@@ -525,12 +525,12 @@ void NnPlayerInfo::Draw()
     // The sum is stored as a float but the compare uses the extended sum; once a second the
     // server is asked for the stats (IServer slot 73 with a zero dword).
     double const Timer =
-        GetClientFrameTimeCapped() + static_cast<double>(StatsRequestTimer); // FUN_0042d680
-    StatsRequestTimer = static_cast<float>(Timer);
+        GetClientFrameTimeCapped() + (double)StatsRequestTimer; // FUN_0042d680
+    StatsRequestTimer = (float)Timer;
     if (!(Timer > 1.0))
         return;
 
-    StatsRequestTimer = static_cast<float>(Timer - 1.0);
+    StatsRequestTimer = (float)(Timer - 1.0);
     unsigned Request = 0;
     G_Server->RequestPlayerStats(GetPlayerConnectionId(),
                                  reinterpret_cast<unsigned char*>(&Request), 4);
@@ -551,12 +551,12 @@ void NnPlayerInfo::SortFactions()
         {
             FNnPlayerInfoFaction* const First = &Factions.data()[Pair];
             FNnPlayerInfoFaction* const Second = &Factions.data()[Pair + 1];
-            double FirstKey = static_cast<double>(First->Attitude);
-            double SecondKey = static_cast<double>(Second->Attitude);
+            double FirstKey = (double)First->Attitude;
+            double SecondKey = (double)Second->Attitude;
             if (First->GroupId == Affiliation)
-                FirstKey += static_cast<double>(10.0f);
+                FirstKey += (double)10.0f;
             if (Second->GroupId == Affiliation)
-                SecondKey += static_cast<double>(10.0f);
+                SecondKey += (double)10.0f;
             if (!(FirstKey > SecondKey))
                 continue;
 
@@ -578,7 +578,7 @@ void NnPlayerInfo::OnPlayerStats(FNnPlayerStatsBlock const* Stats,
     SetIntText(StatValues[8], Stats->JumpHolesFound);  // +0x3b8
 
     {
-        int const TotalSeconds = static_cast<int>(Stats->TotalTimeSeconds);
+        int const TotalSeconds = (int)Stats->TotalTimeSeconds;
         int const Seconds = TotalSeconds % 60;
         int const TotalMinutes = TotalSeconds / 60;
         int const Minutes = TotalMinutes % 60;
@@ -652,7 +652,7 @@ void NnPlayerInfo::OnPlayerStats(FNnPlayerStatsBlock const* Stats,
     }
 
     SortFactions();
-    Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(FactionCount - 1));
+    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(FactionCount - 1));
 }
 
 void NnPlayerInfo::ShowFactionInfocard(int Row)
@@ -670,12 +670,12 @@ void NnPlayerInfo::ShowFactionInfocard(int Row)
 
     for (int Stat = 0; Stat < 13; ++Stat)
     {
-        StatValues[Stat]->Flags = static_cast<unsigned char>(StatValues[Stat]->Flags & ~(kWin3DActive | kWin3DVisible));
-        StatHeadings[Stat]->Flags = static_cast<unsigned char>(StatHeadings[Stat]->Flags & ~(kWin3DActive | kWin3DVisible));
+        StatValues[Stat]->Flags = (unsigned char)(StatValues[Stat]->Flags & ~(kWin3DActive | kWin3DVisible));
+        StatHeadings[Stat]->Flags = (unsigned char)(StatHeadings[Stat]->Flags & ~(kWin3DActive | kWin3DVisible));
     }
-    FactionInfoCard->Flags = static_cast<unsigned char>(FactionInfoCard->Flags | kWin3DVisible);
-    CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags | kWin3DActive | kWin3DVisible);
-    CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags | kWin3DActive | kWin3DVisible);
+    FactionInfoCard->Flags = (unsigned char)(FactionInfoCard->Flags | kWin3DVisible);
+    CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags | kWin3DActive | kWin3DVisible);
+    CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags | kWin3DActive | kWin3DVisible);
 
     RenderDisplayList Card;
     {

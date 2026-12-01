@@ -213,9 +213,9 @@ bool PageCharacterCreate::Create(Win3D* NewParent, void* /*Payload*/)
     int const PreviewWidth = PreviewRect[2] - PreviewRect[0];
     // Port-only Hor+: the scene's +0x98 is its angle on a 4:3 surface, so the width it spans
     // is the scene width over the Hor+ factor (retail divides by the scene width itself).
-    Preview->SetHalfFovX(static_cast<float>(static_cast<double>(PreviewWidth) *
-                                    static_cast<double>(Scene->HalfFovXDeg) /
-                                    (static_cast<double>(SceneWidth) / SpaceCameraHorPlusScale(Scene))));
+    Preview->SetHalfFovX((float)((double)PreviewWidth *
+                                    (double)Scene->HalfFovXDeg /
+                                    ((double)SceneWidth / SpaceCameraHorPlusScale(Scene))));
     Preview->SetNearFar(1.0f, 100.0f);
 
     RdlClear(Back->TextBodyList);
@@ -354,8 +354,8 @@ void PageCharacterCreate::ShowSelection(bool bWithCostume)
     {
         float const Step = (Remaining < 0.2f) ? Remaining : 0.2f;
         Body.Advance(Step);
-        double const Left = static_cast<double>(Remaining) - static_cast<double>(Step);
-        Remaining = static_cast<float>(Left);
+        double const Left = (double)Remaining - (double)Step;
+        Remaining = (float)Left;
         if (!(Left > 0.0))
             break;
     }
@@ -498,8 +498,8 @@ void PageCharacterCreate::Update()
     // SelectShip is enabled only while the name box holds text.
     unsigned char const OldFlags = SelectShip->Flags;
     unsigned char const bHasName = (CharacterName->TextDisplay.get_element_count() != 0) ? 1 : 0;
-    SelectShip->Flags = static_cast<unsigned char>((OldFlags & ~kWin3DActive) | bHasName);
-    SelectShip->bInteractive = static_cast<unsigned char>(SelectShip->Flags & kWin3DActive);
+    SelectShip->Flags = (unsigned char)((OldFlags & ~kWin3DActive) | bHasName);
+    SelectShip->bInteractive = (unsigned char)(SelectShip->Flags & kWin3DActive);
 
     // The compares below follow retail's x87 tests: an unordered SlideT skips the slide-in
     // (1.0, DAT_005c89b8), counts as arrived (0.0) and plays no sound.
@@ -512,11 +512,11 @@ void PageCharacterCreate::Update()
 
         if (SlideT < 0.0)
         {
-            Vector const BackOffset = {static_cast<float>(SlideT), 0.0f, 0.0f};
+            Vector const BackOffset = {(float)SlideT, 0.0f, 0.0f};
             SetButtonOffset(Back, &BackOffset);
-            Vector const ShipOffset = {static_cast<float>(-SlideT), 0.0f, 0.0f};
+            Vector const ShipOffset = {(float)(-SlideT), 0.0f, 0.0f};
             SetButtonOffset(SelectShip, &ShipOffset);
-            Vector const FrameOffset = {0.0f, static_cast<float>(SlideT), 0.0f};
+            Vector const FrameOffset = {0.0f, (float)SlideT, 0.0f};
             Vector FramePosition;
             Win3DVec3Add(&FramePosition, &DataFrameHome, &FrameOffset);
             DataFrame->SetPosition(&FramePosition);
@@ -549,11 +549,11 @@ void PageCharacterCreate::Update()
     {
         double const Dt = GetClientFrameTimeCapped();
         SlideT = SlideT - Dt * 1.5;
-        float const Slide = static_cast<float>(SlideT);
+        float const Slide = (float)SlideT;
 
         Vector const BackOffset = {Slide, 0.0f, 0.0f};
         SetButtonOffset(Back, &BackOffset);
-        Vector const ShipOffset = {static_cast<float>(-SlideT), 0.0f, 0.0f};
+        Vector const ShipOffset = {(float)(-SlideT), 0.0f, 0.0f};
         SetButtonOffset(SelectShip, &ShipOffset);
 
         Vector const FramePosition = {DataFrameHome.x, Slide + DataFrameHome.y,
@@ -565,7 +565,7 @@ void PageCharacterCreate::Update()
         {
             // Retail's unsigned switch: -1 -> state 8, other values above 3 -> none;
             // 3 -> NN_Error 0x738 then state 8; 1 -> state 8; 2 -> state 5.
-            unsigned const Direction = static_cast<unsigned>(LeaveDirection);
+            unsigned const Direction = (unsigned)LeaveDirection;
             if (Direction > 3)
             {
                 if (LeaveDirection == -1)

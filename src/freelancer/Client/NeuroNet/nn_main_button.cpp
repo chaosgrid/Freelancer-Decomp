@@ -125,7 +125,7 @@ namespace
                                      nullptr, &HalfExtents, 0, 0, 0, 0, 0, 0, 0);
         *OutButton = Button;
         Button->HomeOffset = Position;
-        Button->Flags = static_cast<unsigned char>(Button->Flags & ~(kWin3DActive | kWin3DVisible));
+        Button->Flags = (unsigned char)(Button->Flags & ~(kWin3DActive | kWin3DVisible));
 
         WinControl* const Root =
             Bar->CreateButtonControl(RootName, MeshPath, nullptr, "ui_select_item", nullptr,
@@ -313,7 +313,7 @@ void NN_MainButton::Update()
     // The story star's per-frame decision whether to show itself.
     StoryStarTick();
 
-    NnVoiceTick(static_cast<float>(GetClientFrameTimeCapped()));
+    NnVoiceTick((float)GetClientFrameTimeCapped());
 
     // The inventory re-opens once the dealer window has gone.
     if (bInventoryAfterDealer != 0 && !HudIsMousePickBlocked() &&
@@ -439,7 +439,7 @@ bool NN_MainButton::OnEvent(unsigned MsgId)
     case USER_GROUP_WINDOW:
     case USER_HELP:
     {
-        WinControl* const Button = Buttons[NnPanelSlot(static_cast<int>(MsgId))];
+        WinControl* const Button = Buttons[NnPanelSlot((int)MsgId)];
         if (OpenButton == Button)
         {
             // Clicking the open button closes it; with the dealer up the inventory comes back
@@ -461,7 +461,7 @@ bool NN_MainButton::OnEvent(unsigned MsgId)
             return false;
         }
 
-        OpenPanel(Button, static_cast<int>(MsgId));
+        OpenPanel(Button, (int)MsgId);
         return true;
     }
 
@@ -482,7 +482,7 @@ void NN_MainButton::OnMoveFinished()
     // A closing button is back home: hide it.
     if (ClosingButton != nullptr)
     {
-        ClosingButton->Flags = static_cast<unsigned char>(ClosingButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        ClosingButton->Flags = (unsigned char)(ClosingButton->Flags & ~(kWin3DActive | kWin3DVisible));
         ClosingButton = nullptr;
         UpdateRootHighlights();
     }
@@ -563,7 +563,7 @@ void NN_MainButton::OnScaleFinished()
     // a window.
     if (bForceMissionLog == 0 && G_bNnScreenUp)
     {
-        OpenButton->Flags = static_cast<unsigned char>(OpenButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        OpenButton->Flags = (unsigned char)(OpenButton->Flags & ~(kWin3DActive | kWin3DVisible));
         OpenButton = nullptr;
         UpdateRootHighlights();
         return;
@@ -587,7 +587,7 @@ void NN_MainButton::OnScaleFinished()
 
     OpenButton->SetPosition(&PanelOrigin[NnPanelSlot(OpenPanelId)]);
     Window->ProcessMessage(kWinMsgShow, 0, 0);
-    Window->Flags = static_cast<unsigned char>(Window->Flags | kWin3DActive | kWin3DVisible);
+    Window->Flags = (unsigned char)(Window->Flags | kWin3DActive | kWin3DVisible);
     PlayOrRewindUiSoundSlot(kUiSoundWindowOpen);
     PushCancelHandler(0);
     UpdateRootHighlights();
@@ -645,7 +645,7 @@ void NN_MainButton::OpenPanel(WinControl* Button, int PanelId)
     // Slide the button from its rest offset to the slot's open target ({0, -0.075, -1.25} in
     // the info-card layout).
     PlayOrRewindUiSoundSlot(kUiSoundMotionSwish);
-    Button->Flags = static_cast<unsigned char>(Button->Flags | kWin3DActive | kWin3DVisible);
+    Button->Flags = (unsigned char)(Button->Flags | kWin3DActive | kWin3DVisible);
     ButtonMover::Start(kAnimSeconds);
     int const Slot = NnPanelSlot(PanelId);
     Vector Target;
@@ -671,7 +671,7 @@ void NN_MainButton::ResetPanel()
     // FUN_0045cef0.
     if (OpenButton != nullptr)
     {
-        OpenButton->Flags = static_cast<unsigned char>(OpenButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        OpenButton->Flags = (unsigned char)(OpenButton->Flags & ~(kWin3DActive | kWin3DVisible));
     }
     OpenButton = nullptr;
     if (ScaledBackground != nullptr)

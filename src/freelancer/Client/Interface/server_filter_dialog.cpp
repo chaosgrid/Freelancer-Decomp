@@ -33,13 +33,13 @@ namespace
     // DAT_0067a440 (static init LAB_00562710): -0.2f + 0.03f, the exact sum rounded once, as
     // the x87 does.
     float const G_FilterLabelX =
-        static_cast<float>(static_cast<double>(-0.200000003f) + static_cast<double>(0.0299999993f));
+        (float)((double)(-0.200000003f) + (double)0.0299999993f);
 
     // DAT_0067a43c (static init LAB_00562730). Both sums are exact in double, so the one
     // rounding to float matches the x87's.
-    float const G_FilterDataX = static_cast<float>(static_cast<double>(0.280000001f) +
-                                                   static_cast<double>(G_FilterLabelX) +
-                                                   static_cast<double>(0.0299999993f));
+    float const G_FilterDataX = (float)((double)0.280000001f +
+                                                   (double)G_FilterLabelX +
+                                                   (double)0.0299999993f);
 
     // DAT_00614828. Row 0's Y and DataX (0.12f) are linked data; every other field is a store
     // of the static initializer LAB_00562750.
@@ -120,11 +120,11 @@ void FServerFilterDialogRow::Build(WinControl* Dialog, FServerFilterRowDesc cons
 
     // Summed in double in this order and rounded to float.
     Vector const LabelOffset = {
-        static_cast<float>(static_cast<double>(Desc.LabelX) +
-                           static_cast<double>(DialogOffset->x)),
-        static_cast<float>((0.0299999993f * 0.5 + static_cast<double>(Desc.Y)) +
-                           static_cast<double>(DialogOffset->y)),
-        static_cast<float>(static_cast<double>(Desc.Z) + static_cast<double>(DialogOffset->z))};
+        (float)((double)Desc.LabelX +
+                           (double)DialogOffset->x),
+        (float)((0.0299999993f * 0.5 + (double)Desc.Y) +
+                           (double)DialogOffset->y),
+        (float)((double)Desc.Z + (double)DialogOffset->z)};
     Label->SetAttachOffset(&LabelOffset);
 
     Label->SetNormSize(Desc.bHasData != 0 ? 0.280000001f : 0.379999995f, 0.0299999993f);
@@ -144,12 +144,12 @@ void FServerFilterDialogRow::Build(WinControl* Dialog, FServerFilterRowDesc cons
         Data = static_cast<RichTextEditWin*>(
             WinFactoryCreate(Name, "RichTextEditWin", Dialog, nullptr));
         Vector const DataOffset = {
-            static_cast<float>(static_cast<double>(Desc.DataX) +
-                               static_cast<double>(DialogOffset->x)),
-            static_cast<float>((0.0299999993f * 0.5 + static_cast<double>(Desc.Y)) +
-                               static_cast<double>(DialogOffset->y)),
-            static_cast<float>(static_cast<double>(Desc.Z) +
-                               static_cast<double>(DialogOffset->z))};
+            (float)((double)Desc.DataX +
+                               (double)DialogOffset->x),
+            (float)((0.0299999993f * 0.5 + (double)Desc.Y) +
+                               (double)DialogOffset->y),
+            (float)((double)Desc.Z +
+                               (double)DialogOffset->z)};
         Data->SetAttachOffset(&DataOffset);
         Data->SetNormSize(0.100000001f, 0.0299999993f);
         Data->SetFixedStyle(true);
@@ -185,20 +185,20 @@ void ServerFilterDialog::ReadControls()
         return;
     int State = 0;
     Rows[0].Check->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-    Target->bFilterPing = static_cast<unsigned char>(State == 0);
+    Target->bFilterPing = (unsigned char)(State == 0);
     Rows[1].Check->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-    Target->bFilterKnown = static_cast<unsigned char>(State == 0);
+    Target->bFilterKnown = (unsigned char)(State == 0);
     Rows[2].Check->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-    Target->bFilterVersion = static_cast<unsigned char>(State == 0);
+    Target->bFilterVersion = (unsigned char)(State == 0);
     Rows[3].Check->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-    Target->bFilterPassword = static_cast<unsigned char>(State == 0);
+    Target->bFilterPassword = (unsigned char)(State == 0);
     Rows[4].Check->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-    Target->bFilterLan = static_cast<unsigned char>(State == 0);
+    Target->bFilterLan = (unsigned char)(State == 0);
 
     // The ping box's first 15 characters into the maximum; the minimum back to 0.
     wchar_t Text[0x10];
     Rows[0].Data->GetText(Text, 0x10);
-    Target->PingMax = static_cast<unsigned>(MsvcrtWtoi(Text));
+    Target->PingMax = (unsigned)MsvcrtWtoi(Text);
     Target->PingMin = 0;
 }
 
@@ -335,7 +335,7 @@ bool ServerFilterDialog::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     {
         // The ping box finished.
         RichTextEditWin* const Data = Rows[0].Data;
-        if (reinterpret_cast<uintptr_t>(Data) == static_cast<uintptr_t>(A))
+        if (reinterpret_cast<uintptr_t>(Data) == (uintptr_t)A)
         {
             if (Data != nullptr)
                 Data->Deactivate(false);
@@ -398,7 +398,7 @@ bool ServerFilterDialogRun(Win3D* Parent, ServerFilter* Filter)
             return false;
         double const Delta = GetClientFrameTimeCapped();
         Win3DUpdateAll(Delta);
-        CallClientStateUpdateSlot(static_cast<float>(Delta));
+        CallClientStateUpdateSlot((float)Delta);
     }
     return true;
 }

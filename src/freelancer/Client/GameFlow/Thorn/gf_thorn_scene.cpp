@@ -34,12 +34,12 @@ void GfSetSceneAmbient(float R, float G, float B)
         return;
     }
     // Per channel * 255.0 (.rdata 0x005c89c0) + 0.5 (.rdata 0x005c75e8), floor, low byte kept.
-    Rgb[0] = static_cast<unsigned char>(
-        static_cast<int>(floor(static_cast<double>(R) * 255.0 + 0.5)));
-    Rgb[1] = static_cast<unsigned char>(
-        static_cast<int>(floor(static_cast<double>(G) * 255.0 + 0.5)));
-    Rgb[2] = static_cast<unsigned char>(
-        static_cast<int>(floor(static_cast<double>(B) * 255.0 + 0.5)));
+    Rgb[0] = (unsigned char)(
+        (int)floor((double)R * 255.0 + 0.5));
+    Rgb[1] = (unsigned char)(
+        (int)floor((double)G * 255.0 + 0.5));
+    Rgb[2] = (unsigned char)(
+        (int)floor((double)B * 255.0 + 0.5));
     EngineLightSetAmbientRgbBytes(Rgb);
 }
 
@@ -88,18 +88,18 @@ bool GfFogIsActive()
 void GfFogSetColor(int const* Rgb3)
 {
     // LAB_00454500: the low byte of each int, 0x00RRGGBB.
-    unsigned const R = static_cast<unsigned>(Rgb3[0]) & 0xffu;
-    unsigned const G = static_cast<unsigned>(Rgb3[1]) & 0xffu;
-    unsigned const B = static_cast<unsigned>(Rgb3[2]) & 0xffu;
+    unsigned const R = (unsigned)Rgb3[0] & 0xff;
+    unsigned const G = (unsigned)Rgb3[1] & 0xff;
+    unsigned const B = (unsigned)Rgb3[2] & 0xff;
     G_GfFog.Color = (((R << 8) | G) << 8) | B;
 }
 
 void GfFogGetColor(int* Rgb3)
 {
     // LAB_00454530.
-    Rgb3[0] = static_cast<int>((G_GfFog.Color >> 16) & 0xffu);
-    Rgb3[1] = static_cast<int>((G_GfFog.Color >> 8) & 0xffu);
-    Rgb3[2] = static_cast<int>(G_GfFog.Color & 0xffu);
+    Rgb3[0] = (int)((G_GfFog.Color >> 16) & 0xff);
+    Rgb3[1] = (int)((G_GfFog.Color >> 8) & 0xff);
+    Rgb3[2] = (int)(G_GfFog.Color & 0xff);
 }
 
 void GfFogSetRangeValue(const float* Start, const float* End, const float* Density)
@@ -157,12 +157,12 @@ void GfFogApply()
     }
     IRenderPipeline* Pipe = DALib::g_Pipeline;
     Pipe->SetRenderState(D3DRS_FOGENABLE, 1);
-    Pipe->SetRenderState(D3DRS_FOGCOLOR, static_cast<int>(G_GfFog.Color));
+    Pipe->SetRenderState(D3DRS_FOGCOLOR, (int)G_GfFog.Color);
     Pipe->SetRenderState(D3DRS_FOGSTART, BitCast<int>(G_GfFog.Start));
     Pipe->SetRenderState(D3DRS_FOGEND, BitCast<int>(G_GfFog.End));
     Pipe->SetRenderState(D3DRS_FOGDENSITY, BitCast<int>(G_GfFog.Density));
-    Pipe->SetRenderState(D3DRS_FOGTABLEMODE, static_cast<int>(G_GfFog.TableMode));
-    Pipe->SetRenderState(D3DRS_FOGVERTEXMODE, static_cast<int>(G_GfFog.VertexMode));
+    Pipe->SetRenderState(D3DRS_FOGTABLEMODE, (int)G_GfFog.TableMode);
+    Pipe->SetRenderState(D3DRS_FOGVERTEXMODE, (int)G_GfFog.VertexMode);
 }
 
 // FUN_00454390. Retail copies 0xf dwords from Desc+0x44 to a local and keeps the first three;
@@ -268,7 +268,7 @@ GENRESULT DACOM_API FThorn_Scene::SetReverb(unsigned int Environment, float Volu
                                            float Damping)
 {
     if (DALib::g_Sound != nullptr)
-        DALib::g_Sound->SetEaxPreview(static_cast<int>(Environment), Volume, Decay, Damping);
+        DALib::g_Sound->SetEaxPreview((int)Environment, Volume, Decay, Damping);
     return GR_OK;
 }
 
@@ -287,7 +287,7 @@ GENRESULT DACOM_API FThorn_Scene::GetReverb(float* OutEnvironment, float* OutVol
 // FUN_00450870.
 InstanceIndex FThorn_Scene::GetEngineInstance()
 {
-    return static_cast<intptr_t>(-1);
+    return (intptr_t)(-1);
 }
 
 // LAB_00453ec0 (ICF-shared with Thorn_Psys geo slot 3).

@@ -82,7 +82,7 @@ namespace
     FImmedStatePair const kImmedTss[] = {{1, 1}, {2, 2}, {3, 1}, {4, 1}, {5, 2}, {6, 1}, {0, 0}};
 
     // The handle the flush passes for "the pipeline's current buffer".
-    void* const kImmedCurrentBuffer = reinterpret_cast<void*>(static_cast<intptr_t>(-1));
+    void* const kImmedCurrentBuffer = reinterpret_cast<void*>((intptr_t)(-1));
 
     // Retail's EH-guarded stack object: the state is read into it and set to 0, and written
     // back when it goes out of scope.
@@ -147,7 +147,7 @@ namespace
         Desc.Diffuse.ByteSize = 4;
         Desc.Diffuse.Stride = 0x10;
         Desc.SrcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
-        Desc.SrcCount = static_cast<unsigned int>(Batch->VertCount);
+        Desc.SrcCount = (unsigned int)Batch->VertCount;
 
         for (FImmedStatePair const* Pair = kImmedRsOn; Pair->State != 0; ++Pair)
             DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)Pair->State, Pair->Value);
@@ -164,14 +164,14 @@ namespace
             if (Batch->Vb->CopyVertices(kImmedCurrentBuffer, &VbOffset, &Desc, 0,
                                         (unsigned int)Batch->VertCount) == 0 &&
                 Batch->Ib->CopyIndices(kImmedCurrentBuffer, &IbOffset, Batch->IndexBase,
-                                       static_cast<unsigned int>(Batch->IndexCount)) == 0 &&
+                                       (unsigned int)Batch->IndexCount) == 0 &&
                 Batch->Vb->SelectVb(kImmedCurrentBuffer) == 0 &&
                 Batch->Ib->SelectIb(kImmedCurrentBuffer, VbOffset, 0, 0) == 0)
             {
                 Batch->Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
-                                                  static_cast<unsigned int>(Batch->VertCount),
+                                                  (unsigned int)Batch->VertCount,
                                                   IbOffset,
-                                                  static_cast<unsigned int>(Batch->IndexCount));
+                                                  (unsigned int)Batch->IndexCount);
             }
 
             // The perspective again after an ortho flush; the saver restores RS 0x89 last.
@@ -320,35 +320,35 @@ void FImmedBatcher::AddLine(Vector const* A, Vector const* B, unsigned long Colo
     static unsigned short const kLineIndexOffsets[12] = {0, 1, 2, 2, 3, 1, 4, 5, 6, 6, 7, 5};
     for (int Index = 0; Index < 12; ++Index)
     {
-        *IndexCursor = static_cast<unsigned short>(
-            static_cast<unsigned short>(VertCount) + kLineIndexOffsets[Index]);
+        *IndexCursor = (unsigned short)(
+            (unsigned short)VertCount + kLineIndexOffsets[Index]);
         ++IndexCursor;
     }
     VertCount += 8;
 
     // atan2(dx, dy) -- the arguments in that order -- plus DAT_005d3e88. x87: the cosine is
     // rounded to float before the multiply; the sine * Width stays double.
-    double const Dx = static_cast<double>(B->x) - static_cast<double>(A->x);
-    double const Dy = static_cast<double>(B->y) - static_cast<double>(A->y);
+    double const Dx = (double)B->x - (double)A->x;
+    double const Dy = (double)B->y - (double)A->y;
     double const Angle = atan2(Dx, Dy) + 1.57079632675;
-    float const CosAngle = static_cast<float>(cos(Angle));
-    double const SinW = sin(Angle) * static_cast<double>(Width);
-    double const CosW = static_cast<double>(CosAngle) * static_cast<double>(Width);
+    float const CosAngle = (float)cos(Angle);
+    double const SinW = sin(Angle) * (double)Width;
+    double const CosW = (double)CosAngle * (double)Width;
 
     // A, A + off, B, B + off, A, A - off, B, B - off with off = (SinW, CosW, 0).
     FImmedVertex Vertices[8];
     Vertices[0] = {A->x, A->y, A->z, Color};
-    Vertices[1] = {static_cast<float>(static_cast<double>(A->x) + SinW),
-                   static_cast<float>(static_cast<double>(A->y) + CosW), A->z, EdgeColor};
+    Vertices[1] = {(float)((double)A->x + SinW),
+                   (float)((double)A->y + CosW), A->z, EdgeColor};
     Vertices[2] = {B->x, B->y, B->z, Color};
-    Vertices[3] = {static_cast<float>(static_cast<double>(B->x) + SinW),
-                   static_cast<float>(static_cast<double>(B->y) + CosW), B->z, EdgeColor};
+    Vertices[3] = {(float)((double)B->x + SinW),
+                   (float)((double)B->y + CosW), B->z, EdgeColor};
     Vertices[4] = {A->x, A->y, A->z, Color};
-    Vertices[5] = {static_cast<float>(static_cast<double>(A->x) - SinW),
-                   static_cast<float>(static_cast<double>(A->y) - CosW), A->z, EdgeColor};
+    Vertices[5] = {(float)((double)A->x - SinW),
+                   (float)((double)A->y - CosW), A->z, EdgeColor};
     Vertices[6] = {B->x, B->y, B->z, Color};
-    Vertices[7] = {static_cast<float>(static_cast<double>(B->x) - SinW),
-                   static_cast<float>(static_cast<double>(B->y) - CosW), B->z, EdgeColor};
+    Vertices[7] = {(float)((double)B->x - SinW),
+                   (float)((double)B->y - CosW), B->z, EdgeColor};
     for (int Index = 0; Index < 8; ++Index)
     {
         *VertCursor = Vertices[Index];

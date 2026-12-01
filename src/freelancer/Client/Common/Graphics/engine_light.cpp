@@ -69,7 +69,7 @@ namespace
         case kLightSpot:
         case kLightDirectional:
             if (bAlsoD3dType)
-                Light->D3d.Type = static_cast<unsigned long>(LightType);
+                Light->D3d.Type = (unsigned long)LightType;
             Light->Type = LightType;
             break;
         case kLightAmbient:
@@ -91,10 +91,10 @@ namespace
     // DAT_006164ec — soft-light 3DMathEngine cache (FUN_005b73e0).
     I3DMathEngine* G_SoftLightMath = nullptr;
 
-    FEngineLight* ListNext(FEngineLight const* L) { return reinterpret_cast<FEngineLight*>(static_cast<uintptr_t>(L->RegListNext)); }
-    FEngineLight* ListPrev(FEngineLight const* L) { return reinterpret_cast<FEngineLight*>(static_cast<uintptr_t>(L->RegListPrev)); }
-    void SetListNext(FEngineLight* L, FEngineLight* V) { L->RegListNext = static_cast<unsigned>(reinterpret_cast<uintptr_t>(V)); }
-    void SetListPrev(FEngineLight* L, FEngineLight* V) { L->RegListPrev = static_cast<unsigned>(reinterpret_cast<uintptr_t>(V)); }
+    FEngineLight* ListNext(FEngineLight const* L) { return reinterpret_cast<FEngineLight*>((uintptr_t)L->RegListNext); }
+    FEngineLight* ListPrev(FEngineLight const* L) { return reinterpret_cast<FEngineLight*>((uintptr_t)L->RegListPrev); }
+    void SetListNext(FEngineLight* L, FEngineLight* V) { L->RegListNext = (unsigned)reinterpret_cast<uintptr_t>(V); }
+    void SetListPrev(FEngineLight* L, FEngineLight* V) { L->RegListPrev = (unsigned)reinterpret_cast<uintptr_t>(V); }
 
     I3DMathEngine* AcquireSoftLightMath()
     {
@@ -163,7 +163,7 @@ namespace
         {
             if ((Was & kLightFlagLinked) != 0) // linked into the global list
             {
-                Light->Flags = static_cast<unsigned char>(Light->Flags & ~kLightFlagLinked);
+                Light->Flags = (unsigned char)(Light->Flags & ~kLightFlagLinked);
                 UnlinkFromList(Light);
             }
 
@@ -173,7 +173,7 @@ namespace
             else
                 DALib::g_Pipeline->DestroyLight(&Light->D3d);
             // Clear "registered".
-            Light->Flags = static_cast<unsigned char>(Light->Flags & ~kLightFlagRegistered);
+            Light->Flags = (unsigned char)(Light->Flags & ~kLightFlagRegistered);
         }
     }
 
@@ -181,9 +181,9 @@ namespace
     {
         // FUN_004114f0 / FUN_004115b0 — byte-identical bodies in retail.
         Light->D3d.Diffuse[3] = 1.f;
-        Light->Color.r = static_cast<float>(RGB[0]) * (1.f / 255.f);
-        Light->Color.g = static_cast<float>(RGB[1]) * (1.f / 255.f);
-        Light->Color.b = static_cast<float>(RGB[2]) * (1.f / 255.f);
+        Light->Color.r = (float)RGB[0] * (1.f / 255.f);
+        Light->Color.g = (float)RGB[1] * (1.f / 255.f);
+        Light->Color.b = (float)RGB[2] * (1.f / 255.f);
         Light->D3d.Diffuse[0] = Light->Color.r;
         Light->D3d.Diffuse[1] = Light->Color.g;
         Light->D3d.Diffuse[2] = Light->Color.b;
@@ -201,41 +201,41 @@ FEngineLight::FEngineLight(int LightType)
     // FUN_00410ca0 (thiscall, RET 4). No null test, and only the fields below are written:
     // +0x04 / +0x08 (the list links) are left as they are. The stores after the identity are in
     // retail order.
-    MatrixSetIdentity(this->Orient);
-    this->Position.z = 0.f;
-    this->Position.y = 0.f;
-    this->Position.x = 0.f;
-    this->Flags = 0;
-    this->PadB5[0] = 0;
-    this->PadB5[1] = 0;
-    this->PadB5[2] = 0;
+    MatrixSetIdentity(Orient);
+    Position.z = 0.f;
+    Position.y = 0.f;
+    Position.x = 0.f;
+    Flags = 0;
+    PadB5[0] = 0;
+    PadB5[1] = 0;
+    PadB5[2] = 0;
     // Retail quirk: the type switch (types 1..3 also write D3d.Type) runs before the D3DLIGHT8
     // is zeroed, so only +0xB0 survives.
     StoreType(this, LightType, true);
 
     QueryPipelineLightState();
 
-    memset(&this->D3d, 0, sizeof(this->D3d));
-    this->Color.r = 1.f;
-    this->Color.g = 1.f;
-    this->Color.b = 1.f;
-    this->D3d.Attenuation1 = 1.f;
-    this->AmbientCurve = nullptr;
-    this->ZoneCurve = nullptr;
-    this->ColorCurve = nullptr;
-    this->ColorCurvePeriod = 0.f;
+    memset(&D3d, 0, sizeof(D3d));
+    Color.r = 1.f;
+    Color.g = 1.f;
+    Color.b = 1.f;
+    D3d.Attenuation1 = 1.f;
+    AmbientCurve = nullptr;
+    ZoneCurve = nullptr;
+    ColorCurve = nullptr;
+    ColorCurvePeriod = 0.f;
 }
 
 void FEngineLight::SetLight(FD3dLight8 const* Source)
 {
     // FUN_00411120 (thiscall, RET 4). No null tests.
     unsigned char const Was = Flags;
-    Flags = static_cast<unsigned char>(Was | kLightFlagHasD3d);
+    Flags = (unsigned char)(Was | kLightFlagHasD3d);
     if ((Was & kLightFlagRegistered) == 0)
     {
         // Not registered yet: the incoming type still gets to set both fields.
-        Flags = static_cast<unsigned char>((Was & ~kLightFlagDynamic) | kLightFlagHasD3d);
-        StoreType(this, static_cast<int>(Source->Type), true);
+        Flags = (unsigned char)((Was & ~kLightFlagDynamic) | kLightFlagHasD3d);
+        StoreType(this, (int)Source->Type, true);
     }
 
     memcpy(D3d.Diffuse, Source->Diffuse, sizeof(D3d.Diffuse));
@@ -318,12 +318,12 @@ bool FEngineLight::Enable()
     unsigned char const Was = Flags;
     if ((Was & kLightFlagRegistered) == 0)
     {
-        Flags = static_cast<unsigned char>(Was | kLightFlagRegistered);
+        Flags = (unsigned char)(Was | kLightFlagRegistered);
         if (G_PipelineLightState == 0)
             DALib::g_Pipeline->AddLight(&D3d);
     }
-    Flags = static_cast<unsigned char>(Flags | kLightFlagEnabled);
-    return ((Flags >> 3) & 1u) != 0;
+    Flags = (unsigned char)(Flags | kLightFlagEnabled);
+    return ((Flags >> 3) & 1) != 0;
 }
 
 FEngineLight* EngineLightCreate(Csys const* Frame12, FD3dLight8 const* Source,
@@ -390,10 +390,10 @@ void FEngineLight::Disable()
     // FUN_00410e20 (thiscall). Retail's relink arm after the unlink is dead (the bit was just
     // cleared). No null test.
     unsigned char const Was = Flags;
-    Flags = static_cast<unsigned char>(Was & ~kLightFlagEnabled); // clear "enabled"
+    Flags = (unsigned char)(Was & ~kLightFlagEnabled); // clear "enabled"
     if ((Was & kLightFlagLinked) != 0)
     {
-        Flags = static_cast<unsigned char>(Flags & ~kLightFlagLinked);
+        Flags = (unsigned char)(Flags & ~kLightFlagLinked);
         UnlinkFromList(this);
     }
 }
@@ -416,7 +416,7 @@ void FEngineLight::SetType(int LightType, bool bDynamic)
 {
     // FUN_004110c0 (thiscall, RET 8): the argument's bit 0 into Flags bit 0, then the type
     // switch. No null test.
-    Flags = static_cast<unsigned char>((Flags & ~kLightFlagDynamic) |
+    Flags = (unsigned char)((Flags & ~kLightFlagDynamic) |
                                               (bDynamic ? kLightFlagDynamic : 0u));
     StoreType(this, LightType, true);
 }
@@ -433,8 +433,8 @@ void FEngineLight::SetRadius(float Radius)
     D3d.Range = Radius;
     D3d.Attenuation0 = 1.f;
     D3d.Attenuation1 = 0.f;
-    double const RadiusSq = static_cast<double>(Radius) * static_cast<double>(Radius);
-    D3d.Attenuation2 = static_cast<float>(16.0 / RadiusSq);
+    double const RadiusSq = (double)Radius * (double)Radius;
+    D3d.Attenuation2 = (float)(16.0 / RadiusSq);
     PushLightUpdate(this);
 }
 
@@ -478,8 +478,8 @@ void FEngineLight::SetConeAngle(float DegreesFullAngle)
 double Vec3Length(Vector const* V)
 {
     // FUN_00410190: the result stays on the x87 stack (returned as double).
-    return sqrt((static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y) +
-                static_cast<double>(V->z) * V->z);
+    return sqrt(((double)V->x * V->x + (double)V->y * V->y) +
+                (double)V->z * V->z);
 }
 
 void Vec3Negate(Vector* Out, Vector const* In)
@@ -501,8 +501,8 @@ void ScaleVec3(float* Out, float const* V, float Scalar)
 void PackNibbleByte(unsigned int* Out, int Hi, unsigned int Lo)
 {
     // FUN_00411c50 (thiscall on Out, RET 8): (Lo & 0xf) | (Hi << 4). No null test.
-    unsigned int const Shifted = static_cast<unsigned int>(Hi) << 4;
-    *Out = ((Shifted ^ Lo) & 0xfu) ^ Shifted;
+    unsigned int const Shifted = (unsigned int)Hi << 4;
+    *Out = ((Shifted ^ Lo) & 0xf) ^ Shifted;
 }
 
 unsigned char* EngineLightPackColorBytes(unsigned char* Out4, FColorRGB const* Rgb3)
@@ -510,24 +510,24 @@ unsigned char* EngineLightPackColorBytes(unsigned char* Out4, FColorRGB const* R
     // FUN_00411bc0 — __thiscall on the 4-byte output, RET 4. Each channel is _ftol'd and clamped
     // to [0, 0xFF]; retail converts index 2, then 1, then 0, and stores them back in place, so
     // Out4[i] comes from Rgb3[i]. Alpha is 0xFF.
-    int Blue = static_cast<int>(Rgb3->b);
+    int Blue = (int)Rgb3->b;
     if (Blue < 0)
         Blue = 0;
     else if (Blue > 0xff)
         Blue = 0xff;
-    int Green = static_cast<int>(Rgb3->g);
+    int Green = (int)Rgb3->g;
     if (Green < 0)
         Green = 0;
     else if (Green > 0xff)
         Green = 0xff;
-    int Red = static_cast<int>(Rgb3->r);
+    int Red = (int)Rgb3->r;
     if (Red < 0)
         Red = 0;
     else if (Red > 0xff)
         Red = 0xff;
-    Out4[0] = static_cast<unsigned char>(Red);
-    Out4[2] = static_cast<unsigned char>(Blue);
-    Out4[1] = static_cast<unsigned char>(Green);
+    Out4[0] = (unsigned char)Red;
+    Out4[2] = (unsigned char)Blue;
+    Out4[1] = (unsigned char)Green;
     Out4[3] = 0xff;
     return Out4;
 }
@@ -535,9 +535,9 @@ unsigned char* EngineLightPackColorBytes(unsigned char* Out4, FColorRGB const* R
 float* EngineLightUnpackColorBytes(unsigned char const* Bytes3, float* OutRgb3)
 {
     // FUN_00411c80 — __thiscall on the bytes, RET 4.
-    OutRgb3[0] = static_cast<float>(Bytes3[0]) * (1.f / 255.f);
-    OutRgb3[1] = static_cast<float>(Bytes3[1]) * (1.f / 255.f);
-    OutRgb3[2] = static_cast<float>(Bytes3[2]) * (1.f / 255.f);
+    OutRgb3[0] = (float)Bytes3[0] * (1.f / 255.f);
+    OutRgb3[1] = (float)Bytes3[1] * (1.f / 255.f);
+    OutRgb3[2] = (float)Bytes3[2] * (1.f / 255.f);
     return OutRgb3;
 }
 
@@ -577,7 +577,7 @@ FLightCurveName* FLightCurveName::Init(char const* Source)
         Text[0] = '\0';
         return this;
     }
-    unsigned Len = static_cast<unsigned>(strlen(Source));
+    unsigned Len = (unsigned)strlen(Source);
     if (Len >= 0x80)
         Len = 0x7f;
     memcpy(Text, Source, Len);
@@ -601,7 +601,7 @@ void FEngineLight::SetAttenCurve(char const* GraphName)
         if (Graph != nullptr)
         {
             AmbientCurve = Graph;
-            Flags = static_cast<unsigned char>(Flags | kLightFlagHasCurve);
+            Flags = (unsigned char)(Flags | kLightFlagHasCurve);
             return;
         }
         MessageBoxA(nullptr, GraphName, "Error: unknown graph name", 0);
@@ -625,7 +625,7 @@ void FEngineLight::SetAttenCurve(char const* GraphName)
               0x360, GraphName);
     }
     ZoneCurve = Graph;
-    Flags = static_cast<unsigned char>(Flags | kLightFlagHasCurve);
+    Flags = (unsigned char)(Flags | kLightFlagHasCurve);
 }
 
 void FEngineLight::SetColorCurve(char const* GraphName, float Period)
@@ -644,7 +644,7 @@ void FEngineLight::SetColorCurve(char const* GraphName, float Period)
     }
     ColorCurve = Graph;
     ColorCurvePeriod = Period;
-    Flags = static_cast<unsigned char>(Flags | kLightFlagHasCurve);
+    Flags = (unsigned char)(Flags | kLightFlagHasCurve);
 }
 
 bool FEngineLight::ReadValue(char const* Name, char const* Value)
@@ -654,9 +654,9 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
     if (_stricmp(Name, "pos") == 0)
     {
         Vector Pos;
-        Pos.z = static_cast<float>(ValueNum(Value, 2));
-        Pos.y = static_cast<float>(ValueNum(Value, 1));
-        Pos.x = static_cast<float>(ValueNum(Value, 0));
+        Pos.z = (float)ValueNum(Value, 2);
+        Pos.y = (float)ValueNum(Value, 1);
+        Pos.x = (float)ValueNum(Value, 0);
         Position = Pos;
         if (Type != kLightDirectional)
         {
@@ -670,16 +670,16 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
 
     if (_stricmp(Name, "range") == 0)
     {
-        D3d.Range = static_cast<float>(ValueNum(Value, 0));
+        D3d.Range = (float)ValueNum(Value, 0);
         return true;
     }
 
     if (_stricmp(Name, "color") == 0)
     {
         FColorRGB Rgb;
-        Rgb.b = static_cast<float>(ValueNum(Value, 2));
-        Rgb.g = static_cast<float>(ValueNum(Value, 1));
-        Rgb.r = static_cast<float>(ValueNum(Value, 0));
+        Rgb.b = (float)ValueNum(Value, 2);
+        Rgb.g = (float)ValueNum(Value, 1);
+        Rgb.r = (float)ValueNum(Value, 0);
         // Through a clamped byte quad and back, so the colour is quantised to 1/255 steps.
         unsigned char Packed[4];
         EngineLightPackColorBytes(Packed, &Rgb);
@@ -706,9 +706,9 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
 
     if (_stricmp(Name, "attenuation") == 0)
     {
-        float const Atten2 = static_cast<float>(ValueNum(Value, 2));
-        float const Atten1 = static_cast<float>(ValueNum(Value, 1));
-        D3d.Attenuation0 = static_cast<float>(ValueNum(Value, 0));
+        float const Atten2 = (float)ValueNum(Value, 2);
+        float const Atten1 = (float)ValueNum(Value, 1);
+        D3d.Attenuation0 = (float)ValueNum(Value, 0);
         D3d.Attenuation1 = Atten1;
         D3d.Attenuation2 = Atten2;
         return true;
@@ -717,17 +717,17 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
     if (_stricmp(Name, "direction") == 0)
     {
         Vector Dir;
-        Dir.z = static_cast<float>(ValueNum(Value, 2));
-        Dir.y = static_cast<float>(ValueNum(Value, 1));
-        Dir.x = static_cast<float>(ValueNum(Value, 0));
+        Dir.z = (float)ValueNum(Value, 2);
+        Dir.y = (float)ValueNum(Value, 1);
+        Dir.x = (float)ValueNum(Value, 0);
         // FUN_00410190's length, unrounded; no zero test.
-        double const Length = sqrt(static_cast<double>(Dir.x) * Dir.x +
-                                   static_cast<double>(Dir.y) * Dir.y +
-                                   static_cast<double>(Dir.z) * Dir.z);
+        double const Length = sqrt((double)Dir.x * Dir.x +
+                                   (double)Dir.y * Dir.y +
+                                   (double)Dir.z * Dir.z);
         double const InvLength = 1.0 / Length;
-        Dir.x = static_cast<float>(Dir.x * InvLength);
-        Dir.y = static_cast<float>(Dir.y * InvLength);
-        Dir.z = static_cast<float>(Dir.z * InvLength);
+        Dir.x = (float)(Dir.x * InvLength);
+        Dir.y = (float)(Dir.y * InvLength);
+        Dir.z = (float)(Dir.z * InvLength);
         if (Type != kLightPoint)
         {
             D3d.Direction.x = Dir.x;
@@ -752,7 +752,7 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
         if (Graph != nullptr)
         {
             AmbientCurve = Graph;
-            Flags = static_cast<unsigned char>(Flags | kLightFlagHasCurve);
+            Flags = (unsigned char)(Flags | kLightFlagHasCurve);
             return true;
         }
         MessageBoxA(nullptr, Value, "Error: unknown graph name", 0);
@@ -774,7 +774,7 @@ bool FEngineLight::ReadValue(char const* Name, char const* Value)
 
     FLightCurveName CurveName;
     CurveName.Init(StringIndex(Value, 0));
-    float const Period = static_cast<float>(ValueNum(Value, 1));
+    float const Period = (float)ValueNum(Value, 1);
     SetColorCurve(CurveName.Text, Period);
     return true;
 }
@@ -789,10 +789,10 @@ bool FEngineLight::AffectsPoint(float const* Point3, float ExtraRadius) const
         return true;
 
     // Kept on the x87 stack (double here); true only when strictly greater (ordered).
-    double const Dx = static_cast<double>(Point3[0]) - Position.x;
-    double const Dy = static_cast<double>(Point3[1]) - Position.y;
-    double const Dz = static_cast<double>(Point3[2]) - Position.z;
-    double const Reach = static_cast<double>(D3d.Range) + ExtraRadius;
+    double const Dx = (double)Point3[0] - Position.x;
+    double const Dy = (double)Point3[1] - Position.y;
+    double const Dz = (double)Point3[2] - Position.z;
+    double const Reach = (double)D3d.Range + ExtraRadius;
     double const DistSq = (Dx * Dx + Dz * Dz) + Dy * Dy;
     return Reach * Reach > DistSq;
 }
@@ -814,12 +814,12 @@ bool FEngineLight::GetEffectiveColor(float Dist, float* OutColor3)
         Period.bClamp = 0;
         Period.Min = 0.0f;
         Period.Max = ColorCurvePeriod;
-        float const Now = static_cast<float>(GetClientElapsedTime()); // FUN_0042d660
+        float const Now = (float)GetClientElapsedTime(); // FUN_0042d660
         unsigned const Packed = ColorCurve->EvaluateColor(Now, &Period);
         // Double-precision products, one float store each.
-        OutColor3[0] = static_cast<float>(((Packed >> 0x10) & 0xffu) * kInv255 * OutColor3[0]);
-        OutColor3[1] = static_cast<float>(((Packed >> 8) & 0xffu) * kInv255 * OutColor3[1]);
-        OutColor3[2] = static_cast<float>((Packed & 0xffu) * kInv255 * OutColor3[2]);
+        OutColor3[0] = (float)(((Packed >> 0x10) & 0xff) * kInv255 * OutColor3[0]);
+        OutColor3[1] = (float)(((Packed >> 8) & 0xff) * kInv255 * OutColor3[1]);
+        OutColor3[2] = (float)((Packed & 0xff) * kInv255 * OutColor3[2]);
         bModified = true;
     }
 
@@ -832,9 +832,9 @@ bool FEngineLight::GetEffectiveColor(float Dist, float* OutColor3)
     Reach.Max = D3d.Range;
     // The unrounded result multiplies each channel.
     double const Scale = ZoneCurve->Evaluate(Dist, &Reach);
-    OutColor3[0] = static_cast<float>(Scale * OutColor3[0]);
-    OutColor3[1] = static_cast<float>(Scale * OutColor3[1]);
-    OutColor3[2] = static_cast<float>(Scale * OutColor3[2]);
+    OutColor3[0] = (float)(Scale * OutColor3[0]);
+    OutColor3[1] = (float)(Scale * OutColor3[1]);
+    OutColor3[2] = (float)(Scale * OutColor3[2]);
     bModified = true;
 
     return bModified;
@@ -923,10 +923,10 @@ void EngineLightGetAmbientRgbBytes(unsigned char* OutRgb)
         return;
     int Packed;
     DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
-    unsigned const Bits = static_cast<unsigned>(Packed);
-    OutRgb[0] = static_cast<unsigned char>(Bits >> 0x10);
-    OutRgb[1] = static_cast<unsigned char>(Bits >> 8);
-    OutRgb[2] = static_cast<unsigned char>(Bits);
+    unsigned const Bits = (unsigned)Packed;
+    OutRgb[0] = (unsigned char)(Bits >> 0x10);
+    OutRgb[1] = (unsigned char)(Bits >> 8);
+    OutRgb[2] = (unsigned char)Bits;
 }
 
 namespace
@@ -1006,7 +1006,7 @@ bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, FColorRGB* In
                     Reach.bClamp = 1;
                     Reach.Min = 0.0f;
                     Reach.Max = D3d.Range;
-                    Scale = static_cast<float>(AmbientCurve->Evaluate(Dist, &Reach));
+                    Scale = (float)AmbientCurve->Evaluate(Dist, &Reach);
                 }
                 FColorRGB Scaled;
                 ScaleVec3(&Scaled.r, Color, Scale);
@@ -1016,8 +1016,8 @@ bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, FColorRGB* In
             }
 
             // Only an ordered "less" is unlit; unordered is lit.
-            double const Sum = (static_cast<double>(Color[2]) + Color[1]) + Color[0];
-            bLit = !(Sum < static_cast<double>(1.0f / 255.0f));
+            double const Sum = ((double)Color[2] + Color[1]) + Color[0];
+            bLit = !(Sum < (double)(1.0f / 255.0f));
         }
 
         // DAT_00610588 as it is (no query here) -- non-zero goes soft.
@@ -1031,8 +1031,8 @@ bool FEngineLight::ApplyNearby(ICamera* Camera, float const* Pos3, FColorRGB* In
     if (bWasLinked == bLit)
         return bLit;
 
-    unsigned char const NewFlags = static_cast<unsigned char>(
-        (((static_cast<unsigned>(bLit) << 4) ^ OldFlags) & kLightFlagLinked) ^ OldFlags);
+    unsigned char const NewFlags = (unsigned char)(
+        ((((unsigned)bLit << 4) ^ OldFlags) & kLightFlagLinked) ^ OldFlags);
     Flags = NewFlags;
     if ((NewFlags & kLightFlagLinked) != 0)
     {
@@ -1051,7 +1051,7 @@ void EngineLightClearRegisteredList()
     {
         // Unconditional in retail.
         DALib::g_Pipeline->SetLightEnable(&Light->D3d, 0);
-        Light->Flags = static_cast<unsigned char>(Light->Flags & ~kLightFlagLinked);
+        Light->Flags = (unsigned char)(Light->Flags & ~kLightFlagLinked);
         Light = ListNext(Light);
     }
     G_LightListHead = nullptr;
@@ -1088,9 +1088,9 @@ void EngineLightApplyList(FEngineLight* const* Lights, unsigned Count, ICamera* 
     DALib::g_Pipeline->GetRenderState(D3DRS_AMBIENT, &Packed);
     const float kInv255 = 1.0f / 255.0f;
     FColorRGB Ambient;
-    Ambient.r = static_cast<float>((static_cast<unsigned>(Packed) >> 16) & 0xffu) * kInv255;
-    Ambient.g = static_cast<float>((static_cast<unsigned>(Packed) >> 8) & 0xffu) * kInv255;
-    Ambient.b = static_cast<float>(static_cast<unsigned>(Packed) & 0xffu) * kInv255;
+    Ambient.r = (float)(((unsigned)Packed >> 16) & 0xff) * kInv255;
+    Ambient.g = (float)(((unsigned)Packed >> 8) & 0xff) * kInv255;
+    Ambient.b = (float)((unsigned)Packed & 0xff) * kInv255;
 
     EngineLightClearRegisteredList();
 
@@ -1099,13 +1099,13 @@ void EngineLightApplyList(FEngineLight* const* Lights, unsigned Count, ICamera* 
         Lights[Index]->ApplyNearby(Camera, Pos3, &Ambient);
 
     // Each float * 255.0 in double, truncated and clamped (G and B through FUN_004104c0).
-    int const R = ClampColorByte(static_cast<int>(static_cast<double>(Ambient.r) * 255.0));
-    int const G = ClampColorByte(static_cast<int>(static_cast<double>(Ambient.g) * 255.0));
-    int const B = ClampColorByte(static_cast<int>(static_cast<double>(Ambient.b) * 255.0));
-    unsigned Out = static_cast<unsigned>(R) | 0xffffff00u;
-    Out = (Out << 8) | static_cast<unsigned>(G);
-    Out = (Out << 8) | static_cast<unsigned>(B);
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, static_cast<int>(Out));
+    int const R = ClampColorByte((int)((double)Ambient.r * 255.0));
+    int const G = ClampColorByte((int)((double)Ambient.g * 255.0));
+    int const B = ClampColorByte((int)((double)Ambient.b * 255.0));
+    unsigned Out = (unsigned)R | 0xffffff00;
+    Out = (Out << 8) | (unsigned)G;
+    Out = (Out << 8) | (unsigned)B;
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)Out);
 }
 
 namespace
@@ -1149,7 +1149,7 @@ FEngineLight* EngineLightGameListNext(FEngineLight* Light)
 // FUN_00537690, thiscall on a GameLight.
 bool FGameLight::Enable()
 {
-    if (((Flags >> 3) & 1u) != 0)
+    if (((Flags >> 3) & 1) != 0)
         return true;
     if (!FEngineLight::Enable())
         return false;
@@ -1203,10 +1203,10 @@ void FGameLight::Disable()
 void EngineLightSetAmbientRgbBytes(unsigned char const Rgb[3])
 {
     // FUN_00410240. Retail does not test Rgb or DALib::g_Pipeline for null.
-    unsigned Packed = static_cast<unsigned>(Rgb[0]) | 0xffffff00u;
-    Packed = (Packed << 8) | static_cast<unsigned>(Rgb[1]);
-    Packed = (Packed << 8) | static_cast<unsigned>(Rgb[2]);
-    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, static_cast<int>(Packed));
+    unsigned Packed = (unsigned)Rgb[0] | 0xffffff00;
+    Packed = (Packed << 8) | (unsigned)Rgb[1];
+    Packed = (Packed << 8) | (unsigned)Rgb[2];
+    DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, (int)Packed);
 }
 
 namespace
@@ -1219,7 +1219,7 @@ namespace
     // CurrentFreeCount 0}, stored by the static initializer LAB_005374b0. FUN_00537a90 and
     // FUN_00537af0 allocate from it, FUN_005375a0 returns every deleted GameLight to it, and
     // FUN_00537ab0 shrinks it.
-    Heap G_GameLightHeap(0x12cu, -1);
+    Heap G_GameLightHeap(0x12c, -1);
 
 }
 
@@ -1232,18 +1232,18 @@ FGameLight::FGameLight() : FEngineLight(kLightNone)
 {
     // FUN_005374e0 (thiscall). No null test; the list links +0xc8 / +0xcc are not written
     // (FGameLight::Enable sets them).
-    this->RefCount = 1;
-    memset(&this->Anim, 0, sizeof(this->Anim));
-    this->Anim.CurrentIndex = -1;
-    this->Anim.Elapsed = -1.0f;
-    this->EngineIndex = 0xffffffffu;
-    memset(&this->LocalXform, 0, sizeof(this->LocalXform));
-    this->LocalXform.Rotation.E[2][2] = 1.0f;
-    this->LocalXform.Rotation.E[1][1] = 1.0f;
-    this->LocalXform.Rotation.E[0][0] = 1.0f;
-    this->VelocityX = 0.0f;
-    this->VelocityY = 0.0f;
-    this->VelocityZ = 0.0f;
+    RefCount = 1;
+    memset(&Anim, 0, sizeof(Anim));
+    Anim.CurrentIndex = -1;
+    Anim.Elapsed = -1.0f;
+    EngineIndex = 0xffffffff;
+    memset(&LocalXform, 0, sizeof(LocalXform));
+    LocalXform.Rotation.E[2][2] = 1.0f;
+    LocalXform.Rotation.E[1][1] = 1.0f;
+    LocalXform.Rotation.E[0][0] = 1.0f;
+    VelocityX = 0.0f;
+    VelocityY = 0.0f;
+    VelocityZ = 0.0f;
 }
 
 FGameLight* GameLightCreatePoint(Vector const* Pos3, unsigned char const Rgb[3], float Range)
@@ -1273,7 +1273,7 @@ FGameLight* GameLightCreatePoint(Vector const* Pos3, unsigned char const Rgb[3],
     // as an int (truncated). Not reached: Enable always succeeds (FEngineLight::Enable).
     FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Could not load light of range %d",
           "E:\\FL\\Scratch\\Source\\Client\\space\\gamelit.cpp", 0x203,
-          static_cast<int>(Range));
+          (int)Range);
     return nullptr;
 }
 
@@ -1328,12 +1328,12 @@ void LightAnimationLoad(char const* Path)
                 {
                     LastFrame = new Light::AnimFrame;
                     LastFrame->Time = Reader.get_value_float(0);
-                    LastFrame->Rgb[0] = static_cast<unsigned char>(
-                        static_cast<int>(Reader.get_value_float(1)));
-                    LastFrame->Rgb[1] = static_cast<unsigned char>(
-                        static_cast<int>(Reader.get_value_float(2)));
-                    LastFrame->Rgb[2] = static_cast<unsigned char>(
-                        static_cast<int>(Reader.get_value_float(3)));
+                    LastFrame->Rgb[0] = (unsigned char)(
+                        (int)Reader.get_value_float(1));
+                    LastFrame->Rgb[1] = (unsigned char)(
+                        (int)Reader.get_value_float(2));
+                    LastFrame->Rgb[2] = (unsigned char)(
+                        (int)Reader.get_value_float(3));
                     LastFrame->Intensity = Reader.get_value_float(4);
                     // Only a positive (or unordered) intensity is kept.
                     if (LastFrame->Intensity <= 0.0f)
@@ -1388,7 +1388,7 @@ void FGameLightAnimSlot::BindAnimKeys(Light::AnimationArch* Anim, float RangeSca
         Buffer = static_cast<Light::AnimFrame*>(malloc(Anim->count() * sizeof(Light::AnimFrame)));
     Anim->KeyBuffers.remove(Spare); // FUN_0043cf80; a null node is a no-op
     this->Keys = Buffer;
-    KeyCount = static_cast<int>(Def->count());
+    KeyCount = (int)Def->count();
 
     int Index = 0;
     for (MetaNode<Light::AnimFrame>* Node = Def->get_head(); Node != nullptr;
@@ -1444,8 +1444,8 @@ void FGameLightAnimSlot::TickAnim(float Dt, FGameLight* Light)
     int const Count = KeyCount;
     Light::AnimFrame const* const Last = &Keys[Count - 1];
     // The sum stays unrounded on the x87 stack for the compares.
-    double const Elapsed = static_cast<double>(Dt) + this->Elapsed;
-    this->Elapsed = static_cast<float>(Elapsed);
+    double const Elapsed = (double)Dt + this->Elapsed;
+    this->Elapsed = (float)Elapsed;
 
     // Before the last key (or unordered) scans forward.
     if (!(Elapsed >= Last->Time))
@@ -1468,23 +1468,23 @@ void FGameLightAnimSlot::TickAnim(float Dt, FGameLight* Light)
         Light::AnimFrame const& From = Keys[Current];
         Light::AnimFrame const& To = Keys[Current + 1];
         // The blend is rounded to float before use.
-        float const Blend = static_cast<float>((Elapsed - From.Time) /
-                                               (static_cast<double>(To.Time) - From.Time));
+        float const Blend = (float)((Elapsed - From.Time) /
+                                               ((double)To.Time - From.Time));
 
         // Per channel in double, truncated, low byte kept.
         unsigned char Rgb[3];
         for (int Channel = 0; Channel < 3; ++Channel)
         {
             int const Delta =
-                static_cast<int>(To.Rgb[Channel]) - static_cast<int>(From.Rgb[Channel]);
-            Rgb[Channel] = static_cast<unsigned char>(
-                static_cast<int>(Delta * static_cast<double>(Blend) + From.Rgb[Channel]));
+                (int)To.Rgb[Channel] - (int)From.Rgb[Channel];
+            Rgb[Channel] = (unsigned char)(
+                (int)(Delta * (double)Blend + From.Rgb[Channel]));
         }
         Light->SetColorBytesAlt(Rgb); // FUN_004115b0
 
         double const Intensity =
-            (static_cast<double>(To.Intensity) - From.Intensity) * Blend + From.Intensity;
-        Light->SetRadius(static_cast<float>(Intensity * RangeScale));
+            ((double)To.Intensity - From.Intensity) * Blend + From.Intensity;
+        Light->SetRadius((float)(Intensity * RangeScale));
         return;
     }
 
@@ -1507,17 +1507,17 @@ void FGameLight::Tick(float Dt)
     // FUN_00538390 through vtable slot 3 and the equip light's tick) hand a live one.
     if ((Flags & kLightFlagEnabled) == 0)
         return;
-    if (EngineIndex == 0xffffffffu)
+    if (EngineIndex == 0xffffffff)
     {
         // x87 precision: the z product is rounded to a float before its add; x and y are
         // rounded once, after theirs.
-        double const Xv = static_cast<double>(Dt) * static_cast<double>(VelocityX);
-        double const Yv = static_cast<double>(Dt) * static_cast<double>(VelocityY);
-        float const Zv = static_cast<float>(static_cast<double>(Dt) * static_cast<double>(VelocityZ));
+        double const Xv = (double)Dt * (double)VelocityX;
+        double const Yv = (double)Dt * (double)VelocityY;
+        float const Zv = (float)((double)Dt * (double)VelocityZ);
         Vector Pos;
-        Pos.x = static_cast<float>(Xv + static_cast<double>(Position.x));
-        Pos.y = static_cast<float>(Yv + static_cast<double>(Position.y));
-        Pos.z = static_cast<float>(static_cast<double>(Zv) + static_cast<double>(Position.z));
+        Pos.x = (float)(Xv + (double)Position.x);
+        Pos.y = (float)(Yv + (double)Position.y);
+        Pos.z = (float)((double)Zv + (double)Position.z);
         this->SetPosition(&Pos);
     }
     else
@@ -1718,12 +1718,12 @@ FEngineLight::~FEngineLight()
 
 FGameLight::~FGameLight()
 {
-    Light::AnimationArch* const Def = this->Anim.Def;
+    Light::AnimationArch* const Def = Anim.Def;
     if (Def != nullptr)
     {
-        Def->KeyBuffers.append(static_cast<void*>(this->Anim.Keys));
-        this->Anim.Keys = nullptr;
-        this->Anim.Def = nullptr;
+        Def->KeyBuffers.append(static_cast<void*>(Anim.Keys));
+        Anim.Keys = nullptr;
+        Anim.Def = nullptr;
     }
 }
 

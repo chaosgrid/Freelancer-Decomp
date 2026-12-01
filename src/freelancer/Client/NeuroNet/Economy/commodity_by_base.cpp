@@ -159,7 +159,7 @@ void BuildCommodityByBaseRows(unsigned ArchId)
         // bit 4 (known) is required.
         unsigned char VisitFlags = 0;
         GetPlayerVisitFlagsRetail(SpaceObjectId, &VisitFlags, 0, 0);
-        VisitFlags = static_cast<unsigned char>(VisitFlags | Base->SpaceObjectVisit);
+        VisitFlags = (unsigned char)(VisitFlags | Base->SpaceObjectVisit);
         if ((VisitFlags & kVisitCommodities) == 0)
             continue;
 
@@ -173,7 +173,7 @@ void BuildCommodityByBaseRows(unsigned ArchId)
 
         if (G_CommodityByBaseBaseNames.find(SpaceObjectId) == G_CommodityByBaseBaseNames.end())
         {
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(Base->StridName),
+            GetIdsStringWWithRawFallback((unsigned)Base->StridName,
                                          G_NnTextScratchB, G_NnTextScratchCapacity);
             G_CommodityByBaseBaseNames.insert(
                 std::pair<unsigned const, std::wstring>(SpaceObjectId, G_NnTextScratchB));
@@ -192,7 +192,7 @@ void BuildCommodityByBaseRows(unsigned ArchId)
         std::map<unsigned, MarketGoodInfo>::const_iterator Entry = Market->find(GoodId);
         if (Entry != Market->end())
         {
-            Price = static_cast<int>(Entry->second.Price);
+            Price = (int)Entry->second.Price;
             if (Entry->second.MaxInventory == 0)
                 bBaseSells = false;
         }
@@ -201,7 +201,7 @@ void BuildCommodityByBaseRows(unsigned ArchId)
             GoodInfo const* Good = GoodList::find_by_archetype(ArchId);
             if (Good != nullptr)
             {
-                Price = static_cast<int>(Good->Price);
+                Price = (int)Good->Price;
                 bBaseSells = false;
             }
         }
@@ -217,7 +217,7 @@ void BuildCommodityByBaseRows(unsigned ArchId)
 void SortCommodityByBaseRows(int Column)
 {
     // FUN_00470040 -- a bubble sort until a pass swaps nothing.
-    int const Count = static_cast<int>(G_CommodityByBaseRows.size());
+    int const Count = (int)G_CommodityByBaseRows.size();
     int const Last = Count - 1;
     if (Column != kCommodityColumnPrice && Column != kCommodityColumnBase && Column != kCommodityColumnSystem &&
         Column != kCommodityColumnBuySell)
@@ -312,7 +312,7 @@ void AppendCommodityTradeReport(RenderDisplayList* Card, unsigned ArchId)
     SortCommodityByBaseRows(kCommodityColumnPrice);
 
     // One line per row, built in DAT_0066fc60 with DAT_0066dc60 as scratch.
-    int const Count = static_cast<int>(G_CommodityByBaseRows.size());
+    int const Count = (int)G_CommodityByBaseRows.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         FCommodityByBaseRow const& Row = G_CommodityByBaseRows[Index];
@@ -343,7 +343,7 @@ void AppendCommodityTradeReport(RenderDisplayList* Card, unsigned ArchId)
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
         }
 
-        AppendTextMaybeXmlRdl(G_NnTextScratchB, static_cast<unsigned>(wcslen(G_NnTextScratchB)),
+        AppendTextMaybeXmlRdl(G_NnTextScratchB, (unsigned)wcslen(G_NnTextScratchB),
                               *Card, false);
     }
 }
@@ -375,7 +375,7 @@ void NnCommodityByBase::Close()
 bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
 {
     // FUN_0046ef80.
-    ArchId = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Data));
+    ArchId = (unsigned)reinterpret_cast<uintptr_t>(Data);
     FirstRow = 0;
     SortColumn = 0;
 
@@ -395,7 +395,7 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
         if (Equip != nullptr)
         {
             wcscat(G_NnTextScratchB, L" - ");
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(Equip->IdsName), G_NnTextScratchA,
+            GetIdsStringWWithRawFallback((unsigned)Equip->IdsName, G_NnTextScratchA,
                                          G_NnTextScratchCapacity);
             wcscat(G_NnTextScratchB, G_NnTextScratchA);
         }
@@ -449,9 +449,9 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
     float const LineStep = NnFloatBits(0x3cf5c28f);  // DAT_005d011c 0.03
     for (int Line = 0; Line < 13; ++Line)
     {
-        float const Y = static_cast<float>(static_cast<double>(LineTop) -
-                                           static_cast<double>(Line) *
-                                               static_cast<double>(LineStep));
+        float const Y = (float)((double)LineTop -
+                                           (double)Line *
+                                               (double)LineStep);
         char Name[0xf0];
         FCommodityByBaseRowControls& Controls = Rows[Line];
 
@@ -510,7 +510,7 @@ bool NnCommodityByBase::Create(Win3D* /*NewParent*/, void* Data)
 void NnCommodityByBase::RefreshRows()
 {
     // FUN_0046fa80.
-    int const Count = static_cast<int>(G_CommodityByBaseRows.size());
+    int const Count = (int)G_CommodityByBaseRows.size();
 
     // Line i shows row FirstRow + i (signed compare with the count).
     int Row = FirstRow;
@@ -519,17 +519,17 @@ void NnCommodityByBase::RefreshRows()
         FCommodityByBaseRowControls& Controls = Rows[Line];
         if (Row >= Count)
         {
-            Controls.Base->Flags = static_cast<unsigned char>(Controls.Base->Flags & ~(kWin3DActive | kWin3DVisible));
-            Controls.Price->Flags = static_cast<unsigned char>(Controls.Price->Flags & ~(kWin3DActive | kWin3DVisible));
-            Controls.System->Flags = static_cast<unsigned char>(Controls.System->Flags & ~(kWin3DActive | kWin3DVisible));
-            Controls.BuySell->Flags = static_cast<unsigned char>(Controls.BuySell->Flags & ~(kWin3DActive | kWin3DVisible));
+            Controls.Base->Flags = (unsigned char)(Controls.Base->Flags & ~(kWin3DActive | kWin3DVisible));
+            Controls.Price->Flags = (unsigned char)(Controls.Price->Flags & ~(kWin3DActive | kWin3DVisible));
+            Controls.System->Flags = (unsigned char)(Controls.System->Flags & ~(kWin3DActive | kWin3DVisible));
+            Controls.BuySell->Flags = (unsigned char)(Controls.BuySell->Flags & ~(kWin3DActive | kWin3DVisible));
             continue;
         }
 
-        Controls.Base->Flags = static_cast<unsigned char>(Controls.Base->Flags | kWin3DActive | kWin3DVisible);
-        Controls.Price->Flags = static_cast<unsigned char>(Controls.Price->Flags | kWin3DActive | kWin3DVisible);
-        Controls.System->Flags = static_cast<unsigned char>(Controls.System->Flags | kWin3DActive | kWin3DVisible);
-        Controls.BuySell->Flags = static_cast<unsigned char>(Controls.BuySell->Flags | kWin3DActive | kWin3DVisible);
+        Controls.Base->Flags = (unsigned char)(Controls.Base->Flags | kWin3DActive | kWin3DVisible);
+        Controls.Price->Flags = (unsigned char)(Controls.Price->Flags | kWin3DActive | kWin3DVisible);
+        Controls.System->Flags = (unsigned char)(Controls.System->Flags | kWin3DActive | kWin3DVisible);
+        Controls.BuySell->Flags = (unsigned char)(Controls.BuySell->Flags | kWin3DActive | kWin3DVisible);
 
         FCommodityByBaseRow const& Data = G_CommodityByBaseRows[Row];
 
@@ -557,12 +557,12 @@ void NnCommodityByBase::RefreshRows()
     if (Extra <= 0)
     {
         Scroll->Disable();
-        Scroll->Flags = static_cast<unsigned char>(Scroll->Flags & ~kWin3DVisible);
+        Scroll->Flags = (unsigned char)(Scroll->Flags & ~kWin3DVisible);
         return;
     }
     Scroll->Enable();
-    Scroll->Flags = static_cast<unsigned char>(Scroll->Flags | kWin3DVisible);
-    Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Extra + 2));
+    Scroll->Flags = (unsigned char)(Scroll->Flags | kWin3DVisible);
+    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Extra + 2));
 }
 
 intptr_t NnCommodityByBase::SetProperty(int Msg, uintptr_t A, uintptr_t B)
@@ -575,7 +575,7 @@ intptr_t NnCommodityByBase::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             return 0;
         if (A == reinterpret_cast<uintptr_t>(Scroll))
         {
-            FirstRow = static_cast<int>(B);
+            FirstRow = (int)B;
             RefreshRows();
             return 1;
         }
@@ -644,9 +644,9 @@ void NnCommodityByBase::Update()
     int CursorY = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, nullptr); // DAT_00616840 / DAT_00616844
     Vector Local;
-    Local.x = static_cast<float>((static_cast<double>(CursorX) - Cam->ScreenCenterX) /
+    Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
                                  Cam->XScale * Cam->ZNear);
-    Local.y = static_cast<float>((static_cast<double>(CursorY) - Cam->ScreenCenterY) /
+    Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix Orientation;
@@ -655,13 +655,13 @@ void NnCommodityByBase::Update()
         G_CommodityByBaseMath = Acquire3DMathEngine(); // FUN_005b73e0
     Vector World;
     G_CommodityByBaseMath->TransformMatrix(World, Orientation, Local);
-    double const Inv = 1.0 / sqrt(static_cast<double>(World.x) * World.x +
-                                  static_cast<double>(World.y) * World.y +
-                                  static_cast<double>(World.z) * World.z);
+    double const Inv = 1.0 / sqrt((double)World.x * World.x +
+                                  (double)World.y * World.y +
+                                  (double)World.z * World.z);
     Vector Ray;
-    Ray.x = static_cast<float>(World.x * Inv);
-    Ray.y = static_cast<float>(World.y * Inv);
-    Ray.z = static_cast<float>(World.z * Inv);
+    Ray.x = (float)(World.x * Inv);
+    Ray.y = (float)(World.y * Inv);
+    Ray.z = (float)(World.z * Inv);
 
     // Column titles: the sorted column is amber (DAT_00679ba4), one under the mouse pulses.
     WinControl* const Titles[5] = {nullptr, PriceTitle, BaseTitle, SystemTitle, BuySellTitle};

@@ -102,9 +102,9 @@ namespace
     IDirectiveInfo MakeDirectiveInfo(unsigned Kind, int BehaviorId)
     {
         IDirectiveInfo Info;
-        Info.Kind = static_cast<int>(Kind);
+        Info.Kind = (int)Kind;
         Info.Priority = pub::AI::DirPriNone;
-        Info.BehaviorId = static_cast<unsigned>(BehaviorId);
+        Info.BehaviorId = (unsigned)BehaviorId;
         return Info;
     }
 
@@ -118,8 +118,8 @@ namespace
         float const Cz = Ship->Orientation.E[2][2];
         float const ScaledX = Cx * Scale;
         Out->x = ScaledX + Ship->WorldPosition.x;
-        Out->y = static_cast<float>(static_cast<double>(Cy) * Scale + Ship->WorldPosition.y);
-        Out->z = static_cast<float>(static_cast<double>(Cz) * Scale + Ship->WorldPosition.z);
+        Out->y = (float)((double)Cy * Scale + Ship->WorldPosition.y);
+        Out->z = (float)((double)Cz * Scale + Ship->WorldPosition.z);
     }
 
     // The box transform the three hover tests share: identity with a zero position; a bound instance supplies its whole transform (Engine
@@ -202,8 +202,8 @@ HUD_Maneuvers::HUD_Maneuvers(INI_Reader& Reader)
         FHudManeuver& Maneuver = Maneuvers.back();
 
         Maneuver.Name = Reader.get_value_string(0);
-        Maneuver.ToolTipIds = static_cast<int>(Reader.get_value_float(1));  // ftol
-        Maneuver.Ids2 = static_cast<int>(Reader.get_value_float(2));        // ftol
+        Maneuver.ToolTipIds = (int)Reader.get_value_float(1);  // ftol
+        Maneuver.Ids2 = (int)Reader.get_value_float(2);        // ftol
         Maneuver.Mesh = Reader.get_value_string(3);
 
         int Command = 0;
@@ -341,8 +341,8 @@ bool HUD_Maneuvers::OnEvent(unsigned MsgId)
         // Trail closer; the unrounded difference is compared.
         if (Current == BEHAVIOR_TRAIL)
         {
-            double const Closer = static_cast<double>(TrailDistance) - 20.0;   // DAT_005d8290
-            TrailDistance = static_cast<float>(Closer);
+            double const Closer = (double)TrailDistance - 20.0;   // DAT_005d8290
+            TrailDistance = (float)Closer;
             if (Closer < 20.0)                                                // DAT_005d8284
                 TrailDistance = 20.0f;
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, TrailDistance);
@@ -353,8 +353,8 @@ bool HUD_Maneuvers::OnEvent(unsigned MsgId)
         // Trail farther; clamped only when above 2000.
         if (Current == BEHAVIOR_TRAIL)
         {
-            double const Farther = 20.0 + static_cast<double>(TrailDistance);
-            TrailDistance = static_cast<float>(Farther);
+            double const Farther = 20.0 + (double)TrailDistance;
+            TrailDistance = (float)Farther;
             if (Farther > 2000.0)                                             // DAT_005d8288
                 TrailDistance = 2000.0f;
             SetPlayerBehaviorDirectionGated(0.0f, 0.0f, TrailDistance);
@@ -373,7 +373,7 @@ bool HUD_Maneuvers::OnEvent(unsigned MsgId)
         // (KeyMap FUN_005784a0), else none.
         if (HudCommandRecord()->bKeyDown != 0)
         {
-            SetPlayerStrafeBurst(static_cast<StrafeDir>(MsgId - USER_MANEUVER_SLIDE_EVADE));
+            SetPlayerStrafeBurst((StrafeDir)(MsgId - USER_MANEUVER_SLIDE_EVADE));
             return true;
         }
         if (KeyMapIsCommandHeld(USER_MANEUVER_SLIDE_EVADE_LEFT))
@@ -471,18 +471,18 @@ bool HUD_Maneuvers::OnEvent(unsigned MsgId)
         int const Wheel = GetClientMouseWheel();
         if (Wheel < 0)
         {
-            double const Lower = static_cast<double>(GetLastPlayerThrottle()) -
-                                 static_cast<double>(0.2f);
-            float Throttle = static_cast<float>(Lower);
+            double const Lower = (double)GetLastPlayerThrottle() -
+                                 (double)0.2f;
+            float Throttle = (float)Lower;
             if (Lower < 0.0)
                 Throttle = 0.0f;
             SetPlayerThrottle(Throttle);
         }
         else if (Wheel > 0)
         {
-            double const Higher = static_cast<double>(GetLastPlayerThrottle()) +
-                                  static_cast<double>(0.2f);
-            float Throttle = static_cast<float>(Higher);
+            double const Higher = (double)GetLastPlayerThrottle() +
+                                  (double)0.2f;
+            float Throttle = (float)Higher;
             if (Higher > 1.0)
                 Throttle = 1.0f;
             SetPlayerThrottle(Throttle);
@@ -504,7 +504,7 @@ bool HUD_Maneuvers::OnEvent(unsigned MsgId)
         FHudManeuver* const First = Maneuvers.data();
         for (int i = 0; i < 4; ++i)
         {
-            if (First[i].CommandId == static_cast<int>(MsgId))
+            if (First[i].CommandId == (int)MsgId)
             {
                 ActivateManeuver(&First[i]);
                 return true;
@@ -560,11 +560,11 @@ void HUD_Maneuvers::Update()
     {
         float const Last = GetLastPlayerThrottle();
         double const Sum =
-            GetClientFrameTimeCapped() * static_cast<double>(ThrottleRate) + static_cast<double>(Last);
-        float Throttle = static_cast<float>(Sum);
+            GetClientFrameTimeCapped() * (double)ThrottleRate + (double)Last;
+        float Throttle = (float)Sum;
         if (Sum > 1.0)
             Throttle = 1.0f;
-        if (static_cast<double>(Throttle) < 0.0)
+        if ((double)Throttle < 0.0)
             Throttle = 0.0f;
         SetPlayerThrottle(Throttle);
     }
@@ -587,7 +587,7 @@ void HUD_Maneuvers::Draw()
         return;
 
     // Without the auto-hide option (Applied <= 0.999, or NaN) the bar is drawn as it is.
-    if (!(static_cast<double>(FindPerfOption("autohide_maneuver_bar")->Applied) > 0.999))
+    if (!((double)FindPerfOption("autohide_maneuver_bar")->Applied > 0.999))
     {
         WinControl::Draw();
         return;
@@ -650,7 +650,7 @@ void HUD_Maneuvers::UpdateButtons()
         return;
     IBehaviorManager* const Behavior = PlayerShip(Player)->get_behavior_interface();
     int const Current = Behavior->CurrentBehaviorIndex;
-    int const ManeuverCount = static_cast<int>(Maneuvers.size());
+    int const ManeuverCount = (int)Maneuvers.size();
 
     int const Order[4] = {0, 2, 1, 3};
     FHudManeuver* LastShown = nullptr;
@@ -725,8 +725,8 @@ void HUD_Maneuvers::UpdateButtons()
     // The visible buttons laid out left to right, 0.04 apart (DAT_005d845c), centred (an even
     // count starts half a step, DAT_005d1fe4, to the right).
     float const Start = (Shown & 1) != 0 ? 0.0f : 0.02f;
-    float X = static_cast<float>(static_cast<double>(Start) -
-                                 static_cast<double>(Shown / 2) * static_cast<double>(0.04f));
+    float X = (float)((double)Start -
+                                 (double)(Shown / 2) * (double)0.04f);
     for (int i = 0; i < ManeuverCount; ++i)
     {
         // Retail walks Buttons[] as far as the vector's size (hud.ini has four lines).
@@ -873,7 +873,7 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
         if (Target != nullptr)
         {
             Op.GotoKind = kGotoKindObject;
-            Op.TargetId = static_cast<int32_t>(Target->get_id());
+            Op.TargetId = (int32_t)Target->get_id();
             float Radius = 0.0f;
             Vector Center;
             Target->get_physical_radius(Radius, Center);
@@ -892,8 +892,8 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
                 Factor = 0.5f;                                     // DAT_005c75e0
             else if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
                 Factor = 1.0f;                                     // DAT_005c75dc
-            double const Range = static_cast<double>(Factor) * static_cast<double>(Radius);
-            Op.ArrivalRange = static_cast<float>(Range);
+            double const Range = (double)Factor * (double)Radius;
+            Op.ArrivalRange = (float)Range;
             if (Range < 100.0)                                     // DAT_005ca320
                 Op.ArrivalRange = 100.0f;
             if (Type == OBJ_WAYPOINT)
@@ -983,7 +983,7 @@ bool HUD_Maneuvers::RequestManeuver(int BehaviorId, bool bFlag)
     XSetManeuver Maneuver;
     Maneuver.ShipFrom = WatchedObjRw(HUDItem::Target)->get_id();
     Maneuver.ObjectId = Target->get_id();
-    Maneuver.Flag = static_cast<unsigned>(BehaviorId);
+    Maneuver.Flag = (unsigned)BehaviorId;
     G_Server->SetManeuver(GetPlayerConnectionId(), Maneuver);
     return bResult;
 }
@@ -1046,7 +1046,7 @@ void HUD_Maneuvers::SetFrameButtonCount(int Count)
         if (Player == nullptr)
             return;
         IBehaviorManager* const Behavior = PlayerShip(Player)->get_behavior_interface();
-        int const ManeuverCount = static_cast<int>(Maneuvers.size());
+        int const ManeuverCount = (int)Maneuvers.size();
         for (int i = 0; i < ManeuverCount; ++i)
         {
             int const Id = Maneuvers[i].BehaviorId;
@@ -1100,7 +1100,7 @@ bool HUD_Maneuvers::IsTargetTradeLaneDisrupted()
     HudSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(Object)), &MaxShield,
                              &CurShield, nullptr);
     // True when the shield is at or below zero (or NaN).
-    return !(static_cast<double>(CurShield) > 0.0);
+    return !((double)CurShield > 0.0);
 }
 
 namespace

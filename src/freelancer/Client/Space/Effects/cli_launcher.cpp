@@ -94,7 +94,7 @@ namespace
     CObject* NarrowBeamObject(FClientBeamGameobj const* Beam, unsigned Mask)
     {
         CObject* const Obj = Beam->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & Mask) != Mask)
+        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
             return nullptr;
         return Obj;
     }
@@ -129,8 +129,8 @@ void FBeamEffect::SetHitFlags(bool bHit, bool bHitPlayer)
 {
     // FUN_004fc8f0: ((arg1 << 1) ^ f) & 2 ^ f, then ((arg2 << 2) ^ that) & 4 ^ that.
     unsigned char Flags = BeamFlags;
-    Flags = static_cast<unsigned char>(((((bHit ? 1u : 0u) << 1) ^ Flags) & kBeamFlagHit) ^ Flags);
-    Flags = static_cast<unsigned char>(((((bHitPlayer ? 1u : 0u) << 2) ^ Flags) & kBeamFlagHitPlayer) ^ Flags);
+    Flags = (unsigned char)(((((bHit ? 1u : 0u) << 1) ^ Flags) & kBeamFlagHit) ^ Flags);
+    Flags = (unsigned char)(((((bHitPlayer ? 1u : 0u) << 2) ^ Flags) & kBeamFlagHitPlayer) ^ Flags);
     BeamFlags = Flags;
 }
 
@@ -407,7 +407,7 @@ void CliEffectListDetachPart(FGameobjEffectListStorage* List, long PartIndex, FC
             // Still alive: a particle without the dead bit (EffectFlags & 2), else an active sound,
             // else a light with no animation keys (+0xd4).
             bool bAlive = false;
-            if (Particle != nullptr && (Particle->EffectFlags & kEffectFlagDeactivated) == 0u)
+            if (Particle != nullptr && (Particle->EffectFlags & kEffectFlagDeactivated) == 0)
                 bAlive = true;
             else if (Sound != nullptr && Sound->IsActive() != 0)
                 bAlive = true;
@@ -509,19 +509,19 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
             FEffectArch* const EffectArch = FindEffectArch(&ConstEffect->Id);
             if (EffectArch->VisBeam != nullptr && EffectArch->VisBeam->Nickname[0] != '\0')
             {
-                void* const Mem = EffectAlloc(0x84u);
+                void* const Mem = EffectAlloc(0x84);
                 FBeamEffect* Beam = nullptr;
                 if (Mem != nullptr)
                     Beam = ::new (Mem) FBeamEffect(0);
                 BeamAlloc = Beam;
                 // BeamFlags bit 3 = bUseLookDir; no null test on the allocation.
-                Beam->BeamFlags = static_cast<unsigned char>(
+                Beam->BeamFlags = (unsigned char)(
                     (((bUseLookDir << 3) ^ Beam->BeamFlags) & kBeamFlagUseLookDir) ^ Beam->BeamFlags);
                 this->Companion.Effect = BeamAlloc;
                 BeamAlloc->AddRef();
             }
 
-            int const EngineIndex = static_cast<int>(get_index());
+            int const EngineIndex = (int)get_index();
             FBeamEffect* const LiveBeam = static_cast<FBeamEffect*>(this->Companion.Effect);
             if (LiveBeam != nullptr)
                 LiveBeam->Attach(this, EngineIndex, &LocalXform);
@@ -562,7 +562,7 @@ void FCliLauncherFx::FireProjectiles(Vector const* Target)
     CELauncher* const Launch = LaunchEquip();
     std::vector<ProjLaunchInfo> Infos;
     Launch->ComputeLaunchInfo(Infos, *Target);
-    unsigned const BarrelCount = static_cast<unsigned>(Infos.size());
+    unsigned const BarrelCount = (unsigned)Infos.size();
 
     for (unsigned Barrel = 0; Barrel < BarrelCount; ++Barrel)
     {
@@ -597,7 +597,7 @@ void FCliLauncherFx::FireProjectiles(Vector const* Target)
             Vector Pos;
             bUseLook = 1;
             Launch->ComputeProjectilePosAndVelocity_OneBarrel(Pos, LookDir,
-                                                              static_cast<int>(Barrel), *Target);
+                                                              (int)Barrel, *Target);
         }
 
         Beam->ActivateEffects(&LookDir, bUseLook);
@@ -628,7 +628,7 @@ unsigned char FCliLauncherFx::TryFire(Vector const* Target)
                 EquipDesc* const Item = FindPlayerNonMissionEquipRetail(Munition->get_id());
                 if (Item != nullptr)
                 {
-                    int const PerFire = static_cast<int>(Launch->GetProjectilesPerFire());
+                    int const PerFire = (int)Launch->GetProjectilesPerFire();
                     unsigned char const bMoreThanOneShot = (Item->get_count() > PerFire) ? 1 : 0;
                     RemovePlayerEquipRetail(bMoreThanOneShot, Item->get_id(), PerFire);
                 }
@@ -716,13 +716,13 @@ unsigned char FCliLauncherFx::FireBarrelAim()
     Vector const Pos = Launch->GetAvgBarrelPosWS();
     Vector Dir = Launch->GetAvgBarrelDirWS();
     // 1e10 (DAT_005dd55c) over the length in double, no zero test.
-    double const Length = std::sqrt((static_cast<double>(Dir.y) * Dir.y +
-                                     static_cast<double>(Dir.z) * Dir.z) +
-                                    static_cast<double>(Dir.x) * Dir.x);
+    double const Length = std::sqrt(((double)Dir.y * Dir.y +
+                                     (double)Dir.z * Dir.z) +
+                                    (double)Dir.x * Dir.x);
     double const Scale = 1.0e10 / Length;
-    Dir.x = static_cast<float>(Dir.x * Scale);
-    Dir.y = static_cast<float>(Dir.y * Scale);
-    Dir.z = static_cast<float>(Dir.z * Scale);
+    Dir.x = (float)(Dir.x * Scale);
+    Dir.y = (float)(Dir.y * Scale);
+    Dir.z = (float)(Dir.z * Scale);
     Vector Aim;
     Aim.x = Pos.x + Dir.x;
     Aim.y = Pos.y + Dir.y;
@@ -770,7 +770,7 @@ void FCliLauncherFx::PlayFireSound(Vector const* Pos, int ShotCount)
     // Integer attenuation -(arch attenuation * (ShotCount - 1)).
     Archetype::ISound* const Arch = OneShotSoundArch;
     int const Attenuation = -(Arch->GetAttenuation() * (ShotCount - 1));
-    FireVoice->SetAttenuation(static_cast<float>(Attenuation));
+    FireVoice->SetAttenuation((float)Attenuation);
     FireVoice->SetPitch(Arch->GetRandomPitch());
     // An idle voice starts, a playing one is rewound.
     if (!FireVoice->IsActive())
@@ -797,7 +797,7 @@ namespace
     CObject* ResolvePlayerShipObject()
     {
         IObjRW* const PlayerRw = GetPlayerObjRW();
-        if (PlayerRw == nullptr || PlayerRw == reinterpret_cast<IObjRW*>(static_cast<intptr_t>(-0xc)))
+        if (PlayerRw == nullptr || PlayerRw == reinterpret_cast<IObjRW*>((intptr_t)(-0xc)))
             return nullptr;
         CObject* Nested = static_cast<IObjInspectImpl*>(PlayerRw)->Object;
         if (Nested == nullptr ||
@@ -843,7 +843,7 @@ namespace
     {
         // Nothing is null-tested except the CShip narrowing's own chain, whose result is used
         // untested.
-        int const LocalId = static_cast<int>(GetPlayerConnectionId()); // FUN_0054bb00
+        int const LocalId = (int)GetPlayerConnectionId(); // FUN_0054bb00
         unsigned char bLocal = 0;
         if (PlayerId == -1 || PlayerId == LocalId)
             bLocal = 1;
@@ -860,7 +860,7 @@ namespace
         if (bLocal != 0)
         {
             if (Target != nullptr)
-                HudPostCommand(0xccu, 0);
+                HudPostCommand(0xcc, 0);
             IObjRW* Current = Ship->get_target();
             if (Current != Target)
                 EffectiveSub = SUBOBJ_ID_NONE;
@@ -895,7 +895,7 @@ namespace
     {
         // Neither the adjustor nor the hardpoint pointer is tested; FindByID runs on the class
         // & 0x103 narrowing's result untested.
-        int const LocalId = static_cast<int>(GetPlayerConnectionId()); // FUN_0054bb00
+        int const LocalId = (int)GetPlayerConnectionId(); // FUN_0054bb00
         unsigned char bLocal = 0;
         if (PlayerId == -1 || PlayerId == LocalId)
             bLocal = 1;
@@ -910,11 +910,11 @@ namespace
 
         CEquip* Equip = EqObj->EquipManager.FindByID(*HardpointId);
         if (Equip == nullptr || Equip->IsDestroyed())
-            return static_cast<int>(0xfffffffe);
+            return (int)0xfffffffe;
 
         CEGun* Gun = CEGun::cast(Equip);
         if (Gun == nullptr)
-            return static_cast<int>(0xfffffffd);
+            return (int)0xfffffffd;
 
         CSimple* TargetSimple = nullptr;
         if (Target != nullptr)
@@ -957,7 +957,7 @@ void FCliLauncherFx::PlayMuzzleFx()
     if (AnimJointIndex.Value != -1)
     {
         DALib::g_Anim->EvalPlayback(
-            static_cast<unsigned long>(AnimJointIndex.Value), 0, 0.0f, 1.0f, nullptr,
+            (unsigned long)AnimJointIndex.Value, 0, 0.0f, 1.0f, nullptr,
             AsOpaqueDword(1.0f), AsOpaqueDword(1.0f), nullptr);
         AnimDB::Add(AnimJointIndex.Value);
     }
@@ -1044,7 +1044,7 @@ int CliShipActivateEquip(IObjAffect* AdjustorThis, unsigned short const* Hardpoi
     // returns 0.
     unsigned char bLocal = 1;
     if (PlayerId != -1)
-        bLocal = (static_cast<unsigned>(PlayerId) == GetPlayerConnectionId()) ? 1 : 0;
+        bLocal = ((unsigned)PlayerId == GetPlayerConnectionId()) ? 1 : 0;
     // In single player only local requests go on.
     if (SinglePlayer() && bLocal == 0)
         return 0;
@@ -1062,7 +1062,7 @@ int CliShipActivateEquip(IObjAffect* AdjustorThis, unsigned short const* Hardpoi
 
     // Switching an engine off is refused while the ship strafes or has a thruster on (the
     // object narrowed by 0x503, no null test).
-    if (bOn == 0 && Equip->Type == static_cast<unsigned>(EquipTypeEngine))
+    if (bOn == 0 && Equip->Type == (unsigned)EquipTypeEngine)
     {
         CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
         if (Ship->get_strafe_dir() != 0)
@@ -1107,7 +1107,7 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
     FCliLauncherFx* Fired[10];
     unsigned FiredCount = 0;
 
-    if (PlayerId == -1 || PlayerId == static_cast<int>(GetPlayerConnectionId()))
+    if (PlayerId == -1 || PlayerId == (int)GetPlayerConnectionId())
     {
         // The shot record (id 0, target FLT_MAX x3, empty vector), the host id, the target when
         // one is given; the ids that fire go straight into the record's own vector.
@@ -1150,7 +1150,7 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
                 {
                     bFired = Launcher->FireBarrelAim();
                 }
-                if (bFired != 0 && FiredCount < 10u)
+                if (bFired != 0 && FiredCount < 10)
                 {
                     Fired[FiredCount] = Launcher;
                     FiredCount = FiredCount + 1;
@@ -1179,7 +1179,7 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
                 {
                     bFired = Launcher->FireBarrelAim();
                 }
-                if (bFired != 0 && FiredCount < 10u)
+                if (bFired != 0 && FiredCount < 10)
                 {
                     Fired[FiredCount] = Launcher;
                     FiredCount = FiredCount + 1;
@@ -1260,7 +1260,7 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
                     }
                 }
             }
-            if (FiredCount < 10u)
+            if (FiredCount < 10)
             {
                 Fired[FiredCount] = Launcher;
                 FiredCount = FiredCount + 1;
@@ -1277,7 +1277,7 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
         if (Launcher == nullptr)
             continue;
         CELauncher* const Launch = Launcher->LaunchEquip();
-        int ShotCount = static_cast<int>(Launch->GetProjectilesPerFire());
+        int ShotCount = (int)Launch->GetProjectilesPerFire();
         Vector Pos = Launch->GetBarrelPosWS(0);
         ID_String const SoundId = Launcher->OneShotSoundId();
         for (unsigned J = I + 1; J < FiredCount; ++J)
@@ -1286,17 +1286,17 @@ unsigned CliShipFireWeapons(IObjAffect* AdjustorThis, unsigned short const* Hard
             if (Other == nullptr || Other->OneShotSoundId().Id != SoundId.Id)
                 continue;
             CELauncher* const OtherLaunch = Other->LaunchEquip();
-            ShotCount = ShotCount + static_cast<int>(OtherLaunch->GetProjectilesPerFire());
+            ShotCount = ShotCount + (int)OtherLaunch->GetProjectilesPerFire();
             Vector const OtherPos = OtherLaunch->GetBarrelPosWS(0);
             Fired[J] = nullptr;
             Pos.x = Pos.x + OtherPos.x;
             Pos.y = Pos.y + OtherPos.y;
             Pos.z = Pos.z + OtherPos.z;
         }
-        double const Scale = 1.0 / static_cast<double>(ShotCount);
-        Pos.x = static_cast<float>(Pos.x * Scale);
-        Pos.y = static_cast<float>(Pos.y * Scale);
-        Pos.z = static_cast<float>(Pos.z * Scale);
+        double const Scale = 1.0 / (double)ShotCount;
+        Pos.x = (float)(Pos.x * Scale);
+        Pos.y = (float)(Pos.y * Scale);
+        Pos.z = (float)(Pos.z * Scale);
         Launcher->PlayFireSound(&Pos, ShotCount);
     }
     return 0;
@@ -1318,7 +1318,7 @@ unsigned char FClientEquippedObj::HandleEquipMsg(FCliEquipFirePacket const* Pack
             Count = 1;
         }
         Vector Target = Packet->TargetPos;
-        int const PlayerId = static_cast<int>(GetPlayerConnectionId());
+        int const PlayerId = (int)GetPlayerConnectionId();
         CliShipFireWeapons(static_cast<IObjAffect*>(this), Ids, Count, &Target, PlayerId);
         return 1;
     }
@@ -1334,7 +1334,7 @@ unsigned char FClientEquippedObj::HandleEquipMsg(FCliEquipFirePacket const* Pack
     if (Equip == nullptr || Equip->IsDestroyed())
         return 0;
 
-    int const PlayerId = static_cast<int>(GetPlayerConnectionId());
+    int const PlayerId = (int)GetPlayerConnectionId();
     unsigned short HpId = Equip->Id;
     int const Sub = Packet->ActivateSubOp;
 
@@ -1349,14 +1349,14 @@ unsigned char FClientEquippedObj::HandleEquipMsg(FCliEquipFirePacket const* Pack
     case kActivateSubOpToggle:
     {
         unsigned char const Active = Equip->IsActive() ? 1 : 0;
-        CliShipActivateEquip(static_cast<IObjAffect*>(this), &HpId, static_cast<unsigned char>(1 - Active),
+        CliShipActivateEquip(static_cast<IObjAffect*>(this), &HpId, (unsigned char)(1 - Active),
                              PlayerId);
         return 0;
     }
     case kActivateSubOpExclusive:
     {
         // Mute group: activate this, deactivate others of same Type mask.
-        CEquipTraverser Trav(static_cast<int>(Equip->Type));
+        CEquipTraverser Trav((int)Equip->Type);
         CEquip* Walk = Ship->EquipManager.Traverse(Trav);
         while (Walk != nullptr)
         {
@@ -1378,7 +1378,7 @@ unsigned char FClientEquippedObj::HandleEquipMsg(FCliEquipFirePacket const* Pack
     {
         // Sync all of Type to this equip's IsActive state.
         unsigned char const Want = Equip->IsActive() ? 1 : 0;
-        CEquipTraverser Trav(static_cast<int>(Equip->Type));
+        CEquipTraverser Trav((int)Equip->Type);
         CEquip* Walk = Ship->EquipManager.Traverse(Trav);
         while (Walk != nullptr)
         {
@@ -1518,7 +1518,7 @@ void FClientEquippedObj::ShipLeadAimFire()
     Aim.z = static_cast<float>(static_cast<double>(DirZ) + Pos.z);
     Aim.y = static_cast<float>(static_cast<double>(DirY) + Pos.y);
     Aim.x = static_cast<float>(static_cast<double>(DirX) + Pos.x);
-    int const PlayerId = static_cast<int>(GetPlayerConnectionId());
+    int const PlayerId = (int)GetPlayerConnectionId();
     CliShipFireWeapons(static_cast<IObjAffect*>(this), nullptr, 0, &Aim, PlayerId);
 }
 
@@ -1538,12 +1538,12 @@ unsigned char FClientEquippedObj::ShipHandleEquipUpdate(FCliEquipFirePacket cons
     {
         // +0x14 = sub id.
         unsigned const TargetId = Local.ObjectId;
-        unsigned short const SubId = static_cast<unsigned short>(Local.ActivateSubOp);
+        unsigned short const SubId = (unsigned short)Local.ActivateSubOp;
         FClientGameobj* TargetGo = ClientObjDb_FindObject(TargetId, 0);
         if (TargetGo != nullptr)
         {
             IObjRW* TargetRw = static_cast<IObjRW*>(TargetGo);
-            int const PlayerId = static_cast<int>(GetPlayerConnectionId());
+            int const PlayerId = (int)GetPlayerConnectionId();
 
             // Host+4 vt+0x48 = LAB_005468e0 (CShip set_target + net).
             CliShipSetTarget(static_cast<IObjAffect*>(this), TargetRw, SubId, PlayerId);
@@ -1576,9 +1576,9 @@ FLauncherAnimHandle::~FLauncherAnimHandle()
     if (Value == -1)
         return;
 
-    DALib::g_Anim->StopPlayback(static_cast<unsigned long>(Value));        // vt+0x38
+    DALib::g_Anim->StopPlayback((unsigned long)Value);        // vt+0x38
     DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-        static_cast<uintptr_t>(static_cast<unsigned long>(Value))));    // vt+0x28
+        (uintptr_t)(unsigned long)Value));    // vt+0x28
     Value = -1;
 }
 
@@ -1694,9 +1694,9 @@ FCliLauncherFx::~FCliLauncherFx()
     AnimDB::Rem(AnimJointIndex.Value);
     if (AnimJointIndex.Value != -1)
     {
-        DALib::g_Anim->StopPlayback(static_cast<unsigned long>(AnimJointIndex.Value));
+        DALib::g_Anim->StopPlayback((unsigned long)AnimJointIndex.Value);
         DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-            static_cast<uintptr_t>(static_cast<unsigned long>(AnimJointIndex.Value))));
+            (uintptr_t)(unsigned long)AnimJointIndex.Value));
         AnimJointIndex.Value = -1;
     }
     // The multi_sparks02 arch.
@@ -1713,9 +1713,9 @@ void FCliLauncherFx::DropOnDestroying()
     AnimDB::Rem(AnimJointIndex.Value);
     if (AnimJointIndex.Value != -1)
     {
-        DALib::g_Anim->StopPlayback(static_cast<unsigned long>(AnimJointIndex.Value));
+        DALib::g_Anim->StopPlayback((unsigned long)AnimJointIndex.Value);
         DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(
-            static_cast<uintptr_t>(static_cast<unsigned long>(AnimJointIndex.Value))));
+            (uintptr_t)(unsigned long)AnimJointIndex.Value));
         AnimJointIndex.Value = -1;
     }
     CliEffectListRemove(&Host->EffectList, &Companion);
@@ -1755,7 +1755,7 @@ bool FCliLauncherFx::Update(float Dt)
                 if (!SparksId.IsEmpty())
                 {
                     CliCreateEffectOneShot(FindEffectArch(&SparksId.Id), Host,
-                                           static_cast<int>(Part), &Local, &Companion);
+                                           (int)Part, &Local, &Companion);
                 }
             }
         }
@@ -1804,7 +1804,7 @@ void FCliCmDropperFx::notify(Event Code, void* Param)
         {
             unsigned short const EquipId = Equip->GetID();
             static_cast<IObjAffect*>(Host)->fire_weapons(&EquipId, 1, nullptr,
-                                                    static_cast<int>(GetPlayerConnectionId()));
+                                                    (int)GetPlayerConnectionId());
         }
     }
     FClientEquip::notify(Code, Param);
@@ -1905,9 +1905,9 @@ namespace
         {
             int const ScriptIndex = LaunchArch->AnimIndex;
             long const RootIndex = Launch->GetRootIndex();
-            Wrapper->AnimJointIndex.Value = static_cast<int>(DALib::g_Anim->PlayScript(
+            Wrapper->AnimJointIndex.Value = (int)DALib::g_Anim->PlayScript(
                 AsOpaqueDword(ScriptIndex), RootIndex,
-                UseAnimation, nullptr, nullptr));
+                UseAnimation, nullptr, nullptr);
         }
 
         // The launcher companion's dry_fire_sound (+0x80) into +0x14, acquired when found.
@@ -2007,7 +2007,7 @@ FCliLauncherFx* CliGunEquipFxConstruct(CEquip* Equip, FClientGameobj* Host)
     Wrapper->TurretVoice->SetLooping(1);
     long const RootIndex = Wrapper->LaunchEquip()->GetRootIndex();
     Transform const Identity = IdentityTransform();
-    Wrapper->TurretVoice->SetPose(static_cast<int>(RootIndex),
+    Wrapper->TurretVoice->SetPose((int)RootIndex,
                                   &Identity);
     return Wrapper;
 }

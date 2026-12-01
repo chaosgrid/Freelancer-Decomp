@@ -50,7 +50,7 @@ namespace
         if (Gameobj == nullptr)
             return nullptr;
         CObject* const Obj = Gameobj->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & Mask) != Mask)
+        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
             return nullptr;
         return Obj;
     }
@@ -166,7 +166,7 @@ int LoadDebrisArchFile(char const* Path, bool bQuiet)
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Failed to open debris file[%s].",
               kDebrisSourceFile, 0x147, Path);
     }
-    return static_cast<int>(G_DebrisArchDb.size() - SizeBefore);
+    return (int)(G_DebrisArchDb.size() - SizeBefore);
 }
 
 void ShutdownDebrisArchDb()
@@ -271,8 +271,8 @@ unsigned* FClientDebrisGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera,
     unsigned Lod = 0;
     FClientGameobj::PickLod(&Lod, Camera, CachedLod);
     // Unsigned low word, signed high word.
-    unsigned short const LowWord = static_cast<unsigned short>(Lod & 0xffffu);
-    short const HighWord = static_cast<short>(static_cast<unsigned short>(Lod >> 16));
+    unsigned short const LowWord = (unsigned short)(Lod & 0xffff);
+    short const HighWord = (short)(unsigned short)(Lod >> 16);
     if (LowWord < 3u || HighWord >= 2)
         bNeverCulled = 0;
     *OutLod = Lod;
@@ -302,7 +302,7 @@ void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
 
     // The retail dword store at +0xa8 overwrites the bWatchListed byte too.
     DeathMethod = Arch->DeathMethod;
-    bWatchListed = static_cast<unsigned char>(DeathMethod & 0xff);
+    bWatchListed = (unsigned char)(DeathMethod & 0xff);
     LifetimeMin = Arch->LifetimeMin;
     LifetimeMax = Arch->LifetimeMax;
 
@@ -319,7 +319,7 @@ void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
 
     float const Min = LifetimeMin;
     float const Max = LifetimeMax;
-    Remaining = static_cast<float>(rand()) * kRandScale * (Max - Min) + Min;
+    Remaining = (float)rand() * kRandScale * (Max - Min) + Min;
 
     // The trail -- a one-shot on this Gameobj, pointing along the velocity at the centre of
     // mass (get_position() without a body), expressed in the object's frame.
@@ -362,7 +362,7 @@ void FClientDebrisGameobj::Init(FDebrisArch const* Arch)
         G_DebrisMathEngine->MulTransform(Local, Inverse, World);
 
         // The trail id is tested again (retail).
-        int const Index = static_cast<int>(get_index());
+        int const Index = (int)get_index();
         if (!Arch->Trail.IsEmpty())
             CliCreateEffectOneShot(FindEffectArch(&Arch->Trail.Id), this, Index, &Local, nullptr);
     }

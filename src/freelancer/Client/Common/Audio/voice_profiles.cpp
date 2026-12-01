@@ -137,7 +137,7 @@ IFileSystem* FVoiceProfile::OpenScriptFileSystem()
     Desc.shareMode = FILE_SHARE_READ;
     Desc.creation = OPEN_EXISTING;
     Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.findHandle = 0xffffffffu;
+    Desc.findHandle = 0xffffffff;
 
     IFileSystem* Out = nullptr;
     // +0x0C IComponentFactory::CreateInstance -- the FileSystem desc stands in for AGGDESC.
@@ -175,7 +175,7 @@ void FVoiceProfile::ResolveScriptFile()
 int LoadClientVoicesIni(char const* FullPath)
 {
     // FUN_00430b00 — returns how many profiles the file added (DAT_00667e28 delta).
-    unsigned int const StartCount = static_cast<unsigned int>(GVoiceProfiles.size());
+    unsigned int const StartCount = (unsigned int)GVoiceProfiles.size();
 
     INI_Reader Reader;
     FVoiceProfile* Current = nullptr;
@@ -278,12 +278,12 @@ int LoadClientVoicesIni(char const* FullPath)
                             else if (Reader.is_value("priority"))
                             {
                                 Msg.Priority =
-                                    static_cast<signed char>(Reader.get_value_int(0));
+                                    (signed char)Reader.get_value_int(0);
                             }
                             else if (Reader.is_value("attenuation"))
                             {
                                 Msg.Attenuation =
-                                    static_cast<signed char>(Reader.get_value_int(0));
+                                    (signed char)Reader.get_value_int(0);
                             }
                             else if (Reader.is_value("duration"))
                             {
@@ -326,7 +326,7 @@ int LoadClientVoicesIni(char const* FullPath)
 
     Reader.close();
 
-    int const Added = static_cast<int>(GVoiceProfiles.size()) - static_cast<int>(StartCount);
+    int const Added = (int)GVoiceProfiles.size() - (int)StartCount;
     return Added;
 }
 

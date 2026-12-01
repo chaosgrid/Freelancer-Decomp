@@ -25,13 +25,13 @@
 // horizontal angle; a sub-viewport (HUD target view, comm window, nav map) keeps retail's maths.
 inline double WidescreenHorPlusScale(long long ViewportWidth)
 {
-    long long const SurfaceWidth = static_cast<long long>(G_RenderSurfaceWidth);
-    long long const SurfaceHeight = static_cast<long long>(G_RenderSurfaceHeight);
+    long long const SurfaceWidth = (long long)G_RenderSurfaceWidth;
+    long long const SurfaceHeight = (long long)G_RenderSurfaceHeight;
     if (SurfaceHeight <= 0 || ViewportWidth != SurfaceWidth)
         return 1.0;
     if (SurfaceWidth * 3 <= SurfaceHeight * 4)
         return 1.0;
-    return (static_cast<double>(SurfaceWidth) * 3.0) / (static_cast<double>(SurfaceHeight) * 4.0);
+    return ((double)SurfaceWidth * 3.0) / ((double)SurfaceHeight * 4.0);
 }
 
 // The surface width a 4:3 screen of the same height would have: the full surface width divided
@@ -39,7 +39,7 @@ inline double WidescreenHorPlusScale(long long ViewportWidth)
 inline double WidescreenEquivalentSurfaceWidth()
 {
     double const SurfaceWidth = static_cast<double>(G_RenderSurfaceWidth);
-    return SurfaceWidth / WidescreenHorPlusScale(static_cast<long long>(G_RenderSurfaceWidth));
+    return SurfaceWidth / WidescreenHorPlusScale((long long)G_RenderSurfaceWidth);
 }
 
 // The desktop mode as the registry holds it (not the mode the game may have switched to).
@@ -52,7 +52,7 @@ inline bool WidescreenGetDesktopSize(int* OutWidth, int* OutHeight)
         return false;
     if (Desktop.dmPelsWidth == 0 || Desktop.dmPelsHeight == 0)
         return false;
-    *OutWidth = static_cast<int>(Desktop.dmPelsWidth);
-    *OutHeight = static_cast<int>(Desktop.dmPelsHeight);
+    *OutWidth = (int)Desktop.dmPelsWidth;
+    *OutHeight = (int)Desktop.dmPelsHeight;
     return true;
 }

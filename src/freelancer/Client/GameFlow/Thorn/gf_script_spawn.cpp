@@ -60,7 +60,7 @@ namespace
 // for a reference entity.
 void FGfScript::Spawn()
 {
-    int const Count = static_cast<int>(Engine->GetEntityCount());
+    int const Count = (int)Engine->GetEntityCount();
     Spawned = new FThornComponent*[Count];
     SpawnedCount = Count;
     int Index = 0;
@@ -71,9 +71,9 @@ void FGfScript::Spawn()
     for (Index = 0; Index < Count; ++Index)
     {
         FThornEntitySnap const* const Snap = EntitySnap(Engine, Index);
-        unsigned char const bReference = static_cast<unsigned char>(Snap->Flags & 1);
-        unsigned char const bFlagBit1 = static_cast<unsigned char>((Snap->Flags >> 1) & 1);
-        unsigned char const bFlagBit2 = static_cast<unsigned char>((Snap->Flags >> 2) & 1);
+        unsigned char const bReference = (unsigned char)(Snap->Flags & 1);
+        unsigned char const bFlagBit1 = (unsigned char)((Snap->Flags >> 1) & 1);
+        unsigned char const bFlagBit2 = (unsigned char)((Snap->Flags >> 2) & 1);
         unsigned char bFog = 1;
         if (ThornGetUserString(Engine, Index, "nofog") != nullptr)
             bFog = 0;
@@ -95,7 +95,7 @@ void FGfScript::Spawn()
             bool const bHasStart = ThornGetUserFloat(Engine, Index, "TextStart", &TextStart);
             bool const bHasString = ThornGetUserInt(Engine, Index, "TextString", &TextString);
             if (bHasStart && bHasString)
-                NnArrivalTextShowRaw(TextStart, static_cast<uintptr_t>(TextString));
+                NnArrivalTextShowRaw(TextStart, (uintptr_t)TextString);
             // The scene's "priority" (read again) is the script's.
             char const* const ScenePriority = ThornGetUserString(Engine, Index, "priority");
             if (ScenePriority != nullptr)
@@ -179,7 +179,7 @@ void FGfScript::Spawn()
         if (Object == nullptr)
             continue;
         FThornEntitySnap const* const Snap = EntitySnap(Engine, Index);
-        unsigned char const bReference = static_cast<unsigned char>(Snap->Flags & 1);
+        unsigned char const bReference = (unsigned char)(Snap->Flags & 1);
         if (Object->IsBackgroundSound() || bReference != 0)
             continue;
 
@@ -422,7 +422,7 @@ FThornComponent* FGfScript::SpawnCompound(int Index, FThornEntitySnap const* Sna
 
     Object->LightGroup = Snap->LtGrp;
     Object->Layer = Snap->SrtGrp;
-    Object->RenderMode = static_cast<int>(
+    Object->RenderMode = (int)(
         ThornGetRenderType(reinterpret_cast<ThornEntity const*>(Snap), ScriptFile));
     return Compound;
 }
@@ -477,7 +477,7 @@ FThornComponent* FGfScript::SpawnSound(int Index, FThornEntitySnap const* Snap)
         return nullptr;
 
     FThornSound* const Sound = new FThornSound(Frame, this, Snap);
-    unsigned char const bSpatial = static_cast<unsigned char>((Snap->Flags >> 1) & 1);
+    unsigned char const bSpatial = (unsigned char)((Snap->Flags >> 1) & 1);
     char const* Template = Snap->TemplateName;
     unsigned char bVoice = 0;
     size_t const PrefixLength = strlen("VoiceProfile");
@@ -555,7 +555,7 @@ void FGfScript::ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* 
 {
     *OutObject = nullptr;
     *OutInstance = -1;
-    *OutAnimScript = reinterpret_cast<void*>(static_cast<intptr_t>(-1));
+    *OutAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
     OutOffset->set_identity();
     *bOutUseScene = 0;
 
@@ -571,7 +571,7 @@ void FGfScript::ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* 
         }
         *OutObject = Prop;
         *OutInstance = Prop->GetEngineInstance();
-        *OutAnimScript = reinterpret_cast<void*>(static_cast<uintptr_t>(Prop->GetMainScript()));
+        *OutAnimScript = reinterpret_cast<void*>((uintptr_t)Prop->GetMainScript());
         *OutCategory = 6;
         *bOutUseScene = 0;
         return;
@@ -587,7 +587,7 @@ void FGfScript::ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* 
         // Retail goes on with a null ship.
         *OutObject = Ship;
         *OutInstance = Ship->GetEngineInstance();
-        *OutAnimScript = reinterpret_cast<void*>(static_cast<intptr_t>(-1));
+        *OutAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
         const InstanceIndex ShipInstance = Ship->GetEngineInstance();
         *OutOffset = GfShipMountOffset(Ship->GetHardpointSummary(), "HpMount", ShipInstance);
         return;
@@ -609,7 +609,7 @@ void FGfScript::ResolveCompoundTarget(int Index, FRoomObject** OutObject, long* 
     FObjectProp* const Prop = new FObjectProp(Room, Data);
     *OutObject = Prop;
     *OutInstance = Prop->GetEngineInstance();
-    *OutAnimScript = reinterpret_cast<void*>(static_cast<uintptr_t>(Prop->GetMainScript()));
+    *OutAnimScript = reinterpret_cast<void*>((uintptr_t)Prop->GetMainScript());
     *bOutUseScene = 1;
     if (bPropsToRoom == 0)
         Sequence->AddProp(Prop, Data.Name.c_str());

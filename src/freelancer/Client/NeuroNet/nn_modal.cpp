@@ -146,7 +146,7 @@ void NnMainButtonOnUnclaimedMouse(unsigned Msg, unsigned WParam, unsigned LParam
         return;
 
     // FUN_004c4810 inlined. In space the message goes to FUN_004c80f0 (0x0045a424).
-    if ((GetPlayerBaseIdRetail() & 0x3fffffffu) == 0)
+    if ((GetPlayerBaseIdRetail() & 0x3fffffff) == 0)
     {
         OnMouseFlightRawMessage(Msg);
         return;

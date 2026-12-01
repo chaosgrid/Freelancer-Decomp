@@ -188,7 +188,7 @@ namespace
         Vector const Zero = {0.0f, 0.0f, 0.0f};
         Dialog->SetProperty(kWinPropPlaceAtOffset, reinterpret_cast<uintptr_t>(&Zero), 0);
         if (Dialog->Title != nullptr)
-            Dialog->Title->Flags = static_cast<unsigned char>(Dialog->Title->Flags & ~(kWin3DActive | kWin3DVisible));
+            Dialog->Title->Flags = (unsigned char)(Dialog->Title->Flags & ~(kWin3DActive | kWin3DVisible));
         if (Dialog->Text != nullptr)
             Dialog->Text->SetProperty(kTextPropSetIds, Ids, 0);
         Dialog->CaptureMouse();
@@ -256,7 +256,7 @@ bool NnErrorRunModalMessage(char const* Message)
             Vector const Zero = {0.0f, 0.0f, 0.0f};
             Dialog->SetProperty(kWinPropPlaceAtOffset, reinterpret_cast<uintptr_t>(&Zero), 0);
             if (Dialog->Title != nullptr)
-                Dialog->Title->Flags = static_cast<unsigned char>(Dialog->Title->Flags | kWin3DActive | kWin3DVisible);
+                Dialog->Title->Flags = (unsigned char)(Dialog->Title->Flags | kWin3DActive | kWin3DVisible);
             wchar_t Wide[0x400];
             mbstowcs(Wide, Message, 0x400);
             if (Dialog->Text != nullptr)

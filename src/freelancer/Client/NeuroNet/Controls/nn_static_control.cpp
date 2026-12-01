@@ -104,18 +104,18 @@ namespace
         {
             double const A = M->E[Row][ColA];
             double const B = M->E[Row][ColB];
-            M->E[Row][ColA] = static_cast<float>(C * A + S * B);
-            M->E[Row][ColB] = static_cast<float>(C * B - S * A);
+            M->E[Row][ColA] = (float)(C * A + S * B);
+            M->E[Row][ColB] = (float)(C * B - S * A);
         }
     }
 
     // The holder tint Draw writes before FUN_0059efa0 (0x00588aab).
     void SetHolderTint(FClientMeshHolder* Holder, unsigned char const* Rgba)
     {
-        Holder->UserFloats[0] = static_cast<float>(static_cast<double>(Rgba[0]) * kInv255);
-        Holder->UserFloats[1] = static_cast<float>(static_cast<double>(Rgba[1]) * kInv255);
-        Holder->UserFloats[2] = static_cast<float>(static_cast<double>(Rgba[2]) * kInv255);
-        Holder->UserFloats[4] = static_cast<float>(static_cast<double>(Rgba[3]) * kInv255);
+        Holder->UserFloats[0] = (float)((double)Rgba[0] * kInv255);
+        Holder->UserFloats[1] = (float)((double)Rgba[1] * kInv255);
+        Holder->UserFloats[2] = (float)((double)Rgba[2] * kInv255);
+        Holder->UserFloats[4] = (float)((double)Rgba[3] * kInv255);
     }
 
     // SetProperty 0xd / 0xf / 0x11 (0x00589261, 0x00589379, 0x0058948b): the instance turned
@@ -125,9 +125,9 @@ namespace
     {
         Transform Xform;
         Xform = *DALib::g_Engine->GetInstanceTransform(Self->MeshHolder.EngineInstance);
-        double const Back = -static_cast<double>(OldAngle);
-        RotateColumns(&Xform.Rotation, ColA, ColB, static_cast<float>(cos(Back)), sin(Back));
-        double const Forward = static_cast<double>(NewAngle);
+        double const Back = -(double)OldAngle;
+        RotateColumns(&Xform.Rotation, ColA, ColB, (float)cos(Back), sin(Back));
+        double const Forward = (double)NewAngle;
         RotateColumns(&Xform.Rotation, ColA, ColB, cos(Forward), sin(Forward));
         DALib::g_Engine->SetInstanceMatrix(Self->MeshHolder.EngineInstance, &Xform);
         DALib::g_Engine->UpdateInstance(Self->MeshHolder.EngineInstance, 0, nullptr);
@@ -226,12 +226,12 @@ void NnStaticControl::SetOrientation(Matrix const* NewOrientation)
 
     Matrix Turned;
     Turned = Result;
-    double const Pitch = static_cast<double>(CurPitch);
-    RotateColumns(&Turned, 1, 2, static_cast<float>(cos(Pitch)), sin(Pitch));
-    double const Yaw = static_cast<double>(CurYaw);
-    RotateColumns(&Turned, 2, 0, static_cast<float>(cos(Yaw)), sin(Yaw));
-    double const Roll = static_cast<double>(CurRoll);
-    RotateColumns(&Turned, 0, 1, static_cast<float>(cos(Roll)), sin(Roll));
+    double const Pitch = (double)CurPitch;
+    RotateColumns(&Turned, 1, 2, (float)cos(Pitch), sin(Pitch));
+    double const Yaw = (double)CurYaw;
+    RotateColumns(&Turned, 2, 0, (float)cos(Yaw), sin(Yaw));
+    double const Roll = (double)CurRoll;
+    RotateColumns(&Turned, 0, 1, (float)cos(Roll), sin(Roll));
     DALib::g_Engine->SetInstanceOrientation(MeshHolder.EngineInstance, &Turned); // +0x94
     DALib::g_Engine->UpdateInstance(MeshHolder.EngineInstance, 0, nullptr);
 }
@@ -241,7 +241,7 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
     // LAB_00587fc0 (RET 8).
     Win3DReparent(this, NewParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
     INI_Reader* const Ini = static_cast<INI_Reader*>(Data);
     if (Ini != nullptr)
@@ -255,17 +255,17 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
             }
             if (Ini->is_value("mouse_size"))
             {
-                float const Y = static_cast<float>(Ini->get_value_float(1));
-                float const X = static_cast<float>(Ini->get_value_float(0));
-                float const Z = static_cast<float>(Ini->get_value_float(2));
+                float const Y = (float)Ini->get_value_float(1);
+                float const X = (float)Ini->get_value_float(0);
+                float const Z = (float)Ini->get_value_float(2);
                 HalfExtents = {X, Y, Z};
                 continue;
             }
             if (Ini->is_value("offset"))
             {
-                float const Y = static_cast<float>(Ini->get_value_float(1));
-                float const X = static_cast<float>(Ini->get_value_float(0));
-                float const Z = static_cast<float>(Ini->get_value_float(2));
+                float const Y = (float)Ini->get_value_float(1);
+                float const X = (float)Ini->get_value_float(0);
+                float const Z = (float)Ini->get_value_float(2);
                 Offset = {X, Y, Z};
                 if (HasInstance(this))
                     PlaceInstanceAtOffset(this);
@@ -326,12 +326,12 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
             }
             if (Ini->is_value("force_radius"))
             {
-                ForceRadius = static_cast<float>(Ini->get_value_float(0));
+                ForceRadius = (float)Ini->get_value_float(0);
                 continue;
             }
             if (Ini->is_value("rotation_speed"))
             {
-                RotationSpeed = static_cast<float>(Ini->get_value_float(0));
+                RotationSpeed = (float)Ini->get_value_float(0);
                 continue;
             }
             if (Ini->is_value("enable_rotation"))
@@ -342,9 +342,9 @@ bool NnStaticControl::Create(Win3D* NewParent, void* Data)
             if (!Ini->is_value("starting_yaw_pitch_roll"))
                 continue;
 
-            float const Pitch = static_cast<float>(Ini->get_value_float(1));
-            float const Yaw = static_cast<float>(Ini->get_value_float(0));
-            float const Roll = static_cast<float>(Ini->get_value_float(2));
+            float const Pitch = (float)Ini->get_value_float(1);
+            float const Yaw = (float)Ini->get_value_float(0);
+            float const Roll = (float)Ini->get_value_float(2);
             StartYpr = {Yaw, Pitch, Roll};
             CurYaw = StartYpr.x;
             CurPitch = StartYpr.y;
@@ -371,9 +371,9 @@ void NnStaticControl::Update()
     Matrix const Identity = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f};
     if (bEnableRotation != 0)
     {
-        CurYaw = static_cast<float>(GetClientFrameTimeCapped() *
-                                        static_cast<double>(RotationSpeed) +
-                                    static_cast<double>(CurYaw)); // FUN_0042d680
+        CurYaw = (float)(GetClientFrameTimeCapped() *
+                                        (double)RotationSpeed +
+                                    (double)CurYaw); // FUN_0042d680
         SetOrientation(&Identity); // slot 7
         Win3D::Update();
         return;
@@ -383,10 +383,10 @@ void NnStaticControl::Update()
     // all three snap back.
     float const Pitch = CurPitch;
     float const Roll = CurRoll;
-    double const DYaw = static_cast<double>(StartYpr.x) - static_cast<double>(CurYaw);
-    double const DPitch = static_cast<double>(StartYpr.y) - static_cast<double>(Pitch);
-    double const DRoll = static_cast<double>(StartYpr.z) - static_cast<double>(Roll);
-    double const Eps = static_cast<double>(kAngleEpsilon);
+    double const DYaw = (double)StartYpr.x - (double)CurYaw;
+    double const DPitch = (double)StartYpr.y - (double)Pitch;
+    double const DRoll = (double)StartYpr.z - (double)Roll;
+    double const Eps = (double)kAngleEpsilon;
     if (!(DYaw * DYaw <= Eps) || !(DPitch * DPitch <= Eps) || !(DRoll * DRoll <= Eps))
     {
         CurPitch = StartYpr.y;
@@ -468,14 +468,14 @@ void NnStaticControl::Draw()
         Corner.y = Placed.y - HalfExtents.y;
         Corner.z = Placed.z - HalfExtents.z;
         WinCamera->Project(&X, &Y, &Z, &Corner); // camera slot 13 (+0x34)
-        int Left = static_cast<int>(X);
-        int Bottom = static_cast<int>(Y);
+        int Left = (int)X;
+        int Bottom = (int)Y;
         Corner.x = Placed.x + HalfExtents.x;
         Corner.y = Placed.y + HalfExtents.y;
         Corner.z = Placed.z + HalfExtents.z;
         WinCamera->Project(&X, &Y, &Z, &Corner);
-        int Right = static_cast<int>(X);
-        int Top = static_cast<int>(Y);
+        int Right = (int)X;
+        int Top = (int)Y;
         if (Left < 0 || Top < 0 || Right < 0 || Bottom < 0)
         {
             Bottom = 0;
@@ -488,10 +488,10 @@ void NnStaticControl::Draw()
         Rect[1] = Top + 2;
         Rect[2] = Right - 2;
         Rect[3] = Bottom - 2;
-        int const Height = static_cast<int>(G_RenderSurfaceHeight); // DAT_00610854
+        int const Height = (int)G_RenderSurfaceHeight; // DAT_00610854
         if (Rect[1] >= Height || Rect[3] >= Height)
             return;
-        int const Width = static_cast<int>(G_RenderSurfaceWidth); // DAT_00610850
+        int const Width = (int)G_RenderSurfaceWidth; // DAT_00610850
         if (Rect[0] >= Width || Rect[2] >= Width)
             return;
         if (Rect[0] < 0 || Rect[2] < 0 || Rect[1] < 0 || Rect[3] < 0)
@@ -692,7 +692,7 @@ intptr_t NnStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
     case kStaticPropForceRadius:
         // A widened as unsigned.
-        ForceRadius = static_cast<float>(static_cast<unsigned long long>(static_cast<unsigned>(A)));
+        ForceRadius = (float)(unsigned long long)(unsigned)A;
         return 0;
     default:
         return WinControl::SetProperty(Msg, A, B); // FUN_005a13c0
@@ -731,10 +731,10 @@ void NnStaticControl::Init(char const* NewMeshPath, Vector const* NewOffset, cha
     }
 
     bNoZEnable = bNewNoZEnable;
-    ForceRadius = static_cast<float>(NewForceRadius);
+    ForceRadius = (float)NewForceRadius;
     bZClear = bNewZClear;
     bNoMeshRender = bNewNoMeshRender;
-    RotationSpeed = static_cast<float>(NewRotationSpeed);
+    RotationSpeed = (float)NewRotationSpeed;
     bNoWireRender = bNewNoWireRender;
     bNoColoring = bNewNoColoring;
     bRenderToWindow = bNewRenderToWindow;

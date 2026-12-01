@@ -68,12 +68,12 @@ namespace
     // always exactly 1.0f.
     void NormalizePlane(Vector* V)
     {
-        const double Len = sqrt(static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y +
-                                static_cast<double>(V->z) * V->z);
+        const double Len = sqrt((double)V->x * V->x + (double)V->y * V->y +
+                                (double)V->z * V->z);
         const double Inv = 1.0 / Len;
-        V->x = static_cast<float>(Inv * V->x);
-        V->y = static_cast<float>(Inv * V->y);
-        V->z = static_cast<float>(Inv * V->z);
+        V->x = (float)(Inv * V->x);
+        V->y = (float)(Inv * V->y);
+        V->z = (float)(Inv * V->z);
     }
 
     // The X frustum plane and XScale, as all six rebuilds inline them. XScale is skipped unless
@@ -83,10 +83,10 @@ namespace
     {
         Cam->PlaneX.x = 1.0f;
         Cam->PlaneX.y = 0.0f;
-        Cam->PlaneX.z = static_cast<float>(TanX);
+        Cam->PlaneX.z = (float)TanX;
         NormalizePlane(&Cam->PlaneX);
         if (TanX > 0.0)
-            Cam->XScale = static_cast<float>(static_cast<double>(Cam->HalfWidth) / TanX);
+            Cam->XScale = (float)((double)Cam->HalfWidth / TanX);
     }
 
     // The Y plane and YScale, the same guard. FUN_0040fa10 divides by the unrounded tangent;
@@ -95,16 +95,16 @@ namespace
     {
         Cam->PlaneY.x = 0.0f;
         Cam->PlaneY.y = 1.0f;
-        Cam->PlaneY.z = static_cast<float>(TanY);
+        Cam->PlaneY.z = (float)TanY;
         NormalizePlane(&Cam->PlaneY);
         if (TanY > 0.0)
-            Cam->YScale = static_cast<float>(-(static_cast<double>(Cam->HalfHeight) / TanY));
+            Cam->YScale = (float)(-((double)Cam->HalfHeight / TanY));
     }
 
     // atan times DAT_005c8928 (180 / PI).
     float TangentToDegrees(double Tangent)
     {
-        return static_cast<float>(atan2(Tangent, 1.0) * kRadiansToDegrees);
+        return (float)(atan2(Tangent, 1.0) * kRadiansToDegrees);
     }
 
     // DAT_006164d8 -- the camera code's lazily acquired 3DMathEngine (FUN_005b73e0 on first use).
@@ -119,12 +119,12 @@ namespace
             // the X plane and XScale use the unrounded tangent, the Y plane and YScale the
             // stored float.
             const double HalfFovX = atof(Value) * kFullFovToHalf;
-            Cam->HalfFovXDeg = static_cast<float>(HalfFovX);
-            double TanX = tan(HalfFovX * static_cast<double>(kDegreesToRadians));
+            Cam->HalfFovXDeg = (float)HalfFovX;
+            double TanX = tan(HalfFovX * (double)kDegreesToRadians);
             // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
             TanX *= SpaceCameraHorPlusScale(Cam);
-            const double TanY = TanX / static_cast<double>(Cam->Aspect);
-            const float TanYStored = static_cast<float>(TanY);
+            const double TanY = TanX / (double)Cam->Aspect;
+            const float TanYStored = (float)TanY;
             Cam->FovYDeg = TangentToDegrees(TanY);
             RebuildPlaneX(Cam, TanX);
             RebuildPlaneY(Cam, TanYStored);
@@ -138,11 +138,11 @@ namespace
             // The mirror image of "fovx". This branch alone compares and divides with the
             // STORED floats for both XScale and YScale. The planes go through FUN_00410190.
             const double FovY = atof(Value) * kFullFovToHalf;
-            Cam->FovYDeg = static_cast<float>(FovY);
-            const double TanY = tan(FovY * static_cast<double>(kDegreesToRadians));
-            const float TanYStored = static_cast<float>(TanY);
-            const double TanX = TanY * static_cast<double>(Cam->Aspect);
-            const float TanXStored = static_cast<float>(TanX);
+            Cam->FovYDeg = (float)FovY;
+            const double TanY = tan(FovY * (double)kDegreesToRadians);
+            const float TanYStored = (float)TanY;
+            const double TanX = TanY * (double)Cam->Aspect;
+            const float TanXStored = (float)TanX;
             // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the
             // angle of that tangent itself).
             Cam->HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(Cam));
@@ -154,12 +154,12 @@ namespace
         // No rebuild: neither near nor far takes part in the plane maths.
         if (_stricmp(Key, "znear") == 0)
         {
-            Cam->ZNear = static_cast<float>(atof(Value));
+            Cam->ZNear = (float)atof(Value);
             return 1;
         }
         if (_stricmp(Key, "zfar") == 0)
         {
-            Cam->ZFar = static_cast<float>(atof(Value));
+            Cam->ZFar = (float)atof(Value);
             return 1;
         }
 
@@ -194,7 +194,7 @@ namespace
 double SpaceCameraHorPlusScale(const FSpaceCamera* Cam)
 {
     // Inclusive edges, as FUN_0040fd60 counts them.
-    return WidescreenHorPlusScale(static_cast<long long>(Cam->Viewport[2]) - Cam->Viewport[0] + 1);
+    return WidescreenHorPlusScale((long long)Cam->Viewport[2] - Cam->Viewport[0] + 1);
 }
 
 void FSpaceCamera::SetHalfFovX(float HalfFovXDeg)
@@ -205,11 +205,11 @@ void FSpaceCamera::SetHalfFovX(float HalfFovXDeg)
     // YScale with the stored float.
     this->HalfFovXDeg = HalfFovXDeg;
 
-    double TanX = tan(static_cast<double>(HalfFovXDeg) * static_cast<double>(kDegreesToRadians));
+    double TanX = tan((double)HalfFovXDeg * (double)kDegreesToRadians);
     // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
     TanX *= SpaceCameraHorPlusScale(this);
-    const double TanY = TanX / static_cast<double>(Aspect);
-    const float TanYStored = static_cast<float>(TanY);
+    const double TanY = TanX / (double)Aspect;
+    const float TanYStored = (float)TanY;
     FovYDeg = TangentToDegrees(TanY);
 
     RebuildPlaneX(this, TanX);
@@ -220,8 +220,8 @@ void FSpaceCamera::SetFovY(float FovYDeg)
 {
     // FUN_0040fa10. Both plane rebuilds use the UNROUNDED tangents.
     this->FovYDeg = FovYDeg;
-    const double TanY = tan(static_cast<double>(FovYDeg) * static_cast<double>(kDegreesToRadians));
-    const double TanX = TanY * static_cast<double>(Aspect);
+    const double TanY = tan((double)FovYDeg * (double)kDegreesToRadians);
+    const double TanX = TanY * (double)Aspect;
     // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the angle
     // of that tangent itself).
     HalfFovXDeg = TangentToDegrees(TanX / SpaceCameraHorPlusScale(this));
@@ -243,22 +243,22 @@ bool FSpaceCamera::SetViewport(const int* ViewRect4)
 
     // The centre x adds the float half-width, the centre y the unrounded half-height (0.5 is
     // the double DAT_005c75e8).
-    const float AspectStored = static_cast<float>(static_cast<double>(Width) / static_cast<double>(Height));
+    const float AspectStored = (float)((double)Width / (double)Height);
     Aspect = AspectStored;
-    const float HalfWidthStored = static_cast<float>(static_cast<double>(Width) * 0.5);
+    const float HalfWidthStored = (float)((double)Width * 0.5);
     HalfWidth = HalfWidthStored;
-    const double HalfHeight = static_cast<double>(Height) * 0.5;
-    this->HalfHeight = static_cast<float>(HalfHeight);
-    ScreenCenterX = static_cast<float>(static_cast<double>(Viewport[0]) + HalfWidthStored);
-    ScreenCenterY = static_cast<float>(static_cast<double>(Viewport[1]) + HalfHeight);
+    const double HalfHeight = (double)Height * 0.5;
+    this->HalfHeight = (float)HalfHeight;
+    ScreenCenterX = (float)((double)Viewport[0] + HalfWidthStored);
+    ScreenCenterY = (float)((double)Viewport[1] + HalfHeight);
 
     // Divided by the stored float aspect. X plane / XScale with the unrounded tangent, Y plane /
     // YScale with the stored float.
-    double TanX = tan(static_cast<double>(HalfFovXDeg) * static_cast<double>(kDegreesToRadians));
+    double TanX = tan((double)HalfFovXDeg * (double)kDegreesToRadians);
     // Port-only Hor+: the 4:3 angle at +0x98 widened for the viewport just stored.
     TanX *= SpaceCameraHorPlusScale(this);
-    const double TanY = TanX / static_cast<double>(AspectStored);
-    const float TanYStored = static_cast<float>(TanY);
+    const double TanY = TanX / (double)AspectStored;
+    const float TanYStored = (float)TanY;
     FovYDeg = TangentToDegrees(TanY);
 
     RebuildPlaneX(this, TanX);
@@ -308,8 +308,8 @@ void FSpaceCamera::Construct()
     // X plane and XScale against the unrounded tangent; the Y plane and YScale against the
     // skew rounded to a float.
     const double TanX = tan(kHalfFovXRadians);
-    const double Skew = static_cast<double>(kInverseAspect) * TanX;
-    const float SkewStored = static_cast<float>(Skew);
+    const double Skew = (double)kInverseAspect * TanX;
+    const float SkewStored = (float)Skew;
     FovYDeg = TangentToDegrees(Skew);
     RebuildPlaneX(this, TanX);
     RebuildPlaneY(this, SkewStored);
@@ -322,13 +322,13 @@ bool SpaceCameraIsHardCut(const float* OldOrientation, const float* NewOrientati
 {
     // 0x00549da8: the dot of the two column-2 axes, with retail's association.
     const double Dot =
-        (static_cast<double>(NewOrientation[8]) * OldOrientation[8] +
-         static_cast<double>(NewOrientation[5]) * OldOrientation[5]) +
-        static_cast<double>(NewOrientation[2]) * OldOrientation[2];
+        ((double)NewOrientation[8] * OldOrientation[8] +
+         (double)NewOrientation[5] * OldOrientation[5]) +
+        (double)NewOrientation[2] * OldOrientation[2];
 
     // A strict, ORDERED "less than": equal does not cut, and neither does an unordered compare
     // (a NaN in either matrix).
-    if (Dot < static_cast<double>(kSpaceCameraCutCosine))
+    if (Dot < (double)kSpaceCameraCutCosine)
         return true;
 
     // No camera at all before this one always counts as a cut, whatever the dot said.
@@ -390,8 +390,8 @@ void InstallSpaceCamera(FGameCamera* NewCam, bool bForce)
         // surface's (DAT_00610850 / DAT_00610854). The result is not read.
         if (View[2] <= 0 || View[3] <= 0)
         {
-            View[2] = static_cast<int>(G_RenderSurfaceWidth) - 1;
-            View[3] = static_cast<int>(G_RenderSurfaceHeight) - 1;
+            View[2] = (int)G_RenderSurfaceWidth - 1;
+            View[3] = (int)G_RenderSurfaceHeight - 1;
         }
         NewCam->Activate(View);
 
@@ -404,7 +404,7 @@ void InstallSpaceCamera(FGameCamera* NewCam, bool bForce)
         Game->ClearColor[0] = Fog[0];
         Game->ClearColor[1] = Fog[1];
         Game->ClearColor[2] = Fog[2];
-        Game->Flags = static_cast<unsigned char>(Game->Flags | kGameCameraClearColour | kGameCameraClearDepth);
+        Game->Flags = (unsigned char)(Game->Flags | kGameCameraClearColour | kGameCameraClearDepth);
         Game->Clear();
     }
 
@@ -730,32 +730,32 @@ const Matrix* DACOM_API FSpaceCamera::GetOrientation()
 
 int const* DACOM_API FSpaceCamera::GetViewport()
 {
-    return this->Viewport;                       // LAB_0040f470: this + 0xac
+    return Viewport;                       // LAB_0040f470: this + 0xac
 }
 
 float DACOM_API FSpaceCamera::GetHalfFovXDeg()
-{ return this->HalfFovXDeg; }
+{ return HalfFovXDeg; }
 
 float DACOM_API FSpaceCamera::GetFovYDeg()
-{ return this->FovYDeg; }
+{ return FovYDeg; }
 
 float DACOM_API FSpaceCamera::GetZNear()
-{ return this->ZNear; }
+{ return ZNear; }
 
 float DACOM_API FSpaceCamera::GetZFar()
-{ return this->ZFar; }
+{ return ZFar; }
 
 float DACOM_API FSpaceCamera::GetAspect()
-{ return this->Aspect; }
+{ return Aspect; }
 
 double DACOM_API FSpaceCamera::GetXScaleOverNear()
 {
-    return static_cast<double>(this->XScale) / this->ZNear; // LAB_0040f4d0
+    return (double)XScale / ZNear; // LAB_0040f4d0
 }
 
 double DACOM_API FSpaceCamera::GetYScaleOverNear()
 {
-    return static_cast<double>(this->YScale) / this->ZNear; // LAB_0040f4e0
+    return (double)YScale / ZNear; // LAB_0040f4e0
 }
 
 int DACOM_API FSpaceCamera::Project(float* OutX, float* OutY, float* OutZ, const Vector* World)
@@ -764,19 +764,19 @@ int DACOM_API FSpaceCamera::Project(float* OutX, float* OutY, float* OutZ, const
     if (G_CameraMathEngine == nullptr)
         G_CameraMathEngine = Acquire3DMathEngine();
     Vector Local;
-    G_CameraMathEngine->InverseTransform(Local, this->WorldXform,
+    G_CameraMathEngine->InverseTransform(Local, WorldXform,
                                          *World);
 
     // Only -ZNear >= z (ordered) projects; a point exactly on the near plane does.
-    if (!(-this->ZNear >= Local.z))
+    if (!(-ZNear >= Local.z))
         return 0;
 
     // InvZ (-1.0f is .rdata 0x005c7500) stays unrounded; each coordinate is rounded once.
-    const double InvZ = -1.0 / static_cast<double>(Local.z);
-    *OutX = static_cast<float>(static_cast<double>(Local.x) * this->XScale * InvZ +
-                               this->ScreenCenterX);
-    *OutY = static_cast<float>(static_cast<double>(Local.y) * this->YScale * InvZ +
-                               this->ScreenCenterY);
+    const double InvZ = -1.0 / (double)Local.z;
+    *OutX = (float)((double)Local.x * XScale * InvZ +
+                               ScreenCenterX);
+    *OutY = (float)((double)Local.y * YScale * InvZ +
+                               ScreenCenterY);
     *OutZ = -Local.z;
     return 1;
 }
@@ -785,9 +785,9 @@ void DACOM_API FSpaceCamera::Unproject(Vector* OutDir, float ScreenX, float Scre
 {
     // LAB_0040f520. Screen point -> a direction in world space (math engine slot 0x2c).
     Vector Local;
-    Local.x = (ScreenX - this->ScreenCenterX) * (this->ZNear / this->XScale);
-    Local.y = (ScreenY - this->ScreenCenterY) * (this->ZNear / this->YScale);
-    Local.z = -this->ZNear;
+    Local.x = (ScreenX - ScreenCenterX) * (ZNear / XScale);
+    Local.y = (ScreenY - ScreenCenterY) * (ZNear / YScale);
+    Local.z = -ZNear;
     Matrix Rotation;
     Rotation = this->World;
     if (G_CameraMathEngine == nullptr)
@@ -813,31 +813,31 @@ int DACOM_API FSpaceCamera::ClassifySphere(const Vector* Center, float Radius)
 
     int Result = kSphereInside;
 
-    if (FarEdge < this->ZNear)
+    if (FarEdge < ZNear)
         return kSphereOutside;
-    if (NearEdge < this->ZNear)
+    if (NearEdge < ZNear)
         Result = kSphereStraddling;
 
     // The left/right pair, folded into one test by taking |x|. The distance is never rounded
     // to float.
-    const double DistX = static_cast<double>(fabsf(Center->x)) * this->PlaneX.x +
-                         static_cast<double>(this->PlaneX.z) * Center->z;
+    const double DistX = (double)fabsf(Center->x) * PlaneX.x +
+                         (double)PlaneX.z * Center->z;
     if (DistX > Radius)
         return kSphereOutside;
     if (DistX > -Radius)
         Result = kSphereStraddling;
 
     // The top/bottom pair, same shape.
-    const double DistY = static_cast<double>(fabsf(Center->y)) * this->PlaneY.y +
-                         static_cast<double>(this->PlaneY.z) * Center->z;
+    const double DistY = (double)fabsf(Center->y) * PlaneY.y +
+                         (double)PlaneY.z * Center->z;
     if (DistY > Radius)
         return kSphereOutside;
     if (DistY > -Radius)
         Result = kSphereStraddling;
 
-    if (NearEdge > this->ZFar)
+    if (NearEdge > ZFar)
         return kSphereOutside;
-    if (FarEdge > this->ZFar)
+    if (FarEdge > ZFar)
         Result = kSphereStraddling;
 
     return Result;
@@ -846,8 +846,8 @@ int DACOM_API FSpaceCamera::ClassifySphere(const Vector* Center, float Radius)
 const Transform* DACOM_API FSpaceCamera::GetViewTransform()
 {
     // LAB_0040f390. Lazily rebuilds the cached view transform {transpose(World), -R^T * p}.
-    if (this->bViewDirty == 0)
-        return &this->ViewXform;
+    if (bViewDirty == 0)
+        return &ViewXform;
 
     if (G_CameraMathEngine == nullptr)
         G_CameraMathEngine = Acquire3DMathEngine();
@@ -863,8 +863,8 @@ const Transform* DACOM_API FSpaceCamera::GetViewTransform()
     this->ViewPos.y = -Out.y;
     this->ViewPos.z = -Out.z;
 
-    this->bViewDirty = 0;
-    return &this->ViewXform;
+    bViewDirty = 0;
+    return &ViewXform;
 }
 
 int DACOM_API FSpaceCamera::ProjectVec(Vector* OutXYZ, const Vector* World)

@@ -30,10 +30,10 @@ static_assert(sizeof(void*) == 4, "the facet offsets of the QI table (0x005cca20
 
 // The "not implemented" answer of every default slot (LAB_00454190, LAB_0044fcc0..LAB_0044fcf0).
 // dacom.h has no name for it.
-static const GENRESULT kThornSlotNotImplemented = static_cast<GENRESULT>(0xFFFFFFF9);
+static const GENRESULT kThornSlotNotImplemented = (GENRESULT)0xFFFFFFF9;
 
 // The answer of a camera / light reference whose referenced entity is missing.
-static const GENRESULT kThornReferenceMissing = static_cast<GENRESULT>(-1);
+static const GENRESULT kThornReferenceMissing = (GENRESULT)(-1);
 
 struct FThornComponent : ICompoundControl,
                          ISoundControl,

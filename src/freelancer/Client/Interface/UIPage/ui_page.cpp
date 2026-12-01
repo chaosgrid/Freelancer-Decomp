@@ -28,7 +28,7 @@ namespace
 
     // .data 0x006155ec (-1e-08f), added to the depth of the top-left unproject in
     // MasterWin::Create.
-    unsigned const kMasterWinDepthBiasBits = 0xb22bcc77u;
+    unsigned const kMasterWinDepthBiasBits = 0xb22bcc77;
 }
 
 namespace
@@ -109,7 +109,7 @@ namespace UIPage
     unsigned Page::GetCount()
     {
         // LAB_00415070.
-        return static_cast<unsigned>(Widgets.size());
+        return (unsigned)Widgets.size();
     }
 
     char const* Page::GetWidgetName(unsigned Index)
@@ -251,7 +251,7 @@ namespace UIPage
         // FUN_00591cd0 (RET 8).
         Win3DReparent(this, NewParent);
         Win3DRegister(this);
-        Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+        Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
         if (PageData == nullptr)
             return false;
@@ -263,8 +263,8 @@ namespace UIPage
         Vector BottomRight;
         // The created surface size (DAT_00610850 / DAT_00610854).
         Camera->Unproject(&BottomRight,
-                          static_cast<float>(static_cast<int>(G_RenderSurfaceWidth)),
-                          static_cast<float>(static_cast<int>(G_RenderSurfaceHeight)));
+                          (float)(int)G_RenderSurfaceWidth,
+                          (float)(int)G_RenderSurfaceHeight);
 
         float const Height = TopLeft.y - BottomRight.y;
 
@@ -294,7 +294,7 @@ namespace UIPage
             delete PageObject;
             PageObject = nullptr;
         }
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
             Child->Destroy();
         Win3DUnregister(this);

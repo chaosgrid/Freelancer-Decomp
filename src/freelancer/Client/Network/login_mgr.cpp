@@ -55,7 +55,7 @@ namespace
         DWORD Size = 0;
         DWORD Type = 0;
         if (RegQueryValueExA(Keys.Top(), Name, nullptr, &Type, nullptr, &Size) != ERROR_SUCCESS ||
-            Type != REG_SZ || Size == 0xffffffffu)
+            Type != REG_SZ || Size == 0xffffffff)
         {
             return false;
         }
@@ -64,7 +64,7 @@ namespace
         DWORD Length = Size;
         DWORD Type2 = 0;
         LONG const Result = RegQueryValueExA(Keys.Top(), Name, nullptr, &Type2, Buffer, &Length);
-        DWORD const Read = (Result == ERROR_SUCCESS && Type2 == REG_SZ) ? Length : 0xffffffffu;
+        DWORD const Read = (Result == ERROR_SUCCESS && Type2 == REG_SZ) ? Length : 0xffffffff;
         if (Read != Size)
         {
             return false;
@@ -179,7 +179,7 @@ bool FLoginHistory::Load()
             }
             else if (Type == REG_SZ)
             {
-                Id = static_cast<unsigned int>(MsvcrtAtoi(reinterpret_cast<char const*>(Data)));
+                Id = (unsigned int)MsvcrtAtoi(reinterpret_cast<char const*>(Data));
             }
         }
 
@@ -199,7 +199,7 @@ bool FLoginHistory::Load()
         {
             unsigned int const Time =
                 Type == REG_DWORD ? *reinterpret_cast<unsigned int const*>(TimeData)
-                                  : static_cast<unsigned int>(MsvcrtAtoi(reinterpret_cast<char const*>(TimeData)));
+                                  : (unsigned int)MsvcrtAtoi(reinterpret_cast<char const*>(TimeData));
             Records[Id].Time = Time;
         }
         else
@@ -311,7 +311,7 @@ bool CLoginMgr::SaveLogin()
     Logins.GetRecord(GetCurrentServer().Id);                           // result unused
     Logins.CurrentId = GetCurrentServer().Id;
     Logins.Records[Logins.CurrentId].Account = Account;
-    Logins.SetTime(static_cast<unsigned int>(time(nullptr)));
+    Logins.SetTime((unsigned int)time(nullptr));
     return Logins.Save();
 }
 
@@ -393,7 +393,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
 
         Info.Name = Entry->Name;
         Info.Description = Entry->Description;
-        Info.Version = static_cast<unsigned int>(MsvcrtWtoi(Entry->Version));
+        Info.Version = (unsigned int)MsvcrtWtoi(Entry->Version);
         Info.Address = Entry->Address;
 
         // Retail formats the address with an unbounded sprintf into 0x84 bytes (005ab877) and
@@ -405,13 +405,13 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
         if (AddressLength < 0)
             continue;
         AddressText[AddressLength] = '\0';
-        Info.IpAddress = static_cast<int>(ntohl(inet_addr(AddressText)));
+        Info.IpAddress = (int)ntohl(inet_addr(AddressText));
 
         // "p1,p2,...:+0x88:password:+0x96:+0x95:+0x64:Id". Any missing ':' or an Id of -1 drops
         // the entry.
         char Record[0x400];
         size_t const RecordLength = wcstombs(Record, Entry->GameOpts, sizeof(Record));
-        if (RecordLength == static_cast<size_t>(-1) || RecordLength >= sizeof(Record))
+        if (RecordLength == (size_t)(-1) || RecordLength >= sizeof(Record))
             continue;
         do
         {
@@ -427,10 +427,10 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
             while (Comma != nullptr)
             {
                 *Comma = '\0';
-                Info.Ports.push_back(static_cast<unsigned int>(MsvcrtAtoi(Comma + 1)));
+                Info.Ports.push_back((unsigned int)MsvcrtAtoi(Comma + 1));
                 Comma = strrchr(Record, ',');
             }
-            Info.Ports.push_back(static_cast<unsigned int>(MsvcrtAtoi(Record)));
+            Info.Ports.push_back((unsigned int)MsvcrtAtoi(Record));
 
             char* Field = Colon + 1;
             Colon = strchr(Field, ':');
@@ -448,7 +448,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
                 break;
             }
             *Colon = '\0';
-            Info.bPassword = static_cast<unsigned char>(MsvcrtAtoi(Field) != 0);
+            Info.bPassword = (unsigned char)(MsvcrtAtoi(Field) != 0);
 
             Field = Colon + 1;
             Colon = strchr(Field, ':');
@@ -457,7 +457,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
                 break;
             }
             *Colon = '\0';
-            Info.bAllowPvp = static_cast<unsigned char>(MsvcrtAtoi(Field) != 0);
+            Info.bAllowPvp = (unsigned char)(MsvcrtAtoi(Field) != 0);
 
             Field = Colon + 1;
             Colon = strchr(Field, ':');
@@ -466,7 +466,7 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
                 break;
             }
             *Colon = '\0';
-            Info.bAllowNewPlayers = static_cast<unsigned char>(MsvcrtAtoi(Field) != 0);
+            Info.bAllowNewPlayers = (unsigned char)(MsvcrtAtoi(Field) != 0);
 
             Field = Colon + 1;
             Colon = strchr(Field, ':');
@@ -477,8 +477,8 @@ long __stdcall CLoginMgr::Read(Gun2::GUNQueueMessage* Message)
             *Colon = '\0';
             Info.ServerSig = Field;
 
-            Info.Id = static_cast<unsigned int>(MsvcrtAtoi(Colon + 1));
-            if (Info.Id == 0xffffffffu)
+            Info.Id = (unsigned int)MsvcrtAtoi(Colon + 1);
+            if (Info.Id == 0xffffffff)
             {
                 break;
             }
@@ -536,18 +536,18 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
     FServerInfo Info;
     Info.Port = 0;
     Info.bAddressValid = 1;
-    Info.Ping = static_cast<int>(Response->dwRoundTripLatencyMS);
+    Info.Ping = (int)Response->dwRoundTripLatencyMS;
     if (Desc->dwCurrentPlayers != 0)
     {
-        Info.PlayerCount = static_cast<int>(Desc->dwCurrentPlayers - 1);
+        Info.PlayerCount = (int)(Desc->dwCurrentPlayers - 1);
     }
     else
     {
         Info.PlayerCount = 0;
     }
-    Info.MaxPlayers = static_cast<int>(Desc->dwMaxPlayers - 1);
+    Info.MaxPlayers = (int)(Desc->dwMaxPlayers - 1);
     Info.bSessionValid = 2;
-    Info.LastResponseTime = static_cast<int>(timeGetTime());
+    Info.LastResponseTime = (int)timeGetTime();
     Info.Version = 0;
     if (Response->pvUserContext == nullptr)
     {
@@ -565,7 +565,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
 
     char AddressText[0x80];
     sprintf(AddressText, "%S", Info.Address.c_str());
-    Info.IpAddress = static_cast<int>(ntohl(inet_addr(AddressText)));
+    Info.IpAddress = (int)ntohl(inet_addr(AddressText));
 
     DWORD PortValue = 0;
     Size = sizeof(PortValue);
@@ -573,7 +573,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
     Info.Port = PortValue;
 
     // DPNSESSION_REQUIREPASSWORD (0x80).
-    Info.bPassword = static_cast<unsigned char>((Desc->dwFlags >> 7) & 1);
+    Info.bPassword = (unsigned char)((Desc->dwFlags >> 7) & 1);
 
     char* Data = static_cast<char*>(Response->pvResponseData);
     if (Data != nullptr)
@@ -584,7 +584,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
             return;
         }
         *Colon = '\0';
-        Info.bAllowPvp = static_cast<unsigned char>(MsvcrtAtoi(Data) != 0);
+        Info.bAllowPvp = (unsigned char)(MsvcrtAtoi(Data) != 0);
 
         char* Field = Colon + 1;
         Colon = strchr(Field, ':');
@@ -593,7 +593,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
             return;
         }
         *Colon = '\0';
-        Info.bAllowNewPlayers = static_cast<unsigned char>(MsvcrtAtoi(Field) != 0);
+        Info.bAllowNewPlayers = (unsigned char)(MsvcrtAtoi(Field) != 0);
 
         Field = Colon + 1;
         Colon = strchr(Field, ':');
@@ -602,7 +602,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
             return;
         }
         *Colon = '\0';
-        Info.Version = static_cast<unsigned int>(MsvcrtAtoi(Field));
+        Info.Version = (unsigned int)MsvcrtAtoi(Field);
 
         Field = Colon + 1;
         Colon = strchr(Field, ':');
@@ -611,7 +611,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
             return;
         }
         *Colon = '\0';
-        Info.Id = static_cast<unsigned int>(MsvcrtAtoi(Field));
+        Info.Id = (unsigned int)MsvcrtAtoi(Field);
 
         Field = Colon + 1;
         Colon = strchr(Field, ':');
@@ -624,7 +624,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
         Info.Description = reinterpret_cast<wchar_t const*>(Colon + 1);
     }
 
-    if (Info.Id == 0xffffffffu)
+    if (Info.Id == 0xffffffff)
     {
         return;
     }
@@ -648,7 +648,7 @@ void CLoginMgr::OnAddHost(_DPNMSG_ENUM_HOSTS_RESPONSE* Response)
         Server.MaxPlayers = Info.MaxPlayers;
         Server.ResponseCount = Server.ResponseCount + 1;
         // Unsigned minimum.
-        if (static_cast<unsigned int>(Info.Ping) < static_cast<unsigned int>(Server.Ping))
+        if ((unsigned int)Info.Ping < (unsigned int)Server.Ping)
         {
             Server.Ping = Info.Ping;
         }
@@ -719,14 +719,14 @@ int CLoginMgr::Connect(bool bDisconnectFirst)
         int Written = _snprintf(Address, Room, "tcpip, %S:", CurrentServer.Address.c_str());
         if (Written < 0)
             return 0;
-        size_t Used = static_cast<size_t>(Written);
+        size_t Used = (size_t)Written;
         Address[Used] = '\0';
         if (CurrentServer.Port != 0)
         {
             Written = _snprintf(Address + Used, Room - Used, "%u", CurrentServer.Port);
             if (Written < 0)
                 return 0;
-            Used += static_cast<size_t>(Written);
+            Used += (size_t)Written;
             Address[Used] = '\0';
         }
         else
@@ -737,7 +737,7 @@ int CLoginMgr::Connect(bool bDisconnectFirst)
                 Written = _snprintf(Address + Used, Room - Used, "%u", *It);
                 if (Written < 0)
                     return 0;
-                Used += static_cast<size_t>(Written);
+                Used += (size_t)Written;
                 Address[Used] = '\0';
                 ++It;
                 if (It == CurrentServer.Ports.end())
@@ -987,8 +987,8 @@ bool CLoginMgr::AddDirectServer(char const* HostPort)
 
         FServerInfo Entry;
         Entry.Address.assign(Host, wcslen(Host));
-        Entry.IpAddress = static_cast<int>(ntohl(inet_addr(Copy)));
-        unsigned const Port = static_cast<unsigned>(MsvcrtAtoi(PortText));
+        Entry.IpAddress = (int)ntohl(inet_addr(Copy));
+        unsigned const Port = (unsigned)MsvcrtAtoi(PortText);
         Entry.Ports.push_back(Port);
         DirectServers.push_back(Entry);
     }
@@ -1004,7 +1004,7 @@ int CLoginMgr::GetGunStatus()
     {
         return 3;
     }
-    return static_cast<int>(Gun->GetStatus());
+    return (int)Gun->GetStatus();
 }
 
 // .text:005abc60 -- vtable +4 with 1 is CGunWrapper's deleting destructor.
@@ -1058,7 +1058,7 @@ bool CLoginMgr::CreateGun()
 bool CLoginMgr::RequestServerList()
 {
     if (Gun != nullptr && Gun->GetBrowser() != nullptr &&
-        static_cast<int>(Gun->GetStatus()) == 2)
+        (int)Gun->GetStatus() == 2)
     {
         bServerListRequestPending = 0;
         if (ServerListPage != 0)
@@ -1110,7 +1110,7 @@ void CLoginMgr::PingServers()
     while (Index < Servers.size())
     {
         FServerInfo& Entry = Servers[Index];
-        unsigned long const Age = Now - static_cast<unsigned long>(Entry.LastResponseTime);
+        unsigned long const Age = Now - (unsigned long)Entry.LastResponseTime;
         if (Entry.bLan != 0 && Age > 5000)
         {
             bool const bDrop = Age > 30000;
@@ -1137,12 +1137,12 @@ void CLoginMgr::PingServers()
     {
         FServerInfo& Entry = PendingDirectServers[Index];
         if (Entry.bEnumInFlight == 0 ||
-            Now - static_cast<unsigned long>(Entry.LastResponseTime) < 1000)
+            Now - (unsigned long)Entry.LastResponseTime < 1000)
         {
             ++Index;
             continue;
         }
-        if (static_cast<unsigned>(Entry.EnumAttempts) < 5)
+        if ((unsigned)Entry.EnumAttempts < 5)
         {
             Entry.bEnumInFlight = 0;
             RetryDirectServers.push_back(Entry);
@@ -1202,7 +1202,7 @@ void CLoginMgr::PingServers()
             ++InFlightDirectEnums;
             Entry.bEnumInFlight = 1;
         }
-        Entry.LastResponseTime = static_cast<int>(timeGetTime());
+        Entry.LastResponseTime = (int)timeGetTime();
         ++Entry.EnumAttempts;
         if (InFlightDirectEnums >= 5)
             return;
@@ -1542,8 +1542,8 @@ void CLoginMgr::LoadConfig(char const* IniPath)
                 else if (Reader.is_value("port"))
                 {
                     // get_value_float(0) then _ftol.
-                    SetListServerPort(static_cast<unsigned int>(
-                        static_cast<long long>(Reader.get_value_float(0))));
+                    SetListServerPort((unsigned int)(
+                        (long long)Reader.get_value_float(0)));
                 }
             }
         }

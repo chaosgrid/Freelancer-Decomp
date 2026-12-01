@@ -50,11 +50,11 @@ namespace
     // table space through the +0xf4 inverse.
     Vector UiTableRayToLocal(UiTable const* Table, Vector const* Ray)
     {
-        double const Scale = static_cast<double>(Table->Position.z) / Ray->z;
+        double const Scale = (double)Table->Position.z / Ray->z;
         Vector Scaled;
-        Scaled.x = static_cast<float>(Ray->x * Scale);
-        Scaled.y = static_cast<float>(Ray->y * Scale);
-        Scaled.z = static_cast<float>(Ray->z * Scale);
+        Scaled.x = (float)(Ray->x * Scale);
+        Scaled.y = (float)(Ray->y * Scale);
+        Scaled.z = (float)(Ray->z * Scale);
         Vector Local;
         UiTableMath()->TransformXform(Local, Table->InverseTransform, Scaled);
         return Local;
@@ -130,7 +130,7 @@ bool UiTable::SetColumnEdge(unsigned Index, float X)
     unsigned const Prev = Index - 1;
     unsigned Count = 2;
     if (Prev + 2 > ColumnEdges.size())
-        Count = static_cast<unsigned>(ColumnEdges.size()) - Prev;
+        Count = (unsigned)ColumnEdges.size() - Prev;
     float const Gap2 = GrabDistance + GrabDistance;
     float const Lo = Gap2 + ColumnEdges[Prev];
     float const Next = Index + 1 == ColumnEdges.size() ? Width : ColumnEdges[Index + 1];
@@ -155,17 +155,17 @@ bool UiTable::SetRowEdge(unsigned Index, float Y)
     unsigned const Prev = Index - 1;
     unsigned Count = 2;
     if (Prev + 2 > RowEdges.size())
-        Count = static_cast<unsigned>(RowEdges.size()) - Prev;
+        Count = (unsigned)RowEdges.size() - Prev;
     float const Gap2 = GrabDistance + GrabDistance;
     float const Lo = RowEdges[Prev] - Gap2;
     // x87: the lower limit stays double. Retail bug kept: for the last edge retail adds +Height,
     // not -Height, so the limit is above every edge, the first test always clamps to it and the
     // second clamps to Lo; the last row edge only ever lands on Lo.
-    double const Hi = static_cast<double>(Index + 1 == RowEdges.size() ? Height
+    double const Hi = (double)(Index + 1 == RowEdges.size() ? Height
                                                                         : RowEdges[Index + 1])
                       + Gap2;
     if (Y < Hi)
-        Y = static_cast<float>(Hi);
+        Y = (float)Hi;
     else if (Y > Lo)
         Y = Lo;
     if (RowEdges[Index] != Y)
@@ -184,15 +184,15 @@ void UiTable::Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, un
     if (ColumnEdges.empty() || ColStart >= ColumnEdges.size())
         return;
     if (RowCount == 0)
-        RowCount = static_cast<unsigned>(RowEdges.size()) - RowStart;
+        RowCount = (unsigned)RowEdges.size() - RowStart;
     if (ColCount == 0)
-        ColCount = static_cast<unsigned>(ColumnEdges.size()) - ColStart;
+        ColCount = (unsigned)ColumnEdges.size() - ColStart;
     unsigned const RowEnd = RowStart + RowCount;
     unsigned const ColEnd = ColStart + ColCount;
     for (unsigned Row = RowStart; Row < RowEnd; ++Row)
     {
         // Height of the row: to the next edge, the last one to -Height.
-        float const RowHeight = Row < static_cast<unsigned>(RowEdges.size()) - 1
+        float const RowHeight = Row < (unsigned)RowEdges.size() - 1
                                     ? RowEdges[Row] - RowEdges[Row + 1]
                                     : RowEdges[Row] + Height;
         for (unsigned Col = ColStart; Col < ColEnd; ++Col)
@@ -203,7 +203,7 @@ void UiTable::Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, un
             BaseRichTextWin** Cell = nullptr;
             if (Row < RowEdges.size() && Col < ColumnEdges.size())
             {
-                unsigned const Flat = static_cast<unsigned>(ColumnEdges.size()) * Row + Col;
+                unsigned const Flat = (unsigned)ColumnEdges.size() * Row + Col;
                 if (Flat < Cells.size())
                     Cell = &Cells[Flat];
             }
@@ -220,7 +220,7 @@ void UiTable::Layout(unsigned RowStart, unsigned RowCount, unsigned ColStart, un
             Transform const Copy = World;
             (*Cell)->SetTransform(&Copy);
 
-            float const ColumnWidth = Col < static_cast<unsigned>(ColumnEdges.size()) - 1
+            float const ColumnWidth = Col < (unsigned)ColumnEdges.size() - 1
                                           ? ColumnEdges[Col + 1] - ColumnEdges[Col]
                                           : Width - ColumnEdges[Col];
             (*Cell)->SetNormSize(ColumnWidth, RowHeight);
@@ -234,7 +234,7 @@ bool UiTable::Create(Win3D* NewParent, void* Data)
     // LAB_00598490
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     if (Data != nullptr)
     {
         // FUiPayloadTable: {Right, Bottom, rows, columns}.
@@ -242,26 +242,26 @@ bool UiTable::Create(Win3D* NewParent, void* Data)
         int const* const Counts = static_cast<int const*>(Data);
         Width = Size[0];
         Height = Size[1];
-        RowEdges.resize(static_cast<unsigned>(Counts[2]), 0.0f);
-        ColumnEdges.resize(static_cast<unsigned>(Counts[3]), 0.0f);
-        Cells.resize(static_cast<unsigned>(Counts[3]) * static_cast<unsigned>(Counts[2]),
+        RowEdges.resize((unsigned)Counts[2], 0.0f);
+        ColumnEdges.resize((unsigned)Counts[3], 0.0f);
+        Cells.resize((unsigned)Counts[3] * (unsigned)Counts[2],
                      nullptr);
         FUiTableRow const Prototype(1, 1);
-        Rows.resize(static_cast<unsigned>(Counts[2]), Prototype);
+        Rows.resize((unsigned)Counts[2], Prototype);
     }
 
     // Evenly spaced edges: rows going down from 0, columns going right from 0. No Layout here.
     if (ColumnEdges.size() <= 0 || RowEdges.empty() || RowEdges.size() <= 0)
         return true;
 
-    float const RowStep = static_cast<float>(
-        Height / static_cast<double>(static_cast<unsigned>(RowEdges.size())));
-    float const ColumnStep = static_cast<float>(
-        Width / static_cast<double>(static_cast<unsigned>(ColumnEdges.size())));
+    float const RowStep = (float)(
+        Height / (double)(unsigned)RowEdges.size());
+    float const ColumnStep = (float)(
+        Width / (double)(unsigned)ColumnEdges.size());
     for (unsigned I = 0; !RowEdges.empty() && I < RowEdges.size(); ++I)
-        RowEdges[I] = static_cast<float>(-(static_cast<double>(I) * RowStep));
+        RowEdges[I] = (float)(-((double)I * RowStep));
     for (unsigned I = 0; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
-        ColumnEdges[I] = static_cast<float>(static_cast<double>(I) * ColumnStep);
+        ColumnEdges[I] = (float)((double)I * ColumnStep);
     return true;
 }
 
@@ -336,7 +336,7 @@ void UiTable::Update()
         for (unsigned I = 1; !ColumnEdges.empty() && I < ColumnEdges.size(); ++I)
         {
             float const Edge = ColumnEdges[I];
-            if (!(GrabDistance > fabs(static_cast<double>(Local.x) - Edge)))
+            if (!(GrabDistance > fabs((double)Local.x - Edge)))
                 continue;
 
             SetCursor(ColumnResizeCursor);
@@ -354,7 +354,7 @@ void UiTable::Update()
         float const Edge = RowEdges[I];
         float const Next = I + 1 < RowEdges.size() ? RowEdges[I + 1] : Bottom;
         if (bRowsResizable != 0 && I > 0
-            && GrabDistance > fabs(static_cast<double>(Local.y) - Edge))
+            && GrabDistance > fabs((double)Local.y - Edge))
         {
             SetCursor(RowResizeCursor);
             DragEdge = I;

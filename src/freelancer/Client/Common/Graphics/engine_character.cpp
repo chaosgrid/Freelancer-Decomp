@@ -70,7 +70,7 @@ FEngineCharacterBodyDesc::FEngineCharacterBodyDesc(Costume const& Source)
         Entry[Index].Field08 = 0;
         Entry[Index].Path = nullptr;
         Entry[Index].Flags = 0;
-        Entry[Index].LodLimit = 0xFFFFFFFFu;
+        Entry[Index].LodLimit = 0xFFFFFFFF;
     }
     for (int Index = 0; Index < 8; ++Index)
     {
@@ -210,7 +210,7 @@ void* FEngineCharacterBodyDesc::CreateDeformable()
     for (int Index = 0; Index < Count; ++Index)
     {
         char const* const PathText = Entries[Index].Lods->Name;
-        Materials[Index] = Archetype::ResolveMaterialEntry(PathText, true, 0xffffffffu);
+        Materials[Index] = Archetype::ResolveMaterialEntry(PathText, true, 0xffffffff);
     }
 
     if (DALib::g_Deform->CreateAlias(&Instance, reinterpret_cast<FDeformPartTable*>(this), nullptr,
@@ -373,7 +373,7 @@ void FEngineCharacterBody::Advance(float Dt)
 
     int Bone = -1;
     DALib::g_Deform->GetFirstBone(Deformable, &Bone);
-    DALib::g_Anim->MixerWalk(static_cast<unsigned long>(Bone), Scaled);
+    DALib::g_Anim->MixerWalk((unsigned long)Bone, Scaled);
 
     // The bone read again (the same test as FUN_004ca480), then UpdateInstance with the scaled
     // time as its third argument.
@@ -412,9 +412,9 @@ bool FEngineCharacterBody::Build(Costume const& Key)
     // advanced for every index); FUN_004c9e20's body is inlined here.
     CostumeDescriptions const* const Descs = GetCostumeDescriptions();
     FMeshHolder* Holder = &Accessories[0];
-    for (int Index = 0; Index < static_cast<int>(Key.AccessoryCount); ++Index, ++Holder)
+    for (int Index = 0; Index < (int)Key.AccessoryCount; ++Index, ++Holder)
     {
-        if (static_cast<unsigned>(Index) > 4u)
+        if ((unsigned)Index > 4)
             break;
         accessory const* const Found = Descs->find_accessory(Key.AccessoryIds[Index]);
         if (Found == nullptr)
@@ -484,7 +484,7 @@ bool FEngineCharacterBody::PlayAnimation(char const* Name, unsigned Arg2, float 
                                                  const_cast<char*>(Name), BitCast<void*>(Arg2),
                                                  BitCast<void*>(Arg3), BitCast<void*>(Arg4),
                                                  BitCast<void*>(1.0f),
-                                                 BitCast<void*>(static_cast<unsigned>(Arg5)),
+                                                 BitCast<void*>((unsigned)Arg5),
                                                  BitCast<void*>(-1.0f), nullptr);
     if (Result != 0)
     {
@@ -542,7 +542,7 @@ FEngineCharacterBody* FEngineCharacterCache::FindOrCreate(Costume const& Key)
     Node.CostumeKey.PartIds[2] = Key.PartIds[2];
     Node.CostumeKey.PartIds[3] = Key.PartIds[3];
     Node.CostumeKey.AccessoryCount = Key.AccessoryCount;
-    for (unsigned Index = 0; static_cast<int>(Index) < static_cast<int>(Key.AccessoryCount);
+    for (unsigned Index = 0; (int)Index < (int)Key.AccessoryCount;
          ++Index)
         Node.CostumeKey.AccessoryIds[Index] = Key.AccessoryIds[Index];
 
@@ -559,9 +559,9 @@ FEngineCharacterBody* FEngineCharacterCache::FindOrCreate(Costume const& Key)
     // costume tables never have that many.
     CostumeDescriptions const* const Descs = GetCostumeDescriptions();
     FMeshHolder* Holder = &Body->Accessories[0];
-    for (int Index = 0; Index < static_cast<int>(Key.AccessoryCount); ++Index, ++Holder)
+    for (int Index = 0; Index < (int)Key.AccessoryCount; ++Index, ++Holder)
     {
-        if (static_cast<unsigned>(Index) > 4u)
+        if ((unsigned)Index > 4)
             break;
         accessory const* const Found = Descs->find_accessory(Key.AccessoryIds[Index]);
         if (Found == nullptr)

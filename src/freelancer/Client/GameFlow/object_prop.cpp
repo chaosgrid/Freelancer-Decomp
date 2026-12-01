@@ -103,10 +103,10 @@ FObjectProp::~FObjectProp()
 void FObjectProp::Update(double DeltaSeconds)
 {
     // FUN_00446a60. Flashlights.Update is FUN_00558470.
-    float const Delta = static_cast<float>(DeltaSeconds);
+    float const Delta = (float)DeltaSeconds;
     if (bRunningLights != 0)
         Flashlights.Update(Hardpoints, Delta);
-    DALib::g_Anim->MixerWalk(static_cast<unsigned long>(Instance), Delta);
+    DALib::g_Anim->MixerWalk((unsigned long)Instance, Delta);
     DALib::g_Engine->UpdateInstance(Instance, 2, AsOpaqueDword(Delta));
 }
 
@@ -126,7 +126,7 @@ void FObjectProp::DrawOpaque(ICamera* /*Camera*/)
     // A type-5 prop first casts its shadow (FUN_0044b370).
     if (Type == PetalCategoryEquipmentCart)
     {
-        Owner->DrawShadow(static_cast<unsigned long>(GetEngineInstance()), 0.0f,
+        Owner->DrawShadow((unsigned long)GetEngineInstance(), 0.0f,
                           0);
     }
     Owner->DrawObject(this); // FUN_0044af60
@@ -240,7 +240,7 @@ void FObjectProp::LoadPetal(void const* RecordPtr, char const* Template)
         CacheString Path;
         Path.clear();
         Path.Value = *It;
-        Archetype::PushMaterialPathPair(&Extras, Path.Value, 0xffffffffu);
+        Archetype::PushMaterialPathPair(&Extras, Path.Value, 0xffffffff);
     }
 
     char const* Mesh = Record->Mesh.c_str();

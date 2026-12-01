@@ -210,8 +210,8 @@ namespace
     {
         // x87: the product stays double, ftol truncates, and the clamp comes afterwards, so it
         // catches what the conversion produced, not what it was given.
-        const double Scaled = static_cast<double>(Component) * static_cast<double>(kColourByteScale);
-        int Value = static_cast<int>(Scaled);
+        const double Scaled = (double)Component * (double)kColourByteScale;
+        int Value = (int)Scaled;
         if (Value < 0)
             Value = 0;
         else if (Value > 0xff)
@@ -303,10 +303,10 @@ void Win3DColor4f(float R, float G, float B, float A)
     const int Blue = ScaleClampToByte(B);
     const int Alpha = ScaleClampToByte(A);
 
-    G_CurrentColour = (static_cast<unsigned long>(Alpha) << 24) |
-                      (static_cast<unsigned long>(Red) << 16) |
-                      (static_cast<unsigned long>(Green) << 8) |
-                      static_cast<unsigned long>(Blue);
+    G_CurrentColour = ((unsigned long)Alpha << 24) |
+                      ((unsigned long)Red << 16) |
+                      ((unsigned long)Green << 8) |
+                      (unsigned long)Blue;
 }
 
 void Win3DColor3f(float R, float G, float B)
@@ -317,9 +317,9 @@ void Win3DColor3f(float R, float G, float B)
     const int Blue = ScaleClampToByte(B);
 
     G_CurrentColour = 0xff000000ul |
-                      (static_cast<unsigned long>(Red) << 16) |
-                      (static_cast<unsigned long>(Green) << 8) |
-                      static_cast<unsigned long>(Blue);
+                      ((unsigned long)Red << 16) |
+                      ((unsigned long)Green << 8) |
+                      (unsigned long)Blue;
 }
 
 void Win3DSetPipelineClearColor(float R, float G, float B, float A)
@@ -332,29 +332,29 @@ void Win3DSetPipelineClearColor(float R, float G, float B, float A)
     const int Blue = ScaleClampToByte(B);
     const int Alpha = ScaleClampToByte(A);
 
-    const unsigned long Packed = (static_cast<unsigned long>(Alpha) << 24) |
-                                  (static_cast<unsigned long>(Red) << 16) |
-                                  (static_cast<unsigned long>(Green) << 8) |
-                                  static_cast<unsigned long>(Blue);
+    const unsigned long Packed = ((unsigned long)Alpha << 24) |
+                                  ((unsigned long)Red << 16) |
+                                  ((unsigned long)Green << 8) |
+                                  (unsigned long)Blue;
 
     const int kPipelineStateClearColor = Render::PipelineStateClearColor;
-    Pipe->SetPipelineState(kPipelineStateClearColor, static_cast<int>(Packed));
+    Pipe->SetPipelineState(kPipelineStateClearColor, (int)Packed);
 }
 
 void Win3DColor3ub(unsigned char R, unsigned char G, unsigned char B)
 {
     // FUN_00421a70: alpha 0xff with the three components shifted in under it.
-    G_CurrentColour = ((static_cast<unsigned long>(R) | 0xffffff00u) << 8 |
-                       static_cast<unsigned long>(G)) << 8 |
-                      static_cast<unsigned long>(B);
+    G_CurrentColour = (((unsigned long)R | 0xffffff00) << 8 |
+                       (unsigned long)G) << 8 |
+                      (unsigned long)B;
 }
 
 void Win3DColor3ubv(const unsigned char* Rgb)
 {
     // FUN_00421aa0.
-    G_CurrentColour = ((static_cast<unsigned long>(Rgb[0]) | 0xffffff00u) << 8 |
-                       static_cast<unsigned long>(Rgb[1])) << 8 |
-                      static_cast<unsigned long>(Rgb[2]);
+    G_CurrentColour = (((unsigned long)Rgb[0] | 0xffffff00) << 8 |
+                       (unsigned long)Rgb[1]) << 8 |
+                      (unsigned long)Rgb[2];
 }
 
 void Win3DColor4ub(unsigned char R, unsigned char G, unsigned char B, unsigned char A)
@@ -369,10 +369,10 @@ void Win3DColor4ub(unsigned char R, unsigned char G, unsigned char B, unsigned c
 void Win3DColor4ubv(const unsigned char* Rgba)
 {
     // FUN_00421ba0.
-    G_CurrentColour = (static_cast<unsigned long>(Rgba[3]) << 24) |
-                      (static_cast<unsigned long>(Rgba[0]) << 16) |
-                      (static_cast<unsigned long>(Rgba[1]) << 8) |
-                      static_cast<unsigned long>(Rgba[2]);
+    G_CurrentColour = ((unsigned long)Rgba[3] << 24) |
+                      ((unsigned long)Rgba[0] << 16) |
+                      ((unsigned long)Rgba[1] << 8) |
+                      (unsigned long)Rgba[2];
 }
 
 void Win3DTexCoord2f(float U, float V)
@@ -555,8 +555,8 @@ void Win3DSetViewport(ICamera* Cam, const char* SourceFile, int SourceLine)
     // recorded, not the requested display mode).
     int Left = 0;
     int Top = 0;
-    int Width = static_cast<int>(G_RenderSurfaceWidth);
-    int Height = static_cast<int>(G_RenderSurfaceHeight);
+    int Width = (int)G_RenderSurfaceWidth;
+    int Height = (int)G_RenderSurfaceHeight;
 
     if (Cam != nullptr)
     {
@@ -574,7 +574,7 @@ void Win3DSetViewport(ICamera* Cam, const char* SourceFile, int SourceLine)
     G_ViewportLeft = Left;
     G_ViewportWidth = Width;
     G_ViewportHeight = Height;
-    G_ViewportFlippedTop = static_cast<int>(G_RenderSurfaceHeight) - Height - Top;
+    G_ViewportFlippedTop = (int)G_RenderSurfaceHeight - Height - Top;
 
     Pipe->SetViewportRect(Left, Top, Width, Height);
 }
@@ -601,7 +601,7 @@ void Win3DSetViewportRect(int X, int Y, int Width, int Height, const char* Sourc
     G_ViewportFlippedTop = Y;
     G_ViewportWidth = Width;
     G_ViewportHeight = Height;
-    GetPipeline()->SetViewportRect(X, static_cast<int>(G_RenderSurfaceHeight) - Y - Height, Width,
+    GetPipeline()->SetViewportRect(X, (int)G_RenderSurfaceHeight - Y - Height, Width,
                                    Height);
 }
 
@@ -609,8 +609,8 @@ void Win3DSetOrtho2DForCamera(FSpaceCamera* Cam)
 {
     // FUN_004227d0
     const int* const Rect = AsCamera(Cam)->GetViewport();
-    const float Width = static_cast<float>(Rect[2] - Rect[0] + 1);
-    const float Height = static_cast<float>(Rect[3] - Rect[1] + 1);
+    const float Width = (float)(Rect[2] - Rect[0] + 1);
+    const float Height = (float)(Rect[3] - Rect[1] + 1);
     Win3DSetProjection(0.0f, Width, Height, 0.0f, -1.0f, 1.0f);
 }
 
@@ -668,8 +668,8 @@ void Win3DSetProjection(float Left, float Right, float Bottom, float Top, float 
 void Win3DSetOrtho2D()
 {
     // FUN_004225e0: the recorded surface size, y DOWN.
-    Win3DSetProjection(0.0f, static_cast<float>(static_cast<int>(G_RenderSurfaceWidth)),
-                       static_cast<float>(static_cast<int>(G_RenderSurfaceHeight)), 0.0f, -1.0f,
+    Win3DSetProjection(0.0f, (float)(int)G_RenderSurfaceWidth,
+                       (float)(int)G_RenderSurfaceHeight, 0.0f, -1.0f,
                        1.0f);
 }
 
@@ -758,7 +758,7 @@ void Win3DOnPresentFrame()
     G_ProjectionSetCount = 0;
     G_ProjectionSkipCount = 0;
     G_bProjectionCacheEnabled =
-        static_cast<unsigned char>(GetGameOption(kGameOptLikePetal) == 0 ? 1 : 0);
+        (unsigned char)(GetGameOption(kGameOptLikePetal) == 0 ? 1 : 0);
 }
 
 void Win3DEnd()
@@ -783,7 +783,7 @@ void Win3DEnd()
 
         Pipe->SetModelview(&GWin3DModelview);
 
-        const unsigned VertexCount = static_cast<unsigned>(G_VertexCount);
+        const unsigned VertexCount = (unsigned)G_VertexCount;
 
         switch (G_PrimitiveMode)
         {
@@ -798,7 +798,7 @@ void Win3DEnd()
                 Pipe->DrawPrimitive(D3DPT_LINELIST, kWin3DFvf, G_Vertices, VertexCount, nullptr);
             else
                 Pipe->DrawIndexedPrimitiveUp(2, kWin3DFvf, G_Vertices, VertexCount, G_Indices,
-                                             static_cast<unsigned>(G_IndexCount), 0);
+                                             (unsigned)G_IndexCount, 0);
             break;
 
         case kWin3DLineStrip:
@@ -810,7 +810,7 @@ void Win3DEnd()
                 Pipe->DrawPrimitive(D3DPT_TRIANGLELIST, kWin3DFvf, G_Vertices, VertexCount, nullptr);
             else
                 Pipe->DrawIndexedPrimitiveUp(4, kWin3DFvf, G_Vertices, VertexCount, G_Indices,
-                                             static_cast<unsigned>(G_IndexCount), 0);
+                                             (unsigned)G_IndexCount, 0);
             break;
 
         case kWin3DTriangleStrip:
@@ -829,7 +829,7 @@ void Win3DEnd()
             Pipe->DrawPrimitive(D3DPT_LINESTRIP, kWin3DFvf, G_Vertices, VertexCount, nullptr);
 
             const unsigned short Closing[2] = {
-                static_cast<unsigned short>(G_VertexCount - 1), 0};
+                (unsigned short)(G_VertexCount - 1), 0};
             Pipe->DrawIndexedPrimitiveUp(2, kWin3DFvf, G_Vertices, VertexCount, Closing, 2, 0);
             break;
         }
@@ -837,7 +837,7 @@ void Win3DEnd()
         case kWin3DQuads:
         {
             // Each quad becomes (0,1,2) and (0,2,3); the run is capped.
-            unsigned Usable = static_cast<unsigned>(G_IndexCount);
+            unsigned Usable = (unsigned)G_IndexCount;
             if (Usable > kMaxQuadIndices)
                 Usable = kMaxQuadIndices;
 
@@ -944,7 +944,7 @@ void Win3DDrawSphereGrid(const float* Points, int Cols, int Rows)
 
     // Skip the first ring (the pole row) and draw every ring up to but not including the last as
     // a closed loop.
-    const float* Row = Points + static_cast<size_t>(Cols) * 3;
+    const float* Row = Points + (size_t)Cols * 3;
     if (Rows - 1 > 1)
     {
         int RingsLeft = Rows - 2;
@@ -974,7 +974,7 @@ void Win3DDrawSphereGrid(const float* Points, int Cols, int Rows)
         for (int RowIndex = 0; RowIndex < Rows; ++RowIndex)
         {
             Win3DVertex3f(V[0], V[1], V[2]);
-            V += static_cast<size_t>(Cols) * 3;
+            V += (size_t)Cols * 3;
         }
         Win3DEnd();
         ColStart += 3;
@@ -1018,26 +1018,26 @@ namespace
     // FUN_00410190 (thiscall on the vector): sqrt((x*x + y*y) + z*z), unrounded.
     double FuzzyVecLength(Vector const* V)
     {
-        return sqrt(static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y +
-                    static_cast<double>(V->z) * V->z);
+        return sqrt((double)V->x * V->x + (double)V->y * V->y +
+                    (double)V->z * V->z);
     }
 
     // The drawers' inline length, `(y*y + z*z) + x*x` (or z first -- the same sum), unrounded.
     double FuzzyInlineLength(Vector const* V)
     {
-        return sqrt(static_cast<double>(V->y) * V->y + static_cast<double>(V->z) * V->z +
-                    static_cast<double>(V->x) * V->x);
+        return sqrt((double)V->y * V->y + (double)V->z * V->z +
+                    (double)V->x * V->x);
     }
 
     // The cross product both drawers build inline: Out = D x E, each component rounded to float.
     void FuzzyCross(Vector* Out, Vector const* D, Vector const* E)
     {
-        Out->x = static_cast<float>(static_cast<double>(E->z) * D->y -
-                                    static_cast<double>(E->y) * D->z);
-        Out->y = static_cast<float>(static_cast<double>(D->z) * E->x -
-                                    static_cast<double>(E->z) * D->x);
-        Out->z = static_cast<float>(static_cast<double>(E->y) * D->x -
-                                    static_cast<double>(D->y) * E->x);
+        Out->x = (float)((double)E->z * D->y -
+                                    (double)E->y * D->z);
+        Out->y = (float)((double)D->z * E->x -
+                                    (double)E->z * D->x);
+        Out->z = (float)((double)E->y * D->x -
+                                    (double)D->y * E->x);
     }
 
     // Common's RandomVector(Radius) added to P.
@@ -1051,10 +1051,10 @@ namespace
     // Scale V in place by Wanted / |V|, each product rounded to float.
     void FuzzyRescale(Vector* V, float Wanted)
     {
-        double const Scale = static_cast<double>(Wanted) / FuzzyVecLength(V);
-        V->x = static_cast<float>(V->x * Scale);
-        V->y = static_cast<float>(V->y * Scale);
-        V->z = static_cast<float>(V->z * Scale);
+        double const Scale = (double)Wanted / FuzzyVecLength(V);
+        V->x = (float)(V->x * Scale);
+        V->y = (float)(V->y * Scale);
+        V->z = (float)(V->z * Scale);
     }
 
     // One camera-facing quad: (0,0) Mid + Along, (1,0) Mid + Side, (1,1) Mid - Along,
@@ -1094,10 +1094,10 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
     Vector Dir;
     Win3DVec3Sub(&Dir, &Line->End, &Line->Start);
     double const LengthExt = FuzzyInlineLength(&Dir);
-    float const Length = static_cast<float>(LengthExt);
-    int const Count = static_cast<int>(floor(LengthExt / Line->Width) + 1.0);
+    float const Length = (float)LengthExt;
+    int const Count = (int)(floor(LengthExt / Line->Width) + 1.0);
 
-    float const Step = static_cast<float>(static_cast<double>(Length) / Count);
+    float const Step = (float)((double)Length / Count);
     Vector Unit = {Dir.x, Dir.y, Dir.z};
     FuzzyRescale(&Unit, Step);
 
@@ -1115,11 +1115,11 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
         Win3DVertex3f(Line->Start.x, Line->Start.y, Line->Start.z);
         for (int Index = 1; Index < Count; ++Index)
         {
-            double const Scale = static_cast<double>(Index);
-            float const StepY = static_cast<float>(Unit.y * Scale);
-            float const StepZ = static_cast<float>(Unit.z * Scale);
+            double const Scale = (double)Index;
+            float const StepY = (float)(Unit.y * Scale);
+            float const StepZ = (float)(Unit.z * Scale);
             Vector const OnLine = {
-                static_cast<float>(Unit.x * Scale + Line->Start.x),
+                (float)(Unit.x * Scale + Line->Start.x),
                 StepY + Line->Start.y,
                 StepZ + Line->Start.z};
             Vector Point;
@@ -1150,7 +1150,7 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
         {
             Vector Offset;
             Vector OnLine;
-            ScaleVec3(&Offset.x, &Unit.x, static_cast<float>(Index));
+            ScaleVec3(&Offset.x, &Unit.x, (float)Index);
             Win3DVec3Add(&OnLine, &Line->Start, &Offset);
             FuzzyJitter(&Next, &OnLine, Jitter);
         }
@@ -1172,7 +1172,7 @@ void Win3DDrawFuzzyLine(FWin3DFuzzyLine const* Line)
         ScaleVec3(&HalfScaled.x, &Half.x, 0.5f);
         Win3DVec3Add(&Mid, &Cur, &HalfScaled);
         Win3DVec3Sub(&FromCur, &Mid, &Cur);
-        FuzzyRescale(&Side, static_cast<float>(FuzzyInlineLength(&FromCur) * 0.5));
+        FuzzyRescale(&Side, (float)(FuzzyInlineLength(&FromCur) * 0.5));
 
         // Along = (Cur - Mid) * 1.25, Side * 1.25 * SideScale.
         Vector Back;
@@ -1200,7 +1200,7 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
 
     // Either radius below 0.001 (compared with the unrounded root) draws nothing.
     double const RadiusExt = FuzzyInlineLength(&FromCentre);
-    float const Radius = static_cast<float>(RadiusExt);
+    float const Radius = (float)RadiusExt;
     if (RadiusExt < 0.001)
         return;
     if (FuzzyInlineLength(&ToEnd) < 0.001)
@@ -1213,29 +1213,29 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
     // The swept angle. The cosine is compared unrounded with -1.0f and then, rounded, with 1.0f;
     // NaN passes both.
     float const RadiusSq = Radius * Radius;
-    double const CosineExt = (static_cast<double>(ToEnd.z) * FromCentre.z +
-                              static_cast<double>(ToEnd.y) * FromCentre.y +
-                              static_cast<double>(ToEnd.x) * FromCentre.x) /
+    double const CosineExt = ((double)ToEnd.z * FromCentre.z +
+                              (double)ToEnd.y * FromCentre.y +
+                              (double)ToEnd.x * FromCentre.x) /
                              RadiusSq;
-    float Cosine = static_cast<float>(CosineExt);
+    float Cosine = (float)CosineExt;
     if (CosineExt < -1.0)
         Cosine = -1.0f;
     else if (Cosine > 1.0f)
         Cosine = 1.0f;
-    float const Angle = static_cast<float>(acos(static_cast<double>(Cosine)));
+    float const Angle = (float)acos((double)Cosine);
 
     // The angle one chord of Width subtends, acos(1 - W^2 / (2 R^2)), clamped on the float.
     double const Width = Line->Width;
-    float ChordCosine = static_cast<float>(
-        1.0 - Width * Width / (static_cast<double>(RadiusSq) + RadiusSq));
+    float ChordCosine = (float)(
+        1.0 - Width * Width / ((double)RadiusSq + RadiusSq));
     if (ChordCosine < -1.0f)
         ChordCosine = -1.0f;
     else if (ChordCosine > 1.0f)
         ChordCosine = 1.0f;
 
-    int const Count = static_cast<int>(
-        floor(static_cast<double>(Angle) / acos(static_cast<double>(ChordCosine))) + 1.0);
-    float const Step = static_cast<float>(static_cast<double>(Angle) / Count);
+    int const Count = (int)(
+        floor((double)Angle / acos((double)ChordCosine)) + 1.0);
+    float const Step = (float)((double)Angle / Count);
 
     Vector Axis;
     FuzzyCross(&Axis, &FromCentre, &ToEnd);
@@ -1255,14 +1255,14 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
         {
             // x87: the half angle stays double; the axis length is the inline
             // (x*x + z*z) + y*y root.
-            double const HalfAngle = static_cast<double>(Index) * Step * 0.5f;
-            double const AxisLength = sqrt(static_cast<double>(Axis.x) * Axis.x +
-                                           static_cast<double>(Axis.z) * Axis.z +
-                                           static_cast<double>(Axis.y) * Axis.y);
+            double const HalfAngle = (double)Index * Step * 0.5f;
+            double const AxisLength = sqrt((double)Axis.x * Axis.x +
+                                           (double)Axis.z * Axis.z +
+                                           (double)Axis.y * Axis.y);
             Quaternion Rotation;
-            Rotation.w = static_cast<float>(cos(HalfAngle));
+            Rotation.w = (float)cos(HalfAngle);
             Vector Vec;
-            ScaleVec3(&Vec.x, &Axis.x, static_cast<float>(sin(HalfAngle) / AxisLength));
+            ScaleVec3(&Vec.x, &Axis.x, (float)(sin(HalfAngle) / AxisLength));
             Rotation.x = Vec.x;
             Rotation.y = Vec.y;
             Rotation.z = Vec.z;
@@ -1302,13 +1302,13 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
         else
         {
             // x87: the sine is of the unrounded half angle, the cosine of the rounded float.
-            double const HalfAngleExt = static_cast<double>(Index) * Step * 0.5f;
-            float const HalfAngle = static_cast<float>(HalfAngleExt);
-            float const Sine = static_cast<float>(sin(HalfAngleExt));
+            double const HalfAngleExt = (double)Index * Step * 0.5f;
+            float const HalfAngle = (float)HalfAngleExt;
+            float const Sine = (float)sin(HalfAngleExt);
             Quaternion Rotation;
-            Rotation.w = static_cast<float>(cos(static_cast<double>(HalfAngle)));
+            Rotation.w = (float)cos((double)HalfAngle);
             Vector Vec;
-            ScaleVec3(&Vec.x, &Axis.x, static_cast<float>(Sine / FuzzyVecLength(&Axis)));
+            ScaleVec3(&Vec.x, &Axis.x, (float)(Sine / FuzzyVecLength(&Axis)));
             Rotation.x = Vec.x;
             Rotation.y = Vec.y;
             Rotation.z = Vec.z;
@@ -1339,7 +1339,7 @@ void Win3DDrawFuzzyArc(FWin3DFuzzyLine const* Line)
         ScaleVec3(&HalfScaled.x, &Half.x, 0.5f);
         Win3DVec3Add(&Mid, &HalfScaled, &Cur);
         Win3DVec3Sub(&FromCur, &Mid, &Cur);
-        FuzzyRescale(&Side, static_cast<float>(FuzzyInlineLength(&FromCur)));
+        FuzzyRescale(&Side, (float)FuzzyInlineLength(&FromCur));
 
         // Along = (Cur - Mid) * 1.2, Side * 1.2 (no SideScale).
         Vector Back;

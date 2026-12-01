@@ -116,10 +116,10 @@ void UiWinDeform::SetTransform(Transform const* NewXform)
 
     // Truncated into {left, top, right, bottom}: the preview camera's viewport.
     int Rect[4];
-    Rect[0] = static_cast<int>(X1);
-    Rect[1] = static_cast<int>(Y1);
-    Rect[2] = static_cast<int>(X2);
-    Rect[3] = static_cast<int>(Y2);
+    Rect[0] = (int)X1;
+    Rect[1] = (int)Y1;
+    Rect[2] = (int)X2;
+    Rect[3] = (int)Y2;
     Camera.SetViewportEx(Rect, 1);
 }
 
@@ -147,7 +147,7 @@ void UiWinDeform::Update()
 
     // The frame time is kept as a float; the test is on the double (unordered -> out).
     double const FrameTime = GetClientFrameTimeCapped();
-    float Remaining = static_cast<float>(FrameTime);
+    float Remaining = (float)FrameTime;
     if (!(FrameTime > 0.0))
         return;
 
@@ -160,8 +160,8 @@ void UiWinDeform::Update()
         Body.Advance(Step);
 
         // Loop while the unrounded difference is > 0.
-        double const Left = static_cast<double>(Remaining) - static_cast<double>(Step);
-        Remaining = static_cast<float>(Left);
+        double const Left = (double)Remaining - (double)Step;
+        Remaining = (float)Left;
         if (!(Left > 0.0))
             break;
     }
@@ -217,7 +217,7 @@ void UiWinDeform::SetCostume(char const* Name)
     Local.PartIds[2] = 0;
     Local.PartIds[3] = 0;
     Local.AccessoryCount = 0;
-    Descs->get_costume(static_cast<int>(Found->Id), Local);
+    Descs->get_costume((int)Found->Id, Local);
 
     if (!Body.Build(Local))
     {

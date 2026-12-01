@@ -42,8 +42,8 @@ namespace
     // ApplyGameWindowLayout (FUN_00424870) records, not the requested display mode.
     void GetSurfaceSize(int* OutWidth, int* OutHeight)
     {
-        *OutWidth = static_cast<int>(G_RenderSurfaceWidth);
-        *OutHeight = static_cast<int>(G_RenderSurfaceHeight);
+        *OutWidth = (int)G_RenderSurfaceWidth;
+        *OutHeight = (int)G_RenderSurfaceHeight;
     }
 
     // The head both updates share, inlined identically in FUN_0041a420 and FUN_0041a140.
@@ -60,21 +60,21 @@ namespace
 
         if (G_LetterboxAmount < G_LetterboxTarget)
         {
-            const double Sum = static_cast<double>(G_LetterboxSpeed) * DeltaSeconds +
-                               static_cast<double>(G_LetterboxAmount);
-            G_LetterboxAmount = static_cast<float>(Sum);
+            const double Sum = (double)G_LetterboxSpeed * DeltaSeconds +
+                               (double)G_LetterboxAmount;
+            G_LetterboxAmount = (float)Sum;
             // Still less, or unordered, keeps the animation going.
-            if (!(Sum >= static_cast<double>(G_LetterboxTarget)))
+            if (!(Sum >= (double)G_LetterboxTarget))
                 return true;
             G_LetterboxAmount = G_LetterboxTarget;
         }
         else if (G_LetterboxAmount > G_LetterboxTarget)
         {
-            const double Difference = static_cast<double>(G_LetterboxAmount) -
-                                      static_cast<double>(G_LetterboxSpeed) * DeltaSeconds;
-            G_LetterboxAmount = static_cast<float>(Difference);
+            const double Difference = (double)G_LetterboxAmount -
+                                      (double)G_LetterboxSpeed * DeltaSeconds;
+            G_LetterboxAmount = (float)Difference;
             // Still greater, or unordered, keeps the animation going.
-            if (!(Difference <= static_cast<double>(G_LetterboxTarget)))
+            if (!(Difference <= (double)G_LetterboxTarget))
                 return true;
             G_LetterboxAmount = G_LetterboxTarget;
         }
@@ -130,17 +130,17 @@ int GetLetterboxBarHeight(float Amount)
 
     // Every intermediate stays on the x87 stack, so nothing is rounded to float on the way
     // (0.5 is the double 0x005c75e8).
-    const double SurfaceAspect = static_cast<double>(Width) / static_cast<double>(Height);
+    const double SurfaceAspect = (double)Width / (double)Height;
     const double Divisor =
-        (static_cast<double>(kCinemaAspect) - SurfaceAspect) * Amount + SurfaceAspect;
+        ((double)kCinemaAspect - SurfaceAspect) * Amount + SurfaceAspect;
     const double Bars =
-        (static_cast<double>(Height) - static_cast<double>(Width) / Divisor) * 0.5 + 0.5;
+        ((double)Height - (double)Width / Divisor) * 0.5 + 0.5;
 
     // floor then ftol, so the +0.5 above makes it round-half-up rather than a truncation.
     // Port-only: retail never sees a surface wider than 1.85, where the formula goes negative
     // and the "bars" would grow the viewport past the surface. Such a surface gets none (retail
     // returns floor(Bars) as it is).
-    const int BarHeight = static_cast<int>(floor(Bars));
+    const int BarHeight = (int)floor(Bars);
     return BarHeight > 0 ? BarHeight : 0;
 }
 
@@ -217,8 +217,8 @@ void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds)
     Cam->Viewport[3] = View.Bottom;
 
     // Half extents from the edges, NO +1; 0.5f is .rdata 0x005c75e0.
-    Cam->HalfWidth = static_cast<float>(Cam->Viewport[2] - Cam->Viewport[0]) * 0.5f;
-    Cam->HalfHeight = static_cast<float>(Cam->Viewport[3] - Cam->Viewport[1]) * 0.5f;
+    Cam->HalfWidth = (float)(Cam->Viewport[2] - Cam->Viewport[0]) * 0.5f;
+    Cam->HalfHeight = (float)(Cam->Viewport[3] - Cam->Viewport[1]) * 0.5f;
 
     // Both scales against the tangents the camera had BEFORE this call. Both are overwritten
     // below and nothing reads them in between; retail still makes the stores.
@@ -227,26 +227,26 @@ void UpdateRoomLetterbox(FRoomCamera* Cam, float DeltaSeconds)
 
     // The X side plane is normalised through FUN_0041a390.
     const double TanX =
-        tan((static_cast<double>(HalfFovXDeg) + static_cast<double>(HalfFovXDeg)) * kPiOver360);
+        tan(((double)HalfFovXDeg + (double)HalfFovXDeg) * kPiOver360);
     // Port-only Hor+ (room_camera.cpp): +0x14 keeps the 4:3 angle; the full-width rectangle
     // widens +0x24 and the X plane, so the bars only crop height (retail: TanX itself).
     const double TanXWide = TanX * WidescreenHorPlusScale(Bounds.Width);
-    Cam->TanHalfFovX = static_cast<float>(TanXWide);
-    Cam->HalfFovXDeg = static_cast<float>(atan2(TanX, 1.0) * kRadToDeg);
-    Cam->PlaneX = {1.0f, 0.0f, static_cast<float>(TanXWide)};
+    Cam->TanHalfFovX = (float)TanXWide;
+    Cam->HalfFovXDeg = (float)(atan2(TanX, 1.0) * kRadToDeg);
+    Cam->PlaneX = {1.0f, 0.0f, (float)TanXWide};
     RoomVec3Normalize(&Cam->PlaneX);
 
     Cam->XScale = Cam->HalfWidth / Cam->TanHalfFovX;
 
     // The aspect is the RECTANGLE's, not the edges'; it stays unrounded for the division below.
-    const double Aspect = static_cast<double>(Bounds.Width) / static_cast<double>(Bounds.Height);
-    Cam->Aspect = static_cast<float>(Aspect);
+    const double Aspect = (double)Bounds.Width / (double)Bounds.Height;
+    Cam->Aspect = (float)Aspect;
 
     // tanY from the stored tanX.
-    const double TanY = static_cast<double>(Cam->TanHalfFovX) / Aspect;
-    Cam->TanHalfFovY = static_cast<float>(TanY);
-    Cam->HalfFovYDeg = static_cast<float>(atan2(TanY, 1.0) * kRadToDeg);
-    Cam->PlaneY = {0.0f, 1.0f, static_cast<float>(TanY)};
+    const double TanY = (double)Cam->TanHalfFovX / Aspect;
+    Cam->TanHalfFovY = (float)TanY;
+    Cam->HalfFovYDeg = (float)(atan2(TanY, 1.0) * kRadToDeg);
+    Cam->PlaneY = {0.0f, 1.0f, (float)TanY};
     RoomVec3Normalize(&Cam->PlaneY);
 
     Cam->YScale = -(Cam->HalfHeight / Cam->TanHalfFovY);

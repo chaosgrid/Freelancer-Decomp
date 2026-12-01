@@ -116,7 +116,7 @@ namespace
         Out.AccessoryCount = Source.AccessoryCount;
         unsigned* const OutWords = Out.AccessoryIds;
         unsigned const* const SourceWords = Source.AccessoryIds;
-        for (int Index = 0; Index < static_cast<int>(Out.AccessoryCount); ++Index)
+        for (int Index = 0; Index < (int)Out.AccessoryCount; ++Index)
             OutWords[Index] = SourceWords[Index];
     }
 
@@ -181,7 +181,7 @@ bool ModifyPlayerEquipRetail(unsigned short Id, CacheString const* Hardpoint, in
 
     Ship->UnmountEquipment(Removed, Moved.ArchId, Moved.Id,
                            reinterpret_cast<CacheString const*>(&Moved.Hardpoint),
-                           static_cast<unsigned>(Moved.Count));
+                           (unsigned)Moved.Count);
     Ship->MountEquipment(Added, Moved.ArchId, Moved.Id, Hardpoint, Count, Health);
     return true;
 }
@@ -235,7 +235,7 @@ bool RemovePlayerEquipRetail(unsigned char UnusedFlag, unsigned short Id, int Co
     {
         Ship->UnmountEquipment(RemovedIndex, Removed.ArchId, Removed.Id,
                                reinterpret_cast<CacheString const*>(&Removed.Hardpoint),
-                               static_cast<unsigned>(Count));
+                               (unsigned)Count);
     }
     return true;
 }
@@ -253,7 +253,7 @@ unsigned const* GetPlayerComCostumePartsRetail()
 
 int GetPlayerComCostumeAccessoryCountRetail()
 {
-    return static_cast<int>(G_PlayerCostumes.Com.AccessoryCount);
+    return (int)G_PlayerCostumes.Com.AccessoryCount;
 }
 
 unsigned const* GetPlayerComCostumeAccessoriesRetail()
@@ -330,7 +330,7 @@ void SetPlayerShipArchetypeIdRetail(unsigned ShipArchId)
     // of the player's ship archetype then reads through null. The port keeps the current ship
     // for such an id.
     Archetype::Ship* ShipArch = nullptr;
-    if ((ShipArchId & 0x3fffffffU) != 0)
+    if ((ShipArchId & 0x3fffffff) != 0)
     {
         ShipArch = Archetype::GetShip(ShipArchId);
         if (ShipArch == nullptr)
@@ -410,7 +410,7 @@ void SetPlayerCreditsRetail(unsigned Credits, int bFromCharacterSelect)
     // (IClient SETCASH) UI sound slot 0x26 plays only when the new amount is greater than the
     // old one, a signed compare.
     if (bFromCharacterSelect == 0
-        && static_cast<int>(Credits) > static_cast<int>(G_PlayerCredits))
+        && (int)Credits > (int)G_PlayerCredits)
         PlayOrRewindUiSoundSlot(kUiSoundReceiveMoney);
     G_PlayerCredits = Credits;
 }
@@ -444,9 +444,9 @@ namespace
         if (System == nullptr)
             return;
         unsigned char Flags = System->GetVisit();
-        if ((Flags & 0x81u) != 0)
+        if ((Flags & 0x81) != 0)
             return;
-        Flags = static_cast<unsigned char>(Flags | kVisitShown);
+        Flags = (unsigned char)(Flags | kVisitShown);
         SetPlayerVisitFlagsRetail(G_PlayerStarSystemId, Flags, true);
     }
 }
@@ -463,7 +463,7 @@ void SetPlayerBaseIdRetail(unsigned BaseId)
     // FUN_004c4910 (retail takes the id through a pointer). The base's system is IBase vt+0x10;
     // neither lookup is null-tested, as retail.
     G_PlayerBaseId = BaseId;
-    if ((BaseId & 0x3fffffffU) == 0)
+    if ((BaseId & 0x3fffffff) == 0)
         return;
     Universe::IBase* const Base = Universe::get_base(BaseId);
     G_PlayerStarSystemId = Base->SystemId;
@@ -596,13 +596,13 @@ bool ApplyCharacterSelectEquipFields(CCharacterSet::CharacterInfo const* CharInf
     SyncPlayerCollisionGroupListRetail(CharInfo->CollisionGroups);
     SyncPlayerEquipDescListRetail(CharInfo->Equipment);
 
-    SetPlayerCreditsRetail(static_cast<unsigned>(CharInfo->Money), 1);    // +0x234 FUN_004c4cf0
+    SetPlayerCreditsRetail((unsigned)CharInfo->Money, 1);    // +0x234 FUN_004c4cf0
 
     SetPlayerBaseCostumeRetail(CharInfo->BaseCostume);             // +0x2a8 FUN_004c3d20
     SetPlayerComCostumeRetail(CharInfo->ComCostume);               // +0x274 FUN_004c3d80
 
     unsigned BaseId = CharInfo->BaseId;                            // +0x264
-    if ((BaseId & 0x3fffffffU) != 0)
+    if ((BaseId & 0x3fffffff) != 0)
     {
         SetPlayerStarSystemIdRetail(0);
         SetPlayerBaseIdRetail(BaseId);
@@ -638,7 +638,7 @@ bool IsCharacterInfoPlayable(CCharacterSet::CharacterInfo const* CharInfo)
     // base, or without one its system, and its ship archetype as they are; one the client's
     // universe or archetype data lacks faults later (FUN_004c4910 reads the base's system
     // through null, StarSysEnter FUN_005545a0 the system, SpawnPlayerShip the ship).
-    if ((CharInfo->BaseId & 0x3fffffffU) != 0)
+    if ((CharInfo->BaseId & 0x3fffffff) != 0)
     {
         if (Universe::get_base(CharInfo->BaseId) == nullptr)
             return false;
@@ -647,7 +647,7 @@ bool IsCharacterInfoPlayable(CCharacterSet::CharacterInfo const* CharInfo)
     {
         return false;
     }
-    if ((CharInfo->ShipArchetype & 0x3fffffffU) != 0 &&
+    if ((CharInfo->ShipArchetype & 0x3fffffff) != 0 &&
         Archetype::GetShip(CharInfo->ShipArchetype) == nullptr)
         return false;
     return true;
@@ -704,11 +704,11 @@ void NotifyCharacterSelectComplete(unsigned const Response4[4])
 {
     // FUN_005ab380 after its first store (CLoginMgr+0x21c = 1, done by
     // CLoginMgr::OnCharacterSelectResponse). The response is read without a null test.
-    SetPlayerRepVibeRetail(static_cast<int>(Response4[0])); // FUN_004c4680
+    SetPlayerRepVibeRetail((int)Response4[0]); // FUN_004c4680
 
     if (!SinglePlayer())
     {
-        Reputation::Vibe::SetClientID(static_cast<int>(Response4[0]), GetPlayerConnectionId());
+        Reputation::Vibe::SetClientID((int)Response4[0], GetPlayerConnectionId());
     }
 
     // Both paths store +8 / +0xc into DAT_0067ecd8 / DAT_0067ecdc, the low and high dwords of

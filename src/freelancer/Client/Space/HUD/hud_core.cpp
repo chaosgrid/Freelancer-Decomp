@@ -91,17 +91,17 @@ void HudSampleShieldHitPoints(CEqObj* Object, float* OutMax, float* OutCur, bool
             // Cap stays on the FPU; the floor goes through ftol and is stored back as a float.
             // The product of two floats is exact in a double.
             float const Cap = Shield->GetMaxHitPoints();
-            int const FloorInt = static_cast<int>(static_cast<double>(Shield->OfflineThreshold) *
-                                                  static_cast<double>(Cap));
-            float const Floor = static_cast<float>(FloorInt);
+            int const FloorInt = (int)((double)Shield->OfflineThreshold *
+                                                  (double)Cap);
+            float const Floor = (float)FloorInt;
 
             // A difference that is >= 0 or unordered is kept; anything below 0 becomes 0.
-            double Spare = static_cast<double>(Cap) - static_cast<double>(Floor);
+            double Spare = (double)Cap - (double)Floor;
             if (Spare < 0.0)
             {
                 Spare = 0.0;
             }
-            *OutMax = static_cast<float>(Spare + static_cast<double>(*OutMax));
+            *OutMax = (float)(Spare + (double)(*OutMax));
 
             if (Shield->IsActive() && OutAnyActive != nullptr)
             {
@@ -110,13 +110,13 @@ void HudSampleShieldHitPoints(CEqObj* Object, float* OutMax, float* OutCur, bool
 
             if (Shield->IsFunctioning())
             {
-                double Left = static_cast<double>(Shield->GetHitPoints()) -
-                              static_cast<double>(Floor);
+                double Left = (double)Shield->GetHitPoints() -
+                              (double)Floor;
                 if (Left < 0.0)
                 {
                     Left = 0.0;
                 }
-                *OutCur = static_cast<float>(Left + static_cast<double>(*OutCur));
+                *OutCur = (float)(Left + (double)(*OutCur));
             }
         }
         Item = Object->EquipManager.Traverse(Walk);
@@ -147,7 +147,7 @@ namespace
     // LAB_004d4af0 sets it to -1 and nothing else writes it. -1 equals FUN_00403ea0's "current
     // list" key DAT_0061648c, so the flush takes the container of the current material key, the
     // one the chips were just queued on.
-    unsigned long G_HudCoreListKey = 0xffffffffu;
+    unsigned long G_HudCoreListKey = 0xffffffff;
 }
 
 HUD_Core::HUD_Core(INI_Reader& /*Reader*/)
@@ -264,35 +264,35 @@ bool HUD_Core::OnEvent(unsigned MsgId)
 void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
 {
     // FUN_004d5410. The surface size is read as signed.
-    int const SurfaceWidth = static_cast<int>(G_RenderSurfaceWidth);
-    int const SurfaceHeight = static_cast<int>(G_RenderSurfaceHeight);
+    int const SurfaceWidth = (int)G_RenderSurfaceWidth;
+    int const SurfaceHeight = (int)G_RenderSurfaceHeight;
 
     float const HalfThickness =
-        static_cast<float>(static_cast<double>(SurfaceHeight) * kHalfThicknessPerLine);
+        (float)((double)SurfaceHeight * kHalfThicknessPerLine);
     // Port-only Hor+: the bars keep their 4:3 size (height-scaled) and stay centred on the
     // full surface below (retail: the segment width from the surface width itself).
-    int const SegmentWidth = static_cast<int>(WidescreenEquivalentSurfaceWidth() * kSegmentWidthA *
+    int const SegmentWidth = (int)(WidescreenEquivalentSurfaceWidth() * kSegmentWidthA *
                                               kSegmentWidthB); // ftol
     int const SpanInt = SegmentWidth << 4;
-    double const SegmentWidthD = static_cast<double>(SegmentWidth);
-    float const FirstChip = static_cast<float>(SegmentWidthD * kFirstChipScale);
-    float const Span = static_cast<float>(SpanInt);
-    float const HalfSpan = static_cast<float>(static_cast<double>(SpanInt) * kHalf);
+    double const SegmentWidthD = (double)SegmentWidth;
+    float const FirstChip = (float)(SegmentWidthD * kFirstChipScale);
+    float const Span = (float)SpanInt;
+    float const HalfSpan = (float)((double)SpanInt * kHalf);
 
     // DAT_006101d8 is the constant {no texture, UV 0,0,1,1} descriptor (never written).
     ScreenQuadSetMaterialKey(DACOM_CRC::GetCRC32("core_bars"));
     ScreenQuadBeginBatchFrame(G_ScreenQuadDefaultFrame, 0, false);
 
-    float Left = static_cast<float>(
-        (static_cast<double>(SurfaceWidth / 2) - static_cast<double>(HalfSpan)) +
+    float Left = (float)(
+        ((double)(SurfaceWidth / 2) - (double)HalfSpan) +
         SegmentWidthD * kHalf);
-    float const Y0 = static_cast<float>(static_cast<double>(DesignY) * kDesignLineToScreen *
-                                        static_cast<double>(SurfaceHeight));
-    float Right = static_cast<float>(static_cast<double>(Left) + static_cast<double>(FirstChip));
-    float const Y1 = static_cast<float>(static_cast<double>(HalfThickness) * 2.0 +
-                                        static_cast<double>(Y0));
-    float const FillEnd = static_cast<float>(
-        static_cast<double>(Span) * static_cast<double>(Ratio) + static_cast<double>(Left));
+    float const Y0 = (float)((double)DesignY * kDesignLineToScreen *
+                                        (double)SurfaceHeight);
+    float Right = (float)((double)Left + (double)FirstChip);
+    float const Y1 = (float)((double)HalfThickness * 2.0 +
+                                        (double)Y0);
+    float const FillEnd = (float)(
+        (double)Span * (double)Ratio + (double)Left);
 
     if (Right > FillEnd)
     {
@@ -302,13 +302,13 @@ void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
     // One record per chip, appended inline into the node FUN_00402e30 returned (growth to
     // count + 1 + 0x20 past the capacity), with no test of its extents: {old left, Y0, right,
     // Y1, 1.0f, 1.0f, 0, 0, 1, 1, the colour dword}.
-    float const Step = static_cast<float>(SegmentWidth);
+    float const Step = (float)SegmentWidth;
     int Chip = 0;
     do
     {
         float const ChipLeft = Left;
-        double const NextLeft = static_cast<double>(Step) + static_cast<double>(Left);
-        Left = static_cast<float>(NextLeft);
+        double const NextLeft = (double)Step + (double)Left;
+        Left = (float)NextLeft;
         FScreenQuadRecord Record;
         Record.X0 = ChipLeft;
         Record.Y0 = Y0;
@@ -323,13 +323,13 @@ void HUD_Core::DrawBars(float DesignY, unsigned long Color, float Ratio)
         Record.ColorBits = Color;
         ScreenQuadAppendRecord(Record);
         // Only a strictly greater (ordered) next left edge ends the row.
-        if (NextLeft > static_cast<double>(FillEnd))
+        if (NextLeft > (double)FillEnd)
         {
             break;
         }
-        double const NextRight = static_cast<double>(Step) + static_cast<double>(Right);
-        Right = static_cast<float>(NextRight);
-        if (NextRight > static_cast<double>(FillEnd))
+        double const NextRight = (double)Step + (double)Right;
+        Right = (float)NextRight;
+        if (NextRight > (double)FillEnd)
         {
             Right = FillEnd;
         }
@@ -398,10 +398,10 @@ void HUD_Core::Draw()
     float PowerRatio = 0.0f;
     if (!(Ship->MaxPower <= 0.0f))
     {
-        PowerRatio = static_cast<float>(static_cast<double>(Ship->Power) /
-                                        static_cast<double>(Ship->MaxPower));
+        PowerRatio = (float)((double)Ship->Power /
+                                        (double)Ship->MaxPower);
     }
-    DrawBars(735.0f, 0xffa7a15eu, PowerRatio);
+    DrawBars(735.0f, 0xffa7a15e, PowerRatio);
 
     // Shield, through the IObjInspectImpl's CBase (+0xc) object.
     CBase* const Base = static_cast<CBase*>(static_cast<IObjInspectImpl*>(Player));
@@ -416,14 +416,14 @@ void HUD_Core::Draw()
     float ShieldRatio = 0.0f;
     if (ShieldMax > 0.0f)
     {
-        double const Quotient = static_cast<double>(ShieldCur) / static_cast<double>(ShieldMax);
-        ShieldRatio = static_cast<float>(Quotient);
+        double const Quotient = (double)ShieldCur / (double)ShieldMax;
+        ShieldRatio = (float)Quotient;
         if (Quotient > 1.0)
         {
             ShieldRatio = 1.0f;
         }
     }
-    DrawBars(745.0f, 0xff3e3db5u, ShieldRatio);
+    DrawBars(745.0f, 0xff3e3db5, ShieldRatio);
 
     // Hull.
     if (Base == nullptr)
@@ -440,7 +440,7 @@ void HUD_Core::Draw()
         return;
     }
     float const Hull = static_cast<CSimple*>(HullObject)->get_relative_health();
-    DrawBars(755.0f, 0xff782a33u, Hull);
+    DrawBars(755.0f, 0xff782a33, Hull);
 
     // Speed along the ship's forward axis (orientation column 2), the tradelane speed in a
     // lane, capped at 300 in cruise, then pushed away from 0 to +-1.
@@ -456,10 +456,10 @@ void HUD_Core::Draw()
         float const AxisY = Ship->Orientation.E[1][2]; // +0x1c
         float const AxisZ = Ship->Orientation.E[2][2]; // +0x28
         Vector const Velocity = Ship->get_velocity();
-        double Dot = static_cast<double>(AxisZ) * static_cast<double>(Velocity.z) +
-                     static_cast<double>(AxisY) * static_cast<double>(Velocity.y);
-        Dot += static_cast<double>(AxisX) * static_cast<double>(Velocity.x);
-        Speed = static_cast<float>(-Dot);
+        double Dot = (double)AxisZ * (double)Velocity.z +
+                     (double)AxisY * (double)Velocity.y;
+        Dot += (double)AxisX * (double)Velocity.x;
+        Speed = (float)(-Dot);
         if (Ship->is_cruise_active() && Speed > 300.0f)
         {
             Speed = 300.0f;
@@ -473,11 +473,11 @@ void HUD_Core::Draw()
         Speed = 1.0f;
         bRounded = true;
     }
-    if (!bRounded && static_cast<double>(Speed) < -1.0e-5 && Speed > -1.0f)
+    if (!bRounded && (double)Speed < -1.0e-5 && Speed > -1.0f)
     {
         Speed = -1.0f;
     }
-    int const SpeedInt = static_cast<int>(Speed); // ftol
+    int const SpeedInt = (int)Speed; // ftol
 
     char Text[32];
     if (LastVelocity != SpeedInt)
@@ -501,7 +501,7 @@ void HUD_Core::Draw()
     {
         ThrustRatio = (double)Ship->ThrustPower / (double)Ship->MaxThrustPower;
     }
-    int const Thrust = static_cast<int>(ThrustRatio * 100.0); // ftol
+    int const Thrust = (int)(ThrustRatio * 100.0); // ftol
     if (LastThrust != Thrust)
     {
         LastThrust = Thrust;

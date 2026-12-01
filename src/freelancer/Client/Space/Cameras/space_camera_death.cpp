@@ -54,9 +54,9 @@ namespace
     double RandomShakeAngle(float Amplitude)
     {
         const float Low = -Amplitude;
-        const double Fraction = static_cast<double>(rand()) * static_cast<double>(kRandToUnit);
-        return Fraction * (static_cast<double>(Amplitude) - static_cast<double>(Low)) +
-               static_cast<double>(Low);
+        const double Fraction = (double)rand() * (double)kRandToUnit;
+        return Fraction * ((double)Amplitude - (double)Low) +
+               (double)Low;
     }
 
     // The two shake loops: the same three-iteration rotation over a different pair of rows. The
@@ -69,10 +69,10 @@ namespace
         {
             const float A = M.E[0][I];
             const float B = M.E[2][I];
-            M.E[0][I] = static_cast<float>(Sine * static_cast<double>(B) +
-                                           static_cast<double>(A) * static_cast<double>(Cosine));
-            M.E[2][I] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(B) -
-                                           static_cast<double>(A) * Sine);
+            M.E[0][I] = (float)(Sine * (double)B +
+                                           (double)A * (double)Cosine);
+            M.E[2][I] = (float)((double)Cosine * (double)B -
+                                           (double)A * Sine);
         }
     }
 
@@ -84,10 +84,10 @@ namespace
         {
             const float A = M.E[0][I];
             const float B = M.E[1][I];
-            M.E[0][I] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(A) -
-                                           Sine * static_cast<double>(B));
-            M.E[1][I] = static_cast<float>(static_cast<double>(Cosine) * static_cast<double>(B) +
-                                           static_cast<double>(A) * Sine);
+            M.E[0][I] = (float)((double)Cosine * (double)A -
+                                           Sine * (double)B);
+            M.E[1][I] = (float)((double)Cosine * (double)B +
+                                           (double)A * Sine);
         }
     }
 
@@ -139,7 +139,7 @@ void FDeathCamera::Attach(IObjRW* Object)
         static_cast<CShip const*>(static_cast<IObjInspectImpl*>(Watchee)->Object);
     if (EqObj != nullptr)
     {
-        const unsigned TypeWord = static_cast<unsigned>(EqObj->ObjectClass);
+        const unsigned TypeWord = (unsigned)EqObj->ObjectClass;
         CSolar const* const AtmosphereSolar = EqObj->AtmosphereSolar;
         if ((TypeWord & kEqObjShipTypeMask) == kEqObjShipTypeMask && AtmosphereSolar != nullptr)
         {
@@ -161,17 +161,17 @@ void FDeathCamera::Attach(IObjRW* Object)
     const double Y = DriftDirection.y;
     const double Z = DriftDirection.z;
     const double Length = sqrt((X * X + Y * Y) + Z * Z);
-    if (!(Length > static_cast<double>(MaxDriftSpeed)))
+    if (!(Length > (double)MaxDriftSpeed))
         return;
 
     // inv*y and inv*z are rounded through float temporaries; inv*x is not.
     const double Inv = 1.0 / Length;
     const double Cap = MaxDriftSpeed;
-    const float InvY = static_cast<float>(Inv * Y);
-    const float InvZ = static_cast<float>(Inv * Z);
-    DriftDirection.x = static_cast<float>(Inv * X * Cap);
-    DriftDirection.y = static_cast<float>(static_cast<double>(InvY) * Cap);
-    DriftDirection.z = static_cast<float>(static_cast<double>(InvZ) * Cap);
+    const float InvY = (float)(Inv * Y);
+    const float InvZ = (float)(Inv * Z);
+    DriftDirection.x = (float)(Inv * X * Cap);
+    DriftDirection.y = (float)((double)InvY * Cap);
+    DriftDirection.z = (float)((double)InvZ * Cap);
 }
 
 bool FDeathCamera::IsFinished()
@@ -191,29 +191,29 @@ void FDeathCamera::Update(float DeltaSeconds)
     // reachable. The UNROUNDED difference is what is compared with zero.
     if (ShakeTimer > 0.0f)
     {
-        const double Left = static_cast<double>(ShakeTimer) - static_cast<double>(DeltaSeconds);
-        ShakeTimer = static_cast<float>(Left);
+        const double Left = (double)ShakeTimer - (double)DeltaSeconds;
+        ShakeTimer = (float)Left;
         if (Left < 0.0)
             ShakeTimer = 0.0f;
     }
 
     // Elapsed death time, kept double. The shake only happens while it is strictly below 2s.
     const double Elapsed =
-        static_cast<double>(ShakeDuration) - static_cast<double>(ShakeTimer);
-    if (Elapsed < static_cast<double>(kShakeWindowSeconds))
+        (double)ShakeDuration - (double)ShakeTimer;
+    if (Elapsed < (double)kShakeWindowSeconds)
     {
         // Amplitude falls off with the SQUARE of the time left in the window; rounded to float
         // only at the end.
-        const double Scaled = (static_cast<double>(kShakeWindowSeconds) - Elapsed) *
-                              static_cast<double>(kShakeTimeScale);
-        const float Amplitude = static_cast<float>(Scaled * Scaled * kShakeAmplitudeScale);
+        const double Scaled = ((double)kShakeWindowSeconds - Elapsed) *
+                              (double)kShakeTimeScale;
+        const float Amplitude = (float)(Scaled * Scaled * kShakeAmplitudeScale);
 
         // Two rand() draws in this order: the second happens after the first rotation is applied.
         const double AngleY = RandomShakeAngle(Amplitude);
-        RotateRowsAboutY(ShakeOrientation, static_cast<float>(cos(AngleY)), sin(AngleY));
+        RotateRowsAboutY(ShakeOrientation, (float)cos(AngleY), sin(AngleY));
 
         const double AngleZ = RandomShakeAngle(Amplitude);
-        RotateRowsAboutZ(ShakeOrientation, static_cast<float>(cos(AngleZ)), sin(AngleZ));
+        RotateRowsAboutZ(ShakeOrientation, (float)cos(AngleZ), sin(AngleZ));
     }
 
     FSpaceCamera* const Base = this;
@@ -221,9 +221,9 @@ void FDeathCamera::Update(float DeltaSeconds)
     Base->World = ShakeOrientation;
 
     // The drift decays; the UNROUNDED result is compared with zero.
-    const double Speed = static_cast<double>(DriftSpeed) -
-                         static_cast<double>(DeltaSeconds) * static_cast<double>(DriftDamping);
-    DriftSpeed = static_cast<float>(Speed);
+    const double Speed = (double)DriftSpeed -
+                         (double)DeltaSeconds * (double)DriftDamping;
+    DriftSpeed = (float)Speed;
     Base->bViewDirty = 1;
     if (Speed < 0.0)
         DriftSpeed = 0.0f;
@@ -231,15 +231,15 @@ void FDeathCamera::Update(float DeltaSeconds)
     // One step along the drift direction with the speed AFTER the decay (reloaded from memory).
     // step*dir.y and step*dir.z are rounded through float temporaries, step*dir.x is not. The
     // accumulator -- not the base position -- becomes the world position.
-    const double Step = static_cast<double>(DeltaSeconds) * static_cast<double>(DriftSpeed);
-    const float StepY = static_cast<float>(Step * static_cast<double>(DriftDirection.y));
-    const float StepZ = static_cast<float>(Step * static_cast<double>(DriftDirection.z));
-    DriftPosition.x = static_cast<float>(Step * static_cast<double>(DriftDirection.x) +
-                                               static_cast<double>(DriftPosition.x));
-    DriftPosition.y = static_cast<float>(static_cast<double>(StepY) +
-                                               static_cast<double>(DriftPosition.y));
-    DriftPosition.z = static_cast<float>(static_cast<double>(StepZ) +
-                                               static_cast<double>(DriftPosition.z));
+    const double Step = (double)DeltaSeconds * (double)DriftSpeed;
+    const float StepY = (float)(Step * (double)DriftDirection.y);
+    const float StepZ = (float)(Step * (double)DriftDirection.z);
+    DriftPosition.x = (float)(Step * (double)DriftDirection.x +
+                                               (double)DriftPosition.x);
+    DriftPosition.y = (float)((double)StepY +
+                                               (double)DriftPosition.y);
+    DriftPosition.z = (float)((double)StepZ +
+                                               (double)DriftPosition.z);
 
     Base->WorldPos = DriftPosition;
     Base->bViewDirty = 1;

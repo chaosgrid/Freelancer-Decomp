@@ -80,7 +80,7 @@ namespace
     // FUN_00568fd0.
     int __cdecl CompareRankUp(void const* A, void const* B)
     {
-        return static_cast<int>(ElementOf(A)->Rank - ElementOf(B)->Rank);
+        return (int)(ElementOf(A)->Rank - ElementOf(B)->Rank);
     }
 
     // FUN_00568fb0.
@@ -114,7 +114,7 @@ namespace
     // FUN_005690b0.
     int __cdecl CompareRankDown(void const* A, void const* B)
     {
-        return static_cast<int>(ElementOf(B)->Rank - ElementOf(A)->Rank);
+        return (int)(ElementOf(B)->Rank - ElementOf(A)->Rank);
     }
 
     // FUN_005690d0.
@@ -177,12 +177,12 @@ namespace
     {
         if (bLive)
         {
-            Button->Flags = static_cast<unsigned char>(Button->Flags | kWin3DActive);
+            Button->Flags = (unsigned char)(Button->Flags | kWin3DActive);
             Button->bInteractive = 1;
         }
         else
         {
-            Button->Flags = static_cast<unsigned char>(Button->Flags & ~kWin3DActive);
+            Button->Flags = (unsigned char)(Button->Flags & ~kWin3DActive);
             Button->bInteractive = 0;
         }
     }
@@ -354,9 +354,9 @@ bool PageCharacterSelect::Create(Win3D* NewParent, void* /*Payload*/)
     CharacterScroll->SetBarColors(ChromeColor(), ChromeColor());
     CharacterScroll->SetRange(
         0.0f,
-        static_cast<float>(static_cast<unsigned>(EdgeCount(CharacterTable->RowEdges) - 1)));
+        (float)(unsigned)(EdgeCount(CharacterTable->RowEdges) - 1));
     CharacterScroll->SetPage(
-        static_cast<float>(static_cast<unsigned>(EdgeCount(CharacterTable->RowEdges) - 1)));
+        (float)(unsigned)(EdgeCount(CharacterTable->RowEdges) - 1));
     CharacterScroll->SetStep(1.0f);
     CharacterScroll->SetValue(0.0f);
     ServerDetails->SetAutoScrollbar(true);
@@ -427,7 +427,7 @@ bool PageCharacterSelect::Create(Win3D* NewParent, void* /*Payload*/)
         AppendJustify(ServerDetails, TextJustifyLeft);
         AppendStyle(ServerDetails, 0x76ec);
         RenderDisplayList Description;
-        AppendTextAsRdl(Server.Description.c_str(), static_cast<unsigned>(Server.Description.size()),
+        AppendTextAsRdl(Server.Description.c_str(), (unsigned)Server.Description.size(),
                         Description, false);
         ServerDetails->AppendContent(Description);
         AppendParagraph(ServerDetails);
@@ -460,11 +460,11 @@ bool PageCharacterSelect::Create(Win3D* NewParent, void* /*Payload*/)
 
     // Retail inlines UpdateButtons' body here.
     NewCharacter->Flags =
-        static_cast<unsigned char>(NewCharacter->Flags | kWin3DActive | kWin3DVisible);
+        (unsigned char)(NewCharacter->Flags | kWin3DActive | kWin3DVisible);
     LoadCharacter->Flags =
-        static_cast<unsigned char>(LoadCharacter->Flags | kWin3DActive | kWin3DVisible);
+        (unsigned char)(LoadCharacter->Flags | kWin3DActive | kWin3DVisible);
     DeleteCharacter->Flags =
-        static_cast<unsigned char>(DeleteCharacter->Flags | kWin3DActive | kWin3DVisible);
+        (unsigned char)(DeleteCharacter->Flags | kWin3DActive | kWin3DVisible);
     UpdateButtons();
 
     SlideT = -1.0;
@@ -548,13 +548,13 @@ void PageCharacterSelect::RebuildTable()
     CharacterTable->ClearSelection();
 
     // The scroll bar is shown only when the roster does not fit.
-    int const CharacterCount = static_cast<int>(G_LoginMgr.Characters.count());
-    unsigned const RowCount = static_cast<unsigned>(EdgeCount(CharacterTable->RowEdges));
-    CharacterScroll->SetRange(0.0f, static_cast<float>(CharacterCount));
-    int const VisibleRows = static_cast<int>(RowCount) - 1;
-    CharacterScroll->SetPage(static_cast<float>(VisibleRows));
+    int const CharacterCount = (int)G_LoginMgr.Characters.count();
+    unsigned const RowCount = (unsigned)EdgeCount(CharacterTable->RowEdges);
+    CharacterScroll->SetRange(0.0f, (float)CharacterCount);
+    int const VisibleRows = (int)RowCount - 1;
+    CharacterScroll->SetPage((float)VisibleRows);
     CharacterScroll->SetStep(1.0f);
-    FirstVisible = static_cast<int>(CharacterScroll->GetValue());
+    FirstVisible = (int)CharacterScroll->GetValue();
     if (CharacterCount > VisibleRows)
         ShowWin3D(CharacterScroll);
     else
@@ -562,16 +562,16 @@ void PageCharacterSelect::RebuildTable()
 
     // Retail uses an _alloca'd array; its operator== against +0x399 after each fetch has no
     // effect and is not ported.
-    std::vector<CCharacterSet::CharacterInfo*> Characters(static_cast<size_t>(CharacterCount));
+    std::vector<CCharacterSet::CharacterInfo*> Characters((size_t)CharacterCount);
     for (int Index = 0; Index < CharacterCount; ++Index)
-        Characters[static_cast<size_t>(Index)] = G_LoginMgr.CharacterAt(Index);
+        Characters[(size_t)Index] = G_LoginMgr.CharacterAt(Index);
 
     if (CharacterCount != 0)
     {
         FCharacterCompare const Compare = bAscending[SortColumn] != 0
                                               ? kAscendingCompare[SortColumn]
                                               : kDescendingCompare[SortColumn];
-        qsort(Characters.data(), static_cast<size_t>(CharacterCount),
+        qsort(Characters.data(), (size_t)CharacterCount,
               sizeof(CCharacterSet::CharacterInfo*), Compare);
     }
     else
@@ -584,7 +584,7 @@ void PageCharacterSelect::RebuildTable()
     {
         if (Row >= RowCount)
             return;
-        CCharacterSet::CharacterInfo* const Character = Characters[static_cast<size_t>(Index)];
+        CCharacterSet::CharacterInfo* const Character = Characters[(size_t)Index];
         if (Character != nullptr)
         {
             FillRow(Row, Character);
@@ -722,7 +722,7 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     {
         // A click on the table: the selection moves to the clicked row's character; the new and
         // the old row are redrawn.
-        if (static_cast<uintptr_t>(A) != reinterpret_cast<uintptr_t>(CharacterTable))
+        if ((uintptr_t)A != reinterpret_cast<uintptr_t>(CharacterTable))
             return false;
         CHARACTER_ID const OldSelection = SelectedCharacter;
         SelectedCharacter = G_NoCharacterId;
@@ -737,7 +737,7 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
 
                 CCharacterSet::CharacterInfo* NewOne = nullptr;
                 CCharacterSet::CharacterInfo* OldOne = nullptr;
-                int const Count = static_cast<int>(G_LoginMgr.Characters.count());
+                int const Count = (int)G_LoginMgr.Characters.count();
                 for (int Index = 0; Index < Count; ++Index)
                 {
                     if (NewOne != nullptr && OldOne != nullptr)
@@ -817,13 +817,13 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     {
         // A header click: the sort column or its direction, the headers redrawn, the table
         // rebuilt (RebuildTable's body inline, the leftover rows through ClearRow).
-        if (static_cast<uintptr_t>(A) != reinterpret_cast<uintptr_t>(CharacterTable))
+        if ((uintptr_t)A != reinterpret_cast<uintptr_t>(CharacterTable))
             return false;
-        unsigned const Column = B & 0xffffu;
-        if ((B & 0xffff0000u) != 0 || Column >= 5)
+        unsigned const Column = B & 0xffff;
+        if ((B & 0xffff0000) != 0 || Column >= 5)
             return false;
         if (Column == SortColumn)
-            bAscending[Column] = static_cast<unsigned char>(bAscending[Column] == 0);
+            bAscending[Column] = (unsigned char)(bAscending[Column] == 0);
         else
             SortColumn = Column;
         for (unsigned Header = 0; Header < 5; ++Header)
@@ -831,27 +831,27 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         CharacterTable->GetRow(0)->bHoverable = 0;
         CharacterTable->ClearSelection();
 
-        int const CharacterCount = static_cast<int>(G_LoginMgr.Characters.count());
-        unsigned const RowCount = static_cast<unsigned>(EdgeCount(CharacterTable->RowEdges));
-        CharacterScroll->SetRange(0.0f, static_cast<float>(CharacterCount));
-        int const VisibleRows = static_cast<int>(RowCount) - 1;
-        CharacterScroll->SetPage(static_cast<float>(VisibleRows));
+        int const CharacterCount = (int)G_LoginMgr.Characters.count();
+        unsigned const RowCount = (unsigned)EdgeCount(CharacterTable->RowEdges);
+        CharacterScroll->SetRange(0.0f, (float)CharacterCount);
+        int const VisibleRows = (int)RowCount - 1;
+        CharacterScroll->SetPage((float)VisibleRows);
         CharacterScroll->SetStep(1.0f);
-        FirstVisible = static_cast<int>(CharacterScroll->GetValue());
+        FirstVisible = (int)CharacterScroll->GetValue();
         if (CharacterCount > VisibleRows)
             ShowWin3D(CharacterScroll);
         else
             HideWin3D(CharacterScroll);
 
-        std::vector<CCharacterSet::CharacterInfo*> Characters(static_cast<size_t>(CharacterCount));
+        std::vector<CCharacterSet::CharacterInfo*> Characters((size_t)CharacterCount);
         for (int Index = 0; Index < CharacterCount; ++Index)
-            Characters[static_cast<size_t>(Index)] = G_LoginMgr.CharacterAt(Index);
+            Characters[(size_t)Index] = G_LoginMgr.CharacterAt(Index);
         if (CharacterCount != 0)
         {
             FCharacterCompare const Compare = bAscending[SortColumn] != 0
                                                   ? kAscendingCompare[SortColumn]
                                                   : kDescendingCompare[SortColumn];
-            qsort(Characters.data(), static_cast<size_t>(CharacterCount),
+            qsort(Characters.data(), (size_t)CharacterCount,
                   sizeof(CCharacterSet::CharacterInfo*), Compare);
         }
         else
@@ -864,7 +864,7 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         {
             if (Row >= RowCount)
                 return true;
-            CCharacterSet::CharacterInfo* const Character = Characters[static_cast<size_t>(Index)];
+            CCharacterSet::CharacterInfo* const Character = Characters[(size_t)Index];
             if (Character != nullptr)
             {
                 FillRow(Row, Character);
@@ -884,7 +884,7 @@ bool PageCharacterSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     if (Msg == kWinMsgDoubleClick)
     {
         // A double click on the table loads.
-        if (static_cast<uintptr_t>(A) != reinterpret_cast<uintptr_t>(CharacterTable))
+        if ((uintptr_t)A != reinterpret_cast<uintptr_t>(CharacterTable))
             return false;
         BeginLeave();
         LeaveDirection = kCharSelectLeaveLoad;
@@ -966,9 +966,9 @@ void PageCharacterSelect::Update()
 
         if (SlideT < 0.0)
         {
-            Vector const Along = {static_cast<float>(SlideT), 0.0f, 0.0f};
-            float const Against[3] = {static_cast<float>(-SlideT), 0.0f, 0.0f};
-            Vector const Up = {0.0f, static_cast<float>(SlideT), 0.0f};
+            Vector const Along = {(float)SlideT, 0.0f, 0.0f};
+            float const Against[3] = {(float)(-SlideT), 0.0f, 0.0f};
+            Vector const Up = {0.0f, (float)SlideT, 0.0f};
             LoadCharacter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Along), 0);
             NewCharacter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Along), 0);
             DeleteCharacter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Along), 0);
@@ -1006,7 +1006,7 @@ void PageCharacterSelect::Update()
             ShowWin3D(Motd);
             ShowWin3D(Title);
             ShowWin3D(CharacterTable);
-            int const Count = static_cast<int>(G_LoginMgr.Characters.count());
+            int const Count = (int)G_LoginMgr.Characters.count();
             if (Count > EdgeCount(CharacterTable->RowEdges) - 1)
                 ShowWin3D(CharacterScroll);
             else
@@ -1038,8 +1038,8 @@ void PageCharacterSelect::Update()
         // At or below -0.9, or unordered, the leave ends.
         if (SlideT > -0.9)
         {
-            Vector const Along = {static_cast<float>(SlideT), 0.0f, 0.0f};
-            float const Negated = static_cast<float>(-SlideT);
+            Vector const Along = {(float)SlideT, 0.0f, 0.0f};
+            float const Negated = (float)(-SlideT);
             LoadCharacter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Along), 0);
             NewCharacter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Along), 0);
             DeleteCharacter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Along), 0);
@@ -1086,7 +1086,7 @@ void PageCharacterSelect::Update()
                 memset(&G_CharacterCreateSelection, 0, sizeof(G_CharacterCreateSelection));
                 G_CharacterCreateSelection.FactionIndex = 0;
                 FNewCharFaction const& Faction =
-                    G_LoginMgr.GetFactions()[static_cast<size_t>(
+                    G_LoginMgr.GetFactions()[(size_t)(
                         G_CharacterCreateSelection.FactionIndex)];
                 G_CharacterCreateSelection.Info.FactionId = Faction.NicknameId;
                 G_CharacterCreateSelection.Info.BaseId = *Faction.Bases.begin();

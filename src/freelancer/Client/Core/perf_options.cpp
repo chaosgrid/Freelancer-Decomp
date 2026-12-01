@@ -64,7 +64,7 @@ namespace
     // ftol() truncates toward zero; retail relies on that everywhere below.
     int Ftol(float Value)
     {
-        return static_cast<int>(Value);
+        return (int)Value;
     }
 
     // ------------------------------------------------------------------
@@ -87,7 +87,7 @@ namespace
     {
         // floor(2 * (1 - v)) in double, as on the x87 stack.
         G_Slots[kPerfSlotSoundLevelOfDetail] = Value;
-        SetClientSoundLod(static_cast<int>(floor(2.0 * (1.0 - static_cast<double>(Value)))));
+        SetClientSoundLod((int)floor(2.0 * (1.0 - (double)Value)));
     }
 
     void ApplyUse3dSounds(float Value)  // LAB_005b6240 — DAT_0067ed20
@@ -109,7 +109,7 @@ namespace
     {
         // DAT_005ca230 / DAT_005c75e0; the product and sum stay on the x87 stack, so they are not
         // rounded to float.
-        G_MaxSubmittedSounds = static_cast<int>(static_cast<double>(Value) * 100.0 + 0.5);
+        G_MaxSubmittedSounds = (int)((double)Value * 100.0 + 0.5);
     }
 
     void ApplyEnableTooltips(float Value) { G_bEnableTooltips = Value > 0.5f; }  // LAB_005b37e0
@@ -129,16 +129,16 @@ namespace
     // LAB_004f7090 (DAT_005c89b8 is the double 1.0).
     void ApplyGenericEffectPerf(float Value)
     {
-        G_GenericEffectPerf = static_cast<float>(1.0 - static_cast<double>(Value));
+        G_GenericEffectPerf = (float)(1.0 - (double)Value);
     }
     void ApplySunEffect(float Value) // LAB_00510bf0 — DAT_0067509c
     {
         // 1.33333 is the double DAT_005db640, not 4/3. Retail stores the float and keeps the
         // unrounded Q on the FPU for the loop.
-        double Q = static_cast<double>(Value) * 1.33333;
+        double Q = (double)Value * 1.33333;
         if (Q > 1.0)
             Q = 1.0;
-        G_SunEffectQuality = static_cast<float>(Q);
+        G_SunEffectQuality = (float)Q;
 
         // Every star of the list DAT_00675180 (StarSphereList): its sun body (+0x14) gets
         // LodReduction (+0x2b8) = ftol(MaxLod (+0x2b4) * (1.0f - Q) + 0.5f). No null tests.
@@ -147,7 +147,7 @@ namespace
         for (FStarSphereListNode* Node = Sentinel->Next; Node != Sentinel; Node = Node->Next)
         {
             FSunEffectBody* const Body = Node->Sphere->SunBody;
-            Body->LodReduction = static_cast<int>(static_cast<double>(Body->MaxLod) * Keep + 0.5);
+            Body->LodReduction = (int)((double)Body->MaxLod * Keep + 0.5);
         }
     }
 
@@ -158,7 +158,7 @@ namespace
         if (DALib::g_MaterialLib == nullptr)
             return;
         unsigned long bEnabled = 1;
-        if (!(static_cast<double>(Value) > 0.999))
+        if (!((double)Value > 0.999))
             bEnabled = 0;
         DALib::g_MaterialLib->SetGlobalRecordValue(RecordIndex, &bEnabled);
         DALib::g_MaterialLib->ResolveTexturesGroup(0, 0.0f);
@@ -207,10 +207,10 @@ namespace
         int bLowVidMem = 0;
         IRenderPipeline* Pipe = DALib::g_Pipeline;
         if (Pipe->QueryDeviceAbility(3, &VidMem) >= 0)
-            bLowVidMem = ((VidMem & 0xfff00000u) < 0x01100000u) ? 1 : 0;
+            bLowVidMem = ((VidMem & 0xfff00000) < 0x01100000) ? 1 : 0;
 
         // Each flag is "v > double constant".
-        double const V = static_cast<double>(Value);
+        double const V = (double)Value;
         int const bHighDetail = (V > 0.6 && bLowVidMem == 0) ? 1 : 0; // DAT_005d5068
         int const bPipelineState4 = (V > 0.5) ? 1 : 0;                // DAT_005c75e8
         unsigned long Record0 = (V > 0.4) ? 1 : 0;                    // DAT_005e7028
@@ -254,17 +254,17 @@ namespace
     void ApplyLevelOfDetail(float Value)  // LAB_005b4560 (thiscall on the option, RET 4)
     {
         // 0.75 is DAT_005debf8; a NaN v is not low.
-        bool const bLow = static_cast<double>(Value) < 0.75;
+        bool const bLow = (double)Value < 0.75;
         G_bLevelOfDetailLow = bLow;
 
         // All on the x87 stack, then rounded once to float. Constants: 4/3 DAT_005e6fd8,
         // 0.5 DAT_005c75e8, 4.0 DAT_005db628, 1.0 DAT_005c89b8.
         double Scale = 0.0;
         if (bLow)
-            Scale = static_cast<double>(Value) * (4.0 / 3.0) * 0.5 + 0.5;
+            Scale = (double)Value * (4.0 / 3.0) * 0.5 + 0.5;
         else
-            Scale = (static_cast<double>(Value) - 0.75) * 4.0 + 1.0;
-        G_LevelOfDetailScale = static_cast<float>(Scale);
+            Scale = ((double)Value - 0.75) * 4.0 + 1.0;
+        G_LevelOfDetailScale = (float)Scale;
 
         Archetype::CliObjSetArchLodGlobals(bLow ? 1 : 0, G_LevelOfDetailScale); // FUN_004022b0
 
@@ -362,7 +362,7 @@ namespace
                 if (Hr3 >= 0)
                 {
                     // (VidMem & 0xfff00000) < 0x01100000 → under ~17 MiB → 0.5
-                    if ((AbilityVidMem & 0xfff00000u) < 0x01100000u)
+                    if ((AbilityVidMem & 0xfff00000) < 0x01100000)
                         GfxScore = 0.5f; // 0x3f000000
                 }
             }
@@ -586,14 +586,14 @@ void SavePerfOptions(char const* FileName)
     // DAT_005e6dfc = 5.0f, pushed as a double.
     fprintf(File, "[PerfVersion]\nversion=%g\n", 5.0);
     fprintf(File, "SkipMachineWarnings=%s\n\n", G_bSkipMachineWarnings ? "TRUE" : "FALSE");
-    fprintf(File, "[PerfCount]\ncount=%g\n\n", static_cast<double>(kOptionCount));
+    fprintf(File, "[PerfCount]\ncount=%g\n\n", (double)kOptionCount);
     fprintf(File, "[PerfOptions]\n");
     for (unsigned Index = 0; Index < kOptionCount; ++Index)
     {
         // Retail writes only options it has applied at least once (+0x14 >= 0).
         if (G_Options[Index].Applied >= 0.f)
             fprintf(File, "%s = %.2f\n", G_Options[Index].Name,
-                    static_cast<double>(G_Options[Index].Applied));
+                    (double)G_Options[Index].Applied);
     }
     // Always written, straight from the options object.
     fprintf(File, "\n[Display]\n");

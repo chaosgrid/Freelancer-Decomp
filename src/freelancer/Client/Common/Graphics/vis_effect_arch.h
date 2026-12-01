@@ -117,7 +117,7 @@ static_assert(sizeof(FEffectArch) == 0x58, "EffectArch 0x58");
 
 // FEffectArch::Flags bit 0: the [EffectType]'s run_time is below 0 (runs until stopped). The
 // effect players hand it to the sound's SetLooping.
-static unsigned char const kEffectArchFlagLooping = 1u;
+static unsigned char const kEffectArchFlagLooping = 1;
 
 // FUN_0040eac0 (cdecl Path, bReload; caller the [Data] effects = key, with 0) --
 // binds the FxRuntime once (FUN_0042e290), then reads [Effect] (new EffectArch into the

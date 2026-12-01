@@ -79,7 +79,7 @@ namespace
         State->bIdle = 1;
         State->bFirstFramePending = 1;
         G_bMissionBriefingContinue = 0;
-        State->ParentWindow->Flags = static_cast<unsigned char>(
+        State->ParentWindow->Flags = (unsigned char)(
             State->ParentWindow->Flags & ~(kWin3DActive | kWin3DVisible));
         SetPlayerBaseIdRetail(0);
         NnSystemShutdown();
@@ -180,7 +180,7 @@ namespace
         Vector const Position = {-0.62f, 0.3f, -1.25f};
         State->ParentWindow->SetPosition(&Position);
         // Hidden until the first frame.
-        State->ParentWindow->Flags = static_cast<unsigned char>(
+        State->ParentWindow->Flags = (unsigned char)(
             State->ParentWindow->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 
@@ -264,7 +264,7 @@ namespace
             // No NN_MainButton.
             State->bFirstFramePending = 0;
             NnSystemInit(false);
-            State->ParentWindow->Flags = static_cast<unsigned char>(
+            State->ParentWindow->Flags = (unsigned char)(
                 State->ParentWindow->Flags | kWin3DActive | kWin3DVisible);
             SetPlayerBaseIdRetail(GetGameflowLocationBase());
             // The nav map's Create reads the "being built" flag. No null test on the create.
@@ -273,7 +273,7 @@ namespace
                                                    State->ParentWindow, nullptr);
             NavMap->ProcessMessage(kWinMsgShow, 0, 0);
             NavMap->Flags =
-                static_cast<unsigned char>(NavMap->Flags | kWin3DActive | kWin3DVisible);
+                (unsigned char)(NavMap->Flags | kWin3DActive | kWin3DVisible);
             G_bMissionBriefingNavMapUp = 0;
             MouseSetCursor("arrow", false);
             SetClientMouseCursorDrawFlag(1);

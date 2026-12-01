@@ -79,7 +79,7 @@ void LoadDeveloperSwitches(const char* IniPath)
             else if (Reader.is_value("run_when_inactive"))
             {
                 // Retail's only store is LoadStartupConfig's 0 (0x00562225).
-                g_display.present_when_inactive = static_cast<char>(ReadSwitch(Reader));
+                g_display.present_when_inactive = (char)ReadSwitch(Reader);
             }
             else if (Reader.is_value("menu_layout_frames"))
             {
@@ -118,6 +118,6 @@ void LoadDeveloperSwitches(const char* IniPath)
 
     LogSwitchOn(G_bDevNavMapTeleport, "nav_map_teleport");
     LogSwitchOn(G_bDevNavMapZoneOutlines, "nav_map_zone_outlines");
-    LogSwitchOn(static_cast<unsigned char>(g_display.present_when_inactive), "run_when_inactive");
+    LogSwitchOn((unsigned char)g_display.present_when_inactive, "run_when_inactive");
     LogSwitchOn(G_bUiPageLayoutFrames, "menu_layout_frames");
 }

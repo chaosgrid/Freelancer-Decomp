@@ -75,7 +75,7 @@ namespace
     // FUN_00565db0 -- column 1, the address (+0x10).
     bool CompareAddressAsc(FServerInfo const* A, FServerInfo const* B)
     {
-        return static_cast<unsigned>(A->IpAddress) < static_cast<unsigned>(B->IpAddress);
+        return (unsigned)A->IpAddress < (unsigned)B->IpAddress;
     }
 
     // FUN_00565dd0 -- column 2: known logins first; two known -> the later login time first;
@@ -100,15 +100,15 @@ namespace
     // FUN_00565e90 -- column 3 (unsigned, so pings -1 / -2 sort last).
     bool ComparePingAsc(FServerInfo const* A, FServerInfo const* B)
     {
-        return static_cast<unsigned>(A->Ping) < static_cast<unsigned>(B->Ping);
+        return (unsigned)A->Ping < (unsigned)B->Ping;
     }
 
     // FUN_00565eb0 -- column 4: players, then the maximum.
     bool ComparePlayersAsc(FServerInfo const* A, FServerInfo const* B)
     {
         if (A->PlayerCount != B->PlayerCount)
-            return static_cast<unsigned>(A->PlayerCount) < static_cast<unsigned>(B->PlayerCount);
-        return static_cast<unsigned>(A->MaxPlayers) < static_cast<unsigned>(B->MaxPlayers);
+            return (unsigned)A->PlayerCount < (unsigned)B->PlayerCount;
+        return (unsigned)A->MaxPlayers < (unsigned)B->MaxPlayers;
     }
 
     // FUN_00565ee0 -- column 5.
@@ -165,7 +165,7 @@ namespace
     // FUN_00565fa0.
     bool CompareAddressDesc(FServerInfo const* A, FServerInfo const* B)
     {
-        return static_cast<unsigned>(B->IpAddress) < static_cast<unsigned>(A->IpAddress);
+        return (unsigned)B->IpAddress < (unsigned)A->IpAddress;
     }
 
     // FUN_00565fc0.
@@ -189,15 +189,15 @@ namespace
     // FUN_00566070.
     bool ComparePingDesc(FServerInfo const* A, FServerInfo const* B)
     {
-        return static_cast<unsigned>(B->Ping) < static_cast<unsigned>(A->Ping);
+        return (unsigned)B->Ping < (unsigned)A->Ping;
     }
 
     // FUN_00566090.
     bool ComparePlayersDesc(FServerInfo const* A, FServerInfo const* B)
     {
         if (B->PlayerCount != A->PlayerCount)
-            return static_cast<unsigned>(B->PlayerCount) < static_cast<unsigned>(A->PlayerCount);
-        return static_cast<unsigned>(B->MaxPlayers) < static_cast<unsigned>(A->MaxPlayers);
+            return (unsigned)B->PlayerCount < (unsigned)A->PlayerCount;
+        return (unsigned)B->MaxPlayers < (unsigned)A->MaxPlayers;
     }
 
     // FUN_005660c0.
@@ -308,7 +308,7 @@ PageServerSelect::PageServerSelect()
     , bListRequested(0)
     , SortColumn(2)
     , bAscending{1, 1, 1, 1, 1, 1, 1, 1}
-    , SelectedServerId(0xffffffffu)
+    , SelectedServerId(0xffffffff)
     , ListStatus(3)
 {
     // FUN_0056d510. Retail leaves +0xf0..+0x114 and the images unwritten; the static object
@@ -387,9 +387,9 @@ bool PageServerSelect::Create(Win3D* NewParent, void* /*Payload*/)
 
     bListRequested = 0;
     ListStatus = 3;
-    Filter.VersionMin = static_cast<unsigned>(g_client.packed_version);
-    Filter.VersionMax = static_cast<unsigned>(g_client.packed_version);
-    SelectedServerId = 0xffffffffu;
+    Filter.VersionMin = (unsigned)g_client.packed_version;
+    Filter.VersionMax = (unsigned)g_client.packed_version;
+    SelectedServerId = 0xffffffff;
     Result = 0;
 
     Connect = static_cast<UiTextMsgButton*>(FindWidget("Connect"));
@@ -414,15 +414,15 @@ bool PageServerSelect::Create(Win3D* NewParent, void* /*Payload*/)
         NnTextControl* const VersionText = static_cast<NnTextControl*>(Version);
         IFont* const NormalFont = FindMenuFontImp("Normal");
         float const Height =
-            static_cast<float>(static_cast<unsigned>(NormalFont->GetLineHeight())) * 0.002f;
+            (float)(unsigned)NormalFont->GetLineHeight() * 0.002f;
         Vector const Position = {0.319999993f, -0.349999994f, -1.0f};
-        VersionText->Init("Normal", &Position, nullptr, 0.25f, Height, 1.0f, 0u, 1, 0, 0);
+        VersionText->Init("Normal", &Position, nullptr, 0.25f, Height, 1.0f, 0, 1, 0, 0);
         wchar_t Format[0x100];
         GetIdsStringWWithRawFallback(IDS_VERSION_FORMAT, Format, 0x100);
         unsigned const VersionWord =
-            (static_cast<unsigned>(g_client.packed_version) >> 16) & 0xffffu;
+            ((unsigned)g_client.packed_version >> 16) & 0xffff;
         wchar_t Text[0x100];
-        swprintf(Text, 0x100, Format, (VersionWord >> 8) & 0xffu, VersionWord & 0xffu);
+        swprintf(Text, 0x100, Format, (VersionWord >> 8) & 0xff, VersionWord & 0xff);
         VersionText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
         HideWin3D(Version);
     }
@@ -507,9 +507,9 @@ bool PageServerSelect::Create(Win3D* NewParent, void* /*Payload*/)
     ServerScroll->SetArrowColors(ChromeColor(), ChromeColor());
     ServerScroll->SetBarColors(ChromeColor(), ChromeColor());
     ServerScroll->SetRange(
-        0.0f, static_cast<float>(static_cast<unsigned>(EdgeCount(ServerTable->RowEdges) - 1)));
+        0.0f, (float)(unsigned)(EdgeCount(ServerTable->RowEdges) - 1));
     ServerScroll->SetPage(
-        static_cast<float>(static_cast<unsigned>(EdgeCount(ServerTable->RowEdges) - 1)));
+        (float)(unsigned)(EdgeCount(ServerTable->RowEdges) - 1));
     ServerScroll->SetStep(1.0f);
     ServerScroll->SetValue(0.0f);
     HideWin3D(ServerScroll);
@@ -576,12 +576,12 @@ bool PageServerSelect::Create(Win3D* NewParent, void* /*Payload*/)
     for (int Row = 1; Row < RowCount; ++Row)
     {
         for (unsigned Column = 0; Column < ServerTable->ColEdges.size(); ++Column)
-            ServerTable->ClearCell(static_cast<unsigned>(Row), Column);
-        FUiFastTableRow* const RowRecord = ServerTable->GetRow(static_cast<unsigned>(Row));
+            ServerTable->ClearCell((unsigned)Row, Column);
+        FUiFastTableRow* const RowRecord = ServerTable->GetRow((unsigned)Row);
         if (RowRecord != nullptr)
             RowRecord->Payload.Assign(nullptr);
-        ServerTable->GetRow(static_cast<unsigned>(Row))->bSelectable = 0;
-        ServerTable->GetRow(static_cast<unsigned>(Row))->bHoverable = 0;
+        ServerTable->GetRow((unsigned)Row)->bSelectable = 0;
+        ServerTable->GetRow((unsigned)Row)->bHoverable = 0;
     }
 
     RefreshDetailsText();
@@ -750,13 +750,13 @@ void PageServerSelect::RebuildTable()
     ServerTable->ClearSelection();
 
     // The bar is shown (unless leaving) only when the list does not fit.
-    int const ServerCount = static_cast<int>(Servers.size());
+    int const ServerCount = (int)Servers.size();
     int const RowCount = EdgeCount(ServerTable->RowEdges);
-    ServerScroll->SetRange(0.0f, static_cast<float>(ServerCount));
+    ServerScroll->SetRange(0.0f, (float)ServerCount);
     int const VisibleRows = RowCount - 1;
-    ServerScroll->SetPage(static_cast<float>(VisibleRows));
+    ServerScroll->SetPage((float)VisibleRows);
     ServerScroll->SetStep(1.0f);
-    FirstVisible = static_cast<int>(ServerScroll->GetValue());
+    FirstVisible = (int)ServerScroll->GetValue();
     if (ServerCount > VisibleRows && bLeaving == 0)
         ShowWin3D(ServerScroll);
     else
@@ -767,21 +767,21 @@ void PageServerSelect::RebuildTable()
     {
         if (Row >= RowCount)
             return;
-        FillRow(static_cast<unsigned>(Row), Servers[static_cast<size_t>(Index)]);
-        if (Servers[static_cast<size_t>(Index)]->Id == SelectedServerId)
-            ServerTable->SelectRow(static_cast<unsigned>(Row));
+        FillRow((unsigned)Row, Servers[(size_t)Index]);
+        if (Servers[(size_t)Index]->Id == SelectedServerId)
+            ServerTable->SelectRow((unsigned)Row);
     }
 
     // The rows left over are emptied (retail inlines ClearRow).
     for (; Row < RowCount; ++Row)
     {
         for (unsigned Column = 0; Column < ServerTable->ColEdges.size(); ++Column)
-            ServerTable->ClearCell(static_cast<unsigned>(Row), Column);
-        FUiFastTableRow* const RowRecord = ServerTable->GetRow(static_cast<unsigned>(Row));
+            ServerTable->ClearCell((unsigned)Row, Column);
+        FUiFastTableRow* const RowRecord = ServerTable->GetRow((unsigned)Row);
         if (RowRecord != nullptr && RowRecord->Payload.Object != nullptr)
             RowRecord->Payload.Reset();
-        ServerTable->GetRow(static_cast<unsigned>(Row))->bSelectable = 0;
-        ServerTable->GetRow(static_cast<unsigned>(Row))->bHoverable = 0;
+        ServerTable->GetRow((unsigned)Row)->bSelectable = 0;
+        ServerTable->GetRow((unsigned)Row)->bHoverable = 0;
     }
 }
 
@@ -790,7 +790,7 @@ void PageServerSelect::FillRow(unsigned Row, FServerInfo const* Server)
     // FUN_00570040. A server of another version is greyed and inert. Retail fills the columns
     // in the order 1, 3, 2, 0, 4, 5, 6, 7.
     bool const bVersionMatch =
-        Server->Version == static_cast<unsigned>(g_client.packed_version);
+        Server->Version == (unsigned)g_client.packed_version;
     bool const bSelected = Server->Id == SelectedServerId;
 
     {
@@ -813,7 +813,7 @@ void PageServerSelect::FillRow(unsigned Row, FServerInfo const* Server)
         else
         {
             std::wstringstream Stream;
-            Stream << static_cast<unsigned>(Ping) << std::ends;
+            Stream << (unsigned)Ping << std::ends;
             std::wstring const PingText = Stream.str();
             RenderDisplayList Text;
             TextNode const Node(PingText.c_str(), -1);
@@ -834,8 +834,8 @@ void PageServerSelect::FillRow(unsigned Row, FServerInfo const* Server)
 
     {
         std::wstringstream Stream;
-        Stream << static_cast<unsigned>(Server->PlayerCount) << L"/"
-               << static_cast<unsigned>(Server->MaxPlayers) << std::ends;
+        Stream << (unsigned)Server->PlayerCount << L"/"
+               << (unsigned)Server->MaxPlayers << std::ends;
         std::wstring const PlayersText = Stream.str();
         RenderDisplayList Text;
         TextNode const Node(PlayersText.c_str(), -1);
@@ -846,13 +846,13 @@ void PageServerSelect::FillRow(unsigned Row, FServerInfo const* Server)
     // "major.minor", recoloured when it is not the client's version.
     {
         std::wstringstream Stream;
-        Stream << static_cast<unsigned long>((Server->Version >> 24) & 0xffu) << L"."
-               << static_cast<unsigned long>((Server->Version >> 16) & 0xffu) << std::ends;
+        Stream << (unsigned long)((Server->Version >> 24) & 0xff) << L"."
+               << (unsigned long)((Server->Version >> 16) & 0xff) << std::ends;
         RenderDisplayList Text;
-        if (Server->Version != static_cast<unsigned>(g_client.packed_version))
+        if (Server->Version != (unsigned)g_client.packed_version)
         {
             TextRenderAttributes const Attrs = PackTextAttributes(0, 0, 0, 0, 0x1d1dbf);
-            TRANode const Tra(Attrs, 0xffffff00u, 0);
+            TRANode const Tra(Attrs, 0xffffff00, 0);
             AppendNodeClone(Text, Tra);
         }
         std::wstring const VersionText = Stream.str();
@@ -892,7 +892,7 @@ void PageServerSelect::FillRow(unsigned Row, FServerInfo const* Server)
 bool PageServerSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
 {
     // FUN_005714d0.
-    unsigned const TableId = static_cast<unsigned>(reinterpret_cast<uintptr_t>(ServerTable));
+    unsigned const TableId = (unsigned)reinterpret_cast<uintptr_t>(ServerTable);
     if (Msg == kWinMsgCommand)
     {
         PlayOrRewindUiSoundSlot(kUiSoundSelectItem);
@@ -921,9 +921,9 @@ bool PageServerSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
             int const RowCount = EdgeCount(ServerTable->RowEdges);
             for (int Row = 1; Row < RowCount; ++Row)
             {
-                ClearRow(static_cast<unsigned>(Row));
-                ServerTable->GetRow(static_cast<unsigned>(Row))->bSelectable = 0;
-                ServerTable->GetRow(static_cast<unsigned>(Row))->bHoverable = 0;
+                ClearRow((unsigned)Row);
+                ServerTable->GetRow((unsigned)Row)->bSelectable = 0;
+                ServerTable->GetRow((unsigned)Row)->bHoverable = 0;
             }
             RefreshDetailsText();
             ServerDetails->SetScrollOrigin(0, 0);
@@ -948,9 +948,9 @@ bool PageServerSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     if (Msg == kWinMsgPress)
     {
         // A header click: the same column flips its direction, another becomes the sort column.
-        if (A != TableId || (B & 0xffff0000u) != 0)
+        if (A != TableId || (B & 0xffff0000) != 0)
             return false;
-        unsigned const Column = B & 0xffffu;
+        unsigned const Column = B & 0xffff;
         if (Column >= 8)
             return false;
         if (Column == SortColumn)
@@ -972,7 +972,7 @@ bool PageServerSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
             return false;
         RefreshDetailsText();
         unsigned const PreviousId = SelectedServerId;
-        SelectedServerId = 0xffffffffu;
+        SelectedServerId = 0xffffffff;
         unsigned SelectedRow = 0;
         if (!ServerTable->GetSelectedRow(&SelectedRow))
             return true;
@@ -1040,7 +1040,7 @@ FServerInfo const* PageServerSelect::GetSelectedServer()
             return nullptr;
         return &Data->Info;
     }
-    if (SelectedServerId == 0xffffffffu)
+    if (SelectedServerId == 0xffffffff)
         return nullptr;
     return G_LoginMgr.FindServer(SelectedServerId);
 }
@@ -1085,7 +1085,7 @@ void PageServerSelect::ShowServerDetails(FServerInfo const* Server, bool bNewSer
         ServerDetails->AppendNode(Style);
     }
     RenderDisplayList Description;
-    AppendTextAsRdl(Server->Description.c_str(), static_cast<unsigned>(Server->Description.size()),
+    AppendTextAsRdl(Server->Description.c_str(), (unsigned)Server->Description.size(),
                     Description, false);
     ServerDetails->AppendContent(Description);
     {
@@ -1218,14 +1218,14 @@ void PageServerSelect::Update()
             RefreshListStatus();
         }
         unsigned SelectedRow = 0;
-        if (!ServerTable->GetSelectedRow(&SelectedRow) && SelectedServerId == 0xffffffffu)
+        if (!ServerTable->GetSelectedRow(&SelectedRow) && SelectedServerId == 0xffffffff)
         {
-            Connect->Flags = static_cast<unsigned char>(Connect->Flags & ~kWin3DActive);
+            Connect->Flags = (unsigned char)(Connect->Flags & ~kWin3DActive);
             Connect->bInteractive = 0;
         }
         else
         {
-            Connect->Flags = static_cast<unsigned char>(Connect->Flags | kWin3DActive);
+            Connect->Flags = (unsigned char)(Connect->Flags | kWin3DActive);
             Connect->bInteractive = 1;
         }
     }
@@ -1242,8 +1242,8 @@ void PageServerSelect::Update()
         // In place once past 0; an unordered SlideT also arrives.
         if (SlideT <= 0.0)
         {
-            Vector Right = {static_cast<float>(SlideT), 0.0f, 0.0f};
-            Vector Left = {static_cast<float>(-SlideT), 0.0f, 0.0f};
+            Vector Right = {(float)SlideT, 0.0f, 0.0f};
+            Vector Left = {(float)(-SlideT), 0.0f, 0.0f};
             MainMenu->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Right), 0);
             SetFilter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Right), 0);
             Connect->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Left), 0);
@@ -1294,8 +1294,8 @@ void PageServerSelect::Update()
     if (bLeaving != 0 && LeaveDirection != 0)
     {
         SlideT = SlideT - GetClientFrameTimeCapped() * 1.5;
-        Vector Right = {static_cast<float>(SlideT), 0.0f, 0.0f};
-        Vector Left = {static_cast<float>(-SlideT), 0.0f, 0.0f};
+        Vector Right = {(float)SlideT, 0.0f, 0.0f};
+        Vector Left = {(float)(-SlideT), 0.0f, 0.0f};
         MainMenu->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Right), 0);
         SetFilter->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Right), 0);
         Connect->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Left), 0);

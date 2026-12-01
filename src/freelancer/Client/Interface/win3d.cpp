@@ -326,7 +326,7 @@ Win3D::Win3D()
     CaptureNext = nullptr;
     HitPriority = 0;
     DrawSubLayer = 0;
-    Flags = static_cast<unsigned char>((Flags & ~(kWin3DActive | kWin3DVisible | kWin3DUnregistered)) | kWin3DPickable);
+    Flags = (unsigned char)((Flags & ~(kWin3DActive | kWin3DVisible | kWin3DUnregistered)) | kWin3DPickable);
     G_Win3DLiveCount = G_Win3DLiveCount + 1;
 }
 
@@ -334,7 +334,7 @@ Win3D::~Win3D()
 {
     // FUN_004b4fd0. Children are destroyed, not deleted.
     G_Win3DLiveCount = G_Win3DLiveCount - 1;
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
         Child->Destroy();
     Win3DUnregister(this);
@@ -399,14 +399,14 @@ bool Win3D::Create(Win3D* NewParent, void* /*Data*/)
     // FUN_004b5060 (RET 8).
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     return true;
 }
 
 void Win3D::Destroy()
 {
     // FUN_004b5090.
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
         Child->Destroy();
     Win3DUnregister(this);
@@ -535,7 +535,7 @@ void Win3D::SetName(char const* NewName)
         Name[0] = '\0';
         return;
     }
-    unsigned Length = static_cast<unsigned>(strlen(NewName));
+    unsigned Length = (unsigned)strlen(NewName);
     if (Length >= 0x20)
         Length = 0x1f;
     memcpy(Name, NewName, Length);
@@ -710,7 +710,7 @@ bool Win3DUnregister(Win3D* Object)
     // FUN_0059dc00.
     if ((Object->Flags & kWin3DUnregistered) != 0)
         return true;
-    Object->Flags = static_cast<unsigned char>(Object->Flags | kWin3DUnregistered);
+    Object->Flags = (unsigned char)(Object->Flags | kWin3DUnregistered);
     if (G_KeyFocus == Object)
         G_KeyFocus = nullptr;
     // Retail: the whole capture stack is dropped, not just its head popped.
@@ -769,16 +769,16 @@ bool Win3DDispatchKey(FHudCmdRecord const* Record)
     // Record pointer; the port starts from zero. Only bits 0..4 are defined.
     unsigned char Modifiers = 0;
     unsigned char const bKeyDown = Record->bKeyDown;
-    Modifiers = static_cast<unsigned char>(Modifiers | ((bKeyDown & 1) << 1));
+    Modifiers = (unsigned char)(Modifiers | ((bKeyDown & 1) << 1));
     if (bKeyDown == 0)
-        Modifiers = static_cast<unsigned char>(Modifiers | kWin3DKeyReleased);
+        Modifiers = (unsigned char)(Modifiers | kWin3DKeyReleased);
     unsigned const Shift = Record->Modifiers;
     if ((Shift & 0x03) != 0)
-        Modifiers = static_cast<unsigned char>(Modifiers | kWin3DKeyShift);
+        Modifiers = (unsigned char)(Modifiers | kWin3DKeyShift);
     if ((Shift & 0x0c) != 0)
-        Modifiers = static_cast<unsigned char>(Modifiers | kWin3DKeyControl);
+        Modifiers = (unsigned char)(Modifiers | kWin3DKeyControl);
     if ((Shift & 0x30) != 0)
-        Modifiers = static_cast<unsigned char>(Modifiers | kWin3DKeyAlt);
+        Modifiers = (unsigned char)(Modifiers | kWin3DKeyAlt);
     unsigned const Key = Record->Key;
 
     // The focus object alone gets the key, and its answer is returned.
@@ -1155,13 +1155,13 @@ void Win3DStartupManager(int Width, int Height)
     Desc.shareMode = FILE_SHARE_READ;
     Desc.creation = OPEN_EXISTING;
     Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.findHandle = 0xffffffffu;
+    Desc.findHandle = 0xffffffff;
     IFileSystem* FsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc),
                                                                reinterpret_cast<void**>(&FsOut)) >= 0)
     {
         G_InterfaceGenericMaterial = Archetype::ResolveMaterialEntryFromFs(
-            FsOut, Desc.dataPath, true, 0xffffffffu);
+            FsOut, Desc.dataPath, true, 0xffffffff);
     }
     // Released whenever the out pointer is non-null, whatever the create returned.
     if (FsOut != nullptr)
@@ -1201,7 +1201,7 @@ void Win3DShutdownManager()
         Win3D* const Object = static_cast<Win3D*>(Node->Payload);
         if (Object != nullptr && (Object->Flags & kWin3DUnregistered) == 0)
         {
-            Object->Flags = static_cast<unsigned char>(Object->Flags | kWin3DUnregistered);
+            Object->Flags = (unsigned char)(Object->Flags | kWin3DUnregistered);
             if (G_KeyFocus == Object)
                 G_KeyFocus = nullptr;
             if (G_CaptureHead == Object)
@@ -1292,9 +1292,9 @@ namespace
         double const Y = V.y;
         double const Z = V.z;
         double const Inv = 1.0 / sqrt(X * X + Y * Y + Z * Z);
-        V.x = static_cast<float>(Inv * V.x);
-        V.y = static_cast<float>(Inv * V.y);
-        V.z = static_cast<float>(Inv * V.z);
+        V.x = (float)(Inv * V.x);
+        V.y = (float)(Inv * V.y);
+        V.z = (float)(Inv * V.z);
     }
 
     // The handler object at DAT_0067dbf0 (vftable 0x005e5dcc, one slot: the FHudCmdHandler
@@ -1379,7 +1379,7 @@ namespace
             GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
             FSpaceCamera* const Cam = Win3DGetCamera();
             Vector Local;
-            Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX), static_cast<float>(CursorY));
+            Cam->ScreenToNearPlane(Local, (float)CursorX, (float)CursorY);
             Matrix Orientation;
             Orientation = Cam->World;
             Vector World;
@@ -1410,7 +1410,7 @@ namespace
         FWin3DMouseEvent Event;
         unsigned const ButtonIndex = MsgId - 6;
         if (ButtonIndex < 8)
-            Event.Button = -1 - static_cast<int>(ButtonIndex);
+            Event.Button = -1 - (int)ButtonIndex;
         else
             Event.Button = 0;
         unsigned char const bDoubleClick = HudCommandRecord()->bDoubleClick;
@@ -1469,8 +1469,8 @@ I3DMathEngine* Win3DTransformMathEngine()
 void FSpaceCamera::ScreenToNearPlane(Vector& Out, float ScreenX, float ScreenY) const
 {
     // FUN_004bdd40 (thiscall on the camera). Each product is rounded to float.
-    double const Near = static_cast<double>(ZNear);
-    Out.x = static_cast<float>((static_cast<double>(ScreenX) - ScreenCenterX) * (Near / XScale));
-    Out.y = static_cast<float>((static_cast<double>(ScreenY) - ScreenCenterY) * (Near / YScale));
-    Out.z = static_cast<float>(-Near);
+    double const Near = (double)ZNear;
+    Out.x = (float)(((double)ScreenX - ScreenCenterX) * (Near / XScale));
+    Out.y = (float)(((double)ScreenY - ScreenCenterY) * (Near / YScale));
+    Out.z = (float)(-Near);
 }

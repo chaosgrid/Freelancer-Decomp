@@ -90,12 +90,12 @@ namespace
     void GrowIndexBuffer(FEffectVertexBatch* Batch, unsigned ExtraWords)
     {
         unsigned short* NewBuf = static_cast<unsigned short*>(operator new(
-            static_cast<size_t>(Batch->IndexCapacity + ExtraWords) * sizeof(unsigned short), std::nothrow));
+            (size_t)(Batch->IndexCapacity + ExtraWords) * sizeof(unsigned short), std::nothrow));
         if (NewBuf == nullptr)
             return;
         if (Batch->Indices != nullptr)
             std::memcpy(NewBuf, Batch->Indices,
-                        static_cast<size_t>(Batch->IndexCapacity) * sizeof(unsigned short));
+                        (size_t)Batch->IndexCapacity * sizeof(unsigned short));
         BatchFree(Batch->Indices);
         Batch->Indices = NewBuf;
         Batch->IndexCapacity = Batch->IndexCapacity + ExtraWords;
@@ -159,10 +159,10 @@ void EffectVertexBatchStaticInit()
 
 void EffectVertexBatchStaticShutdown()
 {
-    if ((G_EffectVertexBatchDtorOnce & 1u) != 0u)
+    if ((G_EffectVertexBatchDtorOnce & 1) != 0)
         return;
     G_EffectVertexBatchDtorOnce =
-        static_cast<unsigned char>(G_EffectVertexBatchDtorOnce | 1u);
+        (unsigned char)(G_EffectVertexBatchDtorOnce | 1u);
 
     if (G_EffectVertexBatch.Pipeline != nullptr)
     {
@@ -200,11 +200,11 @@ void FEffectVertexBatch::GrowVertices()
     // FUN_0046ecd0: nothing while count < capacity (unsigned). Otherwise grow by +0x1c; a null
     // from VC6's operator new leaves the batch untouched (std::nothrow here), and the old buffer
     // is freed even when null.
-    if (static_cast<unsigned>(VertCount) < VertCapacity)
+    if ((unsigned)VertCount < VertCapacity)
         return;
 
     FEffectVertex* NewBuf = static_cast<FEffectVertex*>(operator new(
-        static_cast<size_t>(static_cast<unsigned>(Growth) + VertCapacity) *
+        (size_t)((unsigned)Growth + VertCapacity) *
             sizeof(FEffectVertex),
         std::nothrow));
     if (NewBuf == nullptr)
@@ -212,10 +212,10 @@ void FEffectVertexBatch::GrowVertices()
 
     if (Vertices != nullptr)
         std::memcpy(NewBuf, Vertices,
-                    static_cast<size_t>(VertCapacity) * sizeof(FEffectVertex));
+                    (size_t)VertCapacity * sizeof(FEffectVertex));
     BatchFree(Vertices);
     Vertices = NewBuf;
-    VertCapacity = VertCapacity + static_cast<unsigned>(Growth);
+    VertCapacity = VertCapacity + (unsigned)Growth;
 }
 
 void FEffectVertexBatch::Reset()
@@ -226,15 +226,15 @@ void FEffectVertexBatch::Reset()
     StripCounter = 0;
     IndexCount = 0;
     GrowVertices();
-    if (IndexCapacity < static_cast<unsigned>(IndexCount) + 1u)
-        GrowIndexBuffer(this, static_cast<unsigned>(Growth * 3));
+    if (IndexCapacity < (unsigned)IndexCount + 1)
+        GrowIndexBuffer(this, (unsigned)(Growth * 3));
 }
 
 int FEffectVertexBatch::Append(float X, float Y, float Z)
 {
     if (bStripMode != 0)
     {
-        if ((StripCounter & 3u) == 3u)
+        if ((StripCounter & 3) == 3)
         {
             VertCount = VertCount + 2;
             GrowVertices();
@@ -263,15 +263,15 @@ int FEffectVertexBatch::Append(float X, float Y, float Z)
 
 void FEffectVertexBatch::EnsureIndices(int Needed)
 {
-    if (IndexCapacity >= static_cast<unsigned>(IndexCount + Needed))
+    if (IndexCapacity >= (unsigned)(IndexCount + Needed))
         return;
-    GrowIndexBuffer(this, static_cast<unsigned>(Growth * 3));
+    GrowIndexBuffer(this, (unsigned)(Growth * 3));
 }
 
 void FEffectVertexBatch::PushTriangle(unsigned short I0, unsigned short I1, unsigned short I2)
 {
-    if (IndexCapacity < static_cast<unsigned>(IndexCount + 3))
-        GrowIndexBuffer(this, static_cast<unsigned>(Growth * 3));
+    if (IndexCapacity < (unsigned)(IndexCount + 3))
+        GrowIndexBuffer(this, (unsigned)(Growth * 3));
 
     Indices[IndexCount] = I0;
     IndexCount = IndexCount + 1;
@@ -284,8 +284,8 @@ void FEffectVertexBatch::PushTriangle(unsigned short I0, unsigned short I1, unsi
 void FEffectVertexBatch::PushQuad(unsigned short I0, unsigned short I1, unsigned short I2,
                                   unsigned short I3)
 {
-    if (IndexCapacity < static_cast<unsigned>(IndexCount + 6))
-        GrowIndexBuffer(this, static_cast<unsigned>(Growth * 3));
+    if (IndexCapacity < (unsigned)(IndexCount + 6))
+        GrowIndexBuffer(this, (unsigned)(Growth * 3));
 
     Indices[IndexCount] = I0;
     IndexCount = IndexCount + 1;
@@ -304,9 +304,9 @@ void FEffectVertexBatch::PushQuad(unsigned short I0, unsigned short I1, unsigned
 void FEffectVertexBatch::SetColor(float R, float G, float B)
 {
     // FUN_004fc950: each argument * 255.0 (double 0x005c89c0) truncated, the low byte stored.
-    ColorR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(R) * 255.0));
-    ColorG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(G) * 255.0));
-    ColorB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(B) * 255.0));
+    ColorR = (unsigned char)(long)((double)R * 255.0);
+    ColorG = (unsigned char)(long)((double)G * 255.0);
+    ColorB = (unsigned char)(long)((double)B * 255.0);
     ColorA = 0xff;
 }
 
@@ -357,8 +357,8 @@ void EffectVertexBatchFlush(ICamera* Cam)
     if (Batch->Pipeline != nullptr)
     {
         Batch->Pipeline->DrawIndexedPrimitiveUp(
-            4u, Batch->Fvf, Batch->Vertices, static_cast<unsigned>(Batch->VertCount),
-            Batch->Indices, static_cast<unsigned>(Batch->IndexCount), 0u);
+            4, Batch->Fvf, Batch->Vertices, (unsigned)Batch->VertCount,
+            Batch->Indices, (unsigned)Batch->IndexCount, 0);
         if (Batch->Pipeline != nullptr)
         {
             Batch->Pipeline->Release();

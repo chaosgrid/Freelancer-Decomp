@@ -53,7 +53,7 @@ namespace
         float Depth;
         int const Result = AsCamera(GetWin3DSceneCamera())->Project(
             &Point.X, &Point.Y, &Depth, (const Vector*)Position);
-        if (static_cast<unsigned char>(Result) == 0)
+        if ((unsigned char)Result == 0)
         {
             Point.X = 0.0f;
             Point.Y = 0.0f;
@@ -124,11 +124,11 @@ bool NnToolTipControl::Create(Win3D* NewParent, void* /*Data*/)
     // FUN_004bd830 (RET 8).
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     InitTextDefaults(); // FUN_005a1c50
     Width = 0.1f;
     Height = 0.1f;
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+    Flags = (unsigned char)(Flags & ~kWin3DVisible);
     DrawSubLayer = 7;
     return true;
 }
@@ -141,8 +141,8 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
 
     // The viewport's top-left corner on the near plane (FUN_004bdd40).
     Vector TopLeftLocal;
-    Cam->ScreenToNearPlane(TopLeftLocal, static_cast<float>(Cam->Viewport[0]),
-                           static_cast<float>(Cam->Viewport[1]));
+    Cam->ScreenToNearPlane(TopLeftLocal, (float)Cam->Viewport[0],
+                           (float)Cam->Viewport[1]);
 
     // Through this file's own engine (DAT_00672448).
     Matrix Orientation;
@@ -154,10 +154,10 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
 
     // The bottom-right corner, inlined with the other operation order, then FUN_00423b90.
     Vector BottomRightLocal;
-    BottomRightLocal.x = static_cast<float>(
-        (static_cast<double>(Cam->Viewport[2]) - Cam->ScreenCenterX) / Cam->XScale * Cam->ZNear);
-    BottomRightLocal.y = static_cast<float>(
-        (static_cast<double>(Cam->Viewport[3]) - Cam->ScreenCenterY) / Cam->YScale * Cam->ZNear);
+    BottomRightLocal.x = (float)(
+        ((double)Cam->Viewport[2] - Cam->ScreenCenterX) / Cam->XScale * Cam->ZNear);
+    BottomRightLocal.y = (float)(
+        ((double)Cam->Viewport[3] - Cam->ScreenCenterY) / Cam->YScale * Cam->ZNear);
     BottomRightLocal.z = -Cam->ZNear;
     Orientation = Cam->World;
     Vector BottomRight;
@@ -167,30 +167,30 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
     Win3DGetMouseRay(&Ray); // FUN_0059da70
 
     // The ray scaled onto z = -1; the reciprocal stays unrounded for all three products.
-    double const RayScale = -1.0 / static_cast<double>(Ray.z);
-    float PosX = static_cast<float>(static_cast<double>(Ray.x) * RayScale);
-    float PosY = static_cast<float>(static_cast<double>(Ray.y) * RayScale);
-    float PosZ = static_cast<float>(RayScale * static_cast<double>(Ray.z));
+    double const RayScale = -1.0 / (double)Ray.z;
+    float PosX = (float)((double)Ray.x * RayScale);
+    float PosY = (float)((double)Ray.y * RayScale);
+    float PosZ = (float)(RayScale * (double)Ray.z);
 
     // Only the left edge of the top-left corner and the right / bottom of the bottom-right
     // corner are projected.
     float const BoundLeft =
-        static_cast<float>(static_cast<double>(TopLeft.x) * (-1.0 / static_cast<double>(TopLeft.z)));
-    double const BoundScale = -1.0 / static_cast<double>(BottomRight.z);
-    float const BoundRight = static_cast<float>(static_cast<double>(BottomRight.x) * BoundScale);
-    float const BoundVert = static_cast<float>(static_cast<double>(BottomRight.y) * BoundScale);
+        (float)((double)TopLeft.x * (-1.0 / (double)TopLeft.z));
+    double const BoundScale = -1.0 / (double)BottomRight.z;
+    float const BoundRight = (float)((double)BottomRight.x * BoundScale);
+    float const BoundVert = (float)((double)BottomRight.y * BoundScale);
 
     // A live hover anchors at its world box's corner instead. The reciprocal rounded to a float
     // scales Y and Z; X uses the unrounded one.
     if (Info->bLive != 0)
     {
         double const Scale = -1.0 / Info->WorldPos[2];
-        float const StoredScale = static_cast<float>(Scale);
-        PosX = static_cast<float>((static_cast<double>(Info->WorldPos[0]) - Info->HalfExtents[0]) * Scale);
-        PosY = static_cast<float>((static_cast<double>(Info->WorldPos[1]) - Info->HalfExtents[1]) * StoredScale);
-        PosZ = static_cast<float>(static_cast<double>(Info->WorldPos[2]) * StoredScale);
-        PosX = static_cast<float>(static_cast<double>(PosX) + 0.004f);
-        PosY = static_cast<float>(static_cast<double>(PosY) - 0.03f);
+        float const StoredScale = (float)Scale;
+        PosX = (float)(((double)Info->WorldPos[0] - Info->HalfExtents[0]) * Scale);
+        PosY = (float)(((double)Info->WorldPos[1] - Info->HalfExtents[1]) * StoredScale);
+        PosZ = (float)((double)Info->WorldPos[2] * StoredScale);
+        PosX = (float)((double)PosX + 0.004f);
+        PosY = (float)((double)PosY - 0.03f);
     }
 
     // The caption's font scale at the CURRENT depth, then its extent.
@@ -199,17 +199,17 @@ void NnToolTipControl::RepositionAfterCaption(FToolTipHoverInfo const* Info)
     Text.GetExtent(Extent);
 
     // (width + 4), widened as unsigned, over (near/near)*xscale.
-    double const ExtentW = static_cast<unsigned>(Extent[0]) + 4u;
-    double const Width = ExtentW / ((static_cast<double>(Cam->ZNear) / Cam->ZNear) * Cam->XScale);
+    double const ExtentW = (unsigned)Extent[0] + 4;
+    double const Width = ExtentW / (((double)Cam->ZNear / Cam->ZNear) * Cam->XScale);
     // The clamps are ordered compares: unordered values pass.
     if (PosX + Width > BoundRight)
-        PosX = static_cast<float>(BoundRight - Width);
+        PosX = (float)(BoundRight - Width);
     if (PosX < BoundLeft)
-        PosX = static_cast<float>(static_cast<double>(BoundLeft) + 0.004f);
+        PosX = (float)((double)BoundLeft + 0.004f);
 
-    double const VertBias = static_cast<double>(OffsetY_) * TextScale;
+    double const VertBias = (double)OffsetY_ * TextScale;
     if (PosY + VertBias < BoundVert)
-        PosY = static_cast<float>(PosY - VertBias * 1.5f);
+        PosY = (float)(PosY - VertBias * 1.5f);
 
     Vector const NewPosition = {PosX, PosY, PosZ};
     SetPosition(&NewPosition);
@@ -248,16 +248,16 @@ void NnToolTipControl::Draw()
     Bounds[1] = 0.0f;
     int Extent[2];
     Text.GetExtent(Extent);
-    Width = static_cast<float>(static_cast<unsigned>(Extent[0]));
-    Height = static_cast<float>(static_cast<unsigned>(Extent[1]));
+    Width = (float)(unsigned)Extent[0];
+    Height = (float)(unsigned)Extent[1];
 
     FProjectedPoint const Screen = ProjectUiPoint(&Position);
     if (bDrawBackground != 0)
     {
         float const PadW = Width + 3.0f;
         float const PadH = Height + 2.0f;
-        float const X0 = static_cast<float>(std::floor(static_cast<double>(Screen.X)));
-        float const Y0 = static_cast<float>(std::floor(static_cast<double>(Screen.Y)));
+        float const X0 = (float)std::floor((double)Screen.X);
+        float const Y0 = (float)std::floor((double)Screen.Y);
         float const X1 = X0 + PadW;
         float const Y1 = Y0 + PadH;
 
@@ -265,10 +265,10 @@ void NnToolTipControl::Draw()
         Win3DSetOrtho2D();
 
         unsigned char FillRgba[4] = {
-            static_cast<unsigned char>(BackgroundColor & 0xff),
-            static_cast<unsigned char>((BackgroundColor >> 8) & 0xff),
-            static_cast<unsigned char>((BackgroundColor >> 16) & 0xff),
-            static_cast<unsigned char>((BackgroundColor >> 24) & 0xff)};
+            (unsigned char)(BackgroundColor & 0xff),
+            (unsigned char)((BackgroundColor >> 8) & 0xff),
+            (unsigned char)((BackgroundColor >> 16) & 0xff),
+            (unsigned char)((BackgroundColor >> 24) & 0xff)};
         Win3DColor4ubv(FillRgba);
         Win3DDisable(kWin3DTexture2D);
         Win3DBegin(kWin3DQuads);
@@ -321,9 +321,9 @@ void NnToolTipControl::ApplyHover(FToolTipHoverInfo const* Info)
 
     // 0x004bd8dc..0x004bd949: three byte-built colour dwords into +0xd8 / +0xd4 / +0xcc, the
     // two flag bytes +0xe1 / +0xe0 = 1 and the text scale +0xb0.
-    BackgroundColor = 0xFF706143u; // bytes 43 61 70 ff
-    ColorD4 = 0x19e0c387u; // bytes 87 c3 e0 19
-    ColorIdle = 0xFFFFF7B9u; // bytes b9 f7 ff ff
+    BackgroundColor = 0xFF706143; // bytes 43 61 70 ff
+    ColorD4 = 0x19e0c387; // bytes 87 c3 e0 19
+    ColorIdle = 0xFFFFF7B9; // bytes b9 f7 ff ff
     TextScale = 0.0011f;
     FlagE0 = 1;
     bDrawBackground = 1;
@@ -335,7 +335,7 @@ void NnToolTipControl::ApplyHover(FToolTipHoverInfo const* Info)
         // The stored IdsAlt with a capacity of 0x80; on a miss the scratch is emptied, not
         // blanked.
         unsigned const N =
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(Hover_.IdsAlt), Scratch, 0x80);
+            GetIdsStringWWithRawFallback((unsigned)Hover_.IdsAlt, Scratch, 0x80);
         if (N == 0)
             Scratch[0] = L'\0';
         wcscpy(Resolved, Scratch);
@@ -349,7 +349,7 @@ void NnToolTipControl::ApplyHover(FToolTipHoverInfo const* Info)
     if (_wcsicmp(Resolved, L" ") == 0)
     {
         bHasText_ = 0;
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         return;
     }
 
@@ -358,7 +358,7 @@ void NnToolTipControl::ApplyHover(FToolTipHoverInfo const* Info)
     if (Info->AuxField != 0)
     {
         FKeyBindingLookup Lookup = {};
-        if (KeyMapFindActiveBinding(static_cast<unsigned>(Info->AuxField), &Lookup)
+        if (KeyMapFindActiveBinding((unsigned)Info->AuxField, &Lookup)
             && Lookup.VirtualKey != 0)
         {
             KeyMapFormatBindingName(&Lookup, Scratch, 0x100);
@@ -379,7 +379,7 @@ void NnToolTipControl::UpdateFromHover(FToolTipHoverInfo const* Info)
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         bHasText_ = 0;
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         return;
     }
 
@@ -388,7 +388,7 @@ void NnToolTipControl::UpdateFromHover(FToolTipHoverInfo const* Info)
     // The applied value of "enable_tooltips" against 0.999 (DAT_005c8b68, a double): only a
     // value below it bails. No null test.
     FPerfOption* Opt = FindPerfOption("enable_tooltips");
-    if (static_cast<double>(Opt->Applied) < 0.999)
+    if ((double)Opt->Applied < 0.999)
         return;
 
     if (bHasText_ != 0)
@@ -401,7 +401,7 @@ void NnToolTipControl::UpdateFromHover(FToolTipHoverInfo const* Info)
                         && Hover_.WorldPos[1] == Info->WorldPos[1]);
         if (bSameIds && bSameLive && bSamePos)
         {
-            Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+            Flags = (unsigned char)(Flags & ~kWin3DVisible);
             return;
         }
         bHasText_ = 0;
@@ -421,7 +421,7 @@ void NnToolTipControl::UpdateFromHover(FToolTipHoverInfo const* Info)
             return;
         ApplyHover(Info);
     }
-    Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
 }
 
 void NnToolTipControl::TickToolTip(double DeltaSeconds)
@@ -429,7 +429,7 @@ void NnToolTipControl::TickToolTip(double DeltaSeconds)
     // FUN_004bdda0.
     if (bFedThisFrame_ == 0)
     {
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         bHasText_ = 0;
     }
     bFedThisFrame_ = 0;
@@ -437,17 +437,17 @@ void NnToolTipControl::TickToolTip(double DeltaSeconds)
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         bHasText_ = 0;
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         return;
     }
 
     unsigned char FlagsByte = Flags;
     if ((FlagsByte & 0x02) == 0)
     {
-        Flags = static_cast<unsigned char>(FlagsByte & 0xfe);
+        Flags = (unsigned char)(FlagsByte & 0xfe);
         if (DelayRemain_ > 0.0f)
         {
-            DelayRemain_ = static_cast<float>(DelayRemain_ - DeltaSeconds);
+            DelayRemain_ = (float)(DelayRemain_ - DeltaSeconds);
             if (DelayRemain_ < 0.0f)
                 DelayRemain_ = 0.0f;
         }
@@ -457,8 +457,8 @@ void NnToolTipControl::TickToolTip(double DeltaSeconds)
         DelayRemain_ = DelayThreshold_;
     }
 
-    bBuilt_ = static_cast<unsigned char>((Flags >> 1) & 1);
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+    bBuilt_ = (unsigned char)((Flags >> 1) & 1);
+    Flags = (unsigned char)(Flags & ~kWin3DVisible);
 
     int CursorX = 0;
     int CursorY = 0;
@@ -475,14 +475,14 @@ void NnToolTipControl::TickToolTip(double DeltaSeconds)
 
     // With a mouse button down (DAT_00616850 & 3) the +0x159 latch goes up, so FUN_004bdea0
     // keeps the tip hidden for the hover it was clicked on.
-    if ((GetClientMouseButtons() & 3u) != 0)
+    if ((GetClientMouseButtons() & 3) != 0)
         bHasText_ = 1;
 }
 
 void NnToolTipControl::HideNow()
 {
     // FUN_004be390.
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+    Flags = (unsigned char)(Flags & ~kWin3DVisible);
     bHasText_ = 0;
 }
 
@@ -563,7 +563,7 @@ Win3D* ToolTipFactory::Create(Win3D* Parent, void* Payload)
 {
     // FUN_004be420 (RET 8): operator new(0x170); the singleton is DAT_0067244c.
     NnToolTipControl* const Tip = new NnToolTipControl();
-    Tip->Flags = static_cast<unsigned char>(Tip->Flags & ~kWin3DVisible);
+    Tip->Flags = (unsigned char)(Tip->Flags & ~kWin3DVisible);
     G_ToolTipSingleton = Tip;
     Tip->ClassName = ClassName;
     if (!Tip->Create(Parent, Payload))

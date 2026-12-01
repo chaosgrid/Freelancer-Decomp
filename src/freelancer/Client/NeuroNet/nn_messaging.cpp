@@ -84,7 +84,7 @@ namespace
         // The play key: dword 1 takes the entry's flag in bit 2. Deviation: retail leaves bits
         // 3..31 of dword 1 as stack garbage; the port has 0. Dwords 0, 2..5 are 0.
         unsigned PlayKey[6] = {};
-        PlayKey[1] = static_cast<unsigned>((Entry->bKeyBit2 << 2) & 4);
+        PlayKey[1] = (unsigned)((Entry->bKeyBit2 << 2) & 4);
         ISoundSource* Handle = nullptr;
         PlayClientSoundArchIfIdle(Msg, PlayKey, &Handle);
         // FUN_004285f0 writes the out pointer only when it starts a source.
@@ -102,7 +102,7 @@ namespace
     // FUN_00489b50 (thiscall on DAT_00671f50, RET 8).
     void NnVoiceQueuePush(unsigned MsgId, unsigned char bKeyBit2)
     {
-        int const CountBefore = static_cast<int>(G_NnVoiceQueue.size());
+        int const CountBefore = (int)G_NnVoiceQueue.size();
         if (CountBefore >= kNnVoiceQueueCapacity)
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",

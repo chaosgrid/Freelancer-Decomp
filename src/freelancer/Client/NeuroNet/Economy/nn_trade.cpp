@@ -108,8 +108,8 @@ namespace
     unsigned long TradeColour(unsigned char B0, unsigned char B1, unsigned char B2,
                               unsigned char B3)
     {
-        return static_cast<unsigned long>(B0) | (static_cast<unsigned long>(B1) << 8) |
-               (static_cast<unsigned long>(B2) << 16) | (static_cast<unsigned long>(B3) << 24);
+        return (unsigned long)B0 | ((unsigned long)B1 << 8) |
+               ((unsigned long)B2 << 16) | ((unsigned long)B3 << 24);
     }
 
     // Port-only helper for the colours Create stores twice (0x004c0a15, 0x004c0ba7).
@@ -129,17 +129,17 @@ namespace
     // EquipDesc keeps the word +0 as Cached).
     void SetTradeMark(EquipDesc* Item, unsigned char bMarked)
     {
-        Item->Cached = static_cast<unsigned short>((Item->Cached & 0xff00) | bMarked);
+        Item->Cached = (unsigned short)((Item->Cached & 0xff00) | bMarked);
     }
 
     // Port-only helper for the scroll range and Refresh(-1) FUN_004c2220 / FUN_004c2380 /
     // FUN_004c2d50 inline (e.g. 0x004c22a4).
     void RefreshTradeListRange(CTradeEquipList* List)
     {
-        int Range = static_cast<int>(List->Items.Items.size()) - List->VisibleRows;
+        int Range = (int)List->Items.Items.size() - List->VisibleRows;
         if (Range < 0)
             Range = 0;
-        List->ScrollBar->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Range));
+        List->ScrollBar->SetProperty(kScrollPropSetRange, 0, (uintptr_t)Range);
         List->Refresh(-1);
     }
 
@@ -147,8 +147,8 @@ namespace
     void BlinkQuantityCaret(NnTextControl* Text)
     {
         // The sum is compared before it is rounded to the float.
-        double const Timer = GetClientFrameTimeCapped() + static_cast<double>(G_NnTradeCaretTimer);
-        G_NnTradeCaretTimer = static_cast<float>(Timer);
+        double const Timer = GetClientFrameTimeCapped() + (double)G_NnTradeCaretTimer;
+        G_NnTradeCaretTimer = (float)Timer;
         if (Timer > 0.5) // DAT_005c75e8
         {
             G_bNnTradeCaretShown = (G_bNnTradeCaretShown == 0) ? 1 : 0;
@@ -157,7 +157,7 @@ namespace
 
         // Nothing to do when the text is empty or already agrees.
         wchar_t const* const Current = Text->GetFontString()->Text; // FUN_0058a520
-        int const Last = static_cast<int>(wcslen(Current)) - 1;
+        int const Last = (int)wcslen(Current) - 1;
         if (Last < 0)
             return;
         unsigned char const bHasCaret = (Current[Last] == L'|') ? 1 : 0;
@@ -205,10 +205,10 @@ namespace
     // Kept at full precision and rounded to a float at the vertex.
     float CargoFillX(WinControl const* Bar, double Ratio)
     {
-        double X = static_cast<double>(Bar->HalfExtents.x) * Ratio;
+        double X = (double)Bar->HalfExtents.x * Ratio;
         X = X + X;
-        X = X - static_cast<double>(Bar->HalfExtents.x);
-        return static_cast<float>(X);
+        X = X - (double)Bar->HalfExtents.x;
+        return (float)X;
     }
 
     // The CShip of the other player's object, or of none (FUN_005416c0(Id, 1) + FUN_00543320).
@@ -287,7 +287,7 @@ NnTrade::NnTrade()
     , AcceptTradeText(nullptr)
     , SelectedLine(nullptr)
     , SelectedItem(nullptr)
-    , TargetObjectId(0xffffffffu)
+    , TargetObjectId(0xffffffff)
     , TargetOwnerPlayer(0)
     , bHudTargetWasExpanded(0)
     , bHudStatusWasExpanded(0)
@@ -338,7 +338,7 @@ bool NnTrade::GetHardpointTransform(char const* Name, Transform* OutXform)
         Key.Name = Name;
         Key.Crc = DACOM_CRC::GetCRC32(Name);
         FHardpointData hardpoint;
-        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint)) != 0)
+        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint) != 0)
         {
             // This window's +0xa8 is added, then the z translation is overwritten with 0.
             Transform Local;
@@ -724,11 +724,11 @@ bool NnTrade::KeyEvent(unsigned Key, unsigned char* Modifiers)
     if (Mode != kTradePanelQuantity)
         return false;
     unsigned char const Mods = *Modifiers;
-    unsigned char const bReleased = static_cast<unsigned char>(Mods & kWin3DKeyReleased);
+    unsigned char const bReleased = (unsigned char)(Mods & kWin3DKeyReleased);
     if (bReleased == 0 && (Mods & kWin3DKeyPressed) == 0)
         return false;
 
-    int const Code = static_cast<int>(Key);
+    int const Code = (int)Key;
     if (Code == VK_BACK)
     {
         // Backspace drops the last digit.
@@ -753,7 +753,7 @@ bool NnTrade::KeyEvent(unsigned Key, unsigned char* Modifiers)
     bQuantityTyped = 1;
     if (bHandled)
     {
-        QuantityBar->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(Quantity), 0);
+        QuantityBar->SetProperty(kScrollPropSetValue, (uintptr_t)Quantity, 0);
         SetQuantity(Quantity);
     }
     return bHandled;
@@ -778,7 +778,7 @@ void NnTrade::SetQuantity(int NewQuantity)
     // half with a ',' after every third digit from the right.
     wchar_t Buffer[64];
     swprintf(Buffer, 32, kQuantityFormat, NewQuantity);
-    int Remaining = static_cast<int>(wcslen(Buffer));
+    int Remaining = (int)wcslen(Buffer);
     wchar_t* Out = &Buffer[32 + Remaining + Remaining / 3];
     *Out = L'\0';
     wchar_t const* In = &Buffer[Remaining - 1];
@@ -933,7 +933,7 @@ void NnTrade::SetMode(int NewMode)
         }
         else if (UnitVolume != 0.0)
         {
-            Most = static_cast<int>(Free / UnitVolume); // ftol
+            Most = (int)(Free / UnitVolume); // ftol
         }
         else
         {
@@ -964,7 +964,7 @@ void NnTrade::SetMode(int NewMode)
     }
 
     // Start at the most; the title says which way it goes.
-    QuantityBar->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(Most), 0);
+    QuantityBar->SetProperty(kScrollPropSetValue, (uintptr_t)Most, 0);
     SetQuantity(Most);
     QuantityTitle->SetProperty(kTextPropSetIds, (SelectedLine->Owner == PlayerList) ? 0x757 : 0x758, 0);
 
@@ -1156,7 +1156,7 @@ void NnTrade::ShowInfoCard(CTradeEquipList* List, unsigned char bShow)
     Material.clear();
     // Retail lends the bShow argument slot to FUN_004be6c0 as the name id and a stack local as
     // the info id; FUN_004be6c0 leaves both untouched only for an entry with no archetype at all.
-    int IdsName = static_cast<int>(bShow);
+    int IdsName = (int)bShow;
     int IdsInfo = 0;
     if (bShow != 0)
         GetTradeItemVisuals(List->SelectedItem, &Mesh, &Material, &IdsName, &IdsInfo, true);
@@ -1176,13 +1176,13 @@ void NnTrade::ShowInfoCard(CTradeEquipList* List, unsigned char bShow)
             if (Mesh.Value != nullptr)
                 PlayerCardModel->LoadMesh(Mesh.Value, Material.Value, false,
                                           false); // FUN_00585890
-            PlayerCardTitle->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(IdsName), 0);
+            PlayerCardTitle->SetProperty(kTextPropSetIds, (uintptr_t)IdsName, 0);
             RenderDisplayList Card;
             {
                 StyleNode Style(kTextStyleChatSystem);
                 RdlAppendNode(Card, Style.Clone());
             }
-            LoadIdsIntoRdl(static_cast<unsigned>(IdsInfo), Card); // FUN_0057da40
+            LoadIdsIntoRdl((unsigned)IdsInfo, Card); // FUN_0057da40
             PlayerCardInfo->ClearContent();                      // FUN_0057b370
             PlayerCardInfo->AppendContent(Card);                 // FUN_0057b3e0
             PlayerCardInfo->Flags |= kWin3DActive | kWin3DVisible;
@@ -1208,13 +1208,13 @@ void NnTrade::ShowInfoCard(CTradeEquipList* List, unsigned char bShow)
         if (bShow != 0)
         {
             TargetCardModel->LoadMesh(Mesh.Value, Material.Value, false, false);
-            TargetCardTitle->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(IdsName), 0);
+            TargetCardTitle->SetProperty(kTextPropSetIds, (uintptr_t)IdsName, 0);
             RenderDisplayList Card;
             {
                 StyleNode Style(kTextStyleChatSystem);
                 RdlAppendNode(Card, Style.Clone());
             }
-            LoadIdsIntoRdl(static_cast<unsigned>(IdsInfo), Card);
+            LoadIdsIntoRdl((unsigned)IdsInfo, Card);
             TargetCardInfo->ClearContent();
             TargetCardInfo->AppendContent(Card);
             TargetCardInfo->Flags |= kWin3DActive | kWin3DVisible;
@@ -1253,22 +1253,22 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (Control == Line->InfoCard)
             return 0;
         unsigned char const Bit2 =
-            static_cast<unsigned char>(static_cast<NnButtonControl*>(Control)->GetButtonBits() & kButtonLitWhilePressed);
+            (unsigned char)(static_cast<NnButtonControl*>(Control)->GetButtonBits() & kButtonLitWhilePressed);
         unsigned char Flags = Line->IconFrame->GetButtonBits();
-        Line->IconFrame->SetButtonBits(static_cast<unsigned char>(((Flags ^ Bit2) & 0x04) ^ Flags));
+        Line->IconFrame->SetButtonBits((unsigned char)(((Flags ^ Bit2) & 0x04) ^ Flags));
         Flags = Line->InfoFrame->GetButtonBits();
-        Line->InfoFrame->SetButtonBits(static_cast<unsigned char>(((Flags ^ Bit2) & 0x04) ^ Flags));
+        Line->InfoFrame->SetButtonBits((unsigned char)(((Flags ^ Bit2) & 0x04) ^ Flags));
         unsigned Layer;
         if (Msg == kWinNotifyHighlight)
         {
-            Line->IconFrame->SetButtonBits(static_cast<unsigned char>(Line->IconFrame->GetButtonBits() | 1));
-            Line->InfoFrame->SetButtonBits(static_cast<unsigned char>(Line->InfoFrame->GetButtonBits() | 1));
+            Line->IconFrame->SetButtonBits((unsigned char)(Line->IconFrame->GetButtonBits() | 1));
+            Line->InfoFrame->SetButtonBits((unsigned char)(Line->InfoFrame->GetButtonBits() | 1));
             Layer = 1;
         }
         else
         {
-            Line->IconFrame->SetButtonBits(static_cast<unsigned char>(Line->IconFrame->GetButtonBits() & ~kButtonHovered));
-            Line->InfoFrame->SetButtonBits(static_cast<unsigned char>(Line->InfoFrame->GetButtonBits() & ~kButtonHovered));
+            Line->IconFrame->SetButtonBits((unsigned char)(Line->IconFrame->GetButtonBits() & ~kButtonHovered));
+            Line->InfoFrame->SetButtonBits((unsigned char)(Line->InfoFrame->GetButtonBits() & ~kButtonHovered));
             Layer = 0;
         }
         if ((Line->IconFrame->GetButtonBits() & kButtonSelected) != 0)
@@ -1288,14 +1288,14 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // The quantity bar moved, or a list's bar (its +0x2f0 is the list) scrolled.
         if (Control == QuantityBar)
         {
-            if (Quantity != static_cast<int>(B))
-                SetQuantity(static_cast<int>(B));
+            if (Quantity != (int)B)
+                SetQuantity((int)B);
             return 0;
         }
         CTradeEquipList* const List = reinterpret_cast<CTradeEquipList*>(Control->OwnerData);
-        if (List != nullptr && List->TopIndex != static_cast<int>(B))
+        if (List != nullptr && List->TopIndex != (int)B)
         {
-            List->TopIndex = static_cast<int>(B);
+            List->TopIndex = (int)B;
             List->Refresh(-1);
         }
         return 0;
@@ -1369,12 +1369,12 @@ intptr_t NnTrade::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                         Unmark = nullptr;
                     PlayerList->SetMoney(PlayerList->CreditsTemplate.Count + Back);
                     G_Server->SetTradeMoney(
-                        Session, static_cast<unsigned long>(CenterList->CreditsTemplate.Count));
+                        Session, (unsigned long)CenterList->CreditsTemplate.Count);
                 }
             }
             else if (QuantityBar->Value != 0)
             {
-                G_Server->SetTradeMoney(Session, static_cast<unsigned long>(
+                G_Server->SetTradeMoney(Session, (unsigned long)(
                                                      CenterList->CreditsTemplate.Count +
                                                      QuantityBar->Value));
                 CenterList->SetMoney(CenterList->CreditsTemplate.Count + QuantityBar->Value);

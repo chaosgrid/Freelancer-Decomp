@@ -82,7 +82,7 @@ namespace
             Entries[Index].Field08 = 0;
             Entries[Index].Path = nullptr;
             Entries[Index].Flags = 0;
-            Entries[Index].LodLimit = 0xFFFFFFFFu;
+            Entries[Index].LodLimit = 0xFFFFFFFF;
         }
 
         // One entry per bodypart with a mesh; with FileSystem and Name zeroed Deformable2 opens
@@ -107,7 +107,7 @@ namespace
             Entries[Count].Field08 = 0;
             Entries[Count].Path = Paths[Count];
             Entries[Count].Flags = PartFlags;
-            Entries[Count].LodLimit = (Index == 0) ? 0xFFFFFFFFu : ChildLodLimit;
+            Entries[Count].LodLimit = (Index == 0) ? 0xFFFFFFFF : ChildLodLimit;
             ++Count;
         }
 
@@ -124,7 +124,7 @@ namespace
             if (Part == nullptr || Part->Mesh.empty())
                 continue;
             Materials[Index] = Archetype::ResolveMaterialEntry(Part->Mesh.c_str(), true,
-                                                               0xffffffffu);
+                                                               0xffffffff);
         }
         RefreshLoadingProgress();
 
@@ -159,8 +159,8 @@ namespace
             for (Lod = 0; Lod < LodCount; ++Lod)
             {
                 DetailSwitchTable* const Switch = Part->Switch;
-                float const Fraction = static_cast<float>(
-                    static_cast<double>(Entries[EntryIndex].Lods[Lod].Fraction) * 100.0);
+                float const Fraction = (float)(
+                    (double)Entries[EntryIndex].Lods[Lod].Fraction * 100.0);
                 Set->Switch[Index][Lod] = Switch->get_switch_distance(Fraction);
                 Set->Tables[Index] = Switch;
             }
@@ -200,7 +200,7 @@ namespace
         MetaNode<ScriptBehavior>* Cursor = nullptr;
         while (Bucket->List.traverse(Cursor, true))
         {
-            if (static_cast<unsigned>(Cursor->Data->BehaviorId) == Key)
+            if ((unsigned)Cursor->Data->BehaviorId == Key)
                 return Cursor;
         }
         return nullptr;
@@ -265,16 +265,16 @@ void FCharacterHotspot::UpdateScreenRect(ICamera* Camera)
 
     // The float constants 0.6f (0x005e1220) and 1.2f (0x005c9800) are widened to double.
     bOffscreen = 0;
-    int const Left = static_cast<int>(floor(static_cast<double>(ScreenX) -
-                                            static_cast<double>(Radius) *
-                                                static_cast<double>(0.6f) +
-                                            0.5));
-    int const Top = static_cast<int>(
-        floor(static_cast<double>(ScreenY) - static_cast<double>(Radius) + 0.5));
-    int const Width = static_cast<int>(
-        floor(static_cast<double>(Radius) * static_cast<double>(1.2f) + 0.5));
-    int const Height = static_cast<int>(
-        floor(static_cast<double>(Radius) + static_cast<double>(Radius) + 0.5));
+    int const Left = (int)floor((double)ScreenX -
+                                            (double)Radius *
+                                                (double)0.6f +
+                                            0.5);
+    int const Top = (int)(
+        floor((double)ScreenY - (double)Radius + 0.5));
+    int const Width = (int)(
+        floor((double)Radius * (double)1.2f + 0.5));
+    int const Height = (int)(
+        floor((double)Radius + (double)Radius + 0.5));
     ScreenRect.Left = Left;
     ScreenRect.Top = Top;
     ScreenRect.Width = Width;
@@ -421,7 +421,7 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
     BodyParts[3] = Descs->find_bodypart(3, Props.Cost.PartIds[3]);
     accessory const* Accessories[kMaxAccessories];
     int Index = 0;
-    for (Index = 0; Index < static_cast<int>(Props.Cost.AccessoryCount); ++Index)
+    for (Index = 0; Index < (int)Props.Cost.AccessoryCount; ++Index)
         Accessories[Index] = Descs->find_accessory(Props.Cost.AccessoryIds[Index]);
 
     // The body -- built for this character, or the shared one (built the first time) copied in.
@@ -459,7 +459,7 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
     // Each accessory with a mesh: loaded (FUN_0041c540, the material entries into RoomObject
     // +0x20) and its AccessoryHardpoint connected to the body's CharacterHardpoint (IHardpoint
     // slot 6) when both exist.
-    for (Index = 0; Index < static_cast<int>(Props.Cost.AccessoryCount); ++Index)
+    for (Index = 0; Index < (int)Props.Cost.AccessoryCount; ++Index)
     {
         accessory const* const Found = Accessories[Index];
         if (Found == nullptr || Found->Mesh.empty())
@@ -476,7 +476,7 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
             CacheString Name;
             Name.clear();
             Name.Value = StringAlloc(It->c_str(), true);
-            Archetype::PushMaterialPathPair(&Paths, Name.Value, 0xffffffffu);
+            Archetype::PushMaterialPathPair(&Paths, Name.Value, 0xffffffff);
         }
 
         const InstanceIndex Instance = MiscUtilLoadEngineInstance(Found->Mesh.c_str(), DALib::g_Data,
@@ -508,7 +508,7 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
         delete[] Paths.Begin;
     }
 
-    AccessoryCount = static_cast<int>(Props.Cost.AccessoryCount);
+    AccessoryCount = (int)Props.Cost.AccessoryCount;
     RefreshLoadingProgress();
 
     // The hotspot is enabled only with a behaviour or a role (FUN_00445a60, inlined).
@@ -558,7 +558,7 @@ void FCharacterObject::Load(FCharacterDesc const& Desc)
     // One full step, then a random fraction (rand() / 32768, DAT_005caeec) when it is above 0.
     if (OwnScript != nullptr)
         OwnScript->AdvanceCurrent(1.0f);
-    float const Random = static_cast<float>(rand()) * 3.0517578125e-05f;
+    float const Random = (float)rand() * 3.0517578125e-05f;
     if (OwnScript != nullptr && Random > 0.0f)
         OwnScript->AdvanceCurrent(Random);
 
@@ -572,7 +572,7 @@ InstanceIndex FCharacterObject::GetEngineInstance()
     // LAB_00444970: IDeformable slot 18 into an int that starts at -1.
     int Bone = -1;
     DALib::g_Deform->GetFirstBone(Lod.Instance, &Bone);
-    return static_cast<intptr_t>(Bone);
+    return (intptr_t)Bone;
 }
 
 void FCharacterObject::SetFloorHeight(float Value)
@@ -617,9 +617,9 @@ void FCharacterObject::Update(double DeltaSeconds)
     // IAnimation2 slot 27 and IEngine slot 27.
     if (ActiveMotions != 0 || ActiveAims != 0 || bPoseDirty != 0)
     {
-        float const Time = static_cast<float>(DeltaSeconds);
-        DALib::g_Anim->MixerWalk(static_cast<unsigned long>(
-                                   static_cast<uintptr_t>(GetEngineInstance())),
+        float const Time = (float)DeltaSeconds;
+        DALib::g_Anim->MixerWalk((unsigned long)(
+                                   (uintptr_t)GetEngineInstance()),
                                Time);
         DALib::g_Engine->UpdateInstance(GetEngineInstance(), 0, AsOpaqueDword(Time));
     }
@@ -641,15 +641,15 @@ void FCharacterObject::Update(double DeltaSeconds)
     FToolTipHoverInfo Info;
     ToolTipHoverInit(&Info);
     ToolTipHoverSetCaption(&Info, DisplayName);
-    Info.Ids = static_cast<int>(reinterpret_cast<intptr_t>(this));
+    Info.Ids = (int)reinterpret_cast<intptr_t>(this);
 
     // The corner on the Win3D camera's near plane (DAT_0067dc60 /
     // 0067dc64 centre, 0067dc70 / 0067dc74 scale, 0067dc9c znear), turned by its orientation
     // DAT_0067dbfc (FUN_00423b90).
     FSpaceCamera* const Cam = Win3DGetCamera();
     Vector Local;
-    Cam->ScreenToNearPlane(Local, static_cast<float>(Hotspot->ScreenRect.Left),
-                           static_cast<float>(Hotspot->ScreenRect.Top + -0x1e));
+    Cam->ScreenToNearPlane(Local, (float)Hotspot->ScreenRect.Left,
+                           (float)(Hotspot->ScreenRect.Top + -0x1e));
     Matrix CamOrientation;
     CamOrientation = Cam->World;
     Vector World;
@@ -660,9 +660,9 @@ void FCharacterObject::Update(double DeltaSeconds)
     double const Y = World.y;
     double const Z = World.z;
     double const Inv = 1.0 / sqrt(Z * Z + X * X + Y * Y);
-    Info.WorldPos[0] = static_cast<float>(X * Inv);
-    Info.WorldPos[1] = static_cast<float>(Y * Inv);
-    Info.WorldPos[2] = static_cast<float>(Z * Inv);
+    Info.WorldPos[0] = (float)(X * Inv);
+    Info.WorldPos[1] = (float)(Y * Inv);
+    Info.WorldPos[2] = (float)(Z * Inv);
     Info.HalfExtents[0] = 0.0f;
     Info.HalfExtents[1] = 0.0f;
     Info.HalfExtents[2] = 0.0f;
@@ -682,16 +682,16 @@ void FCharacterObject::PickLods(ICamera* Camera)
         float const Y = Where->y;
         float const Z = Where->z;
         const Vector* const Eye = Camera->GetPosition();
-        double const Dx = static_cast<double>(X) - Eye->x;
-        double const Dy = static_cast<double>(Y) - Eye->y;
-        double const Dz = static_cast<double>(Z) - Eye->z;
-        Distance = static_cast<float>(sqrt(Dx * Dx + Dy * Dy + Dz * Dz));
+        double const Dx = (double)X - Eye->x;
+        double const Dy = (double)Y - Eye->y;
+        double const Dz = (double)Z - Eye->z;
+        Distance = (float)sqrt(Dx * Dx + Dy * Dy + Dz * Dz);
     }
     float const HalfFov = Camera->GetHalfFovXDeg();
     // Port-only Hor+: slot 6 is the angle on a 4:3 surface, so the LOD pairs it with the width
     // of that surface and picks what a 4:3 screen of this height would (retail pairs it with the
     // surface width itself).
-    float const SurfaceWidth = static_cast<float>(WidescreenEquivalentSurfaceWidth());
+    float const SurfaceWidth = (float)WidescreenEquivalentSurfaceWidth();
 
     // Per part, the first LOD whose switch distance is not below the adjusted distance (a NaN
     // counts as a hit); none -> -1. With "low_character_lod" and the adjusted distance beyond the
@@ -763,12 +763,12 @@ void FCharacterObject::DrawOpaque(ICamera* Camera)
         return;
 
     PickLods(Camera);
-    float const FrameTime = static_cast<float>(GetClientFrameTimeCapped());
+    float const FrameTime = (float)GetClientFrameTimeCapped();
     DALib::g_Deform->SetLod(Lod.Instance, FrameTime, LodIds);
 
     // FUN_0044b370.
     float const Height = GetFloorHeight();
-    Owner->DrawShadow(static_cast<unsigned long>(Instance), Height, 1);
+    Owner->DrawShadow((unsigned long)Instance, Height, 1);
     Owner->LightObject(this); // FUN_0044ae80
     // The out int is an uninitialised stack slot in retail.
     int DrawnLod = 0;
@@ -900,7 +900,7 @@ void FCharacterObject::SetOwnScript(char const* ScriptName, unsigned char bSpati
 void FCharacterObject::UpdateHotspotEnabled()
 {
     // FUN_00445a60: no behaviour (+0x1b0 == -1) and no role -> disabled.
-    if (Props.BehaviorId == 0xffffffffu && Role == kCharacterRoleNone)
+    if (Props.BehaviorId == 0xffffffff && Role == kCharacterRoleNone)
     {
         Hotspot->bEnabled = 0;
         return;
@@ -925,7 +925,7 @@ void FCharacterObject::OnHotspotEnter(unsigned long /*Cookie*/, int const* /*Poi
     // With a behaviour the room knows, the cursor by its kind; an unknown kind keeps the role's
     // cursor.
     unsigned const BehaviorId = Props.BehaviorId;
-    if (BehaviorId != 0xffffffffu)
+    if (BehaviorId != 0xffffffff)
     {
         MetaNode<ScriptBehavior>* const Node =
             FindBehaviorNode(GetClientLocationRoomScriptBehaviors(GetRoomRuntimeRoomId(Owner)),
@@ -978,12 +978,12 @@ void FCharacterObject::OnHotspotClick(unsigned long Cookie, int const* Point)
     // The character's faction (+0x164) marked met in the visit map (flags | 0x41, the server
     // told) unless bit 0 is already set.
     unsigned const Faction = Props.FactionId;
-    if (Faction != 0xffffffffu)
+    if (Faction != 0xffffffff)
     {
         unsigned char Flags = 0;
         GetPlayerVisitFlagsRetail(Faction, &Flags, 0, 0);
         if ((Flags & 1) == 0)
-            SetPlayerVisitFlagsRetail(Faction, static_cast<unsigned char>(Flags | 0x41), true);
+            SetPlayerVisitFlagsRetail(Faction, (unsigned char)(Flags | 0x41), true);
     }
 
     // The NavBar may take the click; a character under a script's control does nothing.
@@ -994,7 +994,7 @@ void FCharacterObject::OnHotspotClick(unsigned long Cookie, int const* Point)
 
     // With a behaviour, its script (FUN_00435dd0, the dealer opened when it stops) and the
     // server told (IServer slot 41).
-    if (Props.BehaviorId != 0xffffffffu)
+    if (Props.BehaviorId != 0xffffffff)
     {
         StartCharacterBehaviorScript(this, Owner, Placement, Props.BehaviorId,
                                      &OnBehaviorScriptStopped, this);
@@ -1125,8 +1125,8 @@ char const* FCharacterObject::ResolveBgcsContextToken(char const* TemplateName) 
         // A trailing "_base" is dropped when the whole buffer is longer.
         strcat(G_BgcsContextBuffer, "W02aF_");
         strcat(G_BgcsContextBuffer, Universe::get_base(BaseId)->Nickname);
-        int const Length = static_cast<int>(strlen(G_BgcsContextBuffer));
-        int const SuffixLength = static_cast<int>(strlen("_base"));
+        int const Length = (int)strlen(G_BgcsContextBuffer);
+        int const SuffixLength = (int)strlen("_base");
         if (Length <= SuffixLength)
             return G_BgcsContextBuffer;
         char* const Suffix = G_BgcsContextBuffer + (Length - SuffixLength);
@@ -1244,12 +1244,12 @@ void StartCharacterBehaviorScript(FCharacterObject* Character, FRoomRuntime* Roo
         char const* const File = Behavior->StringArray2[Index];
         if (File == nullptr || File[0] == '\0')
             continue;
-        Sequence->AddScript(File, static_cast<int>(Behavior->StringArray2Dword[Index]), &Frame,
+        Sequence->AddScript(File, (int)Behavior->StringArray2Dword[Index], &Frame,
                             nullptr);
     }
 
-    Sequence->SetDialog(static_cast<int>(Behavior->DialogType), static_cast<int>(Behavior->OfferId),
-                        static_cast<int>(Behavior->OfferKind), Behavior->NameFmtStr,
+    Sequence->SetDialog((int)Behavior->DialogType, (int)Behavior->OfferId,
+                        (int)Behavior->OfferKind, Behavior->NameFmtStr,
                         Behavior->DescFmtStr);
 
     // +0x14 set -- this character alone, bound as the mirror's first;

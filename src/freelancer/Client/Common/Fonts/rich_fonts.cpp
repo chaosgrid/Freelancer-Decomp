@@ -27,12 +27,12 @@ namespace
         unsigned char const* Cursor = reinterpret_cast<unsigned char const*>(Name);
         while (Length != 0)
         {
-            unsigned int const Swapped = ((Crc & 0xffu) << 8) | ((Crc >> 8) & 0xffu);
-            Crc = (Crc & 0xffff0000u) | *Cursor;
+            unsigned int const Swapped = ((Crc & 0xff) << 8) | ((Crc >> 8) & 0xff);
+            Crc = (Crc & 0xffff0000) | *Cursor;
             Crc ^= Swapped;
-            Crc ^= (Crc & 0xffu) >> 4;
+            Crc ^= (Crc & 0xff) >> 4;
             Crc ^= Crc << 12;
-            Crc ^= (Crc & 0xffu) << 5;
+            Crc ^= (Crc & 0xff) << 5;
             ++Cursor;
             --Length;
         }
@@ -81,7 +81,7 @@ void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys)
                 if (!Reader.is_value("font"))
                     continue;
 
-                unsigned int const Index = static_cast<unsigned int>(Reader.get_value_int(0));
+                unsigned int const Index = (unsigned int)Reader.get_value_int(0);
                 char const* const Face = Reader.get_value_string(1);
                 if (Face == nullptr)
                 {
@@ -96,19 +96,19 @@ void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys)
                 // The three style bytes are always 0.
                 TextRenderContext::FontDesc Desc = {};
                 Desc.Name = FaceName;
-                Desc.Size = static_cast<unsigned long>(Reader.get_value_int(2));
+                Desc.Size = (unsigned long)Reader.get_value_int(2);
                 Desc.bBold = 0;
                 Desc.bItalic = 0;
                 Desc.bUnderline = 0;
                 if (Index < 0x20)                                // unsigned
-                    SetStandardFont(static_cast<int>(Index), Desc);
+                    SetStandardFont((int)Index, Desc);
             } while (Reader.read_value());
             (void)FaceLength;
         }
         else if (Reader.is_header("Style"))
         {
             // Attributes {flags 0, R/G/B 0xff}, the "given" mask 0.
-            unsigned int Packed = 0xffffff00u;
+            unsigned int Packed = 0xffffff00;
             unsigned int Mask = 0;
             RenderDisplayList StyleList;
 
@@ -123,46 +123,46 @@ void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys)
                     else if (Reader.is_value("font"))
                     {
                         // The font index goes into bits 3..7 of the flag byte.
-                        unsigned char const Font = static_cast<unsigned char>(Reader.get_value_int(0));
-                        unsigned char const Flags = static_cast<unsigned char>(Packed);
+                        unsigned char const Font = (unsigned char)Reader.get_value_int(0);
+                        unsigned char const Flags = (unsigned char)Packed;
                         unsigned char const NewFlags =
-                            static_cast<unsigned char>((Font << 3) ^ (Flags & kTextAttrStyleMask));
+                            (unsigned char)((Font << 3) ^ (Flags & kTextAttrStyleMask));
                         Packed = (Packed & kTextAttrColorMask) | NewFlags;
                         Mask |= kTextAttrFontMask;
                     }
                     else if (Reader.is_value("bold"))
                     {
-                        unsigned char const Value = static_cast<unsigned char>(Reader.get_value_bool(0));
-                        unsigned char const Flags = static_cast<unsigned char>(Packed);
+                        unsigned char const Value = (unsigned char)Reader.get_value_bool(0);
+                        unsigned char const Flags = (unsigned char)Packed;
                         unsigned char const NewFlags =
-                            static_cast<unsigned char>(Flags ^ ((Value ^ Flags) & kTextAttrBold));
+                            (unsigned char)(Flags ^ ((Value ^ Flags) & kTextAttrBold));
                         Packed = (Packed & kTextAttrColorMask) | NewFlags;
                         Mask |= kTextAttrBold;
                     }
                     else if (Reader.is_value("italic"))
                     {
-                        unsigned char const Value = static_cast<unsigned char>(Reader.get_value_bool(0));
-                        unsigned char const Flags = static_cast<unsigned char>(Packed);
+                        unsigned char const Value = (unsigned char)Reader.get_value_bool(0);
+                        unsigned char const Flags = (unsigned char)Packed;
                         unsigned char const NewFlags =
-                            static_cast<unsigned char>(Flags ^ (((Value << 1) ^ Flags) & kTextAttrItalic));
+                            (unsigned char)(Flags ^ (((Value << 1) ^ Flags) & kTextAttrItalic));
                         Packed = (Packed & kTextAttrColorMask) | NewFlags;
                         Mask |= kTextAttrItalic;
                     }
                     else if (Reader.is_value("underline"))
                     {
-                        unsigned char const Value = static_cast<unsigned char>(Reader.get_value_bool(0));
-                        unsigned char const Flags = static_cast<unsigned char>(Packed);
+                        unsigned char const Value = (unsigned char)Reader.get_value_bool(0);
+                        unsigned char const Flags = (unsigned char)Packed;
                         unsigned char const NewFlags =
-                            static_cast<unsigned char>(Flags ^ (((Value << 2) ^ Flags) & kTextAttrUnderline));
+                            (unsigned char)(Flags ^ (((Value << 2) ^ Flags) & kTextAttrUnderline));
                         Packed = (Packed & kTextAttrColorMask) | NewFlags;
                         Mask |= kTextAttrUnderline;
                     }
                     else if (Reader.is_value("color"))
                     {
-                        unsigned int const Red = static_cast<unsigned char>(Reader.get_value_int(0));
-                        unsigned int const Green = static_cast<unsigned char>(Reader.get_value_int(1));
-                        unsigned int const Blue = static_cast<unsigned char>(Reader.get_value_int(2));
-                        Packed = (Packed & 0xffu) | (Red << 8) | (Green << 16) | (Blue << 24);
+                        unsigned int const Red = (unsigned char)Reader.get_value_int(0);
+                        unsigned int const Green = (unsigned char)Reader.get_value_int(1);
+                        unsigned int const Blue = (unsigned char)Reader.get_value_int(2);
+                        Packed = (Packed & 0xff) | (Red << 8) | (Green << 16) | (Blue << 24);
                         Mask |= kTextAttrColorMask;
                     }
                     else if (Reader.is_value("justify"))
@@ -187,7 +187,7 @@ void LoadRichFontsFromIni(char const* RelPath, IFileSystem* Filesys)
             }
 
             // The list is copied into the registry.
-            StyleCollection::set_style(static_cast<unsigned short>(StyleId), StyleList);
+            StyleCollection::set_style((unsigned short)StyleId, StyleList);
         }
     } while (Reader.read_header());
 }

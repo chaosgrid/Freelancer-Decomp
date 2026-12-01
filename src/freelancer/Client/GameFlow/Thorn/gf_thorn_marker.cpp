@@ -74,7 +74,7 @@ GENRESULT DACOM_API FThornMarker::GetOrientation(Matrix* OutOrient9)
 // FUN_00450870.
 InstanceIndex FThornMarker::GetEngineInstance()
 {
-    return static_cast<intptr_t>(-1);
+    return (intptr_t)(-1);
 }
 
 // ---------------------------------------------------------------------------------------

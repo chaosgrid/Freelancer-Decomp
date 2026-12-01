@@ -52,7 +52,7 @@ bool ServerFilter::Match(FServerInfo const& Server) const
 {
     if (bFilterPing)
     {
-        unsigned const Ping = static_cast<unsigned>(Server.Ping);
+        unsigned const Ping = (unsigned)Server.Ping;
         if (Ping > PingMax || Ping < PingMin)
             return false;
     }

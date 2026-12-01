@@ -479,17 +479,17 @@ bool HudTargetableObjects::ProjectContact(Vector const* World, float Radius, Vec
     if (ZNear <= NegViewZ && Camera->ProjectVec(OutScreen, World) != 0)
     {
         // Any clamp into the surface means "off screen". z is zeroed either way.
-        int const MaxX = static_cast<int>(G_RenderSurfaceWidth) - 1;
-        int const MaxY = static_cast<int>(G_RenderSurfaceHeight) - 1;
+        int const MaxX = (int)G_RenderSurfaceWidth - 1;
+        int const MaxY = (int)G_RenderSurfaceHeight - 1;
         bool bClamped = false;
         if (OutScreen->x < 0.0f)
         {
             OutScreen->x = 0.0f;
             bClamped = true;
         }
-        else if (static_cast<float>(MaxX) < OutScreen->x)
+        else if ((float)MaxX < OutScreen->x)
         {
-            OutScreen->x = static_cast<float>(MaxX);
+            OutScreen->x = (float)MaxX;
             bClamped = true;
         }
         if (OutScreen->y < 0.0f)
@@ -497,9 +497,9 @@ bool HudTargetableObjects::ProjectContact(Vector const* World, float Radius, Vec
             OutScreen->y = 0.0f;
             bClamped = true;
         }
-        else if (static_cast<float>(MaxY) < OutScreen->y)
+        else if ((float)MaxY < OutScreen->y)
         {
-            OutScreen->y = static_cast<float>(MaxY);
+            OutScreen->y = (float)MaxY;
             bClamped = true;
         }
         bOnScreen = !bClamped;
@@ -509,25 +509,25 @@ bool HudTargetableObjects::ProjectContact(Vector const* World, float Radius, Vec
     // The distance to the player, summed as x*x + z*z + y*y in double and stored every time.
     IObjRW* const Player = GetPlayerObjRW();
     Vector const& PlayerPos = Player->get_position();
-    double const Dx = static_cast<double>(PlayerPos.x) - static_cast<double>(World->x);
-    double const Dy = static_cast<double>(PlayerPos.y) - static_cast<double>(World->y);
-    double const Dz = static_cast<double>(PlayerPos.z) - static_cast<double>(World->z);
+    double const Dx = (double)PlayerPos.x - (double)World->x;
+    double const Dy = (double)PlayerPos.y - (double)World->y;
+    double const Dz = (double)PlayerPos.z - (double)World->z;
     double const Distance = std::sqrt(Dx * Dx + Dz * Dz + Dy * Dy);
-    *OutDistance = static_cast<float>(Distance);
+    *OutDistance = (float)Distance;
     if (!bOnScreen)
         return false;
 
     // NaN Scale takes the 3000 branch; the radius is stored rounded.
-    double const Scale = Distance / static_cast<double>(Radius) * static_cast<double>(kProjectScaleMul);
-    double Numer = static_cast<double>(kProjectNumerFar);
-    if (Scale < static_cast<double>(kProjectScaleGate))
+    double const Scale = Distance / (double)Radius * (double)kProjectScaleMul;
+    double Numer = (double)kProjectNumerFar;
+    if (Scale < (double)kProjectScaleGate)
         Numer = kProjectNumerNearMul * Scale + kProjectNumerNearAdd;
     double const ScreenRadius = Numer / Scale;
-    *OutScreenRadius = static_cast<float>(ScreenRadius);
+    *OutScreenRadius = (float)ScreenRadius;
     // The unrounded double is what gets compared for the [10, 100] clamp.
-    if (ScreenRadius < static_cast<double>(kProjectRadiusMin))
+    if (ScreenRadius < (double)kProjectRadiusMin)
         *OutScreenRadius = kProjectRadiusMin;
-    else if (ScreenRadius > static_cast<double>(kProjectRadiusMax))
+    else if (ScreenRadius > (double)kProjectRadiusMax)
         *OutScreenRadius = kProjectRadiusMax;
     return true;
 }
@@ -676,11 +676,11 @@ void HudTargetableObjects::RebuildContacts()
         // simples, 7 0x10000000).
         int Kind = 0;
         if ((Type & OBJ_SHIP_MASK) != 0)
-            Kind = static_cast<int>(EClientGameobjKind::Ship);
+            Kind = (int)EClientGameobjKind::Ship;
         else if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
-            Kind = static_cast<int>(EClientGameobjKind::Solar);
+            Kind = (int)EClientGameobjKind::Solar;
         else if ((Type & OBJ_LOOT) != 0)
-            Kind = static_cast<int>(EClientGameobjKind::Loot);
+            Kind = (int)EClientGameobjKind::Loot;
         if (Kind != 0)
         {
             FClientGameobj* const Gameobj = ClientObjDb_FindObject(Object->get_id(), Kind);
@@ -709,15 +709,15 @@ void HudTargetableObjects::RebuildContacts()
         Record.bOnScreen = 1;
 
         // The cursor inside the bracket box, edges included; the edges are computed in double.
-        double const MouseX = static_cast<double>(CursorX);
-        double const MouseY = static_cast<double>(CursorY);
-        if (!(MouseX >= static_cast<double>(Screen.x) - static_cast<double>(ScreenRadius)))
+        double const MouseX = (double)CursorX;
+        double const MouseY = (double)CursorY;
+        if (!(MouseX >= (double)Screen.x - (double)ScreenRadius))
             continue;
-        if (!(MouseX <= static_cast<double>(Screen.x) + static_cast<double>(ScreenRadius)))
+        if (!(MouseX <= (double)Screen.x + (double)ScreenRadius))
             continue;
-        if (!(MouseY >= static_cast<double>(Screen.y) - static_cast<double>(ScreenRadius)))
+        if (!(MouseY >= (double)Screen.y - (double)ScreenRadius))
             continue;
-        if (!(MouseY <= static_cast<double>(Screen.y) + static_cast<double>(ScreenRadius)))
+        if (!(MouseY <= (double)Screen.y + (double)ScreenRadius))
             continue;
 
         // With a candidate, a larger (or unordered) radius takes it; then any radius but an equal
@@ -768,10 +768,10 @@ void HudTargetableObjects::RebuildContacts()
     Vector RayCenter;
     float const RayRadius = RayTarget->get_physical_radius_r(RayCenter);
     Vector const& PlayerPos = Player->get_position();
-    double const Dx = static_cast<double>(RayCenter.x) - static_cast<double>(PlayerPos.x);
-    double const Dy = static_cast<double>(RayCenter.y) - static_cast<double>(PlayerPos.y);
-    double const Dz = static_cast<double>(RayCenter.z) - static_cast<double>(PlayerPos.z);
-    double const Ratio = std::sqrt(Dx * Dx + Dz * Dz + Dy * Dy) / static_cast<double>(RayRadius);
+    double const Dx = (double)RayCenter.x - (double)PlayerPos.x;
+    double const Dy = (double)RayCenter.y - (double)PlayerPos.y;
+    double const Dz = (double)RayCenter.z - (double)PlayerPos.z;
+    double const Ratio = std::sqrt(Dx * Dx + Dz * Dz + Dy * Dy) / (double)RayRadius;
     // Only an ordered ratio < 45.0f (DAT_005d95ac) goes on; NaN stops.
     if (!(Ratio < 45.0))
         return;
@@ -834,15 +834,15 @@ namespace
     // double, and each edge fails when unordered.
     bool CursorInBracket(Vector const& Screen, float Radius, int CursorX, int CursorY)
     {
-        double const MouseX = static_cast<double>(CursorX);
-        double const MouseY = static_cast<double>(CursorY);
-        if (!(MouseX >= static_cast<double>(Screen.x) - static_cast<double>(Radius)))
+        double const MouseX = (double)CursorX;
+        double const MouseY = (double)CursorY;
+        if (!(MouseX >= (double)Screen.x - (double)Radius))
             return false;
-        if (!(MouseX <= static_cast<double>(Radius) + static_cast<double>(Screen.x)))
+        if (!(MouseX <= (double)Radius + (double)Screen.x))
             return false;
-        if (!(MouseY >= static_cast<double>(Screen.y) - static_cast<double>(Radius)))
+        if (!(MouseY >= (double)Screen.y - (double)Radius))
             return false;
-        if (!(MouseY <= static_cast<double>(Radius) + static_cast<double>(Screen.y)))
+        if (!(MouseY <= (double)Radius + (double)Screen.y))
             return false;
         return true;
     }
@@ -893,10 +893,10 @@ FCameraRayHit* CameraRayPickTo(FCameraRayHit* Out, ICamera* Camera, Vector const
         Result.Instance = Instance;
         Vector const* const CameraPos = Camera->GetPosition();
         Result.Point = Hit.Point;
-        double const Dx = static_cast<double>(Hit.Point.x) - static_cast<double>(CameraPos->x);
-        double const Dy = static_cast<double>(Hit.Point.y) - static_cast<double>(CameraPos->y);
-        double const Dz = static_cast<double>(Hit.Point.z) - static_cast<double>(CameraPos->z);
-        Result.Distance = static_cast<float>(std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx));
+        double const Dx = (double)Hit.Point.x - (double)CameraPos->x;
+        double const Dy = (double)Hit.Point.y - (double)CameraPos->y;
+        double const Dz = (double)Hit.Point.z - (double)CameraPos->z;
+        Result.Distance = (float)std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx);
         break;
     }
 
@@ -912,13 +912,13 @@ FCameraRayHit* CameraRayPick(FCameraRayHit* Out, ICamera* Camera, float ScreenX,
     Camera->Unproject(&Direction, ScreenX, ScreenY);
 
     // Stretched to 1e7 (DAT_005dc130); the length sums y, z, x.
-    double const Length = std::sqrt(static_cast<double>(Direction.y) * Direction.y +
-                                    static_cast<double>(Direction.z) * Direction.z +
-                                    static_cast<double>(Direction.x) * Direction.x);
+    double const Length = std::sqrt((double)Direction.y * Direction.y +
+                                    (double)Direction.z * Direction.z +
+                                    (double)Direction.x * Direction.x);
     double const Scale = 1.0e7 / Length;
-    Direction.x = static_cast<float>(static_cast<double>(Direction.x) * Scale);
-    Direction.y = static_cast<float>(static_cast<double>(Direction.y) * Scale);
-    Direction.z = static_cast<float>(static_cast<double>(Direction.z) * Scale);
+    Direction.x = (float)((double)Direction.x * Scale);
+    Direction.y = (float)((double)Direction.y * Scale);
+    Direction.z = (float)((double)Direction.z * Scale);
 
     const Vector* const From = Camera->GetPosition();
     Vector To;
@@ -1029,7 +1029,7 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
             if (!Solar->GetParentNickname().IsEmpty())
             {
                 FClientGameobj* const Parent =
-                    ClientObjDb_FindObject(Solar->GetParentNickname().Id, static_cast<int>(EClientGameobjKind::Solar));   // FUN_005416c0
+                    ClientObjDb_FindObject(Solar->GetParentNickname().Id, (int)EClientGameobjKind::Solar);   // FUN_005416c0
                 if (Parent != nullptr)
                     PickId = static_cast<IObjRW*>(Parent)->get_id();
             }
@@ -1040,7 +1040,7 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
     // The camera ray from the cursor, past the player's ship and over fully cloaked ships.
     ICamera* const Camera = GetClientSoundListenerObject();   // FUN_0040f130
     FCameraRayHit Hit;
-    CameraRayPick(&Hit, Camera, static_cast<float>(CursorX), static_cast<float>(CursorY),
+    CameraRayPick(&Hit, Camera, (float)CursorX, (float)CursorY,
                   PlayerShip, true);
     PickRayTarget(&Hit, &PickId, &PickSubObjId);
 
@@ -1065,10 +1065,10 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
             PickId = NearObject->get_id();
             Vector const* const CameraPos = Camera->GetPosition();
             Vector const& NearPos = NearObject->get_position();
-            double const Dx = static_cast<double>(NearPos.x) - static_cast<double>(CameraPos->x);
-            double const Dy = static_cast<double>(NearPos.y) - static_cast<double>(CameraPos->y);
-            double const Dz = static_cast<double>(NearPos.z) - static_cast<double>(CameraPos->z);
-            HostileLimit = static_cast<float>(Dz * Dz + Dx * Dx + Dy * Dy);
+            double const Dx = (double)NearPos.x - (double)CameraPos->x;
+            double const Dy = (double)NearPos.y - (double)CameraPos->y;
+            double const Dz = (double)NearPos.z - (double)CameraPos->z;
+            HostileLimit = (float)(Dz * Dz + Dx * Dx + Dy * Dy);
         }
     }
 
@@ -1080,10 +1080,10 @@ bool HudTargetableObjects::PickUnderCursor(bool bQuiet)
 
     Vector const* const CameraPos = Camera->GetPosition();
     Vector const& HostilePos = Hostile->get_position();
-    double const Dx = static_cast<double>(HostilePos.x) - static_cast<double>(CameraPos->x);
-    double const Dy = static_cast<double>(HostilePos.y) - static_cast<double>(CameraPos->y);
-    double const Dz = static_cast<double>(HostilePos.z) - static_cast<double>(CameraPos->z);
-    if (Dz * Dz + Dy * Dy + Dx * Dx < static_cast<double>(HostileLimit))
+    double const Dx = (double)HostilePos.x - (double)CameraPos->x;
+    double const Dy = (double)HostilePos.y - (double)CameraPos->y;
+    double const Dz = (double)HostilePos.z - (double)CameraPos->z;
+    if (Dz * Dz + Dy * Dy + Dx * Dx < (double)HostileLimit)
     {
         PickId = Hostile->get_id();
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
@@ -1131,10 +1131,10 @@ void HudTargetableObjects::PickRayTarget(FCameraRayHit const* Hit, unsigned* Out
         Offset.x = Center.x - PlayerShip->WorldPosition.x;
         Offset.y = Center.y - PlayerShip->WorldPosition.y;
         Offset.z = Center.z - PlayerShip->WorldPosition.z;
-        double const Length = std::sqrt(static_cast<double>(Offset.y) * Offset.y +
-                                        static_cast<double>(Offset.z) * Offset.z +
-                                        static_cast<double>(Offset.x) * Offset.x);
-        if (std::fabs(Length - static_cast<double>(Radius)) > static_cast<double>(Range))
+        double const Length = std::sqrt((double)Offset.y * Offset.y +
+                                        (double)Offset.z * Offset.z +
+                                        (double)Offset.x * Offset.x);
+        if (std::fabs(Length - (double)Radius) > (double)Range)
             bOutOfRange = true;
     }
 
@@ -1154,14 +1154,14 @@ void HudTargetableObjects::PickRayTarget(FCameraRayHit const* Hit, unsigned* Out
             {
                 Vector Center;
                 float const Radius = Object->get_physical_radius_r(Center);
-                double const Dx = static_cast<double>(Center.x) -
-                                  static_cast<double>(PlayerShip->WorldPosition.x);
-                double const Dy = static_cast<double>(Center.y) -
-                                  static_cast<double>(PlayerShip->WorldPosition.y);
-                double const Dz = static_cast<double>(Center.z) -
-                                  static_cast<double>(PlayerShip->WorldPosition.z);
+                double const Dx = (double)Center.x -
+                                  (double)PlayerShip->WorldPosition.x;
+                double const Dy = (double)Center.y -
+                                  (double)PlayerShip->WorldPosition.y;
+                double const Dz = (double)Center.z -
+                                  (double)PlayerShip->WorldPosition.z;
                 double const Ratio =
-                    std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx) / static_cast<double>(Radius);
+                    std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx) / (double)Radius;
                 if (Ratio < 45.0)
                     *OutId = Simple->Id;
             }
@@ -1184,7 +1184,7 @@ void HudTargetableObjects::PickRayTarget(FCameraRayHit const* Hit, unsigned* Out
         if (!Solar->GetParentNickname().IsEmpty())
         {
             FClientGameobj* const Parent =
-                ClientObjDb_FindObject(Solar->GetParentNickname().Id, static_cast<int>(EClientGameobjKind::Solar));   // FUN_005416c0
+                ClientObjDb_FindObject(Solar->GetParentNickname().Id, (int)EClientGameobjKind::Solar);   // FUN_005416c0
             if (Parent != nullptr)
             {
                 *OutId = static_cast<IObjRW*>(Parent)->get_id();
@@ -1205,7 +1205,7 @@ FClientGameobj* HudTargetableObjects::FindPickableNearCursor()
     // FUN_004ee100. Bucket 2 of the client ObjDB (FUN_00540fc0).
     FClientGameobj* Best = nullptr;
     float BestDistance = 1.0e20f;
-    int const Kind = static_cast<int>(EClientGameobjKind::Solar);
+    int const Kind = (int)EClientGameobjKind::Solar;
     for (FClientGameobj* Gameobj = ClientObjDb_GetKindHead(&Kind); Gameobj != nullptr;
          Gameobj = Gameobj->ListNext)
     {
@@ -1268,14 +1268,14 @@ IObjRW* HudTargetableObjects::FindHostileContactNearCursor()
     int CursorY = 0;
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-    double const Width = static_cast<double>(static_cast<int>(G_RenderSurfaceWidth));    // DAT_00610850
-    double const Height = static_cast<double>(static_cast<int>(G_RenderSurfaceHeight));  // DAT_00610854
-    float const HalfWidth = static_cast<float>(Width * 0.5);
+    double const Width = (double)(int)G_RenderSurfaceWidth;    // DAT_00610850
+    double const Height = (double)(int)G_RenderSurfaceHeight;  // DAT_00610854
+    float const HalfWidth = (float)(Width * 0.5);
     float const CursorFracX =
-        static_cast<float>((static_cast<double>(CursorX) - static_cast<double>(HalfWidth)) / Width);
-    float const HalfHeight = static_cast<float>(Height * 0.5);
+        (float)(((double)CursorX - (double)HalfWidth) / Width);
+    float const HalfHeight = (float)(Height * 0.5);
     float const CursorFracY =
-        static_cast<float>((static_cast<double>(CursorY) - static_cast<double>(HalfHeight)) / Height);
+        (float)(((double)CursorY - (double)HalfHeight) / Height);
 
     // The scan list and the contact vector walked by one index.
     for (int Index = 0; Index < ScanEntries->Count; ++Index)
@@ -1294,12 +1294,12 @@ IObjRW* HudTargetableObjects::FindHostileContactNearCursor()
             continue;
 
         // The contact's circle, in the same units, holds the cursor (DAT_005d8f20; NaN fails).
-        double const Dx = static_cast<double>(CursorFracX) -
-                          (static_cast<double>(Record.Screen.x) - static_cast<double>(HalfWidth)) / Width;
-        double const Dy = static_cast<double>(CursorFracY) -
-                          (static_cast<double>(Record.Screen.y) - static_cast<double>(HalfHeight)) / Height;
-        double const R = static_cast<double>(Record.ScreenRadius) / Width;
-        if (!(R * R + static_cast<double>(0.003f) > Dy * Dy + Dx * Dx))
+        double const Dx = (double)CursorFracX -
+                          ((double)Record.Screen.x - (double)HalfWidth) / Width;
+        double const Dy = (double)CursorFracY -
+                          ((double)Record.Screen.y - (double)HalfHeight) / Height;
+        double const R = (double)Record.ScreenRadius / Width;
+        if (!(R * R + (double)0.003f > Dy * Dy + Dx * Dx))
             continue;
 
         // The nearest (ordered <).
@@ -1330,7 +1330,7 @@ namespace
     // goes on.
     bool NotBelow(double Value, float Limit)
     {
-        return !(Value < static_cast<double>(Limit));
+        return !(Value < (double)Limit);
     }
 
     // The player's CObject, kept only when the class has all of Mask (the inlined player-ship
@@ -1354,7 +1354,7 @@ namespace
     {
         if (HudIsUnvisitedSolar(Object))   // FUN_004d4c70
         {
-            Info->IdsAlt = static_cast<int>(HudObjectTypeIds(Object));   // FUN_004d4d50
+            Info->IdsAlt = (int)HudObjectTypeIds(Object);   // FUN_004d4d50
             if (Info->IdsAlt == 0)
                 return;
             Info->Ids = UnvisitedIds;
@@ -1367,8 +1367,8 @@ namespace
         {
             return;
         }
-        Info->Ids = static_cast<int>(Object->Id);
-        Info->IdsAlt = static_cast<int>(GetObjectIdsName(Object));   // FUN_005472a0
+        Info->Ids = (int)Object->Id;
+        Info->IdsAlt = (int)GetObjectIdsName(Object);   // FUN_005472a0
         NnToolTipFeedHover(Info);
     }
 }
@@ -1394,7 +1394,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
     ICamera* const Listener = GetClientSoundListenerObject();   // FUN_0040f130
-    CameraRayPick(&RayHit, Listener, static_cast<float>(CursorX), static_cast<float>(CursorY),
+    CameraRayPick(&RayHit, Listener, (float)CursorX, (float)CursorY,
                   IgnoreObject, true);
 
     LeadMarkers.clear();   // FUN_004f2d50
@@ -1402,8 +1402,8 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
     // The half-second toggle (DAT_005d8ee4): only above 0.5 (NaN not) is it wound down, flipping
     // the phase once per 0.5 taken off.
     double BlinkTimer =
-        static_cast<double>(G_HudTargetableBlinkTimer) + static_cast<double>(DeltaSeconds);
-    G_HudTargetableBlinkTimer = static_cast<float>(BlinkTimer);
+        (double)G_HudTargetableBlinkTimer + (double)DeltaSeconds;
+    G_HudTargetableBlinkTimer = (float)BlinkTimer;
     if (BlinkTimer > 0.5)
     {
         unsigned char Phase = G_bHudTargetableBlinkPhase;
@@ -1412,7 +1412,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
             BlinkTimer -= 0.5;
             Phase = (Phase == 0) ? 1 : 0;
         } while (BlinkTimer > 0.5);
-        G_HudTargetableBlinkTimer = static_cast<float>(BlinkTimer);
+        G_HudTargetableBlinkTimer = (float)BlinkTimer;
         G_bHudTargetableBlinkPhase = Phase;
     }
 
@@ -1436,11 +1436,11 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
     // The radiation alert blinks every 0.7 s (DAT_005d8efc) while the
     // zone warning is on (FUN_004f5340): shown when the warning is on and the phase is off.
     double const RadiationTimer =
-        GetClientFrameTimeCapped() + static_cast<double>(RadiationBlinkTimer);   // FUN_0042d680
-    RadiationBlinkTimer = static_cast<float>(RadiationTimer);
+        GetClientFrameTimeCapped() + (double)RadiationBlinkTimer;   // FUN_0042d680
+    RadiationBlinkTimer = (float)RadiationTimer;
     if (NotBelow(RadiationTimer, 0.7f))
     {
-        RadiationBlinkTimer = static_cast<float>(RadiationTimer - static_cast<double>(0.7f));
+        RadiationBlinkTimer = (float)(RadiationTimer - (double)0.7f);
         bRadiationBlinkOn = (bRadiationBlinkOn == 0) ? 1 : 0;
         uintptr_t const bHide =
             (IsHudRadiationZoneWarningOn() && bRadiationBlinkOn == 0) ? 0u : 1u;
@@ -1500,10 +1500,10 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
                 Offset.x = Center.x - PlayerPos.x;
                 Offset.y = Center.y - PlayerPos.y;
                 Offset.z = Center.z - PlayerPos.z;
-                double const Length = std::sqrt(static_cast<double>(Offset.x) * Offset.x +
-                                                static_cast<double>(Offset.y) * Offset.y +
-                                                static_cast<double>(Offset.z) * Offset.z);
-                if (std::fabs(Length - static_cast<double>(Radius)) > static_cast<double>(RangeLimit))
+                double const Length = std::sqrt((double)Offset.x * Offset.x +
+                                                (double)Offset.y * Offset.y +
+                                                (double)Offset.z * Offset.z);
+                if (std::fabs(Length - (double)Radius) > (double)RangeLimit)
                     bNoAttitude = true;
             }
             // A fully cloaked equipped object (>= 1.0, ordered) shows no attitude.
@@ -1529,7 +1529,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
                 if (!Solar->GetParentNickname().IsEmpty())
                 {
                     FClientGameobj* const Parent =
-                        ClientObjDb_FindObject(Solar->GetParentNickname().Id, static_cast<int>(EClientGameobjKind::Solar));
+                        ClientObjDb_FindObject(Solar->GetParentNickname().Id, (int)EClientGameobjKind::Solar);
                     if (Parent != nullptr)
                         Contact = Parent;
                 }
@@ -1628,10 +1628,10 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
                 Offset.x = Center.x - PlayerPos.x;
                 Offset.y = Center.y - PlayerPos.y;
                 Offset.z = Center.z - PlayerPos.z;
-                double const Length = std::sqrt(static_cast<double>(Offset.x) * Offset.x +
-                                                static_cast<double>(Offset.y) * Offset.y +
-                                                static_cast<double>(Offset.z) * Offset.z);
-                if (std::fabs(Length - static_cast<double>(Radius)) > static_cast<double>(RangeLimit))
+                double const Length = std::sqrt((double)Offset.x * Offset.x +
+                                                (double)Offset.y * Offset.y +
+                                                (double)Offset.z * Offset.z);
+                if (std::fabs(Length - (double)Radius) > (double)RangeLimit)
                     bShow = false;
             }
             if (!bShow)
@@ -1641,7 +1641,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
                 IsObjectClass(Ray, CObject::ClassEqObj) &&
                 static_cast<CEqObj const*>(static_cast<CObject const*>(Ray))->CloakPercent >= 1.0f;
             if (!bFullyCloaked)
-                FeedObjectToolTip(&Info, Ray, static_cast<int>(~Ray->Id));
+                FeedObjectToolTip(&Info, Ray, (int)(~Ray->Id));
         }
     }
     else
@@ -1658,7 +1658,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
             if (!Solar->GetParentNickname().IsEmpty())
             {
                 FClientGameobj* const Parent =
-                    ClientObjDb_FindObject(Solar->GetParentNickname().Id, static_cast<int>(EClientGameobjKind::Solar));
+                    ClientObjDb_FindObject(Solar->GetParentNickname().Id, (int)EClientGameobjKind::Solar);
                 if (Parent != nullptr)
                 {
                     CObject* const ParentObject = CObjectOfGameobj(Parent);
@@ -1682,7 +1682,7 @@ void HudTargetableObjects::Render(FSpaceCamera* /*Camera*/, float DeltaSeconds)
             if (!bFullyCloaked)
             {
                 CSimple const* const Simple = static_cast<CSimple const*>(Target);
-                FeedObjectToolTip(&Info, Simple, static_cast<int>(Simple->Id));
+                FeedObjectToolTip(&Info, Simple, (int)Simple->Id);
             }
         }
     }
@@ -1699,11 +1699,11 @@ namespace
         float const DeltaY = Toward.y - Corner.y;
         float const DeltaZ = Toward.z - Corner.z;
         Vector Out;
-        Out.x = static_cast<float>(static_cast<double>(Corner.x) +
-                                   static_cast<double>(DeltaX) * static_cast<double>(Scale));
-        Out.y = static_cast<float>(static_cast<double>(Corner.y) +
-                                   static_cast<double>(DeltaY) * static_cast<double>(Scale));
-        float const ScaledZ = static_cast<float>(static_cast<double>(DeltaZ) * static_cast<double>(Scale));
+        Out.x = (float)((double)Corner.x +
+                                   (double)DeltaX * (double)Scale);
+        Out.y = (float)((double)Corner.y +
+                                   (double)DeltaY * (double)Scale);
+        float const ScaledZ = (float)((double)DeltaZ * (double)Scale);
         Out.z = Corner.z + ScaledZ;
         return Out;
     }
@@ -1716,9 +1716,9 @@ namespace
         float const DeltaY = Toward.y - Corner.y;
         float const DeltaZ = Toward.z - Corner.z;
         Vector Out;
-        Out.x = static_cast<float>(static_cast<double>(DeltaX) * static_cast<double>(Scale));
-        Out.y = static_cast<float>(static_cast<double>(DeltaY) * static_cast<double>(Scale));
-        Out.z = static_cast<float>(static_cast<double>(DeltaZ) * static_cast<double>(Scale));
+        Out.x = (float)((double)DeltaX * (double)Scale);
+        Out.y = (float)((double)DeltaY * (double)Scale);
+        Out.z = (float)((double)DeltaZ * (double)Scale);
         Out.x = Corner.x + Out.x;
         Out.y = Corner.y + Out.y;
         Out.z = Corner.z + Out.z;
@@ -1746,7 +1746,7 @@ void HudTargetableObjects::DrawContactBracket(FHudContactRecord const* Record,
 {
     // FUN_004eada0. Nothing for a radius that equals 0.0 (DAT_005c8ba8; NaN goes on).
     float const Radius = Record->ScreenRadius;
-    if (static_cast<double>(Radius) == 0.0)
+    if ((double)Radius == 0.0)
         return;
 
     // The four corners, Screen + (+-R, +-R, 0), named by the signs of their x and y offsets.
@@ -1759,17 +1759,17 @@ void HudTargetableObjects::DrawContactBracket(FHudContactRecord const* Record,
 
     // The arm fraction, 0.2 at a 10-pixel radius falling by 0.15 over the next 90 (DAT_005d8ee8
     // 10, DAT_005d6edc 0.15, DAT_005d8eec 100, DAT_005d043c 0.2).
-    double const Falloff = (static_cast<double>(Radius) - static_cast<double>(10.0f)) *
-                           static_cast<double>(0.15f) /
-                           (static_cast<double>(100.0f) - static_cast<double>(10.0f));
-    float Scale = static_cast<float>(static_cast<double>(0.2f) - Falloff);
+    double const Falloff = ((double)Radius - (double)10.0f) *
+                           (double)0.15f /
+                           ((double)100.0f - (double)10.0f);
+    float Scale = (float)((double)0.2f - Falloff);
 
     // The RGBA bytes as A:R:G:B and the same with alpha 0.
     unsigned char const* const Rgba = reinterpret_cast<unsigned char const*>(Color);
-    unsigned long EdgeColor = (static_cast<unsigned long>(Rgba[0]) << 16) |
-                              (static_cast<unsigned long>(Rgba[1]) << 8) |
-                              static_cast<unsigned long>(Rgba[2]);
-    unsigned long LineColor = (static_cast<unsigned long>(Rgba[3]) << 24) | EdgeColor;
+    unsigned long EdgeColor = ((unsigned long)Rgba[0] << 16) |
+                              ((unsigned long)Rgba[1] << 8) |
+                              (unsigned long)Rgba[2];
+    unsigned long LineColor = ((unsigned long)Rgba[3] << 24) | EdgeColor;
 
     if (bHostile)
     {
@@ -1821,16 +1821,16 @@ void HudTargetableObjects::DrawContactBracket(FHudContactRecord const* Record,
         // Watch-listed, they are blue.
         if (bWatchListed)
         {
-            LineColor = (static_cast<unsigned long>(Rgba[3]) << 24) | 0xffu;
-            EdgeColor = 0xffu;
+            LineColor = ((unsigned long)Rgba[3] << 24) | 0xff;
+            EdgeColor = 0xff;
         }
 
         // Arm = Scale * R; the mark is 2 * Arm wide and its inner ends close in by a quarter of
         // that (DAT_005cbf58 0.25). Width and Inset come from the unrounded double.
-        double const ArmExact = static_cast<double>(Scale) * static_cast<double>(Radius);
-        Scale = static_cast<float>(ArmExact);
-        float Width = static_cast<float>(ArmExact + ArmExact);
-        float const Inset = static_cast<float>((ArmExact + ArmExact) * 0.25);
+        double const ArmExact = (double)Scale * (double)Radius;
+        Scale = (float)ArmExact;
+        float Width = (float)(ArmExact + ArmExact);
+        float const Inset = (float)((ArmExact + ArmExact) * 0.25);
         float const NegArm = -Scale;
 
         // The left mark, bar then its two slants.
@@ -1857,9 +1857,9 @@ void HudTargetableObjects::DrawContactBracket(FHudContactRecord const* Record,
     {
         // A watch-listed object's marks close to a point: the slants end Arm in from each bar
         // end, 2 * Arm across (the colours are rebuilt from Color, the same values as above).
-        double const ArmExact = static_cast<double>(Scale) * static_cast<double>(Radius);
-        Scale = static_cast<float>(ArmExact);
-        float const Width = static_cast<float>(ArmExact + ArmExact);
+        double const ArmExact = (double)Scale * (double)Radius;
+        Scale = (float)ArmExact;
+        float const Width = (float)(ArmExact + ArmExact);
         float const NegArm = -Scale;
 
         Vector const LeftTop = MakeVector(NegRadius + Screen.x, Screen.y + Scale, Screen.z);
@@ -1944,7 +1944,7 @@ void HudTargetableObjects::DrawContactMarkers()
         unsigned const TypeFlags = Record.TypeFlags;
         unsigned const WhiteTypeBit = TypeFlags & OBJ_LOOT;
         if (WhiteTypeBit != 0)
-            Color = 0xffffffffu;
+            Color = 0xffffffff;
 
         unsigned char* const ColorBytes = reinterpret_cast<unsigned char*>(&Color);
         if (Record.bHot != 0)
@@ -1966,16 +1966,16 @@ void HudTargetableObjects::DrawContactMarkers()
             // The alpha fades with distance (DAT_005c9804, DAT_005d954c), halved for type
             // 0x10000000 (DAT_005c75e0), clamped to [0, 1] with NaN left as is, and the alpha
             // byte scaled by it (ftol truncates).
-            double Fade = static_cast<double>(1.25f) -
-                          static_cast<double>(Record.Distance) * static_cast<double>(0.0004f);
+            double Fade = (double)1.25f -
+                          (double)Record.Distance * (double)0.0004f;
             if (WhiteTypeBit != 0)
-                Fade *= static_cast<double>(0.5f);
+                Fade *= (double)0.5f;
             if (Fade < 0.0)
                 Fade = 0.0;
             else if (Fade > 1.0)
                 Fade = 1.0;
-            ColorBytes[3] = static_cast<unsigned char>(
-                static_cast<int>(static_cast<double>(static_cast<int>(ColorBytes[3])) * Fade));
+            ColorBytes[3] = (unsigned char)(
+                (int)((double)(int)ColorBytes[3] * Fade));
         }
 
         // The bracket for types 0x107f0000, the best-path object and watch-listed objects.
@@ -2033,18 +2033,18 @@ namespace
     Vector ReticleLabelPoint(double ScreenX, double ScreenY)
     {
         FSpaceCamera const* const Ui = Win3DGetCamera();
-        float const X = static_cast<float>(
-            (ScreenX - static_cast<double>(Ui->ScreenCenterX)) *
-            (static_cast<double>(Ui->ZNear) / static_cast<double>(Ui->XScale)));
-        float const Y = static_cast<float>(
-            (ScreenY - static_cast<double>(Ui->ScreenCenterY)) *
-            (static_cast<double>(Ui->ZNear) / static_cast<double>(Ui->YScale)));
+        float const X = (float)(
+            (ScreenX - (double)Ui->ScreenCenterX) *
+            ((double)Ui->ZNear / (double)Ui->XScale));
+        float const Y = (float)(
+            (ScreenY - (double)Ui->ScreenCenterY) *
+            ((double)Ui->ZNear / (double)Ui->YScale));
         float const Z = -Ui->ZNear;
-        double const Scale = -1.0 / static_cast<double>(Z);
+        double const Scale = -1.0 / (double)Z;
         Vector Out;
-        Out.x = static_cast<float>(static_cast<double>(X) * Scale);
-        Out.y = static_cast<float>(static_cast<double>(Y) * Scale);
-        Out.z = static_cast<float>(Scale * static_cast<double>(Z));
+        Out.x = (float)((double)X * Scale);
+        Out.y = (float)((double)Y * Scale);
+        Out.z = (float)(Scale * (double)Z);
         return Out;
     }
 
@@ -2081,10 +2081,10 @@ void HudTargetableObjects::DrawWaypointMarker(FHudContactRecord const* Record,
 
     // RGBA -> A:R:G:B and R:G:B.
     unsigned char const* const Rgba = reinterpret_cast<unsigned char const*>(Color);
-    unsigned long const EdgeColor = (static_cast<unsigned long>(Rgba[0]) << 16) |
-                                    (static_cast<unsigned long>(Rgba[1]) << 8) |
-                                    static_cast<unsigned long>(Rgba[2]);
-    unsigned long const LineColor = (static_cast<unsigned long>(Rgba[3]) << 24) | EdgeColor;
+    unsigned long const EdgeColor = ((unsigned long)Rgba[0] << 16) |
+                                    ((unsigned long)Rgba[1] << 8) |
+                                    (unsigned long)Rgba[2];
+    unsigned long const LineColor = ((unsigned long)Rgba[3] << 24) | EdgeColor;
     DrawBracketLine(Top, Right, LineColor, EdgeColor);
     DrawBracketLine(Right, Bottom, LineColor, EdgeColor);
     DrawBracketLine(Bottom, Left, LineColor, EdgeColor);
@@ -2154,10 +2154,10 @@ void HudTargetableObjects::DrawTargetReticle()
         if (WaypointRecord.bOnScreen != 0)
         {
             DrawWaypointMarker(&WaypointRecord, &G_NnPaletteViolet, 0);
-            double const LabelY = static_cast<double>(WaypointRecord.Screen.y) -
-                                  static_cast<double>(WaypointRecord.ScreenRadius) * 1.1;   // DAT_005d9618
+            double const LabelY = (double)WaypointRecord.Screen.y -
+                                  (double)WaypointRecord.ScreenRadius * 1.1;   // DAT_005d9618
             Vector const Point =
-                ReticleLabelPoint(static_cast<double>(WaypointRecord.Screen.x), LabelY);
+                ReticleLabelPoint((double)WaypointRecord.Screen.x, LabelY);
             DrawReticleLabel(ReticleRangeText, &WaypointLabel, Point);
         }
         else
@@ -2172,10 +2172,10 @@ void HudTargetableObjects::DrawTargetReticle()
         if (BestPathRecord.bOnScreen != 0)
         {
             DrawWaypointMarker(&BestPathRecord, &G_NnPaletteViolet, 1);
-            double const LabelY = static_cast<double>(BestPathRecord.Screen.y) -
-                                  static_cast<double>(BestPathRecord.ScreenRadius) * 1.1;
+            double const LabelY = (double)BestPathRecord.Screen.y -
+                                  (double)BestPathRecord.ScreenRadius * 1.1;
             Vector const Point =
-                ReticleLabelPoint(static_cast<double>(BestPathRecord.Screen.x), LabelY);
+                ReticleLabelPoint((double)BestPathRecord.Screen.x, LabelY);
             DrawReticleLabel(ReticleRangeText, &BestPathLabel, Point);
         }
         else
@@ -2217,10 +2217,10 @@ void HudTargetableObjects::DrawTargetReticle()
             continue;
         if (!(Record.Distance < 3000.0f))
             continue;
-        double const LabelY = static_cast<double>(Record.Screen.y) -
-                              static_cast<double>(Record.ScreenRadius) -
-                              static_cast<double>(2.0f);   // DAT_005d55b4
-        Vector const Point = ReticleLabelPoint(static_cast<double>(Record.Screen.x), LabelY);
+        double const LabelY = (double)Record.Screen.y -
+                              (double)Record.ScreenRadius -
+                              (double)2.0f;   // DAT_005d55b4
+        Vector const Point = ReticleLabelPoint((double)Record.Screen.x, LabelY);
         CObject const* const Object = Contact->cobject();
         if (Object == nullptr || !IsObjectClass(Object, CObject::ClassShip))
             continue;
@@ -2243,14 +2243,14 @@ void HudTargetableObjects::DrawTargetReticle()
             // the ids is 0, -1, 0x30386 or 0x303b8; a lone space is dropped, anything else is
             // followed by " - ".
             unsigned ShortNameIds = 0;
-            int const Vibe = static_cast<int>(static_cast<CEqObj const*>(Ship)->VibeId);
+            int const Vibe = (int)static_cast<CEqObj const*>(Ship)->VibeId;
             unsigned Affiliation = 0;
             if (Reputation::Vibe::GetAffiliation(Vibe, Affiliation, false) == 0)
                 ShortNameIds = Reputation::get_short_name(Affiliation);
             wchar_t Text[0x100];
             Text[0] = 0;
-            if (ShortNameIds != 0 && ShortNameIds != 0xffffffffu && ShortNameIds != 0x30386u &&
-                ShortNameIds != 0x303b8u)
+            if (ShortNameIds != 0 && ShortNameIds != 0xffffffff && ShortNameIds != 0x30386 &&
+                ShortNameIds != 0x303b8)
             {
                 wchar_t Faction[0x80];
                 if (GetIdsStringWWithRawFallback(ShortNameIds, Faction, 0x80) == 0)   // FUN_004347e0
@@ -2322,10 +2322,10 @@ void HudTargetableObjects::DrawTargetReticle()
         TargetRecord.ScreenRadius = ProjectedRadius;
     }
     TargetRecord.Distance = Distance;
-    TargetRecord.bIsBestPath = static_cast<unsigned char>(
+    TargetRecord.bIsBestPath = (unsigned char)(
         (BestPathRecord.bValid != 0 &&
          SameWorldPosition(ShipTarget->get_position(), BestPathRecord.World)) ? 1 : 0);
-    TargetRecord.bIsWaypoint = static_cast<unsigned char>(
+    TargetRecord.bIsWaypoint = (unsigned char)(
         (WaypointRecord.bValid != 0 &&
          SameWorldPosition(ShipTarget->get_position(), WaypointRecord.World)) ? 1 : 0);
     if (bOnScreen)
@@ -2373,35 +2373,35 @@ void HudTargetableObjects::DrawWaypointArrow(FHudContactRecord const* Record)
     // NaN included); otherwise through the top or bottom at y = +-tan(FovY deg) * 1.3 * 0.945
     // with x on the line.
     FSpaceCamera const* const Ui = Win3DGetCamera();
-    double const AbsX = std::fabs(static_cast<double>(Local.x));
+    double const AbsX = std::fabs((double)Local.x);
     double const AbsYAspect =
-        std::fabs(static_cast<double>(Local.y)) * static_cast<double>(Ui->Aspect);   // DAT_0067dc98
+        std::fabs((double)Local.y) * (double)Ui->Aspect;   // DAT_0067dc98
     Vector ArrowPos;
     ArrowPos.z = -1.3f;
     if (AbsYAspect < AbsX)
     {
-        double Edge = std::tan(static_cast<double>(Ui->HalfFovXDeg) *
-                               static_cast<double>(0.0174533f)) *   // DAT_0067dc90
-                      static_cast<double>(-(-1.3f)) * static_cast<double>(0.945f);
+        double Edge = std::tan((double)Ui->HalfFovXDeg *
+                               (double)0.0174533f) *   // DAT_0067dc90
+                      (double)(-(-1.3f)) * (double)0.945f;
         // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
         Edge *= SpaceCameraHorPlusScale(Ui);
         if (!(Local.x > 0.0f))
             Edge = -Edge;
-        ArrowPos.y = static_cast<float>(
-            (static_cast<double>(Local.y) / static_cast<double>(Local.x)) * Edge);
-        ArrowPos.x = static_cast<float>(Edge);
+        ArrowPos.y = (float)(
+            ((double)Local.y / (double)Local.x) * Edge);
+        ArrowPos.x = (float)Edge;
     }
     else
     {
-        double Edge = std::tan(static_cast<double>(Ui->FovYDeg) *
-                               static_cast<double>(0.0174533f)) *   // DAT_0067dc94
-                      static_cast<double>(-(-1.3f)) * static_cast<double>(0.945f);
+        double Edge = std::tan((double)Ui->FovYDeg *
+                               (double)0.0174533f) *   // DAT_0067dc94
+                      (double)(-(-1.3f)) * (double)0.945f;
         if (!(Local.y > 0.0f))
             Edge = -Edge;
-        ArrowPos.y = static_cast<float>(Edge);
-        ArrowPos.x = static_cast<float>(
-            static_cast<double>(ArrowPos.y) /
-            (static_cast<double>(Local.y) / static_cast<double>(Local.x)));
+        ArrowPos.y = (float)Edge;
+        ArrowPos.x = (float)(
+            (double)ArrowPos.y /
+            ((double)Local.y / (double)Local.x));
     }
 
     // With both waypoint tiles, the background and the arrow (FUN_00559900).
@@ -2427,15 +2427,15 @@ void HudTargetableObjects::DrawWaypointArrow(FHudContactRecord const* Record)
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
     float const ScreenZCopy = ScreenZ;
-    float const DeltaX = static_cast<float>(static_cast<double>(ScreenX) - CursorX);
-    double const DeltaY = static_cast<double>(ScreenY) - CursorY;
-    double const DeltaZ = static_cast<double>(ScreenZ) - static_cast<double>(ScreenZCopy);
+    float const DeltaX = (float)((double)ScreenX - CursorX);
+    double const DeltaY = (double)ScreenY - CursorY;
+    double const DeltaZ = (double)ScreenZ - (double)ScreenZCopy;
     double const CursorDistance =
         std::sqrt(DeltaZ * DeltaZ + DeltaY * DeltaY +
-                  static_cast<double>(DeltaX) * static_cast<double>(DeltaX));
-    double const PickRadius = static_cast<double>(-1.0f) / static_cast<double>(-1.3f) *
-                              static_cast<double>(0.02733f) / static_cast<double>(Ui->ZNear) *
-                              static_cast<double>(Ui->ZNear) * static_cast<double>(Ui->XScale);
+                  (double)DeltaX * (double)DeltaX);
+    double const PickRadius = (double)(-1.0f) / (double)(-1.3f) *
+                              (double)0.02733f / (double)Ui->ZNear *
+                              (double)Ui->ZNear * (double)Ui->XScale;
     if (!(PickRadius >= CursorDistance))
         return;
     G_HudHoverRecord = Record;
@@ -2456,11 +2456,11 @@ namespace
     {
         float Right;
         if (bFill)
-            Right = static_cast<float>(static_cast<double>(Fraction) * static_cast<double>(Rect.Width) +
-                                       static_cast<double>(Rect.Left));
+            Right = (float)((double)Fraction * (double)Rect.Width +
+                                       (double)Rect.Left);
         else
-            Right = static_cast<float>(static_cast<double>(Rect.Left) +
-                                       static_cast<double>(Rect.Width));
+            Right = (float)((double)Rect.Left +
+                                       (double)Rect.Width);
         Win3DVertex3f(Rect.Left, Rect.Bottom, 0.0f);   // FUN_00421cc0
         Win3DVertex3f(Right, Rect.Bottom, 0.0f);
         Win3DVertex3f(Right, Rect.Top, 0.0f);
@@ -2500,7 +2500,7 @@ void HudTargetableObjects::DrawRangeLabel(void const* /*Unused1*/, float Radius,
     int Range = Distance;
     if (Radius > 0.0f)
     {
-        Range = static_cast<int>(static_cast<double>(Distance) - static_cast<double>(Radius));
+        Range = (int)((double)Distance - (double)Radius);
         if (Range < 0)
             Range = 0;
     }
@@ -2550,8 +2550,8 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
 
     // The reticle scale from the bracket size (DAT_005d8eec, DAT_005c89b8, DAT_005cbf58); the
     // corner and hat offsets at rest.
-    float Scale = static_cast<float>(
-        1.0 - (1.0 - static_cast<double>(Record->ScreenRadius) / static_cast<double>(100.0f)) * 0.25);
+    float Scale = (float)(
+        1.0 - (1.0 - (double)Record->ScreenRadius / (double)100.0f) * 0.25);
     float CornerX = 0.08f;
     float CornerY = 0.05f;
     float CornerZ = 0.0f;
@@ -2568,28 +2568,28 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     {
         if (SelectPulse == 0.0f)
             PlayOrRewindUiSoundSlot(kUiSoundTargetExpandBrackets);
-        double const Pulse = GetClientFrameTimeCapped() + static_cast<double>(SelectPulse);
-        SelectPulse = static_cast<float>(Pulse);
-        double const Fraction = Pulse / static_cast<double>(0.3f);
+        double const Pulse = GetClientFrameTimeCapped() + (double)SelectPulse;
+        SelectPulse = (float)Pulse;
+        double const Fraction = Pulse / (double)0.3f;
         if (Fraction < 1.0)
         {
             if (Scale > 0.25f)
-                Scale = static_cast<float>((static_cast<double>(Scale) - static_cast<double>(0.25f)) *
+                Scale = (float)(((double)Scale - (double)0.25f) *
                                                Fraction +
-                                           static_cast<double>(0.25f));
-            CornerX = static_cast<float>(static_cast<double>(0.08f) * Fraction);
-            CornerY = static_cast<float>(static_cast<double>(0.05f) * Fraction);
-            float const Zero = static_cast<float>(static_cast<double>(0.0f) * Fraction);
+                                           (double)0.25f);
+            CornerX = (float)((double)0.08f * Fraction);
+            CornerY = (float)((double)0.05f * Fraction);
+            float const Zero = (float)((double)0.0f * Fraction);
             CornerZ = Zero;
-            HatX = static_cast<float>(Fraction * static_cast<double>(0.091f));
+            HatX = (float)(Fraction * (double)0.091f);
             HatY = Zero;
             HatZ = Zero;
         }
     }
 
     // The bracket centre on the Win3D camera's near plane, scaled to depth 1.
-    Vector const P = ReticleLabelPoint(static_cast<double>(Record->Screen.x),
-                                       static_cast<double>(Record->Screen.y));
+    Vector const P = ReticleLabelPoint((double)Record->Screen.x,
+                                       (double)Record->Screen.y);
 
     // The reticle transform -- the identity scaled by Scale at P.
     Transform Reticle;
@@ -2626,7 +2626,7 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         // -x-y flipped (2), -x+y plain (0), +x-y both (3).
         if (CurrentTargetCorner != nullptr)
         {
-            float const Size = static_cast<float>(static_cast<double>(Scale) * static_cast<double>(0.04f));
+            float const Size = (float)((double)Scale * (double)0.04f);
             float const NegCornerX = -CornerX;
             Vector const TopRight = MakeVector(CornerX + P.x, CornerY + P.y, CornerZ + P.z);
             NnMontageDrawTileAt(CurrentTargetCorner, &TopRight.x, ColorRgba, Size, 1, 0.0f);
@@ -2643,17 +2643,17 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         // The waypoint tile at Scale * 0.25, its alpha from the centre distance (DAT_005cfc9c,
         // DAT_005c99c8, DAT_005d9648, DAT_005d9640, DAT_005c75d8); the fade is clamped to [0, 1]
         // with NaN left as is, and the alpha truncated.
-        float const Size = static_cast<float>(static_cast<double>(Scale) * static_cast<double>(0.25f));
-        double Fade = (static_cast<double>(P.y) * static_cast<double>(P.y) +
-                       static_cast<double>(P.x) * static_cast<double>(P.x)) *
-                          static_cast<double>(4.0f) -
-                      static_cast<double>(0.01f);
-        Fade = Fade * static_cast<double>(3.44828f);
+        float const Size = (float)((double)Scale * (double)0.25f);
+        double Fade = ((double)P.y * (double)P.y +
+                       (double)P.x * (double)P.x) *
+                          (double)4.0f -
+                      (double)0.01f;
+        Fade = Fade * (double)3.44828f;
         if (Fade > 1.0)
             Fade = 1.0;
         else if (Fade < 0.0)
             Fade = 0.0;
-        int const Alpha = static_cast<int>((1.0 - Fade) * 150.0 + Fade * static_cast<double>(255.0f));
+        int const Alpha = (int)((1.0 - Fade) * 150.0 + Fade * (double)255.0f);
         unsigned long WaypointColor = Color;
         reinterpret_cast<unsigned char*>(&WaypointColor)[3] = static_cast<unsigned char>(Alpha);
         NnMontageDrawTileAt(WaypointTarget, &P.x,
@@ -2705,18 +2705,18 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
             HudSampleShieldHitPoints(const_cast<CEqObj*>(static_cast<CEqObj const*>(Simple)),
                                      &ShieldMax, &ShieldCur, &bShieldActive);
             if (ShieldMax > 0.0f)
-                ShieldFraction = static_cast<float>(static_cast<double>(ShieldCur) /
-                                                    static_cast<double>(ShieldMax));
+                ShieldFraction = (float)((double)ShieldCur /
+                                                    (double)ShieldMax);
         }
     }
 
     // A waypoint's bars sit 0.003 right (DAT_005d3e90) and 0.04 down.
     if (bWaypoint)
     {
-        Reticle.Translation.x = static_cast<float>(static_cast<double>(Reticle.Translation.x) +
-                                                   static_cast<double>(0.003f));
-        Reticle.Translation.y = static_cast<float>(static_cast<double>(Reticle.Translation.y) -
-                                                   static_cast<double>(0.04f));
+        Reticle.Translation.x = (float)((double)Reticle.Translation.x +
+                                                   (double)0.003f);
+        Reticle.Translation.y = (float)((double)Reticle.Translation.y -
+                                                   (double)0.04f);
     }
 
     // The reticle transform times the Win3D camera's (DAT_0067dbfc), copied (FUN_00406880) and
@@ -2770,18 +2770,18 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     // height (DAT_005d9638) and the waypoint / best-path caption at 0.8 (DAT_005d8d40), both
     // scaled, above P -- and nothing else.
     unsigned const RecordType = Record->TypeFlags;
-    double const ReticleHeight = static_cast<double>(ReticleRect.Top);
-    double const ReticleWidth = static_cast<double>(ReticleRect.Width);
+    double const ReticleHeight = (double)ReticleRect.Top;
+    double const ReticleWidth = (double)ReticleRect.Width;
     if ((RecordType & OBJ_WAYPOINT) != 0)
     {
         Vector const RangePoint = WithY(
-            P, static_cast<float>(ReticleHeight * static_cast<double>(0.4f) * static_cast<double>(Scale) +
-                                  static_cast<double>(P.y)));
-        DrawRangeLabel(&G_HudZeroVector, 0.0f, Record, static_cast<int>(Record->Distance),
+            P, (float)(ReticleHeight * (double)0.4f * (double)Scale +
+                                  (double)P.y));
+        DrawRangeLabel(&G_HudZeroVector, 0.0f, Record, (int)Record->Distance,
                        &RangePoint);
         Vector const CaptionPoint = WithY(
-            P, static_cast<float>(ReticleHeight * static_cast<double>(0.8f) * static_cast<double>(Scale) +
-                                  static_cast<double>(P.y)));
+            P, (float)(ReticleHeight * (double)0.8f * (double)Scale +
+                                  (double)P.y));
         DrawReticleLabel(ReticleRangeText,
                          (Record->bIsWaypoint != 0) ? &WaypointLabel : &BestPathLabel, CaptionPoint);
         return;
@@ -2790,16 +2790,16 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
     // The range at (0.5 - 0.1) of the height (DAT_005c75e0, DAT_005c7720), measured to the
     // surface (radius 0 without a CObject).
     Vector const RangePoint = WithY(
-        P, static_cast<float>((ReticleHeight * static_cast<double>(0.5f) - ReticleHeight * 0.1) *
-                                  static_cast<double>(Scale) +
-                              static_cast<double>(P.y)));
+        P, (float)((ReticleHeight * (double)0.5f - ReticleHeight * 0.1) *
+                                  (double)Scale +
+                              (double)P.y));
     float Radius = 0.0f;
     if (Object->cobject() != nullptr)
     {
         Vector RadiusCenter;
         Radius = Object->cobject()->get_physical_radius_r(RadiusCenter);
     }
-    DrawRangeLabel(&G_HudZeroVector, Radius, Record, static_cast<int>(Record->Distance),
+    DrawRangeLabel(&G_HudZeroVector, Radius, Record, (int)Record->Distance,
                    &RangePoint);
 
     // The ship behind the object and whether a player owns it.
@@ -2865,8 +2865,8 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
                     if (Reputation::Vibe::GetAffiliation(Vibe, Affiliation, false) == 0)
                     {
                         unsigned const ShortNameIds = Reputation::get_short_name(Affiliation);
-                        if (ShortNameIds != 0 && ShortNameIds != 0xffffffffu &&
-                            ShortNameIds != 0x30386u && ShortNameIds != 0x303b8u)
+                        if (ShortNameIds != 0 && ShortNameIds != 0xffffffff &&
+                            ShortNameIds != 0x30386 && ShortNameIds != 0x303b8)
                         {
                             wchar_t Faction[0x80];
                             if (GetIdsStringWWithRawFallback(ShortNameIds, Faction, 0x80) == 0)
@@ -2908,21 +2908,21 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         {
             for (int Pass = 0; Pass < 2; ++Pass)
             {
-                double const Timer = GetClientFrameTimeCapped() + static_cast<double>(NameCacheTimer);
-                NameCacheTimer = static_cast<float>(Timer);
-                if (Timer > static_cast<double>(10.0f))
+                double const Timer = GetClientFrameTimeCapped() + (double)NameCacheTimer;
+                NameCacheTimer = (float)Timer;
+                if (Timer > (double)10.0f)
                     NameCacheSimpleId = 0;
             }
         }
 
         // The caption at (0.05 + 0.5) of the height (DAT_005d5b58, DAT_005c75e0), 0.03 higher
         // (DAT_005d011c) for the waypoint's object.
-        float CaptionY = static_cast<float>(
-            (ReticleHeight * 0.05 + ReticleHeight * static_cast<double>(0.5f)) *
-                static_cast<double>(Scale) +
-            static_cast<double>(P.y));
+        float CaptionY = (float)(
+            (ReticleHeight * 0.05 + ReticleHeight * (double)0.5f) *
+                (double)Scale +
+            (double)P.y);
         if (bWaypointObject)
-            CaptionY = static_cast<float>(static_cast<double>(CaptionY) + static_cast<double>(0.03f));
+            CaptionY = (float)((double)CaptionY + (double)0.03f);
         DrawReticleLabel(ReticleRangeText, CaptionText, WithY(P, CaptionY));
 
         // The best-path object also gets the best-path caption, at (0.2 + 0.5) of the height
@@ -2931,13 +2931,13 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         {
             float BestPathY;
             if (!bWaypointObject)
-                BestPathY = static_cast<float>(
-                    (ReticleHeight * 0.2 + ReticleHeight * static_cast<double>(0.5f)) *
-                        static_cast<double>(Scale) +
-                    static_cast<double>(P.y));
+                BestPathY = (float)(
+                    (ReticleHeight * 0.2 + ReticleHeight * (double)0.5f) *
+                        (double)Scale +
+                    (double)P.y);
             else
-                BestPathY = static_cast<float>(ReticleHeight * static_cast<double>(Scale) +
-                                               static_cast<double>(P.y));
+                BestPathY = (float)(ReticleHeight * (double)Scale +
+                                               (double)P.y);
             DrawReticleLabel(ReticleRangeText, &BestPathLabel, WithY(P, BestPathY));
         }
     }
@@ -2961,14 +2961,14 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
             RangeText.SetScale(0.171f, -1.0f);
             RangeText.SetText(ToughnessText);
         }
-        float const ToughnessY = static_cast<float>(
-            (ReticleHeight * static_cast<double>(0.5f) - ReticleHeight * 0.16) *
-                static_cast<double>(Scale) +
-            static_cast<double>(P.y));
-        float const ToughnessX = static_cast<float>(
-            (ReticleWidth * static_cast<double>(0.5f) - ReticleWidth * 0.13) *
-                static_cast<double>(Scale) +
-            static_cast<double>(P.x));
+        float const ToughnessY = (float)(
+            (ReticleHeight * (double)0.5f - ReticleHeight * 0.16) *
+                (double)Scale +
+            (double)P.y);
+        float const ToughnessX = (float)(
+            (ReticleWidth * (double)0.5f - ReticleWidth * 0.13) *
+                (double)Scale +
+            (double)P.x);
         DrawReticleLabel(ReticleRangeText, &RangeText, MakeVector(ToughnessX, ToughnessY, P.z));
     }
 
@@ -3008,7 +3008,7 @@ unsigned long* HudTargetMarkerColor(unsigned long* OutArgb, IObjRW* Object)
         }
         else if ((Type & OBJ_LOOT) != 0)
         {
-            Color = 0xffffffffu;
+            Color = 0xffffffff;
         }
         else if ((Type & (OBJ_GUIDED | OBJ_MINE)) != 0)
         {
@@ -3080,16 +3080,16 @@ namespace
         int CursorZ = 0;
         GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
         float const ScreenZCopy = ScreenZ;
-        float const DeltaX = static_cast<float>(static_cast<double>(ScreenX) - CursorX);
-        double const DeltaY = static_cast<double>(ScreenY) - CursorY;
-        double const DeltaZ = static_cast<double>(ScreenZ) - static_cast<double>(ScreenZCopy);
+        float const DeltaX = (float)((double)ScreenX - CursorX);
+        double const DeltaY = (double)ScreenY - CursorY;
+        double const DeltaZ = (double)ScreenZ - (double)ScreenZCopy;
         double const CursorDistance =
             std::sqrt(DeltaZ * DeltaZ + DeltaY * DeltaY +
-                      static_cast<double>(DeltaX) * static_cast<double>(DeltaX));
+                      (double)DeltaX * (double)DeltaX);
         FSpaceCamera const* const Ui = Win3DGetCamera();
-        double const PickRadius = static_cast<double>(-1.0f) / static_cast<double>(-1.3f) *
-                                  static_cast<double>(Scale) / static_cast<double>(Ui->ZNear) *
-                                  static_cast<double>(Ui->ZNear) * static_cast<double>(Ui->XScale);
+        double const PickRadius = (double)(-1.0f) / (double)(-1.3f) *
+                                  (double)Scale / (double)Ui->ZNear *
+                                  (double)Ui->ZNear * (double)Ui->XScale;
         return PickRadius >= CursorDistance;
     }
 
@@ -3099,11 +3099,11 @@ namespace
     {
         float Right;
         if (bFill)
-            Right = static_cast<float>(static_cast<double>(Fraction) * static_cast<double>(Rect.Width) +
-                                       static_cast<double>(Rect.Left));
+            Right = (float)((double)Fraction * (double)Rect.Width +
+                                       (double)Rect.Left);
         else
-            Right = static_cast<float>(static_cast<double>(Rect.Left) +
-                                       static_cast<double>(Rect.Width));
+            Right = (float)((double)Rect.Left +
+                                       (double)Rect.Width);
         Win3DVertex3f(Rect.Left, 0.0f, Rect.Bottom);   // FUN_00421cc0
         Win3DVertex3f(Right, 0.0f, Rect.Bottom);
         Win3DVertex3f(Right, 0.0f, Rect.Top);
@@ -3115,9 +3115,9 @@ namespace
     void SetDimmedPaletteColor(unsigned long Argb)
     {
         unsigned char const* const Bytes = reinterpret_cast<unsigned char const*>(&Argb);
-        Win3DColor3ub(static_cast<unsigned char>((static_cast<int>(Bytes[0]) * 3) / 4),
-                      static_cast<unsigned char>((static_cast<int>(Bytes[1]) * 3) / 4),
-                      static_cast<unsigned char>((static_cast<int>(Bytes[2]) * 3) / 4));
+        Win3DColor3ub((unsigned char)(((int)Bytes[0] * 3) / 4),
+                      (unsigned char)(((int)Bytes[1] * 3) / 4),
+                      (unsigned char)(((int)Bytes[2] * 3) / 4));
     }
 }
 
@@ -3134,21 +3134,21 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
             return;
         if (!IsObjectClass(ShipObject, CObject::ClassShip))
             return;
-        int const Vibe = static_cast<int>(static_cast<CEqObj const*>(ShipObject)->VibeId);
+        int const Vibe = (int)static_cast<CEqObj const*>(ShipObject)->VibeId;
         if (Reputation::Vibe::GetAffiliation(Vibe, Affiliation, false) != 0)
             return;
     }
 
     // The type bits the arrow depends on.
     unsigned const TypeFlags = Record->TypeFlags;
-    bool const bLoot = ((TypeFlags >> 28) & 1u) != 0;       // 0x10000000
-    bool const bDockingRing = ((TypeFlags >> 5) & 1u) != 0; // 0x20
-    bool const bJumpGate = ((TypeFlags >> 6) & 1u) != 0;   // 0x40
+    bool const bLoot = ((TypeFlags >> 28) & 1) != 0;       // 0x10000000
+    bool const bDockingRing = ((TypeFlags >> 5) & 1) != 0; // 0x20
+    bool const bJumpGate = ((TypeFlags >> 6) & 1) != 0;   // 0x40
     bool const bPlayerShip = Record->bPlayerShip != 0;
-    bool const bPlanet = ((TypeFlags >> 1) & 1u) != 0;      // 0x2
+    bool const bPlanet = ((TypeFlags >> 1) & 1) != 0;      // 0x2
     bool const bWatched = HudCommIsWatchedObjectId(Object->get_id());   // FUN_004cc880
     bool const bHat = Record->bWatchListed != 0 || Record->bIsBestPath != 0;
-    bool bWaypoint = ((TypeFlags >> 9) & 1u) != 0;          // 0x200
+    bool bWaypoint = ((TypeFlags >> 9) & 1) != 0;          // 0x200
 
     // The contact's attitude towards the player, 0 without one.
     float Attitude = 0.0f;
@@ -3184,15 +3184,15 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     {
         float const Start = bLoot ? 500.0f : 1500.0f;
         if (Record->Distance > Start)
-            Fade = 1.0 - (static_cast<double>(Record->Distance) - static_cast<double>(Start)) * 0.001;
+            Fade = 1.0 - ((double)Record->Distance - (double)Start) * 0.001;
     }
     if (Fade < 0.0)
         Fade = 0.0;
     if (Fade > 1.0)
         Fade = 1.0;
-    int const Alpha = static_cast<int>(Fade * static_cast<double>(255.0f));
+    int const Alpha = (int)(Fade * (double)255.0f);
     unsigned char const BackgroundRgba[4] = {0x0c, 0x3e, 0x7a,
-                                             static_cast<unsigned char>(Alpha)};
+                                             (unsigned char)Alpha};
 
     // FUN_0054baf0's result is not used.
     Win3DEnable(kWin3DBlend);                                         // FUN_00421dd0
@@ -3214,7 +3214,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     }
     if (bWatched)
         Color = G_NnPaletteAmber;
-    reinterpret_cast<unsigned char*>(&Color)[3] = static_cast<unsigned char>(Alpha);
+    reinterpret_cast<unsigned char*>(&Color)[3] = (unsigned char)Alpha;
     unsigned char const* const ColorRgba = reinterpret_cast<unsigned char const*>(&Color);
 
     // The contact's centre in the listener camera's frame (its orientation read as a transform)
@@ -3247,35 +3247,35 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     // The arrow point at depth -1.3 (DAT_005d8f10), as FUN_004f0620 but at 0.89 of the side edge
     // (DAT_005d9664) or 0.855 of the top / bottom (DAT_005d9660).
     FSpaceCamera const* const Ui = Win3DGetCamera();
-    double const AbsX = std::fabs(static_cast<double>(Local.x));
+    double const AbsX = std::fabs((double)Local.x);
     double const AbsYAspect =
-        std::fabs(static_cast<double>(Local.y)) * static_cast<double>(Ui->Aspect);   // DAT_0067dc98
+        std::fabs((double)Local.y) * (double)Ui->Aspect;   // DAT_0067dc98
     Vector ArrowPos;
     ArrowPos.z = -1.3f;
     if (AbsYAspect < AbsX)
     {
-        double Edge = std::tan(static_cast<double>(Ui->HalfFovXDeg) *
-                               static_cast<double>(0.0174533f)) *   // DAT_0067dc90, DAT_005c77f4
-                      static_cast<double>(-(-1.3f)) * static_cast<double>(0.89f);
+        double Edge = std::tan((double)Ui->HalfFovXDeg *
+                               (double)0.0174533f) *   // DAT_0067dc90, DAT_005c77f4
+                      (double)(-(-1.3f)) * (double)0.89f;
         // Port-only Hor+: +0x98 is the 4:3 angle; the screen edge is the widened one.
         Edge *= SpaceCameraHorPlusScale(Ui);
         if (!(Local.x > 0.0f))
             Edge = -Edge;
-        ArrowPos.y = static_cast<float>(
-            (static_cast<double>(Local.y) / static_cast<double>(Local.x)) * Edge);
-        ArrowPos.x = static_cast<float>(Edge);
+        ArrowPos.y = (float)(
+            ((double)Local.y / (double)Local.x) * Edge);
+        ArrowPos.x = (float)Edge;
     }
     else
     {
-        double Edge = std::tan(static_cast<double>(Ui->FovYDeg) *
-                               static_cast<double>(0.0174533f)) *   // DAT_0067dc94
-                      static_cast<double>(-(-1.3f)) * static_cast<double>(0.855f);
+        double Edge = std::tan((double)Ui->FovYDeg *
+                               (double)0.0174533f) *   // DAT_0067dc94
+                      (double)(-(-1.3f)) * (double)0.855f;
         if (!(Local.y > 0.0f))
             Edge = -Edge;
-        ArrowPos.y = static_cast<float>(Edge);
-        ArrowPos.x = static_cast<float>(
-            static_cast<double>(ArrowPos.y) /
-            (static_cast<double>(Local.y) / static_cast<double>(Local.x)));
+        ArrowPos.y = (float)Edge;
+        ArrowPos.x = (float)(
+            (double)ArrowPos.y /
+            ((double)Local.y / (double)Local.x));
     }
     ArrowXform.Translation = ArrowPos;
 
@@ -3285,9 +3285,9 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     float Roll = 0.0f;
     if (!bWaypoint)
         Roll = HudVectorAngle(ArrowXform.Rotation.E[0][2], ArrowXform.Rotation.E[1][2]);
-    float const Angle = static_cast<float>(static_cast<double>(Roll) +
-                                           static_cast<double>(3.14159265f) -
-                                           static_cast<double>(0.7853982f));
+    float const Angle = (float)((double)Roll +
+                                           (double)3.14159265f -
+                                           (double)0.7853982f);
     float const* const Point = &ArrowPos.x;
 
     // A non-target's arrow at 0.05, mode 0: the background then the arrow in Color -- loot tiles
@@ -3354,7 +3354,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
             if (bHat)
             {
                 unsigned long HatColor = Color;
-                reinterpret_cast<unsigned char*>(&HatColor)[3] = static_cast<unsigned char>(Alpha);
+                reinterpret_cast<unsigned char*>(&HatColor)[3] = (unsigned char)Alpha;
                 NnMontageDrawTileAt(CurrentTargetArrowHat, Point,
                                     reinterpret_cast<unsigned char const*>(&HatColor), 0.1f, 0,
                                     Angle);
@@ -3378,7 +3378,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
         bool bHealthBar = false;
         if (BarObject != nullptr && IsObjectClass(BarObject, CObject::ClassSimple))
         {
-            unsigned const Class = static_cast<unsigned>(BarObject->ObjectClass);
+            unsigned const Class = (unsigned)BarObject->ObjectClass;
             bool bIndestructible = false;
             if ((Class & CObject::ClassSolar) == CObject::ClassSolar && BarObject->Archetype != nullptr &&
                 !static_cast<Archetype::Solar const*>(BarObject->Archetype)->bDestructible)
@@ -3411,8 +3411,8 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
                     const_cast<CEqObj*>(static_cast<CEqObj const*>(HealthObject)), &ShieldMax,
                     &ShieldCur, &bShieldActive);
                 if (ShieldMax > 0.0f)
-                    ShieldFraction = static_cast<float>(static_cast<double>(ShieldCur) /
-                                                        static_cast<double>(ShieldMax));
+                    ShieldFraction = (float)((double)ShieldCur /
+                                                        (double)ShieldMax);
             }
         }
 
@@ -3472,7 +3472,7 @@ void HudTargetableObjects::DrawOffScreenContact(IObjRW* Object, FHudContactRecor
     {
         // A watch-listed / best-path non-target's hat at 0.05.
         unsigned long HatColor = Color;
-        reinterpret_cast<unsigned char*>(&HatColor)[3] = static_cast<unsigned char>(Alpha);
+        reinterpret_cast<unsigned char*>(&HatColor)[3] = (unsigned char)Alpha;
         NnMontageDrawTileAt(NSTargetHat, Point, reinterpret_cast<unsigned char const*>(&HatColor),
                             0.05f, 0, Angle);
     }
@@ -3493,11 +3493,11 @@ void HudTargetableObjects::CollectLeadMarkers()
     if (Player == nullptr)
         return;
     ICamera* const Camera = GetClientSoundListenerObject();   // FUN_0040f130
-    int const LastColumn = static_cast<int>(G_RenderSurfaceWidth) - 1;   // DAT_00610850
-    int const LastRow = static_cast<int>(G_RenderSurfaceHeight) - 1;     // DAT_00610854
+    int const LastColumn = (int)G_RenderSurfaceWidth - 1;   // DAT_00610850
+    int const LastRow = (int)G_RenderSurfaceHeight - 1;     // DAT_00610854
 
     // Every gameobj of ObjDB bucket 9 (FUN_00540fc0).
-    int const Kind = static_cast<int>(EClientGameobjKind::DynamicAsteroid);
+    int const Kind = (int)EClientGameobjKind::DynamicAsteroid;
     for (FClientGameobj* Gameobj = ClientObjDb_GetKindHead(&Kind); Gameobj != nullptr;
          Gameobj = Gameobj->ListNext)
     {
@@ -3523,9 +3523,9 @@ void HudTargetableObjects::CollectLeadMarkers()
             Screen.x = 0.0f;
             bClamped = true;
         }
-        else if (static_cast<double>(Screen.x) > static_cast<double>(LastColumn))
+        else if ((double)Screen.x > (double)LastColumn)
         {
-            Screen.x = static_cast<float>(LastColumn);
+            Screen.x = (float)LastColumn;
             bClamped = true;
         }
         if (Screen.y < 0.0f)
@@ -3533,9 +3533,9 @@ void HudTargetableObjects::CollectLeadMarkers()
             Screen.y = 0.0f;
             bClamped = true;
         }
-        else if (static_cast<double>(Screen.y) > static_cast<double>(LastRow))
+        else if ((double)Screen.y > (double)LastRow)
         {
-            Screen.y = static_cast<float>(LastRow);
+            Screen.y = (float)LastRow;
             bClamped = true;
         }
         if (bClamped)
@@ -3570,10 +3570,10 @@ void HudTargetableObjects::DrawLeadMarkers()
     // The red of DAT_00679ba8 as A:R:G:B, once with its alpha and once with alpha 0 for the
     // edges.
     unsigned char const* const Red = reinterpret_cast<unsigned char const*>(&G_NnPaletteRed);
-    unsigned long const EdgeColor = (static_cast<unsigned long>(Red[0]) << 16) |
-                                    (static_cast<unsigned long>(Red[1]) << 8) |
-                                    static_cast<unsigned long>(Red[2]);
-    unsigned long const Color = (static_cast<unsigned long>(Red[3]) << 24) | EdgeColor;
+    unsigned long const EdgeColor = ((unsigned long)Red[0] << 16) |
+                                    ((unsigned long)Red[1] << 8) |
+                                    (unsigned long)Red[2];
+    unsigned long const Color = ((unsigned long)Red[3] << 24) | EdgeColor;
 
     // A cross on every marker whose object is still there: 6 pixels of the 640-wide unit
     // (DAT_005d966c, DAT_005d4f08) on the player's target, 2 on any object of type 0x55f0000,
@@ -3590,11 +3590,11 @@ void HudTargetableObjects::DrawLeadMarkers()
         float Size = 0.0f;
         // Port-only Hor+: marker size follows the height-scaled interface (retail: the surface
         // width, DAT_00610850).
-        double const Unit = WidescreenEquivalentSurfaceWidth() * static_cast<double>(0.0015625f);
+        double const Unit = WidescreenEquivalentSurfaceWidth() * (double)0.0015625f;
         if (Object == PlayerTarget)
-            Size = static_cast<float>(Unit * 6.0);
+            Size = (float)(Unit * 6.0);
         else if ((Type & (OBJ_FIGHTER | OBJ_FREIGHTER | OBJ_GUNBOAT | OBJ_CRUISER | OBJ_TRANSPORT | OBJ_MINING | OBJ_GUIDED | OBJ_MINE)) != 0)
-            Size = static_cast<float>(Unit + Unit);
+            Size = (float)(Unit + Unit);
         else
             continue;
         if (Size == 0.0f)
@@ -3632,9 +3632,9 @@ void HudTargetableObjects::UpdateAimPoint()
     if (RayTarget != nullptr && IsObjectClass(RayTarget, CObject::ClassSimple))
     {
         Vector const Velocity = RayTarget->get_velocity();
-        double const SpeedSq = static_cast<double>(Velocity.x) * Velocity.x +
-                               static_cast<double>(Velocity.y) * Velocity.y +
-                               static_cast<double>(Velocity.z) * Velocity.z;
+        double const SpeedSq = (double)Velocity.x * Velocity.x +
+                               (double)Velocity.y * Velocity.y +
+                               (double)Velocity.z * Velocity.z;
         CSimple const* const Simple = static_cast<CSimple const*>(RayTarget);
         if (SpeedSq < 25.0 && (Simple->TypeBits & (OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK | OBJ_LOOT)) != 0)
         {
@@ -3653,19 +3653,19 @@ void HudTargetableObjects::UpdateAimPoint()
     int CursorY = 0;
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-    double const Width = static_cast<double>(static_cast<int>(G_RenderSurfaceWidth));
-    double const Height = static_cast<double>(static_cast<int>(G_RenderSurfaceHeight));
+    double const Width = (double)(int)G_RenderSurfaceWidth;
+    double const Height = (double)(int)G_RenderSurfaceHeight;
     float BestScreenDistSq = FLT_MAX;
     float BestDepthSq = FLT_MAX;
     int BestAttitude = 0;
-    float const HalfWidth = static_cast<float>(Width * 0.5);
+    float const HalfWidth = (float)(Width * 0.5);
     float const CursorFracX =
-        static_cast<float>((static_cast<double>(CursorX) - static_cast<double>(HalfWidth)) / Width);
-    float const HalfHeight = static_cast<float>(Height * 0.5);
+        (float)(((double)CursorX - (double)HalfWidth) / Width);
+    float const HalfHeight = (float)(Height * 0.5);
     float const CursorFracY =
-        static_cast<float>((static_cast<double>(CursorY) - static_cast<double>(HalfHeight)) / Height);
+        (float)(((double)CursorY - (double)HalfHeight) / Height);
     if (bRayUsed)
-        BestDepthSq = static_cast<float>(static_cast<double>(RayHit.Distance) * RayHit.Distance);
+        BestDepthSq = (float)((double)RayHit.Distance * RayHit.Distance);
 
     // The lead marker nearest the camera among those whose screen position lies within a radius
     // of the cursor (0.003 for the player's target, else 0.002 -- compared against the squared
@@ -3678,25 +3678,25 @@ void HudTargetableObjects::UpdateAimPoint()
         FHudLeadMarker const& Marker = *It;
         IObjRW* const Object = WatchedObject(Marker.Target);
         float const Radius = (Object->get_id() == PlayerTargetId) ? 0.003f : 0.002f;
-        double const Dx = static_cast<double>(CursorFracX) -
-                          (static_cast<double>(Marker.LeadScreen.x) - static_cast<double>(HalfWidth)) / Width;
-        double const Dy = static_cast<double>(CursorFracY) -
-                          (static_cast<double>(Marker.LeadScreen.y) - static_cast<double>(HalfHeight)) / Height;
+        double const Dx = (double)CursorFracX -
+                          ((double)Marker.LeadScreen.x - (double)HalfWidth) / Width;
+        double const Dy = (double)CursorFracY -
+                          ((double)Marker.LeadScreen.y - (double)HalfHeight) / Height;
         double const ScreenDistSq = Dy * Dy + Dx * Dx;
-        if (!(ScreenDistSq < static_cast<double>(Radius)))
+        if (!(ScreenDistSq < (double)Radius))
             continue;
         Vector const* const CameraPos = Camera->GetPosition();
         Vector Offset;   // rounded to float, as retail's FUN_00422b80
         Offset.x = Marker.LeadWorld.x - CameraPos->x;
         Offset.y = Marker.LeadWorld.y - CameraPos->y;
         Offset.z = Marker.LeadWorld.z - CameraPos->z;
-        double const DepthSq = static_cast<double>(Offset.z) * Offset.z +
-                               static_cast<double>(Offset.y) * Offset.y +
-                               static_cast<double>(Offset.x) * Offset.x;
-        if (!(DepthSq < static_cast<double>(BestDepthSq)))
+        double const DepthSq = (double)Offset.z * Offset.z +
+                               (double)Offset.y * Offset.y +
+                               (double)Offset.x * Offset.x;
+        if (!(DepthSq < (double)BestDepthSq))
             continue;
-        BestScreenDistSq = static_cast<float>(ScreenDistSq);
-        BestDepthSq = static_cast<float>(DepthSq);
+        BestScreenDistSq = (float)ScreenDistSq;
+        BestDepthSq = (float)DepthSq;
         Best = &Marker;
         BestAttitude = GetAttitudeClass(Player, Object);   // FUN_0045a490
     }
@@ -3720,22 +3720,22 @@ void HudTargetableObjects::UpdateAimPoint()
         // Otherwise the cursor ray (normalised: summed y, z, x) out to the marker's distance from
         // the camera (summed z, y, x).
         Vector Direction;
-        Camera->Unproject(&Direction, static_cast<float>(CursorX), static_cast<float>(CursorY));
-        double const InvLength = 1.0 / std::sqrt(static_cast<double>(Direction.y) * Direction.y +
-                                                 static_cast<double>(Direction.z) * Direction.z +
-                                                 static_cast<double>(Direction.x) * Direction.x);
-        Direction.x = static_cast<float>(Direction.x * InvLength);
-        Direction.y = static_cast<float>(Direction.y * InvLength);
-        Direction.z = static_cast<float>(Direction.z * InvLength);
+        Camera->Unproject(&Direction, (float)CursorX, (float)CursorY);
+        double const InvLength = 1.0 / std::sqrt((double)Direction.y * Direction.y +
+                                                 (double)Direction.z * Direction.z +
+                                                 (double)Direction.x * Direction.x);
+        Direction.x = (float)(Direction.x * InvLength);
+        Direction.y = (float)(Direction.y * InvLength);
+        Direction.z = (float)(Direction.z * InvLength);
         Vector const* const CameraPos = Camera->GetPosition();
-        double const Dx = static_cast<double>(Best->LeadWorld.x) - static_cast<double>(CameraPos->x);
-        double const Dy = static_cast<double>(Best->LeadWorld.y) - static_cast<double>(CameraPos->y);
-        double const Dz = static_cast<double>(Best->LeadWorld.z) - static_cast<double>(CameraPos->z);
+        double const Dx = (double)Best->LeadWorld.x - (double)CameraPos->x;
+        double const Dy = (double)Best->LeadWorld.y - (double)CameraPos->y;
+        double const Dz = (double)Best->LeadWorld.z - (double)CameraPos->z;
         double const Distance = std::sqrt(Dz * Dz + Dy * Dy + Dx * Dx);
         Vector Reach;
-        Reach.x = static_cast<float>(Direction.x * Distance);
-        Reach.y = static_cast<float>(Direction.y * Distance);
-        Reach.z = static_cast<float>(Direction.z * Distance);
+        Reach.x = (float)(Direction.x * Distance);
+        Reach.y = (float)(Direction.y * Distance);
+        Reach.z = (float)(Direction.z * Distance);
         Vector const* const Origin = Camera->GetPosition();
         AimPoint.x = Reach.x + Origin->x;
         AimPoint.y = Reach.y + Origin->y;
@@ -3746,13 +3746,13 @@ void HudTargetableObjects::UpdateAimPoint()
     // No marker -- the cursor ray (summed y, z, x) out to the farthest active gun's range (no
     // null test on the player's ship, as retail), or 1e10 when that fails.
     Vector Direction;
-    Camera->Unproject(&Direction, static_cast<float>(CursorX), static_cast<float>(CursorY));
-    double const InvLength = 1.0 / std::sqrt(static_cast<double>(Direction.y) * Direction.y +
-                                             static_cast<double>(Direction.z) * Direction.z +
-                                             static_cast<double>(Direction.x) * Direction.x);
-    Direction.x = static_cast<float>(Direction.x * InvLength);
-    Direction.y = static_cast<float>(Direction.y * InvLength);
-    Direction.z = static_cast<float>(Direction.z * InvLength);
+    Camera->Unproject(&Direction, (float)CursorX, (float)CursorY);
+    double const InvLength = 1.0 / std::sqrt((double)Direction.y * Direction.y +
+                                             (double)Direction.z * Direction.z +
+                                             (double)Direction.x * Direction.x);
+    Direction.x = (float)(Direction.x * InvLength);
+    Direction.y = (float)(Direction.y * InvLength);
+    Direction.z = (float)(Direction.z * InvLength);
     float GunRange = 0.0f;
     CShip* const PlayerShip = static_cast<CShip*>(PlayerObjectOfClass(Player, CObject::ClassShip));
     if (!PlayerShip->get_farthest_active_gun_range(GunRange))
@@ -3764,9 +3764,9 @@ void HudTargetableObjects::UpdateAimPoint()
     if (bRayUsed && RayHit.Distance < GunRange)
         Reach = RayHit.Distance;
     Vector Scaled;
-    Scaled.x = static_cast<float>(static_cast<double>(Direction.x) * Reach);
-    Scaled.y = static_cast<float>(static_cast<double>(Direction.y) * Reach);
-    Scaled.z = static_cast<float>(static_cast<double>(Direction.z) * Reach);
+    Scaled.x = (float)((double)Direction.x * Reach);
+    Scaled.y = (float)((double)Direction.y * Reach);
+    Scaled.z = (float)((double)Direction.z * Reach);
     Vector const* const Origin = Camera->GetPosition();
     AimPoint.x = Scaled.x + Origin->x;
     AimPoint.y = Scaled.y + Origin->y;
@@ -3779,11 +3779,11 @@ void HudTargetableObjects::UpdateMissileAlert()
     // the period the phase flips and the timer restarts.
     bool bToggled = false;
     double const Timer =
-        GetClientFrameTimeCapped() + static_cast<double>(MissileBlinkTimer);   // FUN_0042d680
-    MissileBlinkTimer = static_cast<float>(Timer);
+        GetClientFrameTimeCapped() + (double)MissileBlinkTimer;   // FUN_0042d680
+    MissileBlinkTimer = (float)Timer;
     if (!NotBelow(Timer, 0.1f))
         return;
-    if (!(Timer < static_cast<double>(MissileBlinkPeriod)))   // NaN does not flip
+    if (!(Timer < (double)MissileBlinkPeriod))   // NaN does not flip
     {
         bMissileBlinkOn = (bMissileBlinkOn == 0) ? 1 : 0;
         MissileBlinkTimer = 0.0f;
@@ -3816,13 +3816,13 @@ void HudTargetableObjects::UpdateMissileAlert()
                 continue;
             Vector const& MissilePos = Missile->get_position();
             Vector const& PlayerPos = Player->get_position();
-            double const Dx = static_cast<double>(PlayerPos.x) - static_cast<double>(MissilePos.x);
-            double const Dy = static_cast<double>(PlayerPos.y) - static_cast<double>(MissilePos.y);
-            double const Dz = static_cast<double>(PlayerPos.z) - static_cast<double>(MissilePos.z);
+            double const Dx = (double)PlayerPos.x - (double)MissilePos.x;
+            double const Dy = (double)PlayerPos.y - (double)MissilePos.y;
+            double const Dz = (double)PlayerPos.z - (double)MissilePos.z;
             double const DistanceSq = Dz * Dz + Dy * Dy + Dx * Dx;
-            if (!(DistanceSq < static_cast<double>(Nearest)))
+            if (!(DistanceSq < (double)Nearest))
                 continue;
-            Nearest = static_cast<float>(DistanceSq);
+            Nearest = (float)DistanceSq;
             bAny = true;
             if (bMissileWarned != 0)
                 continue;
@@ -3854,9 +3854,9 @@ void HudTargetableObjects::UpdateMissileAlert()
     }
     if (bToggled)
         PlayOrRewindUiSoundSlot(kUiSoundIncomingMissile);   // FUN_005645c0
-    double const Period = std::sqrt(static_cast<double>(Nearest)) * 0.001;
-    MissileBlinkPeriod = static_cast<float>(Period);
-    if (Period < static_cast<double>(0.1f))
+    double const Period = std::sqrt((double)Nearest) * 0.001;
+    MissileBlinkPeriod = (float)Period;
+    if (Period < (double)0.1f)
         MissileBlinkPeriod = 0.1f;
 }
 
@@ -3865,11 +3865,11 @@ void HudTargetableObjects::UpdateTrailAlert()
     // FUN_004f1800. The blink timer (0.5, DAT_005d8ef4) -- below it nothing happens; at or past
     // the period (NaN not) it restarts with the period 0.5 and the phase flips.
     double const Timer =
-        GetClientFrameTimeCapped() + static_cast<double>(TrailBlinkTimer);   // FUN_0042d680
-    TrailBlinkTimer = static_cast<float>(Timer);
+        GetClientFrameTimeCapped() + (double)TrailBlinkTimer;   // FUN_0042d680
+    TrailBlinkTimer = (float)Timer;
     if (!NotBelow(Timer, 0.5f))
         return;
-    if (!(Timer < static_cast<double>(TrailBlinkPeriod)))
+    if (!(Timer < (double)TrailBlinkPeriod))
     {
         TrailBlinkTimer = 0.0f;
         TrailBlinkPeriod = 0.5f;
@@ -3900,11 +3900,11 @@ void HudTargetableObjects::UpdateLagAlert()
     if (SinglePlayer())
         return;
     double const Timer =
-        GetClientFrameTimeCapped() + static_cast<double>(LagTimer);   // FUN_0042d680
-    LagTimer = static_cast<float>(Timer);
+        GetClientFrameTimeCapped() + (double)LagTimer;   // FUN_0042d680
+    LagTimer = (float)Timer;
     if (!NotBelow(Timer, 1.0f))
         return;
-    LagTimer = static_cast<float>(Timer - 1.0);
+    LagTimer = (float)(Timer - 1.0);
 
     // Lit above 600 ms; above 1200 ms red and blinking, otherwise amber and steady.
     bool const bSlow = CDPClient::GetPingDelay() > 0x258;
@@ -3964,7 +3964,7 @@ namespace
         CObject* const Object = Base->cobject();
         if (Object == nullptr)
             return nullptr;
-        if ((static_cast<unsigned>(Object->ObjectClass) & Mask) != Mask)
+        if (((unsigned)Object->ObjectClass & Mask) != Mask)
             return nullptr;
         return Object;
     }
@@ -4028,8 +4028,8 @@ void FHudHazardWarning::Update(float DeltaSeconds)
             float const Dx = Pos.x - ShipPos.x;
             float const Dy = Pos.y - ShipPos.y;
             float const Dz = Pos.z - ShipPos.z;
-            double const LengthSq = static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy +
-                                    static_cast<double>(Dx) * Dx;
+            double const LengthSq = (double)Dz * Dz + (double)Dy * Dy +
+                                    (double)Dx * Dx;
             if (!(LengthSq < 4000000.0))
                 continue;
             bMineInRange = true;
@@ -4051,8 +4051,8 @@ void FHudHazardWarning::Update(float DeltaSeconds)
 
     // The zone sample runs every 2 seconds (DAT_005d97f0). The rounded sum is stored, the
     // unrounded one compared; only an ordered >= 2.0 goes on.
-    double const Elapsed = static_cast<double>(DeltaSeconds) + static_cast<double>(Timer);
-    Timer = static_cast<float>(Elapsed);
+    double const Elapsed = (double)DeltaSeconds + (double)Timer;
+    Timer = (float)Elapsed;
     if (!(Elapsed >= 2.0))
         return;
 
@@ -4089,12 +4089,12 @@ void FHudHazardWarning::Update(float DeltaSeconds)
                 QueueHazardVoiceLine(G_VoiceRadiationDamage);
             }
         }
-        else if ((NewFlags & 0x1000u) != 0 && (ZoneFlags & 0x1000u) == 0)
+        else if ((NewFlags & 0x1000) != 0 && (ZoneFlags & 0x1000) == 0)
         {
             QueueHazardVoiceLine(G_VoiceDanger);
             QueueHazardVoiceLine(G_VoiceMinesDetected);
         }
-        else if ((NewFlags & 0x4000u) != 0 && (ZoneFlags & 0x4000u) == 0)
+        else if ((NewFlags & 0x4000) != 0 && (ZoneFlags & 0x4000) == 0)
         {
             QueueHazardVoiceLine(G_VoiceDanger);
             QueueHazardVoiceLine(G_VoiceVolatileGases);

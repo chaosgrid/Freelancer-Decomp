@@ -31,7 +31,7 @@ namespace
     char const* const GScriptDeformableFile =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptDeformable.cpp";
 
-    void* const kDeformNoScript = reinterpret_cast<void*>(static_cast<intptr_t>(-1));
+    void* const kDeformNoScript = reinterpret_cast<void*>((intptr_t)(-1));
 
     Vector InstancePosition(InstanceIndex Instance)
     {
@@ -124,15 +124,15 @@ GENRESULT DACOM_API FThornDeformable::StartMotion(void* DescArg)
     if (Part == -1)
         return PlayResult;
     unsigned long const BlockResult =
-        DALib::g_Anim->RegisterHandle(static_cast<unsigned long>(Part));
+        DALib::g_Anim->RegisterHandle((unsigned long)Part);
     if (BlockResult == 0)
-        return static_cast<GENRESULT>(BlockResult);
+        return (GENRESULT)BlockResult;
 
     FDUMP(kFdumpWarning,
           "%s(%d) : *** WARNING: Failed to block bone %s for animation %s, bone may already "
           "be locked\n",
           GScriptDeformableFile, 0x143, LockedBone, Desc->Animation);
-    return static_cast<GENRESULT>(BlockResult);
+    return (GENRESULT)BlockResult;
 }
 
 // LAB_004523a0. The character forgets the slot's handle (FUN_004456f0) either way. Always 0.
@@ -154,7 +154,7 @@ GENRESULT DACOM_API FThornDeformable::StopMotion(void* DescArg)
     {
         long const Part = Character->FindPart(Desc->LockedBone);
         if (Part != -1)
-            DALib::g_Anim->HasAnyHandle(static_cast<unsigned long>(Part));
+            DALib::g_Anim->HasAnyHandle((unsigned long)Part);
     }
 
     // Retail uses Motions[-1] when no slot matches: this + 0x68 (Handle the reference byte,
@@ -190,7 +190,7 @@ GENRESULT DACOM_API FThornDeformable::SetFloorHeight(float Height)
 // LAB_00452210. 0.001 is the double at 0x005c75f8; the product is passed as a double.
 GENRESULT DACOM_API FThornDeformable::AdvanceTime(int DeltaMs)
 {
-    Character->Update(static_cast<double>(DeltaMs) * 0.001);
+    Character->Update((double)DeltaMs * 0.001);
     return GR_OK;
 }
 
@@ -331,7 +331,7 @@ GENRESULT DACOM_API FThornDeformable::StartIk(void* DescArg, Vector* Position, M
     Aim.bActive = 1;
     Aim.Target.Orient = TargetOrient;
 
-    unsigned long const EventFlags = static_cast<unsigned long>(Desc->Common.EventFlags);
+    unsigned long const EventFlags = (unsigned long)Desc->Common.EventFlags;
     FDeformAimDesc AimDesc;
     AimDesc.Name = "";
     AimDesc.RootPart = Root;
@@ -349,7 +349,7 @@ GENRESULT DACOM_API FThornDeformable::StartIk(void* DescArg, Vector* Position, M
     }
     if (Desc->bMoveTo != 0)
         AimDesc.Flags |= kIkAimPositionTarget;
-    if (static_cast<signed char>(EventFlags & 0xff) < 0)
+    if ((signed char)(EventFlags & 0xff) < 0)
         AimDesc.Flags |= 0x100;
 
     GENRESULT const Result = DALib::g_Deform->StartAim(
@@ -501,7 +501,7 @@ bool FThornDeformable::FindActor(char const* InActorName, void** OutActorField, 
         return false;
     if (_stricmp(ActorName, InActorName) != 0)
         return false;
-    *OutActorField = reinterpret_cast<void*>(static_cast<uintptr_t>(Character->Props.VoiceId));
+    *OutActorField = reinterpret_cast<void*>((uintptr_t)Character->Props.VoiceId);
     *OutActor = Character;
     return true;
 }

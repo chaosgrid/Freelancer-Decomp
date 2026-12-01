@@ -85,21 +85,21 @@ int MiscUtilLoadMaterialLibrary(char const* File)
     // before the load. Implementation 0 lets Common pick the file system. None of the results
     // is checked.
     IFileSystem* FileSystem = nullptr;
-    unsigned long Group = 0xffffffffu;
+    unsigned long Group = 0xffffffff;
     DAEngine_create_filesystem(File, &FileSystem, nullptr);
     DALib::g_MaterialLib->LoadFromFileSystem(FileSystem, &Group);            // slot 8 (+0x20)
-    DALib::g_MaterialLib->ApplyVerifyGroup(static_cast<int>(Group), nullptr, // slot 11 (+0x2c)
-                                         reinterpret_cast<void*>(0x3f800000u));
-    DALib::g_MaterialLib->ResolveTexturesGroup(static_cast<int>(Group), 0.0f); // slot 12 (+0x30)
+    DALib::g_MaterialLib->ApplyVerifyGroup((int)Group, nullptr, // slot 11 (+0x2c)
+                                         reinterpret_cast<void*>(0x3f800000));
+    DALib::g_MaterialLib->ResolveTexturesGroup((int)Group, 0.0f); // slot 12 (+0x30)
     DAEngine_release_filesystem(&FileSystem);
-    return static_cast<int>(Group);
+    return (int)Group;
 }
 
 void MiscUtilAppendIds(wchar_t** Cursor, wchar_t* End, unsigned Ids)
 {
     // 0041d5b0.
-    int const Copied = static_cast<int>(
-        GetIdsStringWWithRawFallback(Ids, *Cursor, static_cast<int>(End - *Cursor)));
+    int const Copied = (int)(
+        GetIdsStringWWithRawFallback(Ids, *Cursor, (int)(End - *Cursor)));
     if (Copied == 0)
         FDUMP(kFdumpWarning, kFailedToLoadIds, kMiscUtilCpp, 0x18c, Ids);
     *Cursor += Copied;
@@ -117,7 +117,7 @@ void FormatGroupedNumber(wchar_t* Out, int Value, int PrefixIds)
     if (PrefixIds < 0)
         GetIdsStringWWithRawFallback(IDS_DOLLAR_SIGN, Out, 0xff);
     else if (PrefixIds != 0)
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(PrefixIds), Out, 0xff);
+        GetIdsStringWWithRawFallback((unsigned)PrefixIds, Out, 0xff);
     else
         Out[0] = L'\0';
 
@@ -243,13 +243,13 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             }
         }
         Digits[DigitCount] = L'\0';
-        unsigned char const Index = static_cast<unsigned char>(MsvcrtWtoi(Digits));
+        unsigned char const Index = (unsigned char)MsvcrtWtoi(Digits);
 
         int Variant = -1;
         if (*Source == L'v')
         {
             // The low byte of the next character, compared signed.
-            signed char const VariantChar = static_cast<signed char>(Source[1]);
+            signed char const VariantChar = (signed char)Source[1];
             if (VariantChar >= '0' && VariantChar <= '9')
             {
                 Source += 2;
@@ -310,7 +310,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
                 break;
             // Retail calls IBase vtable +0x8 (Common 0629fb90, returns strid_name at +0xc); the
             // port's Universe::IBase is a plain record, so the field is read directly.
-            MiscUtilAppendIds(&Cursor, End, static_cast<unsigned>(Base->StridName));
+            MiscUtilAppendIds(&Cursor, End, (unsigned)Base->StridName);
             break;
         }
 
@@ -331,7 +331,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
                 break;
             unsigned const Name =
                 Reputation::get_name(Val->Value);
-            if (Name == 0xffffffffu)
+            if (Name == 0xffffffff)
                 break;
             if (Variant < 0)
             {
@@ -342,7 +342,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             unsigned const Offset = Name - 0x300ee;
             if (Offset >= 100)
                 break;
-            MiscUtilAppendIds(&Cursor, End, static_cast<unsigned>(Variant * 100) + Offset + 0x503e8);
+            MiscUtilAppendIds(&Cursor, End, (unsigned)(Variant * 100) + Offset + 0x503e8);
             break;
         }
 
@@ -355,7 +355,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
                 GoodList::find_by_id(Val->Value);
             if (Good == nullptr)
                 break;
-            MiscUtilAppendIds(&Cursor, End, static_cast<unsigned>(Good->IdsName)); // [+0x88]
+            MiscUtilAppendIds(&Cursor, End, (unsigned)Good->IdsName); // [+0x88]
             break;
         }
 
@@ -382,7 +382,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             {
                 if (Zone != nullptr)
                 {
-                    MiscUtilAppendIds(&Cursor, End, static_cast<unsigned>(Zone->GetName())); // +0x84
+                    MiscUtilAppendIds(&Cursor, End, (unsigned)Zone->GetName()); // +0x84
                     break;
                 }
                 // No zone -- a grid cell id: ids 0x331b, ids 1, column, row.
@@ -396,17 +396,17 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             }
             if (Zone != nullptr)
             {
-                unsigned const Offset = static_cast<unsigned>(Zone->GetName()) - 0x3fc58;
+                unsigned const Offset = (unsigned)Zone->GetName() - 0x3fc58;
                 if (Offset >= 0xc7)
                     break;
-                MiscUtilAppendIds(&Cursor, End, static_cast<unsigned>(Variant * 200) + Offset + 0x50fa1);
+                MiscUtilAppendIds(&Cursor, End, (unsigned)(Variant * 200) + Offset + 0x50fa1);
                 break;
             }
             // Retail builds the inlined append's FDUMP severity with FUN_00411c50(0x10000, 2),
             // the same 0x100002 every other warning passes.
             if (ZoneId > 0x3f)
                 break;
-            MiscUtilAppendIds(&Cursor, End, static_cast<unsigned>(Variant * 200) + 0x50fa0);
+            MiscUtilAppendIds(&Cursor, End, (unsigned)(Variant * 200) + 0x50fa0);
             MiscUtilAppendIds(&Cursor, End, IDS_BLANK);
             MiscUtilAppendIds(&Cursor, End, (ZoneId & 7) + 0x514);
             MiscUtilAppendIds(&Cursor, End, ((ZoneId >> 3) & 7) + 0x506);
@@ -419,7 +419,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             if (Val == nullptr || Val->Subtree == nullptr)
                 break;
             int const Written = FmtStrSprintf(Val->Subtree, Cursor,
-                                              static_cast<int>(End - Cursor));
+                                              (int)(End - Cursor));
             Cursor += Written;
             break;
         }
@@ -433,7 +433,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             unsigned const Id = Val->Value;
             if (Id >= 100)
                 break;
-            unsigned const Page = Variant > 0 ? static_cast<unsigned>(Variant) : 0u;
+            unsigned const Page = Variant > 0 ? (unsigned)Variant : 0;
             unsigned const Base = Code == L'I' ? 0x507d0u : 0x50bb8u;
             MiscUtilAppendIds(&Cursor, End, Page * 100 + Id + Base);
             break;
@@ -447,7 +447,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
     if (Cursor >= End)
         Cursor = End - 1;
     *Cursor = L'\0';
-    return static_cast<int>(Cursor - Dest);
+    return (int)(Cursor - Dest);
 }
 
 InstanceIndex MiscUtilLoadEngineInstance(char const* File, IFileSystem* /*Data*/, FAnimScriptSet* Scripts,
@@ -493,7 +493,7 @@ InstanceIndex MiscUtilLoadEngineInstance(char const* File, IFileSystem* /*Data*/
 
     // The file's own material entry, then at most 5 listed extra files.
     Archetype::FCliMaterialEntry* FileEntry =
-        Archetype::ResolveMaterialEntryFromFs(Filesys, File, true, 0xffffffffu);
+        Archetype::ResolveMaterialEntryFromFs(Filesys, File, true, 0xffffffff);
     Archetype::FCliMaterialEntry* ExtraEntries[5];
     int const ExtraCount = Archetype::ResolveMaterialEntryList(MaterialPaths, ExtraEntries, 5);
 

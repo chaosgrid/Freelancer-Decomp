@@ -75,14 +75,14 @@ void ApplyGameWindowLayout(HWND Hwnd, bool bFullscreen, unsigned Width, unsigned
         // Never smaller than the desktop (unsigned compares).
         RECT Desktop;
         GetWindowRect(GetDesktopWindow(), &Desktop);
-        if (Width < static_cast<unsigned>(Desktop.right))
-            Width = static_cast<unsigned>(Desktop.right);
-        if (Height < static_cast<unsigned>(Desktop.bottom))
-            Height = static_cast<unsigned>(Desktop.bottom);
+        if (Width < (unsigned)Desktop.right)
+            Width = (unsigned)Desktop.right;
+        if (Height < (unsigned)Desktop.bottom)
+            Height = (unsigned)Desktop.bottom;
 
-        SetWindowLongA(Hwnd, GWL_STYLE, static_cast<LONG>(0x80000000)); // WS_POPUP
+        SetWindowLongA(Hwnd, GWL_STYLE, (LONG)0x80000000); // WS_POPUP
         SetWindowPos(Hwnd, nullptr, 0, 0, 0, 0, 0x27);
-        SetWindowPos(Hwnd, HWND_TOPMOST, 0, 0, static_cast<int>(Width), static_cast<int>(Height),
+        SetWindowPos(Hwnd, HWND_TOPMOST, 0, 0, (int)Width, (int)Height,
                      0x100);
         ShowWindow(Hwnd, SW_SHOWNORMAL);
         return;
@@ -93,12 +93,12 @@ void ApplyGameWindowLayout(HWND Hwnd, bool bFullscreen, unsigned Width, unsigned
     RECT Frame;
     Frame.left = 0;
     Frame.top = 0;
-    Frame.right = static_cast<LONG>(Width);
-    Frame.bottom = static_cast<LONG>(Height);
+    Frame.right = (LONG)Width;
+    Frame.bottom = (LONG)Height;
     // Argument evaluation order as retail: ex-style, menu, style.
-    const DWORD ExStyle = static_cast<DWORD>(GetWindowLongA(Hwnd, GWL_EXSTYLE));
+    const DWORD ExStyle = (DWORD)GetWindowLongA(Hwnd, GWL_EXSTYLE);
     const BOOL bMenu = GetMenu(Hwnd) != nullptr ? TRUE : FALSE;
-    const DWORD Style = static_cast<DWORD>(GetWindowLongA(Hwnd, GWL_STYLE));
+    const DWORD Style = (DWORD)GetWindowLongA(Hwnd, GWL_STYLE);
     AdjustWindowRectEx(&Frame, Style, bMenu, ExStyle);
     SetWindowPos(Hwnd, HWND_NOTOPMOST, 0, 0, Frame.right - Frame.left, Frame.bottom - Frame.top,
                  0x102);
@@ -164,8 +164,8 @@ namespace
         if (G_bRenderSurfaceFullscreen && !G_bAppActive && bActive)
             G_bRenderPostCreate = false;
         G_bAppActive = bActive;
-        MouseSetEnabled(bActive, static_cast<int>(G_RenderSurfaceWidth),
-                        static_cast<int>(G_RenderSurfaceHeight), G_bRenderSurfaceFullscreen);
+        MouseSetEnabled(bActive, (int)G_RenderSurfaceWidth,
+                        (int)G_RenderSurfaceHeight, G_bRenderSurfaceFullscreen);
     }
 
     bool OnSysCommandClose()

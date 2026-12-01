@@ -25,7 +25,7 @@ WinFactory::WinFactory(char const* Name)
     unsigned Length = 0;
     if (Name != nullptr)
     {
-        Length = static_cast<unsigned>(strlen(Name));
+        Length = (unsigned)strlen(Name);
         if (Length >= 0x20)
             Length = 0x1f;
         memcpy(ClassName, Name, Length);

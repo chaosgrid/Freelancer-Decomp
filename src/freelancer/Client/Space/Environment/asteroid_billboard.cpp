@@ -71,8 +71,8 @@ namespace
         unsigned const* Entry = Table;
         while (Entry[0] != 0)
         {
-            Pipeline->SetTextureStageState(Stage, static_cast<int>(Entry[0]),
-                                           static_cast<int>(Entry[1]));
+            Pipeline->SetTextureStageState(Stage, (int)Entry[0],
+                                           (int)Entry[1]);
             Entry += 2;
         }
     }
@@ -120,20 +120,20 @@ namespace
     // stored as a float.
     void Normalise3(Vector* V)
     {
-        double const Len = sqrt((static_cast<double>(V->x) * V->x +
-                                 static_cast<double>(V->y) * V->y) +
-                                static_cast<double>(V->z) * V->z);
+        double const Len = sqrt(((double)V->x * V->x +
+                                 (double)V->y * V->y) +
+                                (double)V->z * V->z);
         double const Inv = 1.0 / Len;
-        V->x = static_cast<float>(Inv * V->x);
-        V->y = static_cast<float>(Inv * V->y);
-        V->z = static_cast<float>(Inv * V->z);
+        V->x = (float)(Inv * V->x);
+        V->y = (float)(Inv * V->y);
+        V->z = (float)(Inv * V->z);
     }
 
     // FUN_004cbf40: (a.z*b.z + a.y*b.y) + a.x*b.x, returned unrounded.
     double Dot3(Vector const* A, float const* B)
     {
-        double const Sum = static_cast<double>(A->z) * B[2] + static_cast<double>(A->y) * B[1];
-        return Sum + static_cast<double>(A->x) * B[0];
+        double const Sum = (double)A->z * B[2] + (double)A->y * B[1];
+        return Sum + (double)A->x * B[0];
     }
 
     // The reciprocal square root FUN_0054e900 inlines twice: magic 0x5f3759df minus the bits
@@ -154,9 +154,9 @@ namespace
     // (Dot + Wrap) / (Wrap + 1.0), stored as a float.
     float LightWeight(double Dot)
     {
-        if (Dot < -static_cast<double>(kLightWrap))
+        if (Dot < -(double)kLightWrap)
             return 0.0f;
-        return static_cast<float>((Dot + kLightWrap) / (static_cast<double>(kLightWrap) + 1.0f));
+        return (float)((Dot + kLightWrap) / ((double)kLightWrap + 1.0f));
     }
 
     // One of FUN_0054e130's five directions: normalise(Forward + Side * kLightSideOffset), its
@@ -193,15 +193,15 @@ namespace
     int Ftol255(float Value)
     {
         // The product is truncated unrounded.
-        return static_cast<int>(static_cast<double>(Value) * 255.0);
+        return (int)((double)Value * 255.0);
     }
 
     unsigned PackColor(float Alpha, float const* Rgb)
     {
-        unsigned Packed = static_cast<unsigned>(Ftol255(Alpha));
-        Packed = (Packed << 8) | (static_cast<unsigned>(Ftol255(Rgb[0])) & 0xffu);
-        Packed = (Packed << 8) | (static_cast<unsigned>(Ftol255(Rgb[1])) & 0xffu);
-        Packed = (Packed << 8) | (static_cast<unsigned>(Ftol255(Rgb[2])) & 0xffu);
+        unsigned Packed = (unsigned)Ftol255(Alpha);
+        Packed = (Packed << 8) | ((unsigned)Ftol255(Rgb[0]) & 0xff);
+        Packed = (Packed << 8) | ((unsigned)Ftol255(Rgb[1]) & 0xff);
+        Packed = (Packed << 8) | ((unsigned)Ftol255(Rgb[2]) & 0xff);
         return Packed;
     }
 
@@ -254,9 +254,9 @@ namespace
     // set from bit 1 (the compiler's bitfield copy), the triangle-list primitive.
     void BatchBeginTriangles(FAsteroidBillboardBatch& Batch)
     {
-        unsigned char Flags = static_cast<unsigned char>(Batch.Flags & ~(kBillboardFlagCloseLoop | kBillboardFlagQuads));
-        unsigned char const Bit0 = static_cast<unsigned char>(((Flags >> 1) ^ Flags) & 1u);
-        Flags = static_cast<unsigned char>(Flags ^ Bit0);
+        unsigned char Flags = (unsigned char)(Batch.Flags & ~(kBillboardFlagCloseLoop | kBillboardFlagQuads));
+        unsigned char const Bit0 = (unsigned char)(((Flags >> 1) ^ Flags) & 1);
+        Flags = (unsigned char)(Flags ^ Bit0);
         Batch.Prim = D3DPT_TRIANGLELIST;
         Batch.Flags = Flags;
     }
@@ -270,8 +270,8 @@ namespace
             return;
         BatchCloseLoop(Batch);
         Batch.Pipeline->DrawPrimitiveVb(Batch.Prim, Batch.Lock.Listing.VertexBuffer,
-                                        static_cast<unsigned int>(Batch.Lock.Listing.BaseVertex),
-                                        static_cast<unsigned int>(Batch.Count), nullptr);
+                                        (unsigned int)Batch.Lock.Listing.BaseVertex,
+                                        (unsigned int)Batch.Count, nullptr);
     }
 
     // FUN_0054e900's two corner jump tables (0x0054f7e0 / 0x0054f7f0): Index 0..3 direct,
@@ -282,7 +282,7 @@ namespace
         if (Index > 3)
         {
             Index -= 4;
-            if (static_cast<unsigned>(Index) > 3u)
+            if ((unsigned)Index > 3)
                 Index = 0;
         }
         switch (Index)
@@ -342,7 +342,7 @@ FAsteroidBillboardBatch::FAsteroidBillboardBatch(unsigned InFvf)
     , QuadCounter(0)
     , U(0.0f)
     , V(0.0f)
-    , Color(0xffffffffu)
+    , Color(0xffffffff)
     , PosCursor(0xc)
     , ColorCursor(4)
     , UvCursor(8)
@@ -398,8 +398,8 @@ void FAsteroidBillboardBatch::Reset()
     LockedCount = 0;
     Count = 0;
     QuadCounter = 0;
-    Flags = static_cast<unsigned char>(Flags & ~(kBillboardFlagSaveFirst | kBillboardFlagCloseLoop | kBillboardFlagQuads));
-    Color = 0xffffffffu;
+    Flags = (unsigned char)(Flags & ~(kBillboardFlagSaveFirst | kBillboardFlagCloseLoop | kBillboardFlagQuads));
+    Color = 0xffffffff;
     V = 0.0f;
     U = 0.0f;
     Prim = D3DPT_FORCE_DWORD;
@@ -407,7 +407,7 @@ void FAsteroidBillboardBatch::Reset()
 
 void FAsteroidBillboardBatch::BindCursors(unsigned char* Base, unsigned InFvf)
 {
-    unsigned const OwnFvf = static_cast<unsigned>(Lock.Listing.Fvf);
+    unsigned const OwnFvf = (unsigned)Lock.Listing.Fvf;
     int const VertexStride = FvfTexcoordBlockBytes(OwnFvf) + FvfColorBytes(OwnFvf) +
                              FvfNormalBytes(OwnFvf) + FvfPositionBytes(OwnFvf);
 
@@ -440,7 +440,7 @@ void FAsteroidBillboardBatch::Vertex(float X, float Y, float Z)
     // Bit 0: keep this vertex as the loop's first.
     if ((Flags & kBillboardFlagSaveFirst) != 0)
     {
-        Flags = static_cast<unsigned char>(Flags & ~kBillboardFlagSaveFirst);
+        Flags = (unsigned char)(Flags & ~kBillboardFlagSaveFirst);
         Saved[0].Color = Color;
         Saved[0].U = U;
         Saved[0].V = V;
@@ -453,7 +453,7 @@ void FAsteroidBillboardBatch::Vertex(float X, float Y, float Z)
     // both are written again, turning the quad into two triangles.
     if ((Flags & kBillboardFlagQuads) == 0)
         return;
-    if ((QuadCounter & 1u) == 0)
+    if ((QuadCounter & 1) == 0)
     {
         FBillboardSavedVertex& Slot = Saved[QuadCounter >> 1];
         Slot.Color = Color;
@@ -492,7 +492,7 @@ void BillboardApplyRenderStates(IRenderPipeline* Pipeline, unsigned const* Table
     unsigned const* Entry = Table;
     while (Entry[0] != 0)
     {
-        Pipeline->SetRenderState((D3DRENDERSTATETYPE)Entry[0], static_cast<int>(Entry[1]));
+        Pipeline->SetRenderState((D3DRENDERSTATETYPE)Entry[0], (int)Entry[1]);
         Entry += 2;
     }
 }
@@ -613,7 +613,7 @@ void FAsteroidBillboardBlock::EmitRock(FAsteroidBillboardRock* Rock, Vector cons
     float V0 = 0.0f;
     float U1 = 0.0f;
     float V1 = 0.0f;
-    int const Corner = static_cast<int>(Rock->bFlipU) + static_cast<int>(Rock->bFlipV) * 2;
+    int const Corner = (int)Rock->bFlipU + (int)Rock->bFlipV * 2;
     if (Corner == 0)
     {
         V0 = 0.0f;
@@ -806,12 +806,12 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
     {
         BatchBeginTriangles(Batch);
         bool const bLocked = Batch.VbMgr->LockVertexMemory(
-                                 Batch.Fvf, static_cast<unsigned int>(VertexTotal), &Batch.Lock) == 0;
+                                 Batch.Fvf, (unsigned int)VertexTotal, &Batch.Lock) == 0;
         if (bLocked)
         {
             Batch.LockedCount = VertexTotal;
             Batch.BindCursors((unsigned char*)Batch.Lock.Vertices,
-                              static_cast<unsigned>(Batch.Lock.Listing.Fvf));
+                              (unsigned)Batch.Lock.Listing.Fvf);
 
             // Place, fade and draw the opaque rocks.
             int RockIndex = 0;
@@ -840,7 +840,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                     {
                         float ExclusionDepth = -1.0f;
                         if (Excl->is_excluded(RockPos,
-                                              static_cast<Exclusion::ExcludeObjectType>(ExcludeType),
+                                              (Exclusion::ExcludeObjectType)ExcludeType,
                                               &ExclusionDepth))
                         {
                             Rock->bVisible = 0;
@@ -892,7 +892,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                             continue;
                         float ExclusionDepth = -1.0f;
                         if (Excl->is_excluded(RockPos,
-                                              static_cast<Exclusion::ExcludeObjectType>(ExcludeType),
+                                              (Exclusion::ExcludeObjectType)ExcludeType,
                                               &ExclusionDepth))
                         {
                             Rock->bVisible = 0;
@@ -969,7 +969,7 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                 // Retail quirk, kept: the corner colour uses rock 0's FlipU (+0x15 off the array
                 // pointer, not the element) and this rock's FlipV.
                 int const Index =
-                    static_cast<int>(Rocks[0].bFlipU) + static_cast<int>(Rock->bFlipV) * 2;
+                    (int)Rocks[0].bFlipU + (int)Rock->bFlipV * 2;
                 float const* const Pick = PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
                 FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};
                 EmitRock(Rock, &Right, this->Up, &CornerColor, CenterColor);
@@ -990,13 +990,13 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                     BatchBeginTriangles(Batch);
                     bool const bBlendLocked =
                         Batch.VbMgr->LockVertexMemory(Batch.Fvf,
-                                                      static_cast<unsigned int>(BlendTotal),
+                                                      (unsigned int)BlendTotal,
                                                       &Batch.Lock) == 0;
                     if (bBlendLocked)
                     {
                         Batch.LockedCount = BlendTotal;
                         Batch.BindCursors((unsigned char*)Batch.Lock.Vertices,
-                                          static_cast<unsigned>(Batch.Lock.Listing.Fvf));
+                                          (unsigned)Batch.Lock.Listing.Fvf);
 
                         int Drawn = 0;
                         for (RockIndex = 0; RockIndex < RockCount; ++RockIndex)
@@ -1016,8 +1016,8 @@ void FAsteroidBillboardBlock::Draw(FSpaceCamera* Camera, Exclusion::AsteroidExcl
                                       "asteroid billboard render count mistake");
                                 continue;
                             }
-                            int const Index = static_cast<int>(Rocks[0].bFlipU) +
-                                              static_cast<int>(Rock->bFlipV) * 2;
+                            int const Index = (int)Rocks[0].bFlipU +
+                                              (int)Rock->bFlipV * 2;
                             float const* const Pick =
                                 PickCorner(Index, Corner0, Corner1, Corner2, Corner3);
                             FColorRGB CornerColor = {Pick[0], Pick[1], Pick[2]};

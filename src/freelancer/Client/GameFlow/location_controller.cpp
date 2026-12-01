@@ -403,7 +403,7 @@ namespace
     void LoadLocationBase(FLocationBaseEntry* Entry, unsigned BaseId)
     {
         Entry->Runtime = new FLocationBaseRuntime(); // buckets' ctors clear +0x14 / +0x2c
-        Entry->Runtime->NewsId = 0xffffffffu;
+        Entry->Runtime->NewsId = 0xffffffff;
         Entry->Runtime->StartLocationId = 0;
 
         for (std::list<FLocationRoomEntry>::iterator It = Entry->Rooms.begin();
@@ -469,11 +469,11 @@ namespace
                 ++Index;
             }
             // Retail reads the element through the (never null: Pick < Count) pick.
-            Entry->Runtime->NewsId = static_cast<unsigned>(Picked->Data->Key);
+            Entry->Runtime->NewsId = (unsigned)Picked->Data->Key;
         }
         else
         {
-            Entry->Runtime->NewsId = 0xffffffffu;
+            Entry->Runtime->NewsId = 0xffffffff;
         }
 
         // No explicit base: the current one (FUN_0043b630).
@@ -515,7 +515,7 @@ namespace
         {
             unsigned char VisitFlags = 0;
             GetPlayerVisitFlagsRetail(SolarId, &VisitFlags, 0, 0);
-            VisitFlags = static_cast<unsigned char>(VisitFlags | kVisitExtraInfo | kVisitCommodities | kVisitEquipment | kVisitShips);
+            VisitFlags = (unsigned char)(VisitFlags | kVisitExtraInfo | kVisitCommodities | kVisitEquipment | kVisitShips);
             SetPlayerVisitFlagsRetail(SolarId, VisitFlags, true);
         }
 
@@ -776,7 +776,7 @@ FRoomRuntime* GetClientCurrentLocationRuntime()
 {
     // FUN_0043a460. Only the low 30 bits are tested, but the map is searched with the whole
     // value.
-    if ((G_LocationCurrentRoom & 0x3fffffffu) == 0)
+    if ((G_LocationCurrentRoom & 0x3fffffff) == 0)
         return nullptr;
     FLocationRoomEntry* const Entry = FindLocationRoomEntry(G_LocationCurrentRoom);
     return Entry->Runtime;
@@ -802,7 +802,7 @@ ICamera* GetClientRoomCamera()
 {
     // FUN_00438c90 (cdecl on DAT_00668708's fields: +0x38 is DAT_00668740, the room map
     // DAT_00668714). Same low-30-bit test as FUN_0043a460.
-    if ((G_LocationCurrentRoom & 0x3fffffffu) == 0)
+    if ((G_LocationCurrentRoom & 0x3fffffff) == 0)
         return nullptr;
     FLocationRoomEntry* const Entry = FindLocationRoomEntry(G_LocationCurrentRoom);
     if (Entry->Runtime == nullptr)
@@ -913,7 +913,7 @@ void TickClientLocationController(float DeltaSeconds)
 {
     // FUN_00439540.
     unsigned const Pending = G_LocationPendingRoom;
-    if ((Pending & 0x3fffffffu) == 0)
+    if ((Pending & 0x3fffffff) == 0)
         return;
     // x87 compare: less or unordered keeps waiting.
     G_LocationPendingElapsed += DeltaSeconds;
@@ -995,7 +995,7 @@ void ChangeClientLocation(unsigned Location)
     if (OldBase != 0 && NewBase != 0 && OldBase != NewBase)
     {
         // A base change.
-        if ((G_LocationCurrentRoom & 0x3fffffffu) != 0)
+        if ((G_LocationCurrentRoom & 0x3fffffff) != 0)
             LeaveClientLocationRoom(G_LocationCurrentRoom);
         FLocationBaseEntry* const OldEntry = FindLocationBaseEntry(OldBase);
         OldEntry->RefCount -= 1;
@@ -1018,7 +1018,7 @@ void ChangeClientLocation(unsigned Location)
         SetPlayerLocationIdRetail(Location);
         SetGameflowLocationBase(NewBase);
     }
-    else if ((G_LocationCurrentRoom & 0x3fffffffu) != 0)
+    else if ((G_LocationCurrentRoom & 0x3fffffff) != 0)
     {
         // The same base: leave the current location.
         unsigned const Current = G_LocationCurrentRoom;
@@ -1076,11 +1076,11 @@ void LeaveClientLocationBase()
 {
     // FUN_0043b3e0 (thiscall).
     unsigned const Base = G_LocationCurrentBase;
-    if ((Base & 0x3fffffffu) == 0)
+    if ((Base & 0x3fffffff) == 0)
         return;
 
     unsigned const Current = G_LocationCurrentRoom;
-    if ((Current & 0x3fffffffu) != 0)
+    if ((Current & 0x3fffffff) != 0)
     {
         NnArrivalTextDestroy(); // FUN_0045b380
         FLocationRoomEntry* const RoomEntry = FindLocationRoomEntry(G_LocationCurrentRoom);

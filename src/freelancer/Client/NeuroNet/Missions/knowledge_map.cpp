@@ -40,11 +40,11 @@ namespace
         unsigned char Known = 0;
         if (GetPlayerVisitFlagsRetail(Id, &Known, 0, 0))
         {
-            if (static_cast<unsigned char>(Flags & Known) == Flags)
+            if ((unsigned char)(Flags & Known) == Flags)
             {
                 return;
             }
-            SetPlayerVisitFlagsRetail(Id, static_cast<unsigned char>(Known | Flags), true);
+            SetPlayerVisitFlagsRetail(Id, (unsigned char)(Known | Flags), true);
             return;
         }
         SetPlayerVisitFlagsRetail(Id, Flags, true);
@@ -73,10 +73,10 @@ void FKnowledgeMap::Load()
             {
                 continue;
             }
-            unsigned const Key = static_cast<unsigned>(static_cast<int>(Reader.get_value_float(0)));
+            unsigned const Key = (unsigned)(int)Reader.get_value_float(0);
             unsigned Id = CreateID(Reader.get_value_string(1));
             unsigned char const Flags =
-                static_cast<unsigned char>(static_cast<int>(Reader.get_value_float(2)));
+                (unsigned char)(int)Reader.get_value_float(2);
             if ((Flags & 0x40) != 0)
             {
                 // A faction (empty name for a missing value).
@@ -146,7 +146,7 @@ bool FKnowledgeMap::Resolve(FmtStr const* Text, unsigned* OutId, unsigned char* 
                 Key = (unsigned)Universe::get_system(Val->Value)->GetStridName();
                 break;
             case FmtStr::TagBase: // BASE vtable +0x8 (strid_name)
-                Key = static_cast<unsigned>(Universe::get_base(Val->Value)->StridName);
+                Key = (unsigned)Universe::get_base(Val->Value)->StridName;
                 break;
             case FmtStr::TagRepGroup:
                 Key = Reputation::get_name(Val->Value);
@@ -230,7 +230,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* Text)
         case FmtStr::TagBase:
         {
             unsigned const Key =
-                static_cast<unsigned>(Universe::get_base(Val->Value)->StridName);
+                (unsigned)Universe::get_base(Val->Value)->StridName;
             G_KnowledgeMap->MarkKnown(Key);
             break;
         }
@@ -245,7 +245,7 @@ void KnowledgeMapRevealFmtStr(FmtStr const* Text)
             Universe::IZone const* const Zone = Universe::get_zone(Val->Value);
             if (Zone != nullptr)
             {
-                G_KnowledgeMap->MarkKnown(static_cast<unsigned>(Zone->GetName()));
+                G_KnowledgeMap->MarkKnown((unsigned)Zone->GetName());
             }
             break;
         }

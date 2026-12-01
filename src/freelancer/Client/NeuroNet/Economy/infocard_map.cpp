@@ -31,23 +31,23 @@ void FInfocardMap::Load()
             {
                 continue;
             }
-            unsigned const Key = static_cast<unsigned>(static_cast<int>(Reader.get_value_float(0)));
+            unsigned const Key = (unsigned)(int)Reader.get_value_float(0);
             FInfocardMapEntry Entry;
-            Entry.ExtraIds = static_cast<int>(Reader.get_value_float(1));
+            Entry.ExtraIds = (int)Reader.get_value_float(1);
             Entry.bShowEquipment = 1;
             Entry.bShowCommodities = 1;
             Entry.bShowShips = 1;
             if (!Reader.is_value_empty(2))
             {
-                Entry.bShowEquipment = static_cast<int>(Reader.get_value_float(2));
+                Entry.bShowEquipment = (int)Reader.get_value_float(2);
             }
             if (!Reader.is_value_empty(3))
             {
-                Entry.bShowCommodities = static_cast<int>(Reader.get_value_float(3));
+                Entry.bShowCommodities = (int)Reader.get_value_float(3);
             }
             if (!Reader.is_value_empty(4))
             {
-                Entry.bShowShips = static_cast<int>(Reader.get_value_float(4));
+                Entry.bShowShips = (int)Reader.get_value_float(4);
             }
             // FUN_00458d00: a key already in the tree keeps its first line.
             Entries.insert(std::pair<unsigned const, FInfocardMapEntry>(Key, Entry));

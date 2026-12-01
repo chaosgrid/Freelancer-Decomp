@@ -76,16 +76,16 @@ namespace
     // The inlined draw `rand() * DAT_005da778 * (Maximum - Minimum) + Minimum`, rounded to float.
     float RandomInRange(float Minimum, float Maximum)
     {
-        return static_cast<float>(static_cast<double>(rand()) * kRandUnit *
-                                      (static_cast<double>(Maximum) - Minimum) +
+        return (float)((double)rand() * kRandUnit *
+                                      ((double)Maximum - Minimum) +
                                   Minimum);
     }
 
     // FUN_00410190 -- sqrt((x*x + y*y) + z*z), unrounded.
     double VectorLength(Vector const* V)
     {
-        return sqrt(static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y +
-                    static_cast<double>(V->z) * V->z);
+        return sqrt((double)V->x * V->x + (double)V->y * V->y +
+                    (double)V->z * V->z);
     }
 
     // EmitLayer's inlined Brightness sample: the curve at T as
@@ -93,22 +93,22 @@ namespace
     // through FUN_00501c40.
     double SampleWithFloatFraction(FGateTunnelCurve const* Curve, float T)
     {
-        int const Count = static_cast<int>(Curve->Coeffs.size());
+        int const Count = (int)Curve->Coeffs.size();
         if (T == 1.0f)
             return Curve->Samples.data()[Count];
         double IntPart = 0.0;
         float const Frac =
-            static_cast<float>(modf(static_cast<double>(Count) * static_cast<double>(T), &IntPart));
-        return (Curve->Coeffs.data() + static_cast<int>(IntPart))->Eval(Frac);
+            (float)modf((double)Count * (double)T, &IntPart);
+        return (Curve->Coeffs.data() + (int)IntPart)->Eval(Frac);
     }
 
     // The normalise the light code inlines twice.
     void NormalizeInPlace(Vector* V, double LengthSq)
     {
         double const InvLength = 1.0 / sqrt(LengthSq);
-        V->x = static_cast<float>(InvLength * V->x);
-        V->y = static_cast<float>(InvLength * V->y);
-        V->z = static_cast<float>(InvLength * V->z);
+        V->x = (float)(InvLength * V->x);
+        V->y = (float)(InvLength * V->y);
+        V->z = (float)(InvLength * V->z);
     }
 }
 
@@ -132,7 +132,7 @@ FGateTunnelList::~FGateTunnelList()
 double FGateTunnelCoeff::Eval(float T) const
 {
     // FUN_00501c40: Horner form, unrounded.
-    return ((static_cast<double>(T) * C3 + C2) * T + C1) * T + C0;
+    return (((double)T * C3 + C2) * T + C1) * T + C0;
 }
 
 void GateTunnelSolveSpline(float const* Y, int N, std::vector<FGateTunnelCoeff>* Out)
@@ -142,45 +142,45 @@ void GateTunnelSolveSpline(float const* Y, int N, std::vector<FGateTunnelCoeff>*
 
     // Three scratch vectors of N + 1 zeros: the eliminated diagonal, the right-hand side and
     // the tangents.
-    std::vector<float> GammaStore(static_cast<size_t>(N + 1), 0.0f);
-    std::vector<float> DeltaStore(static_cast<size_t>(N + 1), 0.0f);
-    std::vector<float> TangentStore(static_cast<size_t>(N + 1), 0.0f);
+    std::vector<float> GammaStore((size_t)(N + 1), 0.0f);
+    std::vector<float> DeltaStore((size_t)(N + 1), 0.0f);
+    std::vector<float> TangentStore((size_t)(N + 1), 0.0f);
     float* const Gamma = GammaStore.data();
     float* const Delta = DeltaStore.data();
     float* const D = TangentStore.data();
 
     Gamma[0] = 0.5f;
     for (int Index = 1; Index < N; ++Index)
-        Gamma[Index] = static_cast<float>(1.0 / (4.0 - Gamma[Index - 1]));
-    Gamma[N] = static_cast<float>(1.0 / (2.0 - Gamma[N - 1]));
+        Gamma[Index] = (float)(1.0 / (4.0 - Gamma[Index - 1]));
+    Gamma[N] = (float)(1.0 / (2.0 - Gamma[N - 1]));
 
-    Delta[0] = static_cast<float>((static_cast<double>(Y[1]) - Y[0]) * Gamma[0] * 3.0);
+    Delta[0] = (float)(((double)Y[1] - Y[0]) * Gamma[0] * 3.0);
     for (int Index = 1; Index < N; ++Index)
     {
-        Delta[Index] = static_cast<float>(
-            ((static_cast<double>(Y[Index + 1]) - Y[Index - 1]) * 3.0 - Delta[Index - 1]) *
+        Delta[Index] = (float)(
+            (((double)Y[Index + 1] - Y[Index - 1]) * 3.0 - Delta[Index - 1]) *
             Gamma[Index]);
     }
-    Delta[N] = static_cast<float>(
-        ((static_cast<double>(Y[N]) - Y[N - 1]) * 3.0 - Delta[N - 1]) * Gamma[N]);
+    Delta[N] = (float)(
+        (((double)Y[N] - Y[N - 1]) * 3.0 - Delta[N - 1]) * Gamma[N]);
 
     // Back substitution.
     D[N] = Delta[N];
     for (int Index = N - 1; Index >= 0; --Index)
-        D[Index] = static_cast<float>(Delta[Index] - static_cast<double>(D[Index + 1]) * Gamma[Index]);
+        D[Index] = (float)(Delta[Index] - (double)D[Index + 1] * Gamma[Index]);
 
     // N segments.
-    Out->resize(static_cast<size_t>(N));
+    Out->resize((size_t)N);
     FGateTunnelCoeff* const Coeffs = Out->data();
     for (int Index = 0; Index < N; ++Index)
     {
         Coeffs[Index].C0 = Y[Index];
         Coeffs[Index].C1 = D[Index];
-        Coeffs[Index].C2 = static_cast<float>(
-            (static_cast<double>(Y[Index + 1]) - Y[Index]) * 3.0 -
-            (static_cast<double>(D[Index]) + D[Index]) - D[Index + 1]);
-        Coeffs[Index].C3 = static_cast<float>(
-            (static_cast<double>(Y[Index]) - Y[Index + 1]) * 2.0 + D[Index] + D[Index + 1]);
+        Coeffs[Index].C2 = (float)(
+            ((double)Y[Index + 1] - Y[Index]) * 3.0 -
+            ((double)D[Index] + D[Index]) - D[Index + 1]);
+        Coeffs[Index].C3 = (float)(
+            ((double)Y[Index] - Y[Index + 1]) * 2.0 + D[Index] + D[Index + 1]);
     }
 }
 
@@ -196,12 +196,12 @@ double FGateTunnelCurve::Sample(float T) const
 {
     // FUN_00501810. Exactly T == 1 returns the last control value; anything else, NaN
     // included, evaluates segment int(Count * T) at the fraction.
-    int const Count = static_cast<int>(Coeffs.size());
+    int const Count = (int)Coeffs.size();
     if (T == 1.0f)
         return Samples.data()[Count];
     double IntPart = 0.0;
-    double const Frac = modf(static_cast<double>(Count) * static_cast<double>(T), &IntPart);
-    FGateTunnelCoeff const* const Coeff = Coeffs.data() + static_cast<int>(IntPart);
+    double const Frac = modf((double)Count * (double)T, &IntPart);
+    FGateTunnelCoeff const* const Coeff = Coeffs.data() + (int)IntPart;
     return ((Frac * Coeff->C3 + Coeff->C2) * Frac + Coeff->C1) * Frac + Coeff->C0;
 }
 
@@ -210,7 +210,7 @@ void FGateTunnelCurve::Randomize(int Count, float NewMinimum, float NewMaximum, 
 {
     // FUN_005012e0: a scratch vector of Count zeros, the range, the draws, the zeroed ends,
     // then the control values resized to Count, copied, and splined.
-    std::vector<float> ValueStore(static_cast<size_t>(Count), 0.0f);
+    std::vector<float> ValueStore((size_t)Count, 0.0f);
     float* const Values = ValueStore.data();
     Minimum = NewMinimum;
     Maximum = NewMaximum;
@@ -221,7 +221,7 @@ void FGateTunnelCurve::Randomize(int Count, float NewMinimum, float NewMaximum, 
     for (int Index = Count - ZeroTail; Index < Count; ++Index)
         Values[Index] = 0.0f;
 
-    Samples.resize(static_cast<size_t>(Count), 0.0f);
+    Samples.resize((size_t)Count, 0.0f);
     float* const Dest = Samples.data();
     for (int Index = 0; Index < Count; ++Index)
         Dest[Index] = Values[Index];
@@ -231,7 +231,7 @@ void FGateTunnelCurve::Randomize(int Count, float NewMinimum, float NewMaximum, 
 double FGateTunnelCurve::Scroll(int Shift)
 {
     // FUN_00501470.
-    int const Count = static_cast<int>(Samples.size());
+    int const Count = (int)Samples.size();
     if (Shift < 8 || Count < 8)
         return 0.0;
 
@@ -243,13 +243,13 @@ double FGateTunnelCurve::Scroll(int Shift)
         Values[Index] = RandomInRange(Minimum, Maximum);
     GateTunnelSolveSpline(Values, Count - 1, &Coeffs);
     // Integer division, negated.
-    return static_cast<double>(-((Count - Shift) / (Count - 1)));
+    return (double)(-((Count - Shift) / (Count - 1)));
 }
 
 void FGateTunnelCurve::SetFromSamples(int Count, float const* Source, int Stride)
 {
     // FUN_00501750.
-    Samples.resize(static_cast<size_t>(Count), 0.0f);
+    Samples.resize((size_t)Count, 0.0f);
     float* const Values = Samples.data();
     for (int Index = 0; Index < Count; ++Index)
         Values[Index] = Source[Index * Stride];
@@ -359,14 +359,14 @@ void FGateTunnel::EnterState1()
     Light->SetRangeRaw(500000.0f);
 
     // The first rand() is kept as a double for z; the second becomes x.
-    double const RandZ = static_cast<double>(rand()) * kRandHalfUnit;
+    double const RandZ = (double)rand() * kRandHalfUnit;
     LightDirection.y = -5.0f;
-    LightDirection.x = static_cast<float>(static_cast<double>(rand()) * kRandHalfUnit * 2.0 - 1.0);
-    LightDirection.z = static_cast<float>(RandZ * 2.0 - 1.0);
+    LightDirection.x = (float)((double)rand() * kRandHalfUnit * 2.0 - 1.0);
+    LightDirection.z = (float)(RandZ * 2.0 - 1.0);
     NormalizeInPlace(&LightDirection,
-                     static_cast<double>(LightDirection.y) * LightDirection.y +
-                         static_cast<double>(LightDirection.z) * LightDirection.z +
-                         static_cast<double>(LightDirection.x) * LightDirection.x);
+                     (double)LightDirection.y * LightDirection.y +
+                         (double)LightDirection.z * LightDirection.z +
+                         (double)LightDirection.x * LightDirection.x);
     Light->SetDirection(&LightDirection);
 
     // A refused enable releases it; an accepted light is switched off again until Draw needs it.
@@ -437,28 +437,28 @@ void FGateTunnel::RebuildPath(int Shift)
 
     // X drawn from [-XRange/2, XRange/2], the first three values zeroed (unconditionally).
     std::vector<float> XStore;
-    XStore.resize(static_cast<size_t>(Count), 0.0f);
+    XStore.resize((size_t)Count, 0.0f);
     float* const XValues = XStore.data();
-    PathX.Minimum = static_cast<float>(static_cast<double>(XRange) * -0.5);
-    PathX.Maximum = static_cast<float>(static_cast<double>(XRange) * 0.5);
+    PathX.Minimum = (float)((double)XRange * -0.5);
+    PathX.Maximum = (float)((double)XRange * 0.5);
     for (int Index = 0; Index < Count; ++Index)
         XValues[Index] = RandomInRange(PathX.Minimum, PathX.Maximum);
     for (int Index = 0; Index < 3; ++Index)
         XValues[Index] = 0.0f;
     PathX.SetFromSamples(Count, XValues, 1);
 
-    PathY.Randomize(NumSplineControlPoints, static_cast<float>(static_cast<double>(YRange) * -0.5),
-                    static_cast<float>(static_cast<double>(YRange) * 0.5), 3, 0);
+    PathY.Randomize(NumSplineControlPoints, (float)((double)YRange * -0.5),
+                    (float)((double)YRange * 0.5), 3, 0);
 
     // Z falls away linearly.
     int const ZCount = NumSplineControlPoints;
     std::vector<float> ZStore;
-    ZStore.resize(static_cast<size_t>(ZCount), 0.0f);
+    ZStore.resize((size_t)ZCount, 0.0f);
     float* const ZValues = ZStore.data();
     for (int Index = 0; Index < NumSplineControlPoints; ++Index)
     {
-        ZValues[Index] = static_cast<float>(
-            -(static_cast<double>(Index) * ZRange / NumSplineControlPoints) - 5.0);
+        ZValues[Index] = (float)(
+            -((double)Index * ZRange / NumSplineControlPoints) - 5.0);
     }
     PathZ.SetFromSamples(NumSplineControlPoints, ZValues, 1);
 }
@@ -489,8 +489,8 @@ void FGateTunnel::Update(float Dt)
     if (State == 2 || State == 3)
     {
         // The speed ramp, capped at 1 (NaN kept); the divide uses the unrounded clock.
-        double const Clock = static_cast<double>(Dt) + SpeedClock;
-        SpeedClock = static_cast<float>(Clock);
+        double const Clock = (double)Dt + SpeedClock;
+        SpeedClock = (float)Clock;
         double Ratio = Clock / TimeToMaxSpeed;
         if (1.0 < Ratio)
             Ratio = 1.0;
@@ -500,10 +500,10 @@ void FGateTunnel::Update(float Dt)
             // The segment index truncates the unrounded
             // phase times (Count - 1).
             double const NewPhase =
-                (Ratio * (static_cast<double>(MaxSpeed) - MinSpeed) + MinSpeed) * Dt + Phase;
-            Phase = static_cast<float>(NewPhase);
+                (Ratio * ((double)MaxSpeed - MinSpeed) + MinSpeed) * Dt + Phase;
+            Phase = (float)NewPhase;
             SegmentIndex =
-                static_cast<int>(static_cast<double>(NumSplineControlPoints - 1) * NewPhase);
+                (int)((double)(NumSplineControlPoints - 1) * NewPhase);
         }
 
         // Near the end of the path everything scrolls and the ship moves back three segments.
@@ -526,9 +526,9 @@ void FGateTunnel::Update(float Dt)
             else
                 Brightness.Randomize(NumSplineControlPoints, 0.5f, 1.0f, 0, 0);
 
-            double const Segments = static_cast<double>(NumSplineControlPoints - 1);
+            double const Segments = (double)(NumSplineControlPoints - 1);
             SegmentIndex = 3;
-            Phase = static_cast<float>(Phase - static_cast<double>(Limit) / Segments +
+            Phase = (float)(Phase - (double)Limit / Segments +
                                        3.0 / Segments);
         }
 
@@ -537,19 +537,19 @@ void FGateTunnel::Update(float Dt)
             Transform const* const World = AsFTransform(&Frame);
 
             // The ship's point on the path (sampled Z, Y, X).
-            float const Ahead = static_cast<float>(static_cast<double>(kShipLookAhead) + Phase);
+            float const Ahead = (float)((double)kShipLookAhead + Phase);
             float const Here = Phase;
             Vector Local;
-            Local.z = static_cast<float>(PathZ.Sample(Here));
-            Local.y = static_cast<float>(PathY.Sample(Here));
-            Local.x = static_cast<float>(PathX.Sample(Here));
+            Local.z = (float)PathZ.Sample(Here);
+            Local.y = (float)PathY.Sample(Here);
+            Local.x = (float)PathX.Sample(Here);
             Vector Point;
             HudTransformPoint(World, &Point, &Local);
             ShipPosition = Point;
 
-            Local.z = static_cast<float>(PathZ.Sample(Ahead));
-            Local.y = static_cast<float>(PathY.Sample(Ahead));
-            Local.x = static_cast<float>(PathX.Sample(Ahead));
+            Local.z = (float)PathZ.Sample(Ahead);
+            Local.y = (float)PathY.Sample(Ahead);
+            Local.x = (float)PathX.Sample(Ahead);
             Vector AheadPoint;
             HudTransformPoint(World, &AheadPoint, &Local);
 
@@ -558,9 +558,9 @@ void FGateTunnel::Update(float Dt)
             Dir.y = AheadPoint.y - ShipPosition.y;
             Dir.z = AheadPoint.z - ShipPosition.z;
             double const InvDirLength = 1.0 / VectorLength(&Dir);
-            Dir.x = static_cast<float>(Dir.x * InvDirLength);
-            Dir.y = static_cast<float>(Dir.y * InvDirLength);
-            Dir.z = static_cast<float>(Dir.z * InvDirLength);
+            Dir.x = (float)(Dir.x * InvDirLength);
+            Dir.y = (float)(Dir.y * InvDirLength);
+            Dir.z = (float)(Dir.z * InvDirLength);
 
             // FUN_00411350: the back axis N = -Dir.
             Vector Back;
@@ -570,10 +570,10 @@ void FGateTunnel::Update(float Dt)
 
             // N x (0, 1, 0), negated -- the right axis (retail multiplies by the zeros).
             Vector Cross;
-            Cross.x = static_cast<float>(static_cast<double>(Back.y) * 0.0 - Back.z);
-            Cross.y = static_cast<float>(static_cast<double>(Back.z) * 0.0 -
-                                         static_cast<double>(Back.x) * 0.0);
-            Cross.z = static_cast<float>(Back.x - static_cast<double>(Back.y) * 0.0);
+            Cross.x = (float)((double)Back.y * 0.0 - Back.z);
+            Cross.y = (float)((double)Back.z * 0.0 -
+                                         (double)Back.x * 0.0);
+            Cross.z = (float)(Back.x - (double)Back.y * 0.0);
             Vector Right;
             Right.x = -Cross.x;
             Right.y = -Cross.y;
@@ -581,26 +581,26 @@ void FGateTunnel::Update(float Dt)
 
             // up = N x R.
             Vector Up;
-            Up.x = static_cast<float>(static_cast<double>(Right.z) * Back.y -
-                                      static_cast<double>(Right.y) * Back.z);
-            Up.y = static_cast<float>(static_cast<double>(Back.z) * Right.x -
-                                      static_cast<double>(Right.z) * Back.x);
-            Up.z = static_cast<float>(static_cast<double>(Right.y) * Back.x -
-                                      static_cast<double>(Back.y) * Right.x);
+            Up.x = (float)((double)Right.z * Back.y -
+                                      (double)Right.y * Back.z);
+            Up.y = (float)((double)Back.z * Right.x -
+                                      (double)Right.z * Back.x);
+            Up.z = (float)((double)Right.y * Back.x -
+                                      (double)Back.y * Right.x);
 
             // The columns of +0x280, each normalised.
             double const InvRight = 1.0 / VectorLength(&Right);
-            ShipOrientation.E[0][0] = static_cast<float>(Right.x * InvRight);
-            ShipOrientation.E[1][0] = static_cast<float>(Right.y * InvRight);
-            ShipOrientation.E[2][0] = static_cast<float>(Right.z * InvRight);
+            ShipOrientation.E[0][0] = (float)(Right.x * InvRight);
+            ShipOrientation.E[1][0] = (float)(Right.y * InvRight);
+            ShipOrientation.E[2][0] = (float)(Right.z * InvRight);
             double const InvUp = 1.0 / VectorLength(&Up);
-            ShipOrientation.E[0][1] = static_cast<float>(Up.x * InvUp);
-            ShipOrientation.E[1][1] = static_cast<float>(Up.y * InvUp);
-            ShipOrientation.E[2][1] = static_cast<float>(Up.z * InvUp);
+            ShipOrientation.E[0][1] = (float)(Up.x * InvUp);
+            ShipOrientation.E[1][1] = (float)(Up.y * InvUp);
+            ShipOrientation.E[2][1] = (float)(Up.z * InvUp);
             double const InvBack = 1.0 / VectorLength(&Back);
-            ShipOrientation.E[0][2] = static_cast<float>(Back.x * InvBack);
-            ShipOrientation.E[1][2] = static_cast<float>(Back.y * InvBack);
-            ShipOrientation.E[2][2] = static_cast<float>(Back.z * InvBack);
+            ShipOrientation.E[0][2] = (float)(Back.x * InvBack);
+            ShipOrientation.E[1][2] = (float)(Back.y * InvBack);
+            ShipOrientation.E[2][2] = (float)(Back.z * InvBack);
 
             // The ship's CObject narrowed by 0x503 (null otherwise, and then called anyway) is
             // beamed there.
@@ -618,54 +618,54 @@ void FGateTunnel::Update(float Dt)
     if (Light != nullptr && (Light->Flags & kLightFlagEnabled) != 0)
     {
         FColorRGB Colour = {0.8f, 0.8f, 1.0f};
-        float const RandA = static_cast<float>(static_cast<double>(rand()) * kRandHalfUnit);
+        float const RandA = (float)((double)rand() * kRandHalfUnit);
         double const Dim =
-            1.0 - static_cast<double>(rand()) * RandA * static_cast<double>(kRandHalfUnit);
-        Colour.r = static_cast<float>(Colour.r * Dim);
-        Colour.g = static_cast<float>(Colour.g * Dim);
-        Colour.b = static_cast<float>(Colour.b * Dim);
+            1.0 - (double)rand() * RandA * (double)kRandHalfUnit;
+        Colour.r = (float)(Colour.r * Dim);
+        Colour.g = (float)(Colour.g * Dim);
+        Colour.b = (float)(Colour.b * Dim);
 
         // Truncated and clamped to [0, 255], packed with alpha 0xff.
         FColorRGB Scaled;
         ScaleVec3(&Scaled.r, &Colour.r, 255.0f);
-        int Blue = static_cast<int>(Scaled.b);
+        int Blue = (int)Scaled.b;
         if (Blue < 0)
             Blue = 0;
         else if (Blue > 0xff)
             Blue = 0xff;
-        int Green = static_cast<int>(Scaled.g);
+        int Green = (int)Scaled.g;
         if (Green < 0)
             Green = 0;
         else if (Green > 0xff)
             Green = 0xff;
-        int Red = static_cast<int>(Scaled.r);
+        int Red = (int)Scaled.r;
         if (Red < 0)
             Red = 0;
         else if (Red > 0xff)
             Red = 0xff;
-        unsigned char const Packed[4] = {static_cast<unsigned char>(Red),
-                                         static_cast<unsigned char>(Green),
-                                         static_cast<unsigned char>(Blue), 0xff};
+        unsigned char const Packed[4] = {(unsigned char)Red,
+                                         (unsigned char)Green,
+                                         (unsigned char)Blue, 0xff};
         Light->SetColorBytes(Packed);
 
         // Direction weighted by kLightDirWeight plus three fresh
         // [-1, 1) draws (the first goes to z, rounded to a float, the second to y, the third
         // to x), normalised as (x*x + y*y) + z*z.
-        LightDirection.x = static_cast<float>(static_cast<double>(kLightDirWeight) * LightDirection.x);
-        LightDirection.y = static_cast<float>(static_cast<double>(kLightDirWeight) * LightDirection.y);
-        LightDirection.z = static_cast<float>(static_cast<double>(kLightDirWeight) * LightDirection.z);
-        double const RandZ = static_cast<double>(rand()) * kRandHalfUnit;
-        double const RandY = static_cast<double>(rand()) * kRandHalfUnit;
-        double const JitterX = static_cast<double>(rand()) * kRandHalfUnit * 2.0 - 1.0;
+        LightDirection.x = (float)((double)kLightDirWeight * LightDirection.x);
+        LightDirection.y = (float)((double)kLightDirWeight * LightDirection.y);
+        LightDirection.z = (float)((double)kLightDirWeight * LightDirection.z);
+        double const RandZ = (double)rand() * kRandHalfUnit;
+        double const RandY = (double)rand() * kRandHalfUnit;
+        double const JitterX = (double)rand() * kRandHalfUnit * 2.0 - 1.0;
         double const JitterY = RandY * 2.0 - 1.0;
-        float const JitterZ = static_cast<float>(RandZ * 2.0 - 1.0);
-        LightDirection.x = static_cast<float>(JitterX + LightDirection.x);
-        LightDirection.y = static_cast<float>(JitterY + LightDirection.y);
-        LightDirection.z = static_cast<float>(static_cast<double>(JitterZ) + LightDirection.z);
+        float const JitterZ = (float)(RandZ * 2.0 - 1.0);
+        LightDirection.x = (float)(JitterX + LightDirection.x);
+        LightDirection.y = (float)(JitterY + LightDirection.y);
+        LightDirection.z = (float)((double)JitterZ + LightDirection.z);
         NormalizeInPlace(&LightDirection,
-                         static_cast<double>(LightDirection.x) * LightDirection.x +
-                             static_cast<double>(LightDirection.y) * LightDirection.y +
-                             static_cast<double>(LightDirection.z) * LightDirection.z);
+                         (double)LightDirection.x * LightDirection.x +
+                             (double)LightDirection.y * LightDirection.y +
+                             (double)LightDirection.z * LightDirection.z);
         Light->SetDirection(&LightDirection);
     }
 
@@ -673,8 +673,8 @@ void FGateTunnel::Update(float Dt)
     for (int Index = 0; Index < LayerCount; ++Index)
     {
         FGateTunnelLayer* const Layer = &Layers[Index];
-        Layer->UOffset = static_cast<float>(static_cast<double>(Dt) * Layer->Du + Layer->UOffset);
-        Layer->VOffset = static_cast<float>(static_cast<double>(Dt) * Layer->Dv + Layer->VOffset);
+        Layer->UOffset = (float)((double)Dt * Layer->Du + Layer->UOffset);
+        Layer->VOffset = (float)((double)Dt * Layer->Dv + Layer->VOffset);
     }
 }
 
@@ -715,24 +715,24 @@ void FGateTunnel::BuildFrame(Transform* Out, float T) const
 {
     // FUN_004ffbb0. The look-ahead parameter steps back when stepping forward passes 1 (tested
     // on the unrounded sum; NaN keeps it).
-    double const AheadSum = static_cast<double>(T) + kFrameEps;
-    float Ahead = static_cast<float>(AheadSum);
+    double const AheadSum = (double)T + kFrameEps;
+    float Ahead = (float)AheadSum;
     if (AheadSum > 1.0)
-        Ahead = static_cast<float>(static_cast<double>(T) - kFrameEps);
+        Ahead = (float)((double)T - kFrameEps);
 
     Transform const* const World = AsFTransform(&Frame);
 
     // The point at T (sampled Z, Y, X), then at the look-ahead.
     Vector Local;
-    Local.z = static_cast<float>(PathZ.Sample(T));
-    Local.y = static_cast<float>(PathY.Sample(T));
-    Local.x = static_cast<float>(PathX.Sample(T));
+    Local.z = (float)PathZ.Sample(T);
+    Local.y = (float)PathY.Sample(T);
+    Local.x = (float)PathX.Sample(T);
     Vector Point;
     HudTransformPoint(World, &Point, &Local);
 
-    Local.z = static_cast<float>(PathZ.Sample(Ahead));
-    Local.y = static_cast<float>(PathY.Sample(Ahead));
-    Local.x = static_cast<float>(PathX.Sample(Ahead));
+    Local.z = (float)PathZ.Sample(Ahead);
+    Local.y = (float)PathY.Sample(Ahead);
+    Local.x = (float)PathX.Sample(Ahead);
     Vector AheadPoint;
     HudTransformPoint(World, &AheadPoint, &Local);
 
@@ -743,16 +743,16 @@ void FGateTunnel::BuildFrame(Transform* Out, float T) const
     Delta.z = AheadPoint.z - Point.z;
     double const InvLength = 1.0 / VectorLength(&Delta);
     Vector Forward;
-    Forward.x = static_cast<float>(-(Delta.x * InvLength));
-    Forward.y = static_cast<float>(-(Delta.y * InvLength));
-    Forward.z = static_cast<float>(-(Delta.z * InvLength));
+    Forward.x = (float)(-(Delta.x * InvLength));
+    Forward.y = (float)(-(Delta.y * InvLength));
+    Forward.z = (float)(-(Delta.z * InvLength));
 
     // F x (0, 1, 0), negated -- the left axis (not normalised).
     Vector Cross;
-    Cross.x = static_cast<float>(static_cast<double>(Forward.y) * 0.0 - Forward.z);
-    Cross.y = static_cast<float>(static_cast<double>(Forward.z) * 0.0 -
-                                 static_cast<double>(Forward.x) * 0.0);
-    Cross.z = static_cast<float>(Forward.x - static_cast<double>(Forward.y) * 0.0);
+    Cross.x = (float)((double)Forward.y * 0.0 - Forward.z);
+    Cross.y = (float)((double)Forward.z * 0.0 -
+                                 (double)Forward.x * 0.0);
+    Cross.z = (float)(Forward.x - (double)Forward.y * 0.0);
     Vector Left;
     Left.x = -Cross.x;
     Left.y = -Cross.y;
@@ -760,12 +760,12 @@ void FGateTunnel::BuildFrame(Transform* Out, float T) const
 
     // up = F x L.
     Vector Up;
-    Up.x = static_cast<float>(static_cast<double>(Left.z) * Forward.y -
-                              static_cast<double>(Left.y) * Forward.z);
-    Up.y = static_cast<float>(static_cast<double>(Forward.z) * Left.x -
-                              static_cast<double>(Left.z) * Forward.x);
-    Up.z = static_cast<float>(static_cast<double>(Left.y) * Forward.x -
-                              static_cast<double>(Forward.y) * Left.x);
+    Up.x = (float)((double)Left.z * Forward.y -
+                              (double)Left.y * Forward.z);
+    Up.y = (float)((double)Forward.z * Left.x -
+                              (double)Left.z * Forward.x);
+    Up.z = (float)((double)Left.y * Forward.x -
+                              (double)Forward.y * Left.x);
 
     // Columns (left, up, forward), the point as translation.
     Out->Rotation.E[0][0] = Left.x;
@@ -783,8 +783,8 @@ void FGateTunnel::BuildFrame(Transform* Out, float T) const
 void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int LayerIndex)
 {
     // FUN_004ffe50.
-    float Step = static_cast<float>(1.0 / NumTSteps);
-    float const RingStep = static_cast<float>(1.0 / NumSSteps);
+    float Step = (float)(1.0 / NumTSteps);
+    float const RingStep = (float)(1.0 / NumSSteps);
 
     // Layer 0 blends by alpha, layer 1 additively.
     if (LayerIndex == 0)
@@ -803,19 +803,19 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
 
     // The window [T0, T1] around the ship, clamped to [0, 1] (NaN
     // kept); the span is measured against the unrounded start.
-    double StartSum = static_cast<double>(T0) + Phase;
+    double StartSum = (double)T0 + Phase;
     if (1.0 < StartSum)
         StartSum = 1.0;
     else if (0.0 > StartSum)
         StartSum = 0.0;
-    float const Start = static_cast<float>(StartSum);
-    double EndSum = static_cast<double>(T1) + Phase;
+    float const Start = (float)StartSum;
+    double EndSum = (double)T1 + Phase;
     if (1.0 < EndSum)
         EndSum = 1.0;
     else if (0.0 > EndSum)
         EndSum = 0.0;
-    float const End = static_cast<float>(EndSum);
-    float const Span = static_cast<float>(fabs(static_cast<double>(End) - StartSum));
+    float const End = (float)EndSum;
+    float const Span = (float)fabs((double)End - StartSum);
 
     float T = Start;
     for (;;)
@@ -831,9 +831,9 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
 
         // The step grows by kStepGrowth; the next T is clamped to 0 below
         // and to End in the step's direction.
-        double const GrownStep = static_cast<double>(kStepGrowth) * Step;
-        Step = static_cast<float>(GrownStep);
-        float const Unclamped = static_cast<float>(static_cast<double>(T) + GrownStep);
+        double const GrownStep = (double)kStepGrowth * Step;
+        Step = (float)GrownStep;
+        float const Unclamped = (float)((double)T + GrownStep);
         float Next = Unclamped;
         if (0.0f > Unclamped)
             Next = 0.0f;
@@ -846,26 +846,26 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
             Next = End;
 
         // How far each end is from the ship, as a [0, 1] fraction.
-        double NearFraction = fabs(static_cast<double>(T) - Phase) / Span;
+        double NearFraction = fabs((double)T - Phase) / Span;
         if (0.0 > NearFraction)
             NearFraction = 0.0;
         else if (NearFraction > 1.0)
             NearFraction = 1.0;
-        float const Fraction0 = static_cast<float>(NearFraction);
-        double FarFraction = fabs(static_cast<double>(Next) - Phase) / Span;
+        float const Fraction0 = (float)NearFraction;
+        double FarFraction = fabs((double)Next - Phase) / Span;
         if (0.0 > FarFraction)
             FarFraction = 0.0;
         else if (FarFraction > 1.0)
             FarFraction = 1.0;
-        float const Fraction1 = static_cast<float>(FarFraction);
+        float const Fraction1 = (float)FarFraction;
 
         // The ring radius, blended toward FarRadiusFactor with distance.
         double const Radius0 = Radius.Sample(T) * Layer->RadiusFactor;
         float const Size0 =
-            static_cast<float>((Radius0 * FarRadiusFactor - Radius0) * Fraction0 + Radius0);
+            (float)((Radius0 * FarRadiusFactor - Radius0) * Fraction0 + Radius0);
         double const Radius1 = Radius.Sample(Next) * Layer->RadiusFactor;
         float const Size1 =
-            static_cast<float>((Radius1 * FarRadiusFactor - Radius1) * Fraction1 + Radius1);
+            (float)((Radius1 * FarRadiusFactor - Radius1) * Fraction1 + Radius1);
 
         Transform Frame0;
         BuildFrame(&Frame0, T);
@@ -881,19 +881,19 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
             FromAlpha = ToAlpha;
             ToAlpha = Swap;
         }
-        double Progress0 = fabs(static_cast<double>(T) - Start) / Span + kAlphaBias;
+        double Progress0 = fabs((double)T - Start) / Span + kAlphaBias;
         if (!(Progress0 < 1.0))
             Progress0 = 1.0;
-        double Progress1 = fabs(static_cast<double>(Next) - Start) / Span + kAlphaBias;
+        double Progress1 = fabs((double)Next - Start) / Span + kAlphaBias;
         if (!(Progress1 < 1.0))
             Progress1 = 1.0;
-        double const AlphaRange = static_cast<double>(ToAlpha) - FromAlpha;
-        float const AlphaRangeStored = static_cast<float>(AlphaRange);
-        float const AlphaBase0 = static_cast<float>(AlphaRange * Progress0 + FromAlpha);
+        double const AlphaRange = (double)ToAlpha - FromAlpha;
+        float const AlphaRangeStored = (float)AlphaRange;
+        float const AlphaBase0 = (float)(AlphaRange * Progress0 + FromAlpha);
         float const Alpha0 =
-            static_cast<float>(static_cast<double>(AlphaBase0) * AlphaBase0 * AlphaBase0);
+            (float)((double)AlphaBase0 * AlphaBase0 * AlphaBase0);
         double const AlphaBase1 = Progress1 * AlphaRangeStored + FromAlpha;
-        float const Alpha1 = static_cast<float>(AlphaBase1 * AlphaBase1 * AlphaBase1);
+        float const Alpha1 = (float)(AlphaBase1 * AlphaBase1 * AlphaBase1);
 
 #if FL_FIX_GATE_TUNNEL_BLUE
         // The colour offsets; the last sample stays unrounded. Retail samples the red curve
@@ -908,31 +908,31 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
 #else
         // The colour offsets. Retail quirk kept: blue reads the RED curve at +0x1b8 (the blue
         // one at +0x208 is built but never sampled); the last sample stays unrounded.
-        float const OffsetR0 = static_cast<float>(ColorOffsetR.Sample(T));
-        float const OffsetR1 = static_cast<float>(ColorOffsetR.Sample(Next));
-        float const OffsetG0 = static_cast<float>(ColorOffsetG.Sample(T));
-        float const OffsetG1 = static_cast<float>(ColorOffsetG.Sample(Next));
-        float const OffsetB0 = static_cast<float>(ColorOffsetR.Sample(T));
+        float const OffsetR0 = (float)ColorOffsetR.Sample(T);
+        float const OffsetR1 = (float)ColorOffsetR.Sample(Next);
+        float const OffsetG0 = (float)ColorOffsetG.Sample(T);
+        float const OffsetG1 = (float)ColorOffsetG.Sample(Next);
+        float const OffsetB0 = (float)ColorOffsetR.Sample(T);
         double const OffsetB1 = ColorOffsetR.Sample(Next);
 #endif
         FColorRGB Colour0;
         FColorRGB Colour1;
-        Colour0.r = static_cast<float>(static_cast<double>(Layer->Color.x) + OffsetR0);
-        Colour0.g = static_cast<float>(static_cast<double>(Layer->Color.y) + OffsetG0);
-        Colour0.b = static_cast<float>(static_cast<double>(Layer->Color.z) + OffsetB0);
-        Colour1.r = static_cast<float>(static_cast<double>(Layer->Color.x) + OffsetR1);
-        Colour1.g = static_cast<float>(static_cast<double>(Layer->Color.y) + OffsetG1);
-        Colour1.b = static_cast<float>(static_cast<double>(Layer->Color.z) + OffsetB1);
+        Colour0.r = (float)((double)Layer->Color.x + OffsetR0);
+        Colour0.g = (float)((double)Layer->Color.y + OffsetG0);
+        Colour0.b = (float)((double)Layer->Color.z + OffsetB0);
+        Colour1.r = (float)((double)Layer->Color.x + OffsetR1);
+        Colour1.g = (float)((double)Layer->Color.y + OffsetG1);
+        Colour1.b = (float)((double)Layer->Color.z + OffsetB1);
 
         // Scaled by the brightness curve.
         double const Brightness0 = SampleWithFloatFraction(&Brightness, T);
-        Colour0.r = static_cast<float>(Colour0.r * Brightness0);
-        Colour0.g = static_cast<float>(Colour0.g * Brightness0);
-        Colour0.b = static_cast<float>(Brightness0 * Colour0.b);
+        Colour0.r = (float)(Colour0.r * Brightness0);
+        Colour0.g = (float)(Colour0.g * Brightness0);
+        Colour0.b = (float)(Brightness0 * Colour0.b);
         double const Brightness1 = SampleWithFloatFraction(&Brightness, Next);
-        Colour1.r = static_cast<float>(Colour1.r * Brightness1);
-        Colour1.g = static_cast<float>(Colour1.g * Brightness1);
-        Colour1.b = static_cast<float>(Brightness1 * Colour1.b);
+        Colour1.r = (float)(Colour1.r * Brightness1);
+        Colour1.g = (float)(Colour1.g * Brightness1);
+        Colour1.b = (float)(Brightness1 * Colour1.b);
 
         Win3DBindTexture(reinterpret_cast<void*>(TextureFrame[0]));
         Win3DBegin(kWin3DTriangleStrip);
@@ -941,16 +941,16 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
         float Angle = 0.0f;
         for (;;)
         {
-            double const Radians = static_cast<double>(Angle) * kTwoPi;
+            double const Radians = (double)Angle * kTwoPi;
             double const CosA = cos(Radians);
             double const SinA = sin(Radians);
             Vector Ring0;
-            Ring0.x = static_cast<float>(Size0 * CosA);
-            Ring0.y = static_cast<float>(Size0 * SinA);
+            Ring0.x = (float)(Size0 * CosA);
+            Ring0.y = (float)(Size0 * SinA);
             Ring0.z = 0.0f;
             Vector Ring1;
-            Ring1.x = static_cast<float>(Size1 * CosA);
-            Ring1.y = static_cast<float>(Size1 * SinA);
+            Ring1.x = (float)(Size1 * CosA);
+            Ring1.y = (float)(Size1 * SinA);
             Ring1.z = 0.0f;
 
             // Each site acquires the engine when null.
@@ -963,25 +963,25 @@ void FGateTunnel::EmitLayer(float T0, float T1, FGateTunnelLayer* Layer, int Lay
             Vector Rotated1;
             G_GateTunnelMath->Rotate(Rotated1, Frame1, Ring1);
 
-            Win3DTexCoord2f(static_cast<float>(static_cast<double>(Angle) + Layer->UOffset),
-                            static_cast<float>(static_cast<double>(T) * Layer->VScale +
+            Win3DTexCoord2f((float)((double)Angle + Layer->UOffset),
+                            (float)((double)T * Layer->VScale +
                                                Layer->VOffset));
             Win3DColor4f(Colour0.r, Colour0.g, Colour0.b, Alpha0);
-            Win3DVertex3f(static_cast<float>(static_cast<double>(Frame0.Translation.x) + Rotated0.x),
-                          static_cast<float>(static_cast<double>(Frame0.Translation.y) + Rotated0.y),
-                          static_cast<float>(static_cast<double>(Frame0.Translation.z) + Rotated0.z));
+            Win3DVertex3f((float)((double)Frame0.Translation.x + Rotated0.x),
+                          (float)((double)Frame0.Translation.y + Rotated0.y),
+                          (float)((double)Frame0.Translation.z + Rotated0.z));
 
-            Win3DTexCoord2f(static_cast<float>(static_cast<double>(Angle) + Layer->UOffset),
-                            static_cast<float>(static_cast<double>(Next) * Layer->VScale +
+            Win3DTexCoord2f((float)((double)Angle + Layer->UOffset),
+                            (float)((double)Next * Layer->VScale +
                                                Layer->VOffset));
             Win3DColor4f(Colour1.r, Colour1.g, Colour1.b, Alpha1);
-            Win3DVertex3f(static_cast<float>(static_cast<double>(Frame1.Translation.x) + Rotated1.x),
-                          static_cast<float>(static_cast<double>(Frame1.Translation.y) + Rotated1.y),
-                          static_cast<float>(static_cast<double>(Frame1.Translation.z) + Rotated1.z));
+            Win3DVertex3f((float)((double)Frame1.Translation.x + Rotated1.x),
+                          (float)((double)Frame1.Translation.y + Rotated1.y),
+                          (float)((double)Frame1.Translation.z + Rotated1.z));
 
-            double const AngleSum = static_cast<double>(Angle) + RingStep;
+            double const AngleSum = (double)Angle + RingStep;
             ++G_GateTunnelRingVertCount;
-            Angle = static_cast<float>(AngleSum);
+            Angle = (float)AngleSum;
             if (!(AngleSum <= 1.0))
                 break;
         }
@@ -1053,7 +1053,7 @@ void GateTunnelIniLoad(char const* Path)
                     Tunnel->bWriteDepthBuffer = Reader.get_value_float(0) != 0.0f ? 1 : 0;
                 }
                 else if (Reader.is_value("num_spline_control_points"))
-                    Tunnel->NumSplineControlPoints = static_cast<int>(Reader.get_value_float(0));
+                    Tunnel->NumSplineControlPoints = (int)Reader.get_value_float(0);
                 else if (Reader.is_value("x_range"))
                     Tunnel->XRange = Reader.get_value_float(0);
                 else if (Reader.is_value("y_range"))
@@ -1083,22 +1083,22 @@ void GateTunnelIniLoad(char const* Path)
                 else if (Reader.is_value("min_rgb"))
                 {
                     // Three byte values, read index 2, 1, 0, each times 1/255.
-                    float const Blue = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(2)) * kInv255);
-                    float const Green = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(1)) * kInv255);
-                    float const Red = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(0)) * kInv255);
+                    float const Blue = (float)(
+                        (double)Reader.get_value_int(2) * kInv255);
+                    float const Green = (float)(
+                        (double)Reader.get_value_int(1) * kInv255);
+                    float const Red = (float)(
+                        (double)Reader.get_value_int(0) * kInv255);
                     Tunnel->MinRgb = {Red, Green, Blue};
                 }
                 else if (Reader.is_value("max_rgb"))
                 {
-                    float const Blue = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(2)) * kInv255);
-                    float const Green = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(1)) * kInv255);
-                    float const Red = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(0)) * kInv255);
+                    float const Blue = (float)(
+                        (double)Reader.get_value_int(2) * kInv255);
+                    float const Green = (float)(
+                        (double)Reader.get_value_int(1) * kInv255);
+                    float const Red = (float)(
+                        (double)Reader.get_value_int(0) * kInv255);
                     Tunnel->MaxRgb = {Red, Green, Blue};
                 }
                 // Any other key is ignored.
@@ -1147,12 +1147,12 @@ void GateTunnelIniLoad(char const* Path)
                 // "color" is its own test, not part of the else-if chain (retail).
                 if (Reader.is_value("color"))
                 {
-                    float const Blue = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(2)) * kInv255);
-                    float const Green = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(1)) * kInv255);
-                    float const Red = static_cast<float>(
-                        static_cast<double>(Reader.get_value_int(0)) * kInv255);
+                    float const Blue = (float)(
+                        (double)Reader.get_value_int(2) * kInv255);
+                    float const Green = (float)(
+                        (double)Reader.get_value_int(1) * kInv255);
+                    float const Red = (float)(
+                        (double)Reader.get_value_int(0) * kInv255);
                     Layer->Color = {Red, Green, Blue};
                 }
                 if (Reader.is_value("near_alpha"))

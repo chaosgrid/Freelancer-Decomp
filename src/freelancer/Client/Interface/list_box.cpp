@@ -21,7 +21,7 @@ unsigned char G_ListBoxLightRgba[4] = {0x9bu, 0xcdu, 0xffu, 0xffu}; // LAB_005a1
 
 namespace
 {
-    unsigned const kRowCapacity = 0x100u;
+    unsigned const kRowCapacity = 0x100;
 }
 
 ListBox::ListBox()
@@ -62,14 +62,14 @@ bool ListBox::HitTest(Vector const* Ray)
 {
     // FUN_005a26a0: the ray's point at this object's depth inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
-    double const T = static_cast<double>(Position.z) / Ray->z;
-    float const PointY = static_cast<float>(T * Ray->y);
+    double const T = (double)Position.z / Ray->z;
+    float const PointY = (float)(T * Ray->y);
     double const DeltaX = T * Ray->x - Position.x;
     if (!(DeltaX >= 0.0))
         return false;
     if (!(DeltaX <= Width))
         return false;
-    double const DeltaY = static_cast<double>(Position.y) - PointY;
+    double const DeltaY = (double)Position.y - PointY;
     if (!(DeltaY >= 0.0))
         return false;
     if (!(DeltaY <= Height))
@@ -91,7 +91,7 @@ bool ListBox::Create(Win3D* NewParent, void* /*Data*/)
     bSelectable = 1;
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     return true;
 }
 
@@ -101,8 +101,8 @@ void ListBox::Update()
     Win3D::Update();
 
     double const Delta = GetClientFrameTimeCapped();
-    Timer890 = static_cast<float>(Delta + Timer890);
-    Timer894 = static_cast<float>(Delta + Timer894);
+    Timer890 = (float)(Delta + Timer890);
+    Timer894 = (float)(Delta + Timer894);
 
     float ScreenX = 0.0f;
     float ScreenY = 0.0f;
@@ -117,19 +117,19 @@ void ListBox::Update()
     int CursorY = 0;
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-    double const PointX = static_cast<double>(CursorX);
+    double const PointX = (double)CursorX;
     if (PointX < ScreenX)
         return;
-    if (!(PointX <= static_cast<double>(ScreenWidth) + ScreenX))
+    if (!(PointX <= (double)ScreenWidth + ScreenX))
         return;
-    double const PointY = static_cast<double>(CursorY);
+    double const PointY = (double)CursorY;
     if (PointY < ScreenY)
         return;
-    if (!(PointY <= static_cast<double>(ScreenHeight) + ScreenY))
+    if (!(PointY <= (double)ScreenHeight + ScreenY))
         return;
 
     int const LineHeight = Font->GetLineHeight();
-    int const Row = static_cast<int>((PointY - ScreenY) / LineHeight);
+    int const Row = (int)((PointY - ScreenY) / LineHeight);
     if (Row < 0)
         return;
     // Retail tests the visible row against the item count (005A233C `cmp eax,[edi+8A4h]`), so
@@ -151,7 +151,7 @@ void ListBox::Draw()
     float ScreenWidth = 0.0f;
     float ScreenHeight = 0.0f;
     TextWinProjectExtent(Width, Height, Position.z, &ScreenWidth, &ScreenHeight);
-    int const BoxWidth = static_cast<int>(floor(static_cast<double>(ScreenWidth)));
+    int const BoxWidth = (int)floor((double)ScreenWidth);
 
     // The row origin lives on the stack as {x, y, x, y}; Paint reads the first two, and y
     // advances by the line height per row.
@@ -179,7 +179,7 @@ void ListBox::Draw()
         {
             memcpy(&Color, G_HudChromeColorRgba, sizeof(Color));
         }
-        FontAtlasSetDrawColor(static_cast<unsigned>(Color));
+        FontAtlasSetDrawColor((unsigned)Color);
 
         FontStringChild* const Row = Items[Index];
         if (Row != nullptr)
@@ -193,14 +193,14 @@ void ListBox::Draw()
                 if (TextExtent[0] > BoxWidth)
                     Overflow = TextExtent[0] - BoxWidth;
                 // Paint takes the overflow as its right trim.
-                float const OverflowF = static_cast<float>(Overflow);
+                float const OverflowF = (float)Overflow;
                 Row->Paint(Origin, 0.0f, OverflowF);
             }
         }
 
         // The line height converts as unsigned here.
-        unsigned const LineHeight = static_cast<unsigned>(Font->GetLineHeight());
-        Origin[1] = static_cast<float>(static_cast<double>(LineHeight) + Origin[1]);
+        unsigned const LineHeight = (unsigned)Font->GetLineHeight();
+        Origin[1] = (float)((double)LineHeight + Origin[1]);
     }
     Origin[0] = Origin[2];
     Origin[1] = Origin[3];
@@ -214,8 +214,8 @@ void ListBox::Draw()
     TextWinProjectExtent(Width, Height, Position.z, &FrameWidth, &FrameHeight);
     float const Left = Origin[0];
     float const Top = Origin[1];
-    float const Right = static_cast<float>(static_cast<double>(FrameWidth) + Left);
-    float Bottom = static_cast<float>(static_cast<double>(FrameHeight) + Top);
+    float const Right = (float)((double)FrameWidth + Left);
+    float Bottom = (float)((double)FrameHeight + Top);
 
     if (bDrawFrame != 0)
     {
@@ -247,7 +247,7 @@ void ListBox::Draw()
             int Rule = 0;
             do
             {
-                Bottom = static_cast<float>(static_cast<double>(Offset) + Top);
+                Bottom = (float)((double)Offset + Top);
                 Win3DVertex3f(Left, Bottom, 0.0f);
                 Win3DVertex3f(Right, Bottom, 0.0f);
                 ++Rule;
@@ -290,15 +290,15 @@ bool ListBox::MouseEvent(FWin3DMouseEvent const* Event)
     if (Selected >= 0 && Selected < ItemCount && Selected < 0x100 && Items[Selected] != nullptr)
         Text = Items[Selected]->Text_;
 
-    unsigned const TextArg = static_cast<unsigned>(reinterpret_cast<uintptr_t>(Text));
+    unsigned const TextArg = (unsigned)reinterpret_cast<uintptr_t>(Text);
     if (Event->Action == kWin3DMousePress)
     {
-        Parent->ProcessMessage(kWinMsgPress, TextArg, static_cast<unsigned>(SelectedIndex));
+        Parent->ProcessMessage(kWinMsgPress, TextArg, (unsigned)SelectedIndex);
         return true;
     }
     if (Event->Action == kWin3DMouseDoubleClick)
     {
-        Parent->ProcessMessage(kWinMsgDoubleClick, TextArg, static_cast<unsigned>(SelectedIndex));
+        Parent->ProcessMessage(kWinMsgDoubleClick, TextArg, (unsigned)SelectedIndex);
         return true;
     }
     return false;

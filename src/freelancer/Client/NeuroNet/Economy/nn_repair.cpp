@@ -93,8 +93,8 @@ NnRepair::NnRepair()
     , OkButton(nullptr)
     , CancelButton(nullptr)
     , Hovered(-1)
-    , EquipRevision(0xffffffffu)
-    , CollisionRevision(0xffffffffu)
+    , EquipRevision(0xffffffff)
+    , CollisionRevision(0xffffffff)
     , HealthScale(-1.0f)
 {
     // Inlined into FUN_004b48a0 (0x004b48e3). The control arrays are not written.
@@ -126,7 +126,7 @@ void NnRepair::ShowTotalCost()
 void NnRepair::ShowPlayerCash()
 {
     wchar_t Buffer[0x100];
-    FormatGroupedNumber(Buffer, static_cast<int>(GetPlayerCreditsRetail()), IDS_CREDITS_DOLLAR);
+    FormatGroupedNumber(Buffer, (int)GetPlayerCreditsRetail(), IDS_CREDITS_DOLLAR);
     PlayerCash->SetProperty(kTextPropSetText, PointerArg(Buffer), 0);
 }
 
@@ -162,7 +162,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
     char Name[0x100];
     for (int Index = 0; Index < 9; ++Index)
     {
-        float const Step = static_cast<float>(Index) * 0.0282f;
+        float const Step = (float)Index * 0.0282f;
         float const CheckY = 0.14f - Step;
         float const RowY = 0.141f - Step;
         float const DamageY = 0.13f - Step;
@@ -194,7 +194,7 @@ bool NnRepair::Create(Win3D* NewParent, void* Data)
             SmallIcons[Index] = CreateStaticControl(Name, kBlackBoxMesh, &Position, nullptr, &Small, 0,
                                                     0, 0, 1, 0, 1, 1, 0x6e, 0, 0, &Zero);
             // Not pickable.
-            SmallIcons[Index]->Flags = static_cast<unsigned char>(SmallIcons[Index]->Flags & ~kWin3DPickable);
+            SmallIcons[Index]->Flags = (unsigned char)(SmallIcons[Index]->Flags & ~kWin3DPickable);
         }
         sprintf(Name, "RepairTextArea%d", Index);
         {
@@ -304,7 +304,7 @@ intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     case kWinPropCloseFromOutside:
     {
         // Closed from outside: no NavBar.
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         Win3DReparent(this, nullptr); // FUN_0059dd00
         Win3DDeleteTree(this);
         return 0;
@@ -317,7 +317,7 @@ intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         {
             if (A != PointerArg(CheckBoxes[Row]))
                 continue;
-            unsigned const Index = static_cast<unsigned>(ScrollOffset + Row);
+            unsigned const Index = (unsigned)(ScrollOffset + Row);
             if (Index < Items.size())
                 Items[Index].bSelected = (B == 0) ? 1 : 0;
         }
@@ -328,7 +328,7 @@ intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         if (A != PointerArg(Scroll))
             return 0;
-        ScrollOffset = static_cast<int>(B);
+        ScrollOffset = (int)B;
         RefreshRows();
         return 0;
     }
@@ -350,7 +350,7 @@ intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 continue;
             int State = 0;
             CheckBoxes[Row]->SetProperty(kTogglePropGetState, PointerArg(&State), 0);
-            CheckBoxes[Row]->SetProperty(kTogglePropSetState, static_cast<uintptr_t>(State), 0);
+            CheckBoxes[Row]->SetProperty(kTogglePropSetState, (uintptr_t)State, 0);
             SetProperty(kWinNotifyToggled, PointerArg(CheckBoxes[Row]), (State != 0) ? 0u : 1u);
             return 0;
         }
@@ -362,7 +362,7 @@ intptr_t NnRepair::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         }
         if (A == PointerArg(CancelButton))
         {
-            Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
             Win3DReparent(this, nullptr); // FUN_0059dd00
             NavBarCloseService(false);    // FUN_004424f0(0)
             Win3DDeleteTree(this);
@@ -399,9 +399,9 @@ void NnRepair::PopulateList()
     {
         Ship = Archetype::GetShip(ShipArchId);
         if (Ship != nullptr)
-            HullCost = static_cast<int>((1.0 - static_cast<double>(Health)) *
-                                        static_cast<double>(Ship->HitPts) *
-                                        static_cast<double>(RepairScale));
+            HullCost = (int)((1.0 - (double)Health) *
+                                        (double)Ship->HitPts *
+                                        (double)RepairScale);
     }
 
     // A damaged hull is listed with at least 1 (a negative cost is dropped); an undamaged one
@@ -431,7 +431,7 @@ void NnRepair::PopulateList()
         Item.Id = 0;
         Item.NameIds = 0x428;
         Item.Cost = HullCost;
-        Item.HealthPercent = static_cast<int>(static_cast<double>(Health) * 100.0);
+        Item.HealthPercent = (int)((double)Health * 100.0);
         Item.IconMesh = nullptr;
         Item.IconMaterial = nullptr;
         Item.bSelected = 1;
@@ -445,7 +445,7 @@ void NnRepair::PopulateList()
     {
         CollisionGroupDesc const& Desc = *It;
         // The bits of the health are compared with those of 1.0f (0x004b3ab8), not the value.
-        if (BitCast<uint32_t>(Desc.Health) == 0x3f800000u)
+        if (BitCast<uint32_t>(Desc.Health) == 0x3f800000)
             continue;
         int NameIds = 0x429;
         int Cost = 0;
@@ -457,10 +457,10 @@ void NnRepair::PopulateList()
             // entry out of the list, as GfShipApplyCollisionDamage leaves such a group out.
             if (Group == nullptr)
                 continue;
-            NameIds = static_cast<int>(HudCollisionGroupTypeIds(Group->Type)); // FUN_0045a7c0
-            Cost = static_cast<int>((1.0 - static_cast<double>(Desc.Health)) *
-                                    static_cast<double>(Group->HitPts) *
-                                    static_cast<double>(RepairScale));
+            NameIds = (int)HudCollisionGroupTypeIds(Group->Type); // FUN_0045a7c0
+            Cost = (int)((1.0 - (double)Desc.Health) *
+                                    (double)Group->HitPts *
+                                    (double)RepairScale);
         }
         if (Cost == 0)
             Cost = 1;
@@ -471,7 +471,7 @@ void NnRepair::PopulateList()
         Item.Id = Desc.Id;
         Item.NameIds = NameIds;
         Item.Cost = Cost;
-        Item.HealthPercent = static_cast<int>(static_cast<double>(Desc.Health) * 100.0);
+        Item.HealthPercent = (int)((double)Desc.Health * 100.0);
         Item.IconMesh = nullptr;
         Item.IconMaterial = nullptr;
         Item.bSelected = 1;
@@ -495,12 +495,12 @@ void NnRepair::PopulateList()
         // 30% (DAT_005d51b4) of the market price, scaled by the damage and the count. Both
         // prices go back to the FPU as unsigned qwords; the cost is stored as float.
         unsigned const GoodId = Arch2Good(Desc.ArchId);
-        int const Price1 = static_cast<int>(ClientMarketGetPrice(Market, GoodId)); // FUN_00438060
-        int const Price2 = static_cast<int>(
-            static_cast<double>(static_cast<uint32_t>(Price1)) * static_cast<double>(0.3f));
-        float const CostF = static_cast<float>(
-            static_cast<double>(static_cast<uint32_t>(Price2)) *
-            (1.0 - static_cast<double>(Desc.Health)) * static_cast<double>(Desc.Count));
+        int const Price1 = (int)ClientMarketGetPrice(Market, GoodId); // FUN_00438060
+        int const Price2 = (int)(
+            (double)(uint32_t)Price1 * (double)0.3f);
+        float const CostF = (float)(
+            (double)(uint32_t)Price2 *
+            (1.0 - (double)Desc.Health) * (double)Desc.Count);
 
         // An unknown archetype, one without a name or an undamaged item is skipped.
         Archetype::Equipment const* const Arch = Archetype::GetEquipment(Desc.ArchId);
@@ -532,7 +532,7 @@ void NnRepair::PopulateList()
             Material = FirstMaterialPath(Arch);
         }
 
-        int Cost = static_cast<int>(CostF);
+        int Cost = (int)CostF;
         if (Cost == 0)
             Cost = 1;
         FRepairItem Item;
@@ -541,7 +541,7 @@ void NnRepair::PopulateList()
         Item.Id = Desc.Id;
         Item.NameIds = IdsName;
         Item.Cost = Cost;
-        Item.HealthPercent = static_cast<int>(static_cast<double>(Desc.Health) * 100.0);
+        Item.HealthPercent = (int)((double)Desc.Health * 100.0);
         Item.IconMesh = Mesh;
         Item.IconMaterial = Material;
         Item.bSelected = 1;
@@ -549,7 +549,7 @@ void NnRepair::PopulateList()
     }
 
     // -1 for an empty list, as in retail.
-    Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(static_cast<int>(Items.size()) - 1));
+    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)((int)Items.size() - 1));
 }
 
 void NnRepair::RefreshRows()
@@ -557,9 +557,9 @@ void NnRepair::RefreshRows()
     // FUN_004b3dd0.
     wchar_t Buffer[0x100];
     int Row = 0;
-    for (int Index = ScrollOffset; static_cast<unsigned>(Index) < Items.size(); ++Index)
+    for (int Index = ScrollOffset; (unsigned)Index < Items.size(); ++Index)
     {
-        FRepairItem const& Item = Items[static_cast<unsigned>(Index)];
+        FRepairItem const& Item = Items[(unsigned)Index];
 
         ItemNames[Row]->Enable();
         ItemPrices[Row]->Enable();
@@ -570,7 +570,7 @@ void NnRepair::RefreshRows()
         TextAreas[Row]->Enable();
         ItemDamages[Row]->Show();
 
-        ItemNames[Row]->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(Item.NameIds), 0);
+        ItemNames[Row]->SetProperty(kTextPropSetIds, (uintptr_t)Item.NameIds, 0);
         swprintf(Buffer, 0x100, kCountFormat, Item.Cost);
         ItemPrices[Row]->SetProperty(kTextPropSetText, PointerArg(Buffer), 0);
         CheckBoxes[Row]->SetProperty(kTogglePropSetState, Item.bSelected, 0);
@@ -581,14 +581,14 @@ void NnRepair::RefreshRows()
             SmallIcons[Row]->SetProperty(kWinPropMesh, PointerArg(Item.IconMesh), PointerArg(Item.IconMaterial));
 
         int const Percent = Item.HealthPercent;
-        ItemDamages[Row]->SetProperty(kBarPropFill, 100, static_cast<uintptr_t>(Percent));
+        ItemDamages[Row]->SetProperty(kBarPropFill, 100, (uintptr_t)Percent);
         unsigned Colour = 0;
         if (Percent >= 0x46)
-            Colour = 0xff30c24bu; // bytes 4b c2 30 ff
+            Colour = 0xff30c24b; // bytes 4b c2 30 ff
         else if (Percent >= 0x1e)
-            Colour = 0xff26eaf5u; // bytes f5 ea 26 ff
+            Colour = 0xff26eaf5; // bytes f5 ea 26 ff
         else
-            Colour = 0xff2626ffu; // bytes ff 26 26 ff
+            Colour = 0xff2626ff; // bytes ff 26 26 ff
         ItemDamages[Row]->SetProperty(kBarPropColour, Colour, 0);
 
         ++Row;
@@ -617,7 +617,7 @@ void NnRepair::DoRepair()
 {
     // FUN_004b40d0. Signed compare.
     int const Total = SelectedTotal();
-    if (static_cast<int>(GetPlayerCreditsRetail()) < Total)
+    if ((int)GetPlayerCreditsRetail() < Total)
         return;
 
     ReqPlayerSpendCashRetail(Total); // FUN_004c4d50
@@ -688,7 +688,7 @@ void NnRepair::Draw()
     }
     else
     {
-        bool const bOver = Total > static_cast<int>(GetPlayerCreditsRetail());
+        bool const bOver = Total > (int)GetPlayerCreditsRetail();
         NotEnoughCash->SetProperty(kWinPropHide, bOver ? 0u : 1u, 0);
         OkButton->SetProperty(kWinPropHide, bOver ? 1u : 0u, 0);
         RepairText->SetProperty(kWinPropHide, bOver ? 1u : 0u, 0);
@@ -722,7 +722,7 @@ bool NnRepair::PlayerNeedsRepair()
     for (std::list<CollisionGroupDesc>::const_iterator It = Groups.begin(); It != Groups.end(); ++It)
     {
         // The bits of the health are compared with those of 1.0f (0x004b4564), not the value.
-        if (BitCast<uint32_t>(It->Health) != 0x3f800000u)
+        if (BitCast<uint32_t>(It->Health) != 0x3f800000)
             return true;
     }
 
@@ -773,7 +773,7 @@ bool NnRepair::OnEvent(unsigned MsgId)
     // cancel button. (Retail tests the adjusted `this` for null.)
     if (MsgId != USER_STACKABLE_CANCEL)
         return false;
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     Win3DReparent(this, nullptr); // FUN_0059dd00
     NavBarCloseService(false);    // FUN_004424f0(0)
     Win3DDeleteTree(this);

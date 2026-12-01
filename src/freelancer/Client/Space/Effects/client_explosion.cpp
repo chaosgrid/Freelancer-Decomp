@@ -53,7 +53,7 @@ namespace
         if (Gameobj == nullptr)
             return nullptr;
         CObject* const Obj = Gameobj->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & Mask) != Mask)
+        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
             return nullptr;
         return Obj;
     }
@@ -77,7 +77,7 @@ Action_Explode::Action_Explode(Archetype::Explosion* InArch, FClientGameobj* InG
     // Inlined in FUN_005361e0.
     float const LifetimeMin = Arch->Lifetime;    // +0x18
     float const LifetimeMax = Arch->LifetimeMax; // +0x1c
-    Lifetime = static_cast<float>(rand()) * kRandScale * (LifetimeMax - LifetimeMin) +
+    Lifetime = (float)rand() * kRandScale * (LifetimeMax - LifetimeMin) +
                LifetimeMin;
 }
 
@@ -103,14 +103,14 @@ Action_Explode* Action_Explode::Create(Archetype::Explosion* Arch, FClientGameob
             if (Player->get_id() != OwnerId)
                 Action->ApplyImpulse(Player);
         }
-        int Kind = static_cast<int>(EClientGameobjKind::Debris);
+        int Kind = (int)EClientGameobjKind::Debris;
         FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind);
         while (Go != nullptr)
         {
             Action->ApplyImpulse(Go);
             Go = Go->ListNext;
         }
-        Kind = static_cast<int>(EClientGameobjKind::DynamicAsteroid);
+        Kind = (int)EClientGameobjKind::DynamicAsteroid;
         Go = ClientObjDb_GetKindHead(&Kind);
         while (Go != nullptr)
         {
@@ -334,8 +334,8 @@ void Action_Explode::Shatter()
                 ++Out;
             } while (Ch != '\0');
             Vector SphereCenter;
-            float const SphereRadius = static_cast<float>(
-                static_cast<double>(Piece->get_physical_radius_r(SphereCenter)) *
+            float const SphereRadius = (float)(
+                (double)Piece->get_physical_radius_r(SphereCenter) *
                 kPieceSphereScale);
             PhySys::BuildIVP_Sphere(Piece, SphereRadius, Parms);
         }
@@ -353,9 +353,9 @@ void Action_Explode::Shatter()
         Direction.z = PieceCenter.z - GameobjCenter.z;
 
         // Strictly closer than 0.0001: a random direction.
-        double const Dy = static_cast<double>(Direction.y);
-        double const Dz = static_cast<double>(Direction.z);
-        double const Dx = static_cast<double>(Direction.x);
+        double const Dy = (double)Direction.y;
+        double const Dz = (double)Direction.z;
+        double const Dx = (double)Direction.x;
         double const Distance = std::sqrt(Dy * Dy + Dz * Dz + Dx * Dx);
         if (Distance < kPieceMinDistance)
             Direction = random_on_unit_sphere();
@@ -369,7 +369,7 @@ void Action_Explode::Shatter()
         Direction.y = Direction.y * Scale;
         Direction.z = Direction.z * Scale;
         Vector const Scatter = random_inside_sphere(
-            static_cast<float>(static_cast<double>(DebrisImpulse) * kPieceScatterShare));
+            (float)((double)DebrisImpulse * kPieceScatterShare));
         Direction.x = Direction.x + Scatter.x;
         Direction.y = Direction.y + Scatter.y;
         Direction.z = Direction.z + Scatter.z;
@@ -390,13 +390,13 @@ void Action_Explode::CollectChildPieces(long Instance, int MaxPieces,
 
     // An instance with children: each child is collected (which detaches it) and the first
     // child is asked for again until there is none.
-    InstanceIndex Child = Engine->GetRelatedInstance(Inst, 1u, InvalidInstanceIndex);
+    InstanceIndex Child = Engine->GetRelatedInstance(Inst, 1, InvalidInstanceIndex);
     if (Child != InvalidInstanceIndex)
     {
         do
         {
             CollectChildPieces(reinterpret_cast<long>(Child), MaxPieces, Pieces);
-            Child = Engine->GetRelatedInstance(Inst, 1u, InvalidInstanceIndex);
+            Child = Engine->GetRelatedInstance(Inst, 1, InvalidInstanceIndex);
         } while (Child != InvalidInstanceIndex);
         return;
     }
@@ -415,7 +415,7 @@ void Action_Explode::CollectChildPieces(long Instance, int MaxPieces,
     {
         // A part of the parent's own object: a new object for it, opened on the parent object's
         // archetype, while there is room; else the instance is destroyed.
-        if (Pieces.size() < static_cast<unsigned>(MaxPieces))
+        if (Pieces.size() < (unsigned)MaxPieces)
         {
             CObject* const Piece = CObject::Alloc(CObject::ClassObject);
             Engine->SetInstanceTransform(Inst, static_cast<IEngineInstance*>(Piece));
@@ -433,7 +433,7 @@ void Action_Explode::CollectChildPieces(long Instance, int MaxPieces,
     // detached from the compound (the default damping, mass = radius * 200, no inertia) and
     // its collisions turned on, any other is deactivated; then it is collected. Without room it
     // is released.
-    if (Pieces.size() < static_cast<unsigned>(MaxPieces))
+    if (Pieces.size() < (unsigned)MaxPieces)
     {
         if (Owner->PhysicsControlMode == 2)
         {
@@ -475,14 +475,14 @@ void Action_Explode::SpawnInnardsDebris()
     // No innards_debris_object entries is an error. The count goes to FDUMP as the double it
     // was pushed as (the format says %d).
     std::vector<unsigned> const& Objects = Arch->InnardsDebrisObjects;
-    int const ObjectCount = static_cast<int>(Objects.size());
+    int const ObjectCount = (int)Objects.size();
     if (ObjectCount <= 0)
     {
         FDUMP(kFdumpError,
               "%s(%d) : *** ERROR: [Explosion] %s has innards_debris_num = %d, but has no "
               "'innards_debris_object =' entries",
               kExplosionSourceFile, 0x21e, Arch->Nickname.get_string(),
-              static_cast<double>(Arch->InnardsDebrisNum));
+              (double)Arch->InnardsDebrisNum);
         return;
     }
 
@@ -519,7 +519,7 @@ void Action_Explode::SpawnInnardsDebris()
             float const Speed2 = Arch->DebrisImpulse + Arch->DebrisImpulse;
             Vector Velocity = Offset;
             float const Scale =
-                static_cast<float>(rand()) * kRandScale * Speed2 /
+                (float)rand() * kRandScale * Speed2 /
                 std::sqrt(Velocity.y * Velocity.y + Velocity.z * Velocity.z +
                           Velocity.x * Velocity.x);
             Velocity.x = Velocity.x * Scale;
@@ -533,21 +533,21 @@ void Action_Explode::SpawnInnardsDebris()
             PhySys::AddToAngularVelocityOS(DebrisObject, random_inside_sphere(5.0f));
         }
         ++Spawned;
-    } while (static_cast<float>(Spawned) < Arch->InnardsDebrisNum);
+    } while ((float)Spawned < Arch->InnardsDebrisNum);
 }
 
 FDebrisArch* PickExplosionDebrisArch(std::vector<Archetype::FExplosionDebrisType> const* Types)
 {
     // FUN_00536b50.
-    float const Roll = static_cast<float>(rand()) * kRandScale;
+    float const Roll = (float)rand() * kRandScale;
     // The running sum stays on the x87 stack; double is the closest the port has.
     double Sum = 0.0;
-    int const Count = static_cast<int>(Types->size());
+    int const Count = (int)Types->size();
     int Index = 0;
     for (Index = 0; Index < Count; ++Index)
     {
-        Sum = Sum + static_cast<double>((*Types)[Index].Count);
-        if (static_cast<double>(Roll) < Sum)
+        Sum = Sum + (double)(*Types)[Index].Count;
+        if ((double)Roll < Sum)
             break;
     }
     // Past the end: the default record. (Retail's Index == -1 test after this can never be

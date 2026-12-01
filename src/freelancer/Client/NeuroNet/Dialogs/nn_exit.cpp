@@ -86,7 +86,7 @@ bool NnExit::Create(Win3D* NewParent, void* Data)
     float const kCaptionOffset = NnFloatBits(0x3e051eb9); // DAT_005d041c
     for (int Index = 0; Index < 2; ++Index)
     {
-        float const Row = static_cast<float>(Index) * kRowStep - kRowOrigin;
+        float const Row = (float)Index * kRowStep - kRowOrigin;
         char Name[0x100];
 
         sprintf(Name, "ExitButtonBox%d", Index);

@@ -68,9 +68,9 @@ void FRearViewCamera::Update(float DeltaSeconds)
         {
             const double X = Orientation.E[Row][0];
             Orientation.E[Row][0] =
-                static_cast<float>(X * Cos - Sin * static_cast<double>(Orientation.E[Row][2]));
+                (float)(X * Cos - Sin * (double)Orientation.E[Row][2]);
             Orientation.E[Row][2] =
-                static_cast<float>(X * Sin + Cos * static_cast<double>(Orientation.E[Row][2]));
+                (float)(X * Sin + Cos * (double)Orientation.E[Row][2]);
         }
 
         Hud->ApplyShake(&Orientation);

@@ -353,7 +353,7 @@ void HUD_Waypoint::SetWaypoint(Vector const* Pos, bool bNewUser, int NewIndex, i
     // The same entry, and its Solar strictly within 2 m on every axis -- just target it again.
     // dx stays unrounded, dy / dz are rounded to float.
     IObjRW* const Current = WatchedObjRw(Waypoint);
-    if (Current != nullptr && static_cast<unsigned char>(bNewUser) == bUser && NewIndex == Index &&
+    if (Current != nullptr && (unsigned char)bNewUser == bUser && NewIndex == Index &&
         NewId == Id)
     {
         Vector const WaypointPos = Current->get_position();
@@ -371,7 +371,7 @@ void HUD_Waypoint::SetWaypoint(Vector const* Pos, bool bNewUser, int NewIndex, i
 
     // Drop the old Solar, remember the entry.
     ReleaseWaypointObject(Waypoint);
-    bUser = static_cast<unsigned char>(bNewUser);
+    bUser = (unsigned char)bNewUser;
     Index = NewIndex;
     Id = NewId;
 
@@ -474,14 +474,14 @@ bool HUD_Waypoint::IsWaypointAt(Vector const* Pos)
     if (WatchedObjRw(Waypoint) == nullptr || bActive == 0)
         return false;
     Vector const WaypointPos = WatchedObjRw(Waypoint)->get_position();
-    double const Dx = static_cast<double>(WaypointPos.x) - static_cast<double>(Pos->x);
+    double const Dx = (double)WaypointPos.x - (double)Pos->x;
     float const Dy = WaypointPos.y - Pos->y;
     float const Dz = WaypointPos.z - Pos->z;
     if (!(fabs(Dx) < kSameSpotAxis))
         return false;
-    if (!(fabs(static_cast<double>(Dy)) < kSameSpotAxis))
+    if (!(fabs((double)Dy) < kSameSpotAxis))
         return false;
-    if (!(fabs(static_cast<double>(Dz)) < kSameSpotAxis))
+    if (!(fabs((double)Dz) < kSameSpotAxis))
         return false;
     return true;
 }
@@ -517,7 +517,7 @@ void HudWaypointOnPlayerWaypointsCleared()
     if (G_HudWaypoint->bActive == 0)
         return;
     static_cast<IObjAffect*>(Player)->set_target(nullptr, SUBOBJ_ID_NONE,
-                                                 static_cast<int>(GetPlayerConnectionId()));
+                                                 (int)GetPlayerConnectionId());
 }
 
 int HudWaypointGetObjectCount()
@@ -551,7 +551,7 @@ void EqObjCreateParmsDefaults(CEqObj::CreateParms& Parms)
     Parms.Pad58 = 0;                                                // +0x58
     Win3DIdentityRotation3x3(&Parms.Orient); // FUN_004215b0 on +0x1c
     Parms.DockingBaseId = 0;                                        // +0x5c
-    Parms.VibeId = 0xffffffffu;                                     // +0x60
+    Parms.VibeId = 0xffffffff;                                     // +0x60
     Parms.SpaceCostume.PartIds[0] = 0;                              // +0x64..+0x70
     Parms.SpaceCostume.PartIds[1] = 0;
     Parms.SpaceCostume.PartIds[2] = 0;

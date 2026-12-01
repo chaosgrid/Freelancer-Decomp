@@ -177,7 +177,7 @@ namespace
     {
         unsigned Value = 0;
         memcpy(&Value, reinterpret_cast<char const*>(Msg) + offsetof(FCommMessage, CaptionIds) +
-                           static_cast<ptrdiff_t>(Msg->TextCount) * 4,
+                           (ptrdiff_t)Msg->TextCount * 4,
                sizeof(Value));
         return Value;
     }
@@ -245,7 +245,7 @@ void CommCopyCostume(Costume* To, Costume const* From)
     To->PartIds[3] = From->PartIds[3];
     To->AccessoryCount = From->AccessoryCount;
     // A signed loop against the count just stored, with no bound.
-    for (int Index = 0; Index < static_cast<int>(To->AccessoryCount); ++Index)
+    for (int Index = 0; Index < (int)To->AccessoryCount; ++Index)
     {
         To->AccessoryIds[Index] = From->AccessoryIds[Index];
     }
@@ -313,14 +313,14 @@ void ClientSendComm(unsigned PlayerId, unsigned Sender, unsigned Receiver, unsig
     Record.SenderCostume.PartIds[3] = SenderCostume.PartIds[3];
     Record.VoiceId = VoiceId;
     Record.SenderCostume.AccessoryCount = SenderCostume.AccessoryCount;
-    for (int Index = 0; Index < static_cast<int>(Record.SenderCostume.AccessoryCount); ++Index)
+    for (int Index = 0; Index < (int)Record.SenderCostume.AccessoryCount; ++Index)
     {
         Record.SenderCostume.AccessoryIds[Index] = SenderCostume.AccessoryIds[Index];
     }
     Record.CaptionIds = CaptionIds;
     if (TextCount > 0)
     {
-        memcpy(Record.TextIds, TextIds, static_cast<size_t>(TextCount) * sizeof(unsigned));
+        memcpy(Record.TextIds, TextIds, (size_t)TextCount * sizeof(unsigned));
     }
     Record.TextCount = TextCount;
     Record.PermutationIds = PermutationIds;
@@ -511,7 +511,7 @@ void FCommVoice::Play(FCommMessage const* Msg, bool bStaticSound, bool bDuck, bo
                 {
                     break;
                 }
-                Permutation[PermutationCount] = static_cast<int>(Value);
+                Permutation[PermutationCount] = (int)Value;
                 ++PermutationCount;
                 Scan = End;
             }
@@ -632,14 +632,14 @@ bool FCommVoice::PlayLine(FCommLine* Line)
     // (retail keeps whatever its frame held in bits 3..31; the port has 0 there), +8/+0xc/+0x10
     // = 0, +0x14 = the attenuation.
     unsigned PlayKey[6] = {};
-    PlayKey[1] = static_cast<unsigned>((bKeyBit2 << 2) & 4);
-    float const KeyAttenuation = static_cast<float>(static_cast<double>(Attenuation) + DuckDb);
+    PlayKey[1] = (unsigned)((bKeyBit2 << 2) & 4);
+    float const KeyAttenuation = (float)((double)Attenuation + DuckDb);
     PlayKey[5] = BitCast<unsigned>(KeyAttenuation);
     if (PlayVoiceMsgArch(Line->Msg, PlayKey, &Line->Source) != 0)
     {
         SetClientSoundSourceType(Line->Source, kSoundSourceVoice);
         Line->Source->SetAttenuation(
-            static_cast<float>(static_cast<double>(Attenuation) + DuckDb));
+            (float)((double)Attenuation + DuckDb));
         return true;
     }
     Timer = kLineRetrySeconds;
@@ -649,36 +649,36 @@ bool FCommVoice::PlayLine(FCommLine* Line)
 float FCommVoice::Pan(float X, float Y, float Z)
 {
     // FUN_004cc060.
-    double const PlanarLength = sqrt(static_cast<double>(X) * X + static_cast<double>(Y) * Y);
-    float const Distance = static_cast<float>(PlanarLength);
+    double const PlanarLength = sqrt((double)X * X + (double)Y * Y);
+    float const Distance = (float)PlanarLength;
     // On unless the pitch term is strictly larger.
-    if (fabs(static_cast<double>(Z) * kPanPitchLimit) > PlanarLength)
+    if (fabs((double)Z * kPanPitchLimit) > PlanarLength)
     {
         return 0.0f;
     }
     // On when above 0.1 (or NaN).
-    if (static_cast<double>(Distance) <= kPanMinDistance)
+    if ((double)Distance <= kPanMinDistance)
     {
         return 0.0f;
     }
-    double const Inverse = 1.0 / static_cast<double>(Distance);
-    float const NormalX = static_cast<float>(static_cast<double>(X) * Inverse);
-    double NormalY = static_cast<double>(Y) * Inverse;
+    double const Inverse = 1.0 / (double)Distance;
+    float const NormalX = (float)((double)X * Inverse);
+    double NormalY = (double)Y * Inverse;
     if (NormalY < 0.0)
     {
         NormalY = -NormalY;
     }
-    double const Angle = atan2(-static_cast<double>(NormalX), NormalY) *
-                         (static_cast<double>(GetClientDialoguePanRange()) * kPanRangeScale);
+    double const Angle = atan2(-(double)NormalX, NormalY) *
+                         ((double)GetClientDialoguePanRange() * kPanRangeScale);
     float const Factor = GetClientDialoguePanFactor(); // DAT_00610900
-    float const NegSin = static_cast<float>(-sin(Angle));
+    float const NegSin = (float)(-sin(Angle));
     double Cosine = cos(Angle);
-    float const Floor = static_cast<float>(static_cast<double>(Factor) * kPanFloorScale);
-    if (Cosine < static_cast<double>(Floor))
+    float const Floor = (float)((double)Factor * kPanFloorScale);
+    if (Cosine < (double)Floor)
     {
         Cosine = Floor;
     }
-    return static_cast<float>(static_cast<double>(Factor) * NegSin * kPanScale / Cosine);
+    return (float)((double)Factor * NegSin * kPanScale / Cosine);
 }
 
 // ============================================================================================
@@ -989,7 +989,7 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
     Window.bOpen = 1;
 
     // The head only above detail level 0 (NaN included goes without).
-    if (static_cast<double>(GetPerfOptionSlot(kPerfSlotDynamicCommHead)) > 0.0)
+    if ((double)GetPerfOptionSlot(kPerfSlotDynamicCommHead) > 0.0)
     {
         Body = G_EngineCharacterCache.FindOrCreate(SpeakerCostume); // FUN_004c9a80
         bNoPortrait = 0;
@@ -1073,8 +1073,8 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
             {
                 float const Step = Remaining < kAdvanceStep ? Remaining : kAdvanceStep;
                 Body->Advance(Step); // FUN_004cba60
-                RemainingExact = static_cast<double>(Remaining) - Step;
-                Remaining = static_cast<float>(RemainingExact);
+                RemainingExact = (double)Remaining - Step;
+                Remaining = (float)RemainingExact;
             } while (RemainingExact > 0.0);
 
             Body->StopAnimations(); // FUN_004c9a30, inlined
@@ -1108,7 +1108,7 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
                                         const_cast<char*>(ScriptName), nullptr,
                                         BitCast<void*>(0.3f), BitCast<void*>(1.0f),
                                         BitCast<void*>(1.0f),
-                                        reinterpret_cast<void*>(static_cast<uintptr_t>(2)),
+                                        reinterpret_cast<void*>(2),
                                         BitCast<void*>(-1.0f), nullptr) != 0)
                 {
                     FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: failed to play character animation '%s'\n",
@@ -1135,7 +1135,7 @@ void FCommChannel::Appearance(CObject* SpeakerObject, CObject* ReceiverUnused,
     {
         return;
     }
-    CommText->Flags = static_cast<unsigned char>(CommText->Flags | kWin3DActive | kWin3DVisible);
+    CommText->Flags = (unsigned char)(CommText->Flags | kWin3DActive | kWin3DVisible);
     Vector const TextPos = {-0.51f, 0.229f, -1.0f};
     CommText->Init("Normal", &TextPos, nullptr, 0.129f, 0.06f, 1.0f, 0, 1, 0, 1); // FUN_0058a110
     FFontString* const Font = CommText->GetFontString();
@@ -1244,15 +1244,15 @@ bool FCommChannel::TickVoice(float Dt)
                 float const DeltaZ = SpeakerPos.z - View.Translation.z;
                 // FUN_004cbf60 / FUN_004cbf80 / FUN_004cbfa0 take the columns, FUN_004cbf40 is
                 // z*z' + y*y' + x*x'.
-                float const X = static_cast<float>(static_cast<double>(DeltaZ) * View.Rotation.E[2][0] +
-                                                   static_cast<double>(DeltaY) * View.Rotation.E[1][0] +
-                                                   static_cast<double>(DeltaX) * View.Rotation.E[0][0]);
-                float const Y = static_cast<float>(-(static_cast<double>(DeltaZ) * View.Rotation.E[2][1] +
-                                                     static_cast<double>(DeltaY) * View.Rotation.E[1][1] +
-                                                     static_cast<double>(DeltaX) * View.Rotation.E[0][1]));
-                float const Z = static_cast<float>(static_cast<double>(DeltaZ) * View.Rotation.E[2][2] +
-                                                   static_cast<double>(DeltaY) * View.Rotation.E[1][2] +
-                                                   static_cast<double>(DeltaX) * View.Rotation.E[0][2]);
+                float const X = (float)((double)DeltaZ * View.Rotation.E[2][0] +
+                                                   (double)DeltaY * View.Rotation.E[1][0] +
+                                                   (double)DeltaX * View.Rotation.E[0][0]);
+                float const Y = (float)(-((double)DeltaZ * View.Rotation.E[2][1] +
+                                                     (double)DeltaY * View.Rotation.E[1][1] +
+                                                     (double)DeltaX * View.Rotation.E[0][1]));
+                float const Z = (float)((double)DeltaZ * View.Rotation.E[2][2] +
+                                                   (double)DeltaY * View.Rotation.E[1][2] +
+                                                   (double)DeltaX * View.Rotation.E[0][2]);
                 PanValue = Pan(X, Y, Z);
             }
         }
@@ -1260,7 +1260,7 @@ bool FCommChannel::TickVoice(float Dt)
         {
             Current->Source->SetPan(PanValue);
             Current->Source->SetAttenuation(
-                static_cast<float>(static_cast<double>(DuckDb) + Attenuation));
+                (float)((double)DuckDb + Attenuation));
         }
         if (Current->Source != nullptr && Current->Source->IsFinished() != 0)
         {
@@ -1276,7 +1276,7 @@ bool FCommChannel::TickVoice(float Dt)
         }
         else if (Timer > 0.0f)
         {
-            Timer = static_cast<float>(static_cast<double>(Timer) - Dt);
+            Timer = (float)((double)Timer - Dt);
             if (Timer < 0.0f)
             {
                 StopVoice();
@@ -1293,7 +1293,7 @@ bool FCommChannel::TickVoice(float Dt)
     {
         if (Linger > 0.0f)
         {
-            Linger = static_cast<float>(static_cast<double>(Linger) - Dt);
+            Linger = (float)((double)Linger - Dt);
         }
         bBusy = Linger > 0.0f;
     }
@@ -1324,7 +1324,7 @@ void FCommChannel::CloseWindow()
     Body = nullptr;
     if (CommText != nullptr)
     {
-        CommText->Flags = static_cast<unsigned char>(CommText->Flags & ~(kWin3DActive | kWin3DVisible));
+        CommText->Flags = (unsigned char)(CommText->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 }
 
@@ -1369,8 +1369,8 @@ void FCommChannel::WindowTick(float Dt, FGameCamera* Cam)
         {
             float const Step = Remaining < kAdvanceStep ? Remaining : kAdvanceStep;
             Body->Advance(Step);
-            RemainingExact = static_cast<double>(Remaining) - Step;
-            Remaining = static_cast<float>(RemainingExact);
+            RemainingExact = (double)Remaining - Step;
+            Remaining = (float)RemainingExact;
         } while (RemainingExact > 0.0);
     }
     if (bWatchSpeaker != 0 && SimpleOfWatchable(Speaker.target()) == nullptr && Window.bOpen != 0 &&
@@ -1531,19 +1531,19 @@ void CommDrawStatic(int const* Rect)
         return;
     }
     int const Random = rand();
-    float const U = static_cast<float>(static_cast<double>(Random & 0xff) * kStaticUvStep);
-    float const V = static_cast<float>(static_cast<double>((Random >> 4) & 0xfc) * kStaticUvStep);
+    float const U = (float)((double)(Random & 0xff) * kStaticUvStep);
+    float const V = (float)((double)((Random >> 4) & 0xfc) * kStaticUvStep);
     Win3DBegin(kWin3DQuads);
     Win3DTexCoord2f(U, V);
-    Win3DVertex3f(static_cast<float>(Rect[0]), static_cast<float>(Rect[1]), 0.0f);
+    Win3DVertex3f((float)Rect[0], (float)Rect[1], 0.0f);
     float const U1 = U + 1.0f;
     Win3DTexCoord2f(U1, V);
-    Win3DVertex3f(static_cast<float>(Rect[2]), static_cast<float>(Rect[1]), 0.0f);
+    Win3DVertex3f((float)Rect[2], (float)Rect[1], 0.0f);
     float const V1 = V + 1.0f;
     Win3DTexCoord2f(U1, V1);
-    Win3DVertex3f(static_cast<float>(Rect[2]), static_cast<float>(Rect[3]), 0.0f);
+    Win3DVertex3f((float)Rect[2], (float)Rect[3], 0.0f);
     Win3DTexCoord2f(U, V1);
-    Win3DVertex3f(static_cast<float>(Rect[0]), static_cast<float>(Rect[3]), 0.0f);
+    Win3DVertex3f((float)Rect[0], (float)Rect[3], 0.0f);
     Win3DEnd();
 }
 
@@ -1569,7 +1569,7 @@ HUD_Receiver::HUD_Receiver(INI_Reader& Reader) : Light(nullptr), LowEndCommButto
 
     Win3DReparent(this, nullptr); // FUN_0059dd00
     Win3DRegister(this);          // FUN_0059dbf0
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     HUDItem::Name = "RadioReceiver"; // FUN_00417c50(+0x84, 0x20, ...)
     Light = nullptr;
     // FUN_0040fb60: the two stores, nothing else.
@@ -1668,7 +1668,7 @@ HUD_Receiver::HUD_Receiver(INI_Reader& Reader) : Light(nullptr), LowEndCommButto
     static_cast<NnButtonControl*>(LowEndCommButton)
         ->Init("interface\\HUD\\HUD_genericcomm.3db", nullptr, nullptr, nullptr,
                &CommButtonOffset, nullptr, &CommButtonHalfExtents, 0, 0, 0, 0, 0, 0, 0);
-    LowEndCommButton->Flags = static_cast<unsigned char>(LowEndCommButton->Flags & ~(kWin3DActive | kWin3DVisible));
+    LowEndCommButton->Flags = (unsigned char)(LowEndCommButton->Flags & ~(kWin3DActive | kWin3DVisible));
 }
 
 HUD_Receiver::~HUD_Receiver()
@@ -1711,13 +1711,13 @@ void HUD_Receiver::Update()
 {
     // FUN_004cd9d0. No null test on the button.
     if (ChannelA.Window.bOpen != 0 &&
-        (!(static_cast<double>(GetPerfOptionSlot(kPerfSlotDynamicCommHead)) > 0.0) || ChannelA.bNoPortrait == 1))
+        (!((double)GetPerfOptionSlot(kPerfSlotDynamicCommHead) > 0.0) || ChannelA.bNoPortrait == 1))
     {
-        LowEndCommButton->Flags = static_cast<unsigned char>(LowEndCommButton->Flags | kWin3DActive | kWin3DVisible);
+        LowEndCommButton->Flags = (unsigned char)(LowEndCommButton->Flags | kWin3DActive | kWin3DVisible);
     }
     else
     {
-        LowEndCommButton->Flags = static_cast<unsigned char>(LowEndCommButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        LowEndCommButton->Flags = (unsigned char)(LowEndCommButton->Flags & ~(kWin3DActive | kWin3DVisible));
     }
     if (ShouldSkipLocalServerTick()) // FUN_0042d740
     {
@@ -1739,7 +1739,7 @@ void HUD_Receiver::Update()
         Child = Next;
     }
 
-    float const Dt = static_cast<float>(GetClientFrameTimeCapped()); // FUN_0042d680
+    float const Dt = (float)GetClientFrameTimeCapped(); // FUN_0042d680
     // Slot A is FUN_004ce4c0 inlined, with FUN_004cdf40 called for the
     // head's priority where the out-of-line copy inlines it; the two bodies are the same.
     UpdateSlot(&SlotA, Dt);
@@ -1773,7 +1773,7 @@ void HUD_Receiver::Draw()
     if (ChannelA.Window.bOpen != 0)
     {
         ChannelA.DrawFrame();
-        if (static_cast<double>(GetPerfOptionSlot(kPerfSlotDynamicCommHead)) > 0.0)
+        if ((double)GetPerfOptionSlot(kPerfSlotDynamicCommHead) > 0.0)
         {
             ICamera* const Win3DCam = AsCamera(Win3DGetCamera());
             if (ChannelA.Body != nullptr && ChannelA.Body->Deformable != nullptr)
@@ -1918,10 +1918,10 @@ void HUD_Receiver::Dispatch(FCommSlot* Slot, FCommMessage* Msg)
             float const DeltaX = ObjectPos.x - TargetPos.x;
             float const DeltaY = ObjectPos.y - TargetPos.y;
             float const DeltaZ = ObjectPos.z - TargetPos.z;
-            double const Length = sqrt(static_cast<double>(DeltaX) * DeltaX +
-                                       static_cast<double>(DeltaY) * DeltaY +
-                                       static_cast<double>(DeltaZ) * DeltaZ); // FUN_00410190
-            float const Distance = static_cast<float>(Length - SenderObject->Radius);
+            double const Length = sqrt((double)DeltaX * DeltaX +
+                                       (double)DeltaY * DeltaY +
+                                       (double)DeltaZ * DeltaZ); // FUN_00410190
+            float const Distance = (float)(Length - SenderObject->Radius);
             if (IsPlayerObjRwId(Msg->Receiver)) // FUN_004ce490
             {
                 // At or beyond FAR_DIST (NaN included).
@@ -1951,7 +1951,7 @@ void HUD_Receiver::Dispatch(FCommSlot* Slot, FCommMessage* Msg)
                     StartAtten = WALLA_START_ATTEN;
                     MaxAtten = WALLA_MAX_DIST_ATTEN;
                 }
-                if (static_cast<double>(Distance) <= 0.0)
+                if ((double)Distance <= 0.0)
                 {
                     Msg->Attenuation = StartAtten;
                 }
@@ -1962,9 +1962,9 @@ void HUD_Receiver::Dispatch(FCommSlot* Slot, FCommMessage* Msg)
                 }
                 else
                 {
-                    Msg->Attenuation = static_cast<float>(
-                        (static_cast<double>(MaxAtten) - StartAtten) *
-                            (static_cast<double>(Distance) / MaxDist) +
+                    Msg->Attenuation = (float)(
+                        ((double)MaxAtten - StartAtten) *
+                            ((double)Distance / MaxDist) +
                         StartAtten);
                 }
             }

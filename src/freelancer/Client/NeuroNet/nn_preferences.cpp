@@ -72,12 +72,12 @@ namespace
 
     void ShowControl(Win3D* Control)
     {
-        Control->Flags = static_cast<unsigned char>(Control->Flags | kWin3DActive | kWin3DVisible);
+        Control->Flags = (unsigned char)(Control->Flags | kWin3DActive | kWin3DVisible);
     }
 
     void HideControl(Win3D* Control)
     {
-        Control->Flags = static_cast<unsigned char>(Control->Flags & ~(kWin3DActive | kWin3DVisible));
+        Control->Flags = (unsigned char)(Control->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 
     // The ids text (FUN_004347e0, 0x40 chars) into the control.
@@ -206,8 +206,8 @@ void NnPreferences::Update()
                 }
                 else
                 {
-                    SetPosition3(Buttons[Index], static_cast<float>(X), 0.0f, 0.0f);
-                    SetPosition3(Texts[Index], static_cast<float>(Offset + Anim), 0.0f, 0.0f);
+                    SetPosition3(Buttons[Index], (float)X, 0.0f, 0.0f);
+                    SetPosition3(Texts[Index], (float)(Offset + Anim), 0.0f, 0.0f);
                 }
             }
             if (Anim > 0.0)
@@ -220,7 +220,7 @@ void NnPreferences::Update()
             }
             else
             {
-                SetPosition3(BigBox, static_cast<float>(Anim * -1.2), 0.0f, 0.0f);
+                SetPosition3(BigBox, (float)(Anim * -1.2), 0.0f, 0.0f);
             }
             if (Anim > -0.8 && Anim < -0.1)
                 PlayUiSoundSlot(kUiSoundMotionSwish);
@@ -252,8 +252,8 @@ void NnPreferences::Update()
             }
             else
             {
-                SetPosition3(Buttons[Index], static_cast<float>(X), 0.0f, 0.0f);
-                SetPosition3(Texts[Index], static_cast<float>(Offset + Anim), 0.0f, 0.0f);
+                SetPosition3(Buttons[Index], (float)X, 0.0f, 0.0f);
+                SetPosition3(Texts[Index], (float)(Offset + Anim), 0.0f, 0.0f);
             }
         }
         if (Anim + 0.6 > 0.0)
@@ -269,7 +269,7 @@ void NnPreferences::Update()
             G_bNnScreenUp = false;
             return;
         }
-        SetPosition3(BigBox, static_cast<float>(Anim * -1.2), 0.0f, 0.0f);
+        SetPosition3(BigBox, (float)(Anim * -1.2), 0.0f, 0.0f);
     }
 
     if (bInGame == 0)
@@ -292,14 +292,14 @@ void NnPreferences::Update()
                 case kPrefPageCredits: EnterCreditsPage(); break;
                 default: break;
                 }
-                bFlipHalf = static_cast<unsigned char>(bFlipHalf == 0);
+                bFlipHalf = (unsigned char)(bFlipHalf == 0);
                 bFlipping = 0;
             }
             double Angle = FlipAngle;
             if (bFlipHalf != 0)
                 Angle += 180.0;
             Vector Angles;
-            Angles = {static_cast<float>(Angle), 0.0f, 0.0f};
+            Angles = {(float)Angle, 0.0f, 0.0f};
             Matrix Rotation = RotateMatrix(Angles);
             DALib::g_Engine->SetInstanceOrientation(BigBox->MeshHolder.EngineInstance,
                                                   &Rotation);
@@ -324,7 +324,7 @@ void NnPreferences::Update()
     if (CurPage == kPrefPageCredits && bFlipping == 0)
     {
         CreditsScroll = Dt * CreditsSpeed + CreditsScroll;
-        CreditsText->SetScrollOrigin(0, static_cast<int>(CreditsScroll));
+        CreditsText->SetScrollOrigin(0, (int)CreditsScroll);
     }
 
     // The video-mode confirm countdown.
@@ -458,9 +458,9 @@ void NnPreferences::MarkKeyMapDirtyAndReload()
     bDirty = 1;
     CancelText->TextColour = G_NnPaletteCyan;
     CancelButton->bUseColour = 0;
-    CancelButton->ButtonState = static_cast<unsigned char>(CancelButton->ButtonState | kWireButtonEnabled);
+    CancelButton->ButtonState = (unsigned char)(CancelButton->ButtonState | kWireButtonEnabled);
     LoadKeyList(kKeyListPath);
-    FillKeyRows(static_cast<int>(KeyScroll->SetProperty(kScrollPropGetValue, 0, 0)));
+    FillKeyRows((int)KeyScroll->SetProperty(kScrollPropGetValue, 0, 0));
 }
 
 intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
@@ -538,7 +538,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             bDirty = 0;
             CancelText->TextColour = G_NnPaletteGrey;
             CancelButton->bUseColour = 1;
-            CancelButton->ButtonState = static_cast<unsigned char>(CancelButton->ButtonState & ~kWireButtonEnabled);
+            CancelButton->ButtonState = (unsigned char)(CancelButton->ButtonState & ~kWireButtonEnabled);
             ShowConfirmDialog(false);
             LeaveCurrentPage();
             if (bDirty == 0)
@@ -632,7 +632,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         {
         case kPrefPageKeyMap:
             if (Source == KeyScroll)
-                FillKeyRows(static_cast<int>(B));
+                FillKeyRows((int)B);
             return 0;
         case kPrefPageInterface: Options = &OptionsA; break;
         case kPrefPageVideo: Options = &OptionsC; break;
@@ -643,7 +643,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         for (int Index = 0; Index < 14; ++Index)
         {
             if (Source == OptScroll[Index])
-                SetSliderOption((*Options)[Index].Id, static_cast<int>(B), Index);
+                SetSliderOption((*Options)[Index].Id, (int)B, Index);
         }
         if (CurPage != kPrefPageInterface || Source != VideoModeCycle)
             return 0;
@@ -654,7 +654,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             if (Row == -1 && OptionsA[Index].Id == 0x536)
                 Row = Index;
         }
-        SetSliderOption(0x536, static_cast<int>(B), Row);
+        SetSliderOption(0x536, (int)B, Row);
         return 0;
     }
 
@@ -704,18 +704,18 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             bDirty = 0;
             CancelText->TextColour = G_NnPaletteGrey;
             CancelButton->bUseColour = 1;
-            CancelButton->ButtonState = static_cast<unsigned char>(CancelButton->ButtonState & ~kWireButtonEnabled);
+            CancelButton->ButtonState = (unsigned char)(CancelButton->ButtonState & ~kWireButtonEnabled);
             LoadKeyList(kKeyListPath);
-            FillKeyRows(static_cast<int>(KeyScroll->SetProperty(kScrollPropGetValue, 0, 0)));
+            FillKeyRows((int)KeyScroll->SetProperty(kScrollPropGetValue, 0, 0));
         }
         else
         {
             for (int Index = 0; Index < 13; ++Index)
             {
                 if (Source == KeyBtnRows[Index])
-                    BeginKeyCapture(static_cast<int>(KeyScroll->SetProperty(kScrollPropGetValue, 0, 0)) + Index, false);
+                    BeginKeyCapture((int)KeyScroll->SetProperty(kScrollPropGetValue, 0, 0) + Index, false);
                 else if (Source == KeyAltBtnRows[Index])
-                    BeginKeyCapture(static_cast<int>(KeyScroll->SetProperty(kScrollPropGetValue, 0, 0)) + Index, true);
+                    BeginKeyCapture((int)KeyScroll->SetProperty(kScrollPropGetValue, 0, 0) + Index, true);
             }
         }
         break;
@@ -731,7 +731,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             bDirty = 0;
             CancelText->TextColour = G_NnPaletteGrey;
             CancelButton->bUseColour = 1;
-            CancelButton->ButtonState = static_cast<unsigned char>(CancelButton->ButtonState & ~kWireButtonEnabled);
+            CancelButton->ButtonState = (unsigned char)(CancelButton->ButtonState & ~kWireButtonEnabled);
         }
         else if (Source == DefaultsButton)
         {
@@ -747,7 +747,7 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             }
             // The x87 product is exact (24 x 7 bits), so double, not a rounded float, reaches ftol.
             FPerfOption* const Graphics = FindPerfOption("default_graphics");
-            SetSliderOption(0x767, static_cast<int>(static_cast<double>(Graphics->Applied) * 100.0), -1);
+            SetSliderOption(0x767, (int)((double)Graphics->Applied * 100.0), -1);
             if (CurPage == kPrefPageInterface)
             {
                 // The default video mode from the device caps.
@@ -805,8 +805,8 @@ intptr_t NnPreferences::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 }
                 if (Row >= 0)
                 {
-                    VideoModeCycle->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(ModeCount - 1));
-                    VideoModeCycle->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(CycleValue), 0);
+                    VideoModeCycle->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(ModeCount - 1));
+                    VideoModeCycle->SetProperty(kScrollPropSetValue, (uintptr_t)CycleValue, 0);
                     SetSliderOption(0x536, CycleValue, Row);
                 }
             }
@@ -892,7 +892,7 @@ bool NnPreferences::TryBindKey(int Vk, unsigned Mods)
             FKeyRow const& Row = Rows[Index];
             if (Vk == Row.Primary.VirtualKey && Row.Primary.Modifiers == Mods)
             {
-                ConflictRow = static_cast<int>(Index);
+                ConflictRow = (int)Index;
                 ConflictCategory = Category;
                 ConflictCommand = Row.CommandId;
                 bConflictAlt = 0;
@@ -900,7 +900,7 @@ bool NnPreferences::TryBindKey(int Vk, unsigned Mods)
             }
             else if (Vk == Row.Alt.VirtualKey && Row.Alt.Modifiers == Mods)
             {
-                ConflictRow = static_cast<int>(Index);
+                ConflictRow = (int)Index;
                 ConflictCategory = Category;
                 ConflictCommand = Row.CommandId;
                 bConflictAlt = 1;
@@ -943,7 +943,7 @@ bool NnPreferences::TryBindKey(int Vk, unsigned Mods)
     KeyMapFormatBindingName(&Lookup, Name, 0x100);
     DialogText[0]->SetText(Name);
     SetTextIds(DialogText[1], IDS_IS_ALREADY_MAPPED_TO);
-    SetTextIds(DialogText[2], static_cast<unsigned>(Row.NameIds));
+    SetTextIds(DialogText[2], (unsigned)Row.NameIds);
     SetTextIds(DialogButtonText[0], IDS_CONTINUE);
     ShowKeyDialog();
     return true;
@@ -1000,7 +1000,7 @@ bool NnPreferences::KeyEvent(unsigned Key, unsigned char* Modifiers)
             Mods = kKeyModControl;
         else if (GetKeyState(VK_MENU) < 0)
             Mods = kKeyModAlt;
-        TryBindKey(static_cast<int>(Key), Mods);
+        TryBindKey((int)Key, Mods);
         return true;
     }
 
@@ -1047,30 +1047,30 @@ void NnPreferences::SelectGroup(int Group)
     // FUN_004ae260
     CurGroup = Group;
     KeyScroll->SetProperty(kScrollPropSetValue, 0, 0);
-    int Count = static_cast<int>(GetCurGroupRows().size());
-    KeyScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Count - 1));
+    int Count = (int)GetCurGroupRows().size();
+    KeyScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Count - 1));
     for (int Index = 0; Index < 13; ++Index)
     {
-        Count = static_cast<int>(GetCurGroupRows().size());
+        Count = (int)GetCurGroupRows().size();
         if (Index < Count)
         {
-            KeyBtnRows[Index]->ButtonState = static_cast<unsigned char>(KeyBtnRows[Index]->ButtonState | kWireButtonEnabled);
-            KeyAltBtnRows[Index]->ButtonState = static_cast<unsigned char>(KeyAltBtnRows[Index]->ButtonState | kWireButtonEnabled);
+            KeyBtnRows[Index]->ButtonState = (unsigned char)(KeyBtnRows[Index]->ButtonState | kWireButtonEnabled);
+            KeyAltBtnRows[Index]->ButtonState = (unsigned char)(KeyAltBtnRows[Index]->ButtonState | kWireButtonEnabled);
             ShowControl(CommandRows[Index]);
             ShowControl(KeyRows[Index]);
             ShowControl(KeyAltRows[Index]);
         }
         else
         {
-            KeyBtnRows[Index]->ButtonState = static_cast<unsigned char>(KeyBtnRows[Index]->ButtonState & ~kWireButtonEnabled);
-            KeyAltBtnRows[Index]->ButtonState = static_cast<unsigned char>(KeyAltBtnRows[Index]->ButtonState & ~kWireButtonEnabled);
+            KeyBtnRows[Index]->ButtonState = (unsigned char)(KeyBtnRows[Index]->ButtonState & ~kWireButtonEnabled);
+            KeyAltBtnRows[Index]->ButtonState = (unsigned char)(KeyAltBtnRows[Index]->ButtonState & ~kWireButtonEnabled);
             HideControl(CommandRows[Index]);
             HideControl(KeyRows[Index]);
             HideControl(KeyAltRows[Index]);
         }
     }
     FillKeyRows(0);
-    unsigned const Rows = static_cast<unsigned>(GetCurGroupRows().size());
+    unsigned const Rows = (unsigned)GetCurGroupRows().size();
     if (Rows > 13)
         ShowControl(KeyScroll);
     else
@@ -1132,7 +1132,7 @@ namespace
     {
         CancelText->TextColour = G_NnPaletteGrey;
         CancelButton->bUseColour = 1;
-        CancelButton->ButtonState = static_cast<unsigned char>(CancelButton->ButtonState & ~kWireButtonEnabled);
+        CancelButton->ButtonState = (unsigned char)(CancelButton->ButtonState & ~kWireButtonEnabled);
     }
 }
 
@@ -1298,7 +1298,7 @@ void NnPreferences::LeaveInterfacePage()
     for (int Index = 0; Index < 14; ++Index)
     {
         HideOptionRow(this, Index);
-        OptToggle[Index]->ButtonBits2 = static_cast<unsigned char>(OptToggle[Index]->ButtonBits2 | kButtonEnabled);
+        OptToggle[Index]->ButtonBits2 = (unsigned char)(OptToggle[Index]->ButtonBits2 | kButtonEnabled);
     }
     HideControl(VideoModeCycle);
     HideControl(VideoBox);
@@ -1401,7 +1401,7 @@ void NnPreferences::GotoRequestedPage()
             for (int Index = 0; Index < 5; ++Index)
             {
                 NnButtonControl* const Button = PageButtons[Slide[Index]];
-                Button->ButtonBits2 = static_cast<unsigned char>(Button->ButtonBits2 & ~kButtonEnabled);
+                Button->ButtonBits2 = (unsigned char)(Button->ButtonBits2 & ~kButtonEnabled);
             }
             LeaveCurrentPage();
             SavePerfOptions(kPerfOptionsFile);
@@ -1523,7 +1523,7 @@ namespace
             DesktopWidth * 3 >= DesktopHeight * 4)
         {
             double const DesktopAspect =
-                static_cast<double>(DesktopWidth) / static_cast<double>(DesktopHeight);
+                (double)DesktopWidth / (double)DesktopHeight;
             unsigned int Count = 0;
             DALib::g_Pipeline->GetDisplayModeCount(&Count);
             for (unsigned int Index = 0; Index < Count; ++Index)
@@ -1538,7 +1538,7 @@ namespace
                 if (Mode.Width < 0x320 || Mode.Height < 0x258)
                     continue;
                 double const Aspect =
-                    static_cast<double>(Mode.Width) / static_cast<double>(Mode.Height);
+                    (double)Mode.Width / (double)Mode.Height;
                 if (fabs(Aspect / DesktopAspect - 1.0) > kPrefDesktopAspectTolerance)
                     continue;
                 if (bWindowed && !FitsWorkArea(Mode.Width, Mode.Height))
@@ -1569,12 +1569,12 @@ namespace
         // Group 1 keeps its Keep largest resolutions; each candidate the kept part lacks follows
         // it. Keep starts at the cap and goes down until the whole list fits; at Keep 0 the list
         // holds at most the six candidates.
-        size_t const Cap = static_cast<size_t>(kPrefVideoResolutionCount);
+        size_t const Cap = (size_t)kPrefVideoResolutionCount;
         size_t Keep = DesktopShape.size() < Cap ? DesktopShape.size() : Cap;
         std::vector<FPrefVideoMode> List;
         for (;;)
         {
-            List.assign(DesktopShape.end() - static_cast<ptrdiff_t>(Keep), DesktopShape.end());
+            List.assign(DesktopShape.end() - (ptrdiff_t)Keep, DesktopShape.end());
             for (size_t Index = 0; Index < Extra.size(); ++Index)
             {
                 if (!HasResolution(List, Extra[Index].Width, Extra[Index].Height))
@@ -1594,7 +1594,7 @@ namespace
         {
             FPrefVideoMode& Low = Modes[Index];
             FPrefVideoMode& High = Modes[Index + kPrefVideoResolutionCount];
-            if (static_cast<size_t>(Index) < List.size())
+            if ((size_t)Index < List.size())
             {
                 High.Width = List[Index].Width;
                 High.Height = List[Index].Height;
@@ -1642,7 +1642,7 @@ bool NnPreferences::FindVideoMode(DisplaySettings* Out, int Width, int Height, i
         if (Height != 0 && Height != Mode.Height)
             continue;
         // FUN_005b7030(format)+4; Bpp > 0 is a signed test.
-        int const ModeBpp = static_cast<int>(PixelFormatGetDesc(Mode.Format)->Bpp);
+        int const ModeBpp = (int)PixelFormatGetDesc(Mode.Format)->Bpp;
         if (Bpp > 0 ? Bpp != ModeBpp : Out->color_bpp != ModeBpp)
             continue;
         // The original accepts only 4:3 modes here (Mode.Width * 3 == Mode.Height * 4). The port
@@ -1684,7 +1684,7 @@ void NnPreferences::LoadKeyList(char const* Path)
                     // store hits the dword at +0x828 before the array) and a group number above 2
                     // writes past it. The port skips the store when Group is outside the array.
                     int const NameIds = Reader.get_value_int(0);
-                    if (Group >= 0 && Group < static_cast<int>(sizeof(GroupNameIds) / sizeof(GroupNameIds[0])))
+                    if (Group >= 0 && Group < (int)(sizeof(GroupNameIds) / sizeof(GroupNameIds[0])))
                         GroupNameIds[Group] = NameIds;
                 }
             }
@@ -1720,7 +1720,7 @@ void NnPreferences::LoadKeyList(char const* Path)
                 {
                     FKeyCmd* const Cmd = FindKeyCmdByNickname(Nickname);
                     if (Cmd != nullptr)
-                        CommandId = static_cast<int>(Cmd->NicknameId);
+                        CommandId = (int)Cmd->NicknameId;
                 }
             }
             else if (Reader.is_value("name"))
@@ -1744,7 +1744,7 @@ void NnPreferences::AddKeyRow(int CommandId, int Category)
     int InfoIds = -1;
     if (CommandId >= 0)
     {
-        unsigned const Id = static_cast<unsigned>(CommandId);
+        unsigned const Id = (unsigned)CommandId;
         FKeyBindingLookup Lookup;
         Lookup.NicknameId = 0;
         Lookup.VirtualKey = 0;
@@ -1773,7 +1773,7 @@ void NnPreferences::AddKeyRow(int CommandId, int Category)
         {
             if (FindKeyCmdById(Id)->IdsName != 0)
             {
-                NameIds = static_cast<int>(FindKeyCmdById(Id)->IdsName);
+                NameIds = (int)FindKeyCmdById(Id)->IdsName;
                 if (Id == 0x14)
                     Row.bEditable = 0;
             }
@@ -1782,7 +1782,7 @@ void NnPreferences::AddKeyRow(int CommandId, int Category)
                 NameIds = -1;
             }
             if (FindKeyCmdById(Id)->IdsInfo != 0)
-                InfoIds = static_cast<int>(FindKeyCmdById(Id)->IdsInfo);
+                InfoIds = (int)FindKeyCmdById(Id)->IdsInfo;
             else
                 InfoIds = -1;
         }
@@ -1803,14 +1803,14 @@ void NnPreferences::FillKeyRows(int First)
 {
     // FUN_004af900 (RET 4)
     std::vector<FKeyRow> const Rows = GetCurGroupRows();
-    if (static_cast<unsigned>(First) > static_cast<unsigned>(static_cast<int>(Rows.size()) - 13))
+    if ((unsigned)First > (unsigned)((int)Rows.size() - 13))
         return;
     wchar_t Name[0x100];
     Name[0] = 0;
     for (int Index = 0; Index < 13; ++Index)
     {
         bool const bInRange =
-            static_cast<unsigned>(First + Index) < static_cast<unsigned>(GetCurGroupRows().size());
+            (unsigned)(First + Index) < (unsigned)GetCurGroupRows().size();
         if (!bInRange)
             continue;
         FKeyRow const& Row = Rows[First + Index];
@@ -1857,7 +1857,7 @@ void NnPreferences::FillKeyRows(int First)
             AltText->SetText(L"");
         }
         if (Row.NameIds > 0)
-            SetTextIds(CommandRows[Index], static_cast<unsigned>(Row.NameIds));
+            SetTextIds(CommandRows[Index], (unsigned)Row.NameIds);
         else
             CommandRows[Index]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(L""), 0);
     }
@@ -1874,7 +1874,7 @@ void NnPreferences::BeginKeyCapture(int Row, bool bAlt)
     Win3DPushCapture(this);
     CaptureRow = Entry;
     SetTextIds(DialogText[0], IDS_PRESS_NEW_KEY_FOR);
-    SetTextIds(DialogText[1], static_cast<unsigned>(Entry.NameIds));
+    SetTextIds(DialogText[1], (unsigned)Entry.NameIds);
     SetTextIds(DialogButtonText[0], IDS_CLEAR);
     SetTextIds(DialogButtonText[1], IDS_DIALOG_CANCEL);
     SetRowsHidden(true);
@@ -1919,8 +1919,8 @@ namespace
         {
             Option->InfoIds = Reader.get_value_int(1);
             Option->Default = Reader.get_value_int(2);
-            Option->bSlider = static_cast<unsigned char>(Reader.get_value_bool(3));
-            Option->bDisabledInGame = static_cast<unsigned char>(Reader.get_value_bool(4));
+            Option->bSlider = (unsigned char)Reader.get_value_bool(3);
+            Option->bDisabledInGame = (unsigned char)Reader.get_value_bool(4);
             if (Count > 5)
             {
                 Option->Min = Reader.get_value_int(5);
@@ -1936,7 +1936,7 @@ namespace
         FPerfOption* const Perf = FindPerfOptionByIds(Option->Id);
         if (Perf == nullptr)
             return;
-        Perf->Value = static_cast<float>(Option->Default * 0.01);
+        Perf->Value = (float)(Option->Default * 0.01);
     }
 
     FPrefOption BlankOption()
@@ -2024,17 +2024,17 @@ void NnPreferences::TakeSnapshot()
         else if (Row.bSlider != 0)
         {
             UiScroll* const Scroll = Row.Id == 0x536 ? VideoModeCycle : OptScroll[Index];
-            unsigned const Value = static_cast<unsigned>(Scroll->SetProperty(kScrollPropGetValue, 0, 0));
-            Snapshot[Index] = static_cast<float>(static_cast<long long>(Value));
+            unsigned const Value = (unsigned)Scroll->SetProperty(kScrollPropGetValue, 0, 0);
+            Snapshot[Index] = (float)(long long)Value;
         }
         else
         {
             unsigned Value = 0;
             OptToggle[Index]->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&Value), 0);
             int bOn = 1;
-            if (static_cast<double>(static_cast<long long>(Value)) < 0.999)
+            if ((double)(long long)Value < 0.999)
                 bOn = 0;
-            Snapshot[Index] = static_cast<float>(bOn);
+            Snapshot[Index] = (float)bOn;
         }
     }
     StopUiSoundSlot(kUiSoundVoiceTest);
@@ -2047,7 +2047,7 @@ void NnPreferences::ShowConfirmDialog(bool bShow)
     // FUN_004b2540 (RET 4)
     if (bCreating != 0)
         return;
-    bConfirmMode = static_cast<unsigned char>(bShow);
+    bConfirmMode = (unsigned char)bShow;
     if (!bShow)
     {
         HideControl(DialogText[0]);
@@ -2095,7 +2095,7 @@ void NnPreferences::CancelChanges()
         if (LoadUserKeyMapIni(UserPath) < 1)
             LoadUserKeyMapIni(DefaultPath);
         LoadKeyList(kKeyListPath);
-        FillKeyRows(static_cast<int>(KeyScroll->SetProperty(kScrollPropGetValue, 0, 0)));
+        FillKeyRows((int)KeyScroll->SetProperty(kScrollPropGetValue, 0, 0));
     }
     else
     {
@@ -2113,7 +2113,7 @@ void NnPreferences::CancelChanges()
     bDirty = 0;
     CancelText->TextColour = G_NnPaletteGrey;
     CancelButton->bUseColour = 1;
-    CancelButton->ButtonState = static_cast<unsigned char>(CancelButton->ButtonState & ~kWireButtonEnabled);
+    CancelButton->ButtonState = (unsigned char)(CancelButton->ButtonState & ~kWireButtonEnabled);
     ShowConfirmDialog(false);
     LeaveCurrentPage(); // table 0x004b28c8
     if (bDirty == 0)
@@ -2186,7 +2186,7 @@ void NnPreferences::ApplyPercent(int Percent)
 
     // No null tests on the two perf options below.
     if (Percent == -1)
-        Percent = static_cast<int>(static_cast<double>(FindPerfOption("default_graphics")->Applied) * 100.0);
+        Percent = (int)((double)FindPerfOption("default_graphics")->Applied * 100.0);
     SetSliderOption(0x767, Percent, -1);
 
     SetPerfOptionValue(FindPerfOption("advanced_graphics"), 0.0f);
@@ -2215,7 +2215,7 @@ bool NnPreferences::SeedGraphicsDefaults()
     if (Advanced != nullptr)
         SetPerfOptionValue(Advanced, 0.0f);
 
-    Dialog->ApplyPercent(static_cast<int>(static_cast<double>(Score) * 100.0));
+    Dialog->ApplyPercent((int)((double)Score * 100.0));
     delete Dialog;
     return true;
 }
@@ -2236,7 +2236,7 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
     FPerfOption* const Option = FindPerfOptionByIds(Id);
     if (Option != nullptr && Id != 0x57f)
     {
-        float const Scaled = static_cast<float>(static_cast<double>(Value) * 0.01);
+        float const Scaled = (float)((double)Value * 0.01);
         SetPerfOptionValue(Option, Scaled);
         // The paired options follow (no null tests): sfx -> 0x583, music -> 0x584, asteroids ->
         // 0x57d and 0x5ca.
@@ -2290,9 +2290,9 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
                     }
                     else
                     {
-                        double const Scale = 100.0 / static_cast<double>(Entry.Max - Entry.Min);
+                        double const Scale = 100.0 / (double)(Entry.Max - Entry.Min);
                         SetSliderOption(Entry.Id,
-                                        static_cast<int>(Scale * static_cast<double>(Value - Entry.Min)),
+                                        (int)(Scale * (double)(Value - Entry.Min)),
                                         -1);
                     }
                 }
@@ -2303,7 +2303,7 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
             }
             // general_graphics follows the preset (no null test).
             SetPerfOptionValue(FindPerfOption("general_graphics"),
-                               static_cast<float>(static_cast<double>(Value) * 0.01));
+                               (float)((double)Value * 0.01));
             if (bSeedMode != 0)
             {
                 RefreshRows(0x767);
@@ -2334,7 +2334,7 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
         case 0x534:
         {
             // Gamma.
-            swprintf(Text, 0x40, L"%3.2f", static_cast<double>(Value) * static_cast<double>(0.01f));
+            swprintf(Text, 0x40, L"%3.2f", (double)Value * (double)0.01f);
             if (Row >= 0)
                 SmallText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
             break;
@@ -2356,7 +2356,7 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
             swprintf(Text, 0x40, L"%d x %d", Found.Width, Found.Height); // 0x005d5190
             if (bBigVram != 0)
             {
-                bSel32 = static_cast<unsigned char>(Found.Bpp == 32);
+                bSel32 = (unsigned char)(Found.Bpp == 32);
                 // Retail formats the buffer into itself (0x004b1851); the port copies it first.
                 wchar_t Size[0x40];
                 wcscpy(Size, Text);
@@ -2390,7 +2390,7 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
         {
             // DIFFICULTY_SCALE = Value * 0.5, only when it differs from the shared slot 6
             // (FUN_005b3510); then the server hears of it. The option is not null-tested.
-            float const Scale = static_cast<float>(static_cast<double>(Value) * 0.5);
+            float const Scale = (float)((double)Value * 0.5);
             if (GetPerfOptionSlot(kPerfSlotDifficultyScale) != Scale)
             {
                 SetPerfOptionValue(Option, Scale);
@@ -2404,8 +2404,8 @@ void NnPreferences::SetSliderOption(int Id, int Value, int Row)
             // Deviation: retail leaves the buffer as it was for a value outside 0..3; the
             // port blanks it.
             Text[0] = 0;
-            if (static_cast<unsigned>(Value) <= 3)
-                GetIdsStringWWithRawFallback(0x702u + static_cast<unsigned>(Value), Text, 0x40);
+            if ((unsigned)Value <= 3)
+                GetIdsStringWWithRawFallback(0x702 + (unsigned)Value, Text, 0x40);
             SmallText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
             break;
         }
@@ -2426,7 +2426,7 @@ bool NnPreferences::TryApplyVideoMode(int Width, int Height, unsigned char b32)
     memcpy(&Mode, &g_display, offsetof(DisplaySettings, options));
     CurWidth = Mode.width;
     CurHeight = Mode.height;
-    bCur32 = static_cast<unsigned char>(Mode.color_bpp == 32);
+    bCur32 = (unsigned char)(Mode.color_bpp == 32);
     int const Bpp = b32 != 0 ? 32 : 16;
     Mode.width = 0;
     Mode.height = 0;
@@ -2460,11 +2460,11 @@ void NnPreferences::SetToggleOption(int Id, int Value, int Row)
     }
 
     // Only "greater than 0.999" is on.
-    int const bOn = static_cast<double>(Value) > 0.999 ? 1 : 0;
+    int const bOn = (double)Value > 0.999 ? 1 : 0;
     FPerfOption* const Option = FindPerfOptionByIds(Id);
     if (Option != nullptr)
     {
-        SetPerfOptionValue(Option, static_cast<float>(bOn));
+        SetPerfOptionValue(Option, (float)bOn);
         if (bSeedMode == 0)
         {
             wchar_t Text[0x40];
@@ -2494,7 +2494,7 @@ void NnPreferences::SetToggleOption(int Id, int Value, int Row)
         }
     }
 
-    UpdateDirty(Id, static_cast<float>(bOn));
+    UpdateDirty(Id, (float)bOn);
 }
 
 void NnPreferences::UpdateDirty(int Id, float Value)
@@ -2522,8 +2522,8 @@ void NnPreferences::UpdateDirty(int Id, float Value)
             if (Row.Id == 0x536)
                 continue;
             // The scroll value is widened as an unsigned qword before ftol.
-            unsigned const ScrollValue = static_cast<unsigned>(OptScroll[Index]->SetProperty(kScrollPropGetValue, 0, 0));
-            if (static_cast<int>(Snapshot[Index]) != static_cast<int>(static_cast<long long>(ScrollValue)))
+            unsigned const ScrollValue = (unsigned)OptScroll[Index]->SetProperty(kScrollPropGetValue, 0, 0);
+            if ((int)Snapshot[Index] != (int)(long long)ScrollValue)
                 bFound = true;
             continue;
         }
@@ -2540,16 +2540,16 @@ void NnPreferences::UpdateDirty(int Id, float Value)
         }
         unsigned State = 0;
         OptToggle[Index]->SetProperty(kTogglePropGetState, reinterpret_cast<uintptr_t>(&State), 0);
-        int const bOn = static_cast<double>(static_cast<long long>(State)) > 0.999 ? 1 : 0;
-        if (static_cast<float>(bOn) != Snapshot[Index])
+        int const bOn = (double)(long long)State > 0.999 ? 1 : 0;
+        if ((float)bOn != Snapshot[Index])
             bFound = true;
     }
 
-    bDirty = static_cast<unsigned char>(bFound);
+    bDirty = (unsigned char)bFound;
     CancelText->TextColour = bFound ? G_NnPaletteCyan : G_NnPaletteGrey;
-    CancelButton->bUseColour = static_cast<unsigned char>(!bFound);
+    CancelButton->bUseColour = (unsigned char)(!bFound);
     CancelButton->ButtonState =
-        static_cast<unsigned char>((CancelButton->ButtonState & ~kWireButtonEnabled) | (bFound ? kWireButtonEnabled : 0));
+        (unsigned char)((CancelButton->ButtonState & ~kWireButtonEnabled) | (bFound ? kWireButtonEnabled : 0));
 }
 
 namespace
@@ -2570,7 +2570,7 @@ void NnPreferences::ShowRowTip(int Row)
     // FUN_004b2130 (RET 4): the row's info ids in the rollover.
     if (CurPage == kPrefPageKeyMap)
     {
-        int const First = static_cast<int>(KeyScroll->SetProperty(kScrollPropGetValue, 0, 0));
+        int const First = (int)KeyScroll->SetProperty(kScrollPropGetValue, 0, 0);
         // Deviation: retail reads an uninitialised local for a group outside 0..2 (0x004b21cb);
         // SelectGroup only ever stores 0..2.
         int InfoIds = 0;
@@ -2609,12 +2609,12 @@ void NnPreferences::ProbeModes(int)
     unsigned long VideoMemory = 0;
     DALib::g_Pipeline->QueryDeviceAbility(3, &VideoMemory);
     VideoMemory >>= 20;
-    bBigVram = static_cast<unsigned char>(VideoMemory >= 0x11);
+    bBigVram = (unsigned char)(VideoMemory >= 0x11);
     ModeCount = 0;
     for (int Index = 0; Index < kPrefVideoModeCount; ++Index)
     {
         CycleIndex[Index] = -1;
-        bModeAvail[Index] = static_cast<unsigned char>(
+        bModeAvail[Index] = (unsigned char)(
             FindVideoMode(&Mode, Modes[Index].Width, Modes[Index].Height, Modes[Index].Bpp));
         if (bModeAvail[Index] == 0)
             continue;
@@ -2659,11 +2659,11 @@ void NnPreferences::Revert(bool bApply)
                     if (bModeAvail[Mode] == 0 || Modes[Mode].Width != CurWidth ||
                         Modes[Mode].Height != CurHeight)
                         continue;
-                    if (static_cast<int>(bCur32) != (Modes[Mode].Bpp == 32 ? 1 : 0))
+                    if ((int)bCur32 != (Modes[Mode].Bpp == 32 ? 1 : 0))
                         continue;
                     if (bApply)
                     {
-                        VideoModeCycle->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(CycleIndex[Mode]), 0);
+                        VideoModeCycle->SetProperty(kScrollPropSetValue, (uintptr_t)CycleIndex[Mode], 0);
                         SetSliderOption(0x536, CycleIndex[Mode], Index);
                     }
                     else
@@ -2674,13 +2674,13 @@ void NnPreferences::Revert(bool bApply)
                 continue;
             }
             // The scroll value is widened as a qword; equal skips.
-            unsigned const ScrollValue = static_cast<unsigned>(OptScroll[Index]->SetProperty(kScrollPropGetValue, 0, 0));
-            if (static_cast<double>(static_cast<long long>(ScrollValue)) == static_cast<double>(Snapshot[Index]))
+            unsigned const ScrollValue = (unsigned)OptScroll[Index]->SetProperty(kScrollPropGetValue, 0, 0);
+            if ((double)(long long)ScrollValue == (double)Snapshot[Index])
                 continue;
-            int const Restored = static_cast<int>(Snapshot[Index]);
+            int const Restored = (int)Snapshot[Index];
             if (bApply)
             {
-                OptScroll[Index]->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(Restored), 0);
+                OptScroll[Index]->SetProperty(kScrollPropSetValue, (uintptr_t)Restored, 0);
                 SetSliderOption(Row.Id, Restored, Index);
             }
             else
@@ -2693,9 +2693,9 @@ void NnPreferences::Revert(bool bApply)
         if ((OptToggleText[Index]->Flags & kWin3DVisible) == 0)
             continue;
         // "Less than 0.999" (and unordered) is off; the button and the option get the opposite.
-        int const bOn = static_cast<double>(Snapshot[Index]) >= 0.999 ? 1 : 0;
+        int const bOn = (double)Snapshot[Index] >= 0.999 ? 1 : 0;
         int const State = bOn == 0 ? 1 : 0;
-        OptToggle[Index]->SetProperty(kTogglePropSetState, static_cast<uintptr_t>(State), 0);
+        OptToggle[Index]->SetProperty(kTogglePropSetState, (uintptr_t)State, 0);
         SetToggleOption(Row.Id, State, bApply ? Index : -1);
     }
     StopUiSoundSlot(kUiSoundVoiceTest);
@@ -2715,24 +2715,24 @@ namespace
         if (bGreyed)
         {
             Small->bUseColour = 1;
-            Small->ButtonState = static_cast<unsigned char>(Small->ButtonState & ~kWireButtonEnabled);
+            Small->ButtonState = (unsigned char)(Small->ButtonState & ~kWireButtonEnabled);
         }
         else
         {
             Small->bUseColour = 0;
-            Small->ButtonState = static_cast<unsigned char>(Small->ButtonState | kWireButtonEnabled);
+            Small->ButtonState = (unsigned char)(Small->ButtonState | kWireButtonEnabled);
         }
         Self->OptToggleText[Index]->TextColour = Colour;
         NnButtonControl* const Toggle = Self->OptToggle[Index];
         if (bGreyed)
         {
             Toggle->bUseColour = 1;
-            Toggle->ButtonBits2 = static_cast<unsigned char>(Toggle->ButtonBits2 & ~kButtonEnabled);
+            Toggle->ButtonBits2 = (unsigned char)(Toggle->ButtonBits2 & ~kButtonEnabled);
         }
         else
         {
             Toggle->bUseColour = 0;
-            Toggle->ButtonBits2 = static_cast<unsigned char>(Toggle->ButtonBits2 | kButtonEnabled);
+            Toggle->ButtonBits2 = (unsigned char)(Toggle->ButtonBits2 | kButtonEnabled);
         }
         Self->ScrollTextLeft[Index]->TextColour = Colour;
         Self->ScrollTextRight[Index]->TextColour = Colour;
@@ -2760,7 +2760,7 @@ void NnPreferences::RefreshRows(int Id)
     {
         bool bDisabled = false;
         if (bSeedMode == 0)
-            OptToggle[Index]->ButtonBits2 = static_cast<unsigned char>(OptToggle[Index]->ButtonBits2 | kButtonEnabled);
+            OptToggle[Index]->ButtonBits2 = (unsigned char)(OptToggle[Index]->ButtonBits2 | kButtonEnabled);
         // Only the id and the three bytes are reset; pages 1..3 copy the row.
         Row.Id = -1;
         Row.bSlider = 0;
@@ -2815,7 +2815,7 @@ void NnPreferences::RefreshRows(int Id)
         {
             // A header row is its title only.
             HideControl(OptText[Index]);
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(RowId), Text, 0x40);
+            GetIdsStringWWithRawFallback((unsigned)RowId, Text, 0x40);
             OptTitleText[Index]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
             ShowControl(OptTitleText[Index]);
             continue;
@@ -2826,7 +2826,7 @@ void NnPreferences::RefreshRows(int Id)
         // "Not in game" rows (bDisabledInGame) are greyed while the window is open in game.
         SetOptionRowGreyed(this, Index, Row.bDisabledInGame != 0 && bInGame != 0);
         ShowControl(OptText[Index]);
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(RowId), Text, 0x40);
+        GetIdsStringWWithRawFallback((unsigned)RowId, Text, 0x40);
         OptText[Index]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
 
         FPerfOption* const Option = FindPerfOptionByIds(RowId);
@@ -2835,14 +2835,14 @@ void NnPreferences::RefreshRows(int Id)
             if (Row.bSlider != 0)
             {
                 OptScroll[Index]->SetProperty(
-                    0x38, static_cast<uintptr_t>(static_cast<int>(static_cast<double>(Option->Applied) * 100.0)), 0);
+                    0x38, (uintptr_t)static_cast<int>(static_cast<double>(Option->Applied) * 100.0), 0);
                 ShowControl(OptScroll[Index]);
             }
             else
             {
                 // Only "greater than 0.999" is on.
                 int const bOn = static_cast<double>(Option->Applied) > 0.999 ? 1 : 0;
-                OptToggle[Index]->SetProperty(kTogglePropSetState, static_cast<uintptr_t>(bOn), 0);
+                OptToggle[Index]->SetProperty(kTogglePropSetState, (uintptr_t)bOn, 0);
                 ShowControl(OptToggle[Index]);
                 GetIdsStringWWithRawFallback(bOn != 0 ? 0x65fu : 0x67au, Text, 0x40);
                 OptToggleText[Index]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
@@ -2872,7 +2872,7 @@ void NnPreferences::RefreshRows(int Id)
             SetPosition3(VideoBox, 0.0f, Y2, 0.0f);
             SetPosition3(VideoBox2, 0.0f, Y2, 0.0f);
             SetPosition3(VideoModeText, 0.0f, Y, 0.0f);
-            VideoModeCycle->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(ModeCount - 1));
+            VideoModeCycle->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(ModeCount - 1));
 
             // The current display mode's entry (the last match wins). The original matches the
             // width and the colour depth; the port matches the height too.
@@ -2889,9 +2889,9 @@ void NnPreferences::RefreshRows(int Id)
                 CurHeight = Modes[Mode].Height;
                 SelWidth = Modes[Mode].Width;
                 SelHeight = Modes[Mode].Height;
-                bSel32 = static_cast<unsigned char>(Modes[Mode].Bpp == 32);
+                bSel32 = (unsigned char)(Modes[Mode].Bpp == 32);
                 swprintf(ModeText, 0x40, L"%d x %d", Modes[Mode].Width, Modes[Mode].Height); // 0x005d5190
-                VideoModeCycle->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(CycleIndex[Mode]), 0);
+                VideoModeCycle->SetProperty(kScrollPropSetValue, (uintptr_t)CycleIndex[Mode], 0);
                 bFound = true;
             }
             if (!bFound)
@@ -2901,7 +2901,7 @@ void NnPreferences::RefreshRows(int Id)
                 CurHeight = g_display.height;
                 SelWidth = g_display.width;
                 SelHeight = g_display.height;
-                bSel32 = static_cast<unsigned char>(g_display.color_bpp == 32);
+                bSel32 = (unsigned char)(g_display.color_bpp == 32);
                 swprintf(ModeText, 0x40, L"%d x %d", g_display.width, g_display.height);
                 VideoModeCycle->SetProperty(kScrollPropSetValue, 0, 0);
             }
@@ -2930,13 +2930,13 @@ void NnPreferences::RefreshRows(int Id)
             {
                 SmallButtonText[Index]->TextColour = G_NnPaletteGrey;
                 SmallButton[Index]->bUseColour = 1;
-                SmallButton[Index]->ButtonState = static_cast<unsigned char>(SmallButton[Index]->ButtonState & ~kWireButtonEnabled);
+                SmallButton[Index]->ButtonState = (unsigned char)(SmallButton[Index]->ButtonState & ~kWireButtonEnabled);
             }
             else
             {
                 SmallButtonText[Index]->TextColour = G_NnPaletteCyan;
                 SmallButton[Index]->bUseColour = 0;
-                SmallButton[Index]->ButtonState = static_cast<unsigned char>(SmallButton[Index]->ButtonState | kWireButtonEnabled);
+                SmallButton[Index]->ButtonState = (unsigned char)(SmallButton[Index]->ButtonState | kWireButtonEnabled);
             }
             break;
         }
@@ -2946,14 +2946,14 @@ void NnPreferences::RefreshRows(int Id)
             float const Applied = Option->Applied;
             OptScroll[Index]->SetProperty(kScrollPropSetRange, 0, 3);
             int const Level = static_cast<int>(static_cast<double>(Applied) + static_cast<double>(Applied));
-            OptScroll[Index]->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(Level), 0);
+            OptScroll[Index]->SetProperty(kScrollPropSetValue, (uintptr_t)Level, 0);
             ShowControl(OptScroll[Index]);
             // Jump table 0x004b143c: ids 0x702..0x705. Deviation: retail leaves the buffer as it
             // was for any other level; the port blanks it.
             wchar_t LevelText[0x40];
             LevelText[0] = 0;
-            if (static_cast<unsigned>(Level) <= 3)
-                GetIdsStringWWithRawFallback(0x702u + static_cast<unsigned>(Level), LevelText, 0x40);
+            if ((unsigned)Level <= 3)
+                GetIdsStringWWithRawFallback(0x702 + (unsigned)Level, LevelText, 0x40);
             SmallText[Index]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(LevelText), 0);
             ShowControl(SmallText[Index]);
             break;
@@ -2965,7 +2965,7 @@ void NnPreferences::RefreshRows(int Id)
                 break;
             OptScroll[Index]->SetProperty(kScrollPropSetRange, 8, 0x20);
             float const Count = static_cast<float>(GetMaxSubmittedSounds()); // FUN_005b3860
-            OptScroll[Index]->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(static_cast<int>(Count)), 0);
+            OptScroll[Index]->SetProperty(kScrollPropSetValue, (uintptr_t)static_cast<int>(Count), 0);
             ShowControl(OptScroll[Index]);
             wchar_t CountText[0x40];
             swprintf(CountText, 0x40, L"%1.0f", static_cast<double>(Count)); // 0x005d5048
@@ -2982,7 +2982,7 @@ void NnPreferences::RefreshRows(int Id)
             {
                 FPerfOption* const General = FindPerfOption("general_graphics");
                 OptScroll[Index]->SetProperty(
-                    0x38, static_cast<uintptr_t>(static_cast<int>(static_cast<double>(General->Applied) * 100.0)), 0);
+                    0x38, (uintptr_t)static_cast<int>(static_cast<double>(General->Applied) * 100.0), 0);
             }
             ShowControl(OptScroll[Index]);
             OptText[Index]->SetWidth(NnFloatBits(0x3e3d70a4));
@@ -2995,7 +2995,7 @@ void NnPreferences::RefreshRows(int Id)
             if (Option != nullptr)
                 break;
             HideControl(OptText[Index]);
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(RowId), Text, 0x40);
+            GetIdsStringWWithRawFallback((unsigned)RowId, Text, 0x40);
             OptText[Index]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
             ShowControl(OptText[Index]);
             break;
@@ -3034,7 +3034,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
     ProbeModes(-1);
 
     // A null payload means opened in game (the game is paused).
-    bInGame = static_cast<unsigned char>(Data == nullptr);
+    bInGame = (unsigned char)(Data == nullptr);
     CurGroup = 0;
     G_bNnScreenUp = true;
     if (bInGame != 0)
@@ -3066,7 +3066,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
     SelHeight = 0;
     CurWidth = 0;
     CurHeight = 0;
-    bCur32 = static_cast<unsigned char>(g_display.color_bpp == 32 ? 1 : 0);
+    bCur32 = (unsigned char)(g_display.color_bpp == 32 ? 1 : 0);
     bSel32 = bCur32;
     if (bBigVram == 0 && bCur32 == 1)
     {
@@ -3286,7 +3286,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         SmallButton[Index] = CreateWireButtonControl(
             Name, "ui_select_item", &SmallButtonRow, &SmallButtonExtents, 0, 0, 0, 0, 0);
         memcpy(SmallButton[Index]->Colour, &G_NnPaletteGrey, sizeof(G_NnPaletteGrey));
-        SmallButton[Index]->WireState2 = static_cast<unsigned char>(SmallButton[Index]->WireState2 | kWire2FlushBatchers);
+        SmallButton[Index]->WireState2 = (unsigned char)(SmallButton[Index]->WireState2 | kWire2FlushBatchers);
 
         // {0.32, TY - 0.003f, 0}, 0.18 x 0.03, scale 0.9.
         sprintf(Name, "opt_smallBtnText %d", Index);
@@ -3349,7 +3349,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
     bDirty = 0;
     CancelText->TextColour = G_NnPaletteGrey;
     CancelButton->bUseColour = 1;
-    CancelButton->ButtonState = static_cast<unsigned char>(CancelButton->ButtonState & ~kWireButtonEnabled);
+    CancelButton->ButtonState = (unsigned char)(CancelButton->ButtonState & ~kWireButtonEnabled);
 
     LeaveAudioPage();
     LeaveVideoPage();
@@ -3360,7 +3360,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         Vector const ScrollPosition = {NnFloatBits(0x3ed47ae1), NnFloatBits(0x3e0a3d71), -1.0f};
         KeyScroll = CreateUIScroll("keymap_scroll", &ScrollPosition, NnFloatBits(0x3c75c28f),
                                    NnFloatBits(0x3ec7ae14), 0,
-                                   static_cast<int>(KeyGroups[0].size()), 0xd, 0);
+                                   (int)KeyGroups[0].size(), 0xd, 0);
     }
 
     // The three group tabs, x = float(j * 0.175 - 0.03) in doubles.
@@ -3374,7 +3374,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         GroupButtons[Group] = CreateWireButtonControl(
             Name, "ui_select_item", &TabPosition, &TabExtents, 0, 0, 0, 0, 0xf);
         GroupButtons[Group]->WireState =
-            static_cast<unsigned char>(GroupButtons[Group]->WireState & ~kWirePulseWhileHovered);
+            (unsigned char)(GroupButtons[Group]->WireState & ~kWirePulseWhileHovered);
     }
 
     // The tab captions, 0.125 x 0.0295, scale 0.9.
@@ -3407,7 +3407,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         Vector const ButtonPosition = {NnFloatBits(0x3eae147b), ButtonY, -1.0f};
         KeyBtnRows[Row] = CreateWireButtonControl(
             Name, "ui_select_item", &ButtonPosition, &RowExtents, 0, 0, 0, 0, 0xa);
-        KeyBtnRows[Row]->WireState = static_cast<unsigned char>(KeyBtnRows[Row]->WireState & ~kWirePulseWhileHovered);
+        KeyBtnRows[Row]->WireState = (unsigned char)(KeyBtnRows[Row]->WireState & ~kWirePulseWhileHovered);
 
         // {0.64, BY, -1}.
         sprintf(Name, "IBtn_alt_Row%d", Row);
@@ -3466,7 +3466,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         StaticRows[Row] = CreateWireStaticControl(Name, &StaticPosition, &StaticExtents, 0, 0, 0, 1);
     }
 
-    StaticRows[13]->WireState2 = static_cast<unsigned char>(StaticRows[13]->WireState2 | kWire2FlushBatchers);
+    StaticRows[13]->WireState2 = (unsigned char)(StaticRows[13]->WireState2 | kWire2FlushBatchers);
     FillKeyRows(0);
     LeaveKeyMapPage();
 
@@ -3534,7 +3534,7 @@ bool NnPreferences::Create(Win3D* NewParent, void* Data)
         DialogCancelButton = CreateWireButtonControl(
             "SetKeyCancelBtn", "ui_select_item", &RightPosition, &DialogExtents, 0, 0, 0, 0, 0);
         DialogCancelButton->WireState2 =
-            static_cast<unsigned char>(DialogCancelButton->WireState2 | kWire2FlushBatchers);
+            (unsigned char)(DialogCancelButton->WireState2 | kWire2FlushBatchers);
         DialogButtonText[0] = CreateTextControl("keymap_keyBtnText1", "ButtonText", &LeftPosition, nullptr,
                                                 NnFloatBits(0x3e8a3d71), NnFloatBits(0x3cf5c28f),
                                                 NnFloatBits(0x3fc00000), IDS_CONTINUE, 1, 0, 0);

@@ -113,23 +113,23 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
     float Yaw = 0.0f;
     double Pitch = 0.0;
     bool bSteer = true;
-    if ((GetClientMouseButtons() & 1u) != 1u && !IsMouseFlightLocked())
+    if ((GetClientMouseButtons() & 1) != 1 && !IsMouseFlightLocked())
     {
         // Keys: the clock resets; each non-zero key rate (only an ordered zero skips) times its
         // speed and dt.
         MouseAimTime = 0.0f;
         if (YawKeyRate != 0.0f)
-            Yaw = static_cast<float>(static_cast<double>(YawRotateSpeed) * YawKeyRate *
+            Yaw = (float)((double)YawRotateSpeed * YawKeyRate *
                                      DeltaSeconds);
         if (PitchKeyRate != 0.0f)
-            Pitch = static_cast<double>(PitchRotateSpeed) * PitchKeyRate * DeltaSeconds;
+            Pitch = (double)PitchRotateSpeed * PitchKeyRate * DeltaSeconds;
     }
     else
     {
         // Left button held or mouse flight locked: the clock runs (compared unrounded); under
         // 0.25s (or unordered) nothing steers yet.
         const double Clock = GetClientFrameTimeCapped() + MouseAimTime;
-        MouseAimTime = static_cast<float>(Clock);
+        MouseAimTime = (float)Clock;
         if (!(Clock >= kTurretMouseAimDelay))
         {
             bSteer = false;
@@ -137,15 +137,15 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
         else
         {
             // The cursor's offset from the surface centre, normalised, times speed and dt.
-            const double HalfW = static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) * 0.5f;
-            const double HalfH = static_cast<double>(static_cast<int>(G_RenderSurfaceHeight)) * 0.5f;
+            const double HalfW = (double)(int)G_RenderSurfaceWidth * 0.5f;
+            const double HalfH = (double)(int)G_RenderSurfaceHeight * 0.5f;
             int CursorX = 0;
             int CursorY = 0;
             int CursorZ = 0;
             GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-            Yaw = static_cast<float>((static_cast<double>(CursorX) - HalfW) / HalfW *
+            Yaw = (float)(((double)CursorX - HalfW) / HalfW *
                                      YawRotateSpeed * DeltaSeconds);
-            Pitch = (static_cast<double>(CursorY) - HalfH) / HalfH * PitchRotateSpeed *
+            Pitch = ((double)CursorY - HalfH) / HalfH * PitchRotateSpeed *
                     DeltaSeconds;
         }
     }
@@ -154,22 +154,22 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
     if (bSteer && (Yaw != 0.0f || Pitch != 0.0))
     {
         // Yaw target (+0x110), wrapped into [0, 2*pi] by moving the current yaw (+0x10c) along.
-        const double YawTarget = static_cast<double>(Yaw) + TargetYaw;
-        TargetYaw = static_cast<float>(YawTarget);
+        const double YawTarget = (double)Yaw + TargetYaw;
+        TargetYaw = (float)YawTarget;
         if (YawTarget > kTurretYawWrap)
         {
-            TargetYaw = static_cast<float>(YawTarget - kTurretYawWrap);
-            this->Yaw = static_cast<float>(static_cast<double>(this->Yaw) - kTurretYawWrap);
+            TargetYaw = (float)(YawTarget - kTurretYawWrap);
+            this->Yaw = (float)((double)this->Yaw - kTurretYawWrap);
         }
         else if (YawTarget < 0.0)
         {
-            TargetYaw = static_cast<float>(YawTarget + kTurretYawWrap);
-            this->Yaw = static_cast<float>(static_cast<double>(this->Yaw) + kTurretYawWrap);
+            TargetYaw = (float)(YawTarget + kTurretYawWrap);
+            this->Yaw = (float)((double)this->Yaw + kTurretYawWrap);
         }
 
         // Pitch target (+0x118), clamped to +/- pi/3.
         const double PitchTarget = Pitch + TargetPitch;
-        TargetPitch = static_cast<float>(PitchTarget);
+        TargetPitch = (float)PitchTarget;
         if (PitchTarget > kTurretPitchLimit)
             TargetPitch = kTurretPitchLimit;
         else if (PitchTarget < kTurretPitchLimitNeg)
@@ -178,7 +178,7 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
 
     // Ease the current angles towards the targets by dt * accel_speed; over 1.0f they snap.
     {
-        const double Ease = static_cast<double>(DeltaSeconds) * AccelSpeed;
+        const double Ease = (double)DeltaSeconds * AccelSpeed;
         if (Ease > 1.0f)
         {
             this->Yaw = TargetYaw;
@@ -186,10 +186,10 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
         }
         else
         {
-            this->Yaw = static_cast<float>(
-                (static_cast<double>(TargetYaw) - this->Yaw) * Ease + this->Yaw);
-            this->Pitch = static_cast<float>(
-                (static_cast<double>(TargetPitch) - this->Pitch) * Ease + this->Pitch);
+            this->Yaw = (float)(
+                ((double)TargetYaw - this->Yaw) * Ease + this->Yaw);
+            this->Pitch = (float)(
+                ((double)TargetPitch - this->Pitch) * Ease + this->Pitch);
         }
     }
 
@@ -197,28 +197,28 @@ bool FTurretCamera::ComputeView(Transform* OutView, float DeltaSeconds, bool)
     Matrix M;
     M = *ShipRot;
     {
-        const double Angle = -static_cast<double>(this->Yaw);
-        const float CosA = static_cast<float>(cos(Angle));
+        const double Angle = -(double)this->Yaw;
+        const float CosA = (float)cos(Angle);
         const double SinA = sin(Angle);
         for (int Row = 0; Row < 3; ++Row)
         {
             const double A = M.E[Row][0];
             const double C = M.E[Row][2];
-            M.E[Row][0] = static_cast<float>(static_cast<double>(CosA) * A - SinA * C);
-            M.E[Row][2] = static_cast<float>(A * SinA + static_cast<double>(CosA) * C);
+            M.E[Row][0] = (float)((double)CosA * A - SinA * C);
+            M.E[Row][2] = (float)(A * SinA + (double)CosA * C);
         }
     }
     // Then by -pitch (columns 1 and 2).
     {
-        const double Angle = -static_cast<double>(this->Pitch);
-        const float CosB = static_cast<float>(cos(Angle));
+        const double Angle = -(double)this->Pitch;
+        const float CosB = (float)cos(Angle);
         const double SinB = sin(Angle);
         for (int Row = 0; Row < 3; ++Row)
         {
             const double B = M.E[Row][1];
             const double C = M.E[Row][2];
-            M.E[Row][1] = static_cast<float>(static_cast<double>(CosB) * B + SinB * C);
-            M.E[Row][2] = static_cast<float>(static_cast<double>(CosB) * C - B * SinB);
+            M.E[Row][1] = (float)((double)CosB * B + SinB * C);
+            M.E[Row][2] = (float)((double)CosB * C - B * SinB);
         }
     }
 

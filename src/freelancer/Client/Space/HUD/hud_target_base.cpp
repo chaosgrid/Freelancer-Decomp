@@ -141,7 +141,7 @@ namespace
     // The product of an 8-bit integer and a float is exact in double, and ftol truncates.
     int DimChromeByte(unsigned char Byte)
     {
-        return static_cast<int>(static_cast<double>(Byte) * static_cast<double>(kViewWireDim));
+        return (int)((double)Byte * (double)kViewWireDim);
     }
 }
 
@@ -293,12 +293,12 @@ void FHudSpherePick::Setup(Vector const* From, Vector const* To)
     Dir.x = To->x - Origin.x;
     Dir.y = To->y - Origin.y;
     Dir.z = To->z - Origin.z;
-    double const Inverse = 1.0 / sqrt(static_cast<double>(Dir.x) * Dir.x +
-                                      static_cast<double>(Dir.y) * Dir.y +
-                                      static_cast<double>(Dir.z) * Dir.z);
-    Dir.x = static_cast<float>(Inverse * Dir.x);
-    Dir.y = static_cast<float>(Inverse * Dir.y);
-    Dir.z = static_cast<float>(Inverse * Dir.z);
+    double const Inverse = 1.0 / sqrt((double)Dir.x * Dir.x +
+                                      (double)Dir.y * Dir.y +
+                                      (double)Dir.z * Dir.z);
+    Dir.x = (float)(Inverse * Dir.x);
+    Dir.y = (float)(Inverse * Dir.y);
+    Dir.z = (float)(Inverse * Dir.z);
     Field18 = -1.0f;
     HitCount = 0;
     Field50 = -1;
@@ -431,7 +431,7 @@ bool HudIsMousePickBlocked()
         return true;
     }
     // Docked (FUN_004c4810).
-    if ((GetPlayerBaseIdRetail() & 0x3fffffffu) != 0)
+    if ((GetPlayerBaseIdRetail() & 0x3fffffff) != 0)
     {
         return false;
     }
@@ -461,25 +461,25 @@ unsigned long* HudDamageColorArgb(unsigned long* OutArgb, float Damage)
     }
     if (Damage < 0.5f)
     {
-        *OutArgb = 0xff4080ffu; // bytes ff, 80, 40, ff
+        *OutArgb = 0xff4080ff; // bytes ff, 80, 40, ff
         return OutArgb;
     }
     if (!(Damage > 0.75f))
     {
-        *OutArgb = 0xff4040ffu; // bytes ff, 40, 40, ff
+        *OutArgb = 0xff4040ff; // bytes ff, 40, 40, ff
         return OutArgb;
     }
 
     // The pulse phase is rounded to float, then flipped by the direction byte; R = ftol(255 * t)
     // and G = ftol(R * t) are computed in double.
     float const Phase = NnUiPulsePhaseNorm();
-    double const Level = (NnUiPulseDirection() != 0) ? 1.0 - static_cast<double>(Phase)
-                                                      : static_cast<double>(Phase);
-    unsigned char const Red = static_cast<unsigned char>(static_cast<int>(255.0 * Level));
+    double const Level = (NnUiPulseDirection() != 0) ? 1.0 - (double)Phase
+                                                      : (double)Phase;
+    unsigned char const Red = (unsigned char)(int)(255.0 * Level);
     unsigned char const Green =
-        static_cast<unsigned char>(static_cast<int>(static_cast<double>(Red) * Level));
-    *OutArgb = 0xff000000u | (static_cast<unsigned long>(Green) << 16) |
-               (static_cast<unsigned long>(Green) << 8) | static_cast<unsigned long>(Red);
+        (unsigned char)(int)((double)Red * Level);
+    *OutArgb = 0xff000000 | ((unsigned long)Green << 16) |
+               ((unsigned long)Green << 8) | (unsigned long)Red;
     return OutArgb;
 }
 
@@ -497,18 +497,18 @@ int* HudProjectScreenRect(int* OutRect4, Vector const* A, Vector const* B)
 
     int Left = 0;
     int Top = 0;
-    if (static_cast<unsigned char>(Camera->Project(&X, &Y, &Z, A)) != 0)
+    if ((unsigned char)Camera->Project(&X, &Y, &Z, A) != 0)
     {
-        Left = static_cast<int>(X);
-        Top = static_cast<int>(Y);
+        Left = (int)X;
+        Top = (int)Y;
     }
 
     int Right = 0;
     int Bottom = 0;
-    if (static_cast<unsigned char>(Camera->Project(&X, &Y, &Z, B)) != 0)
+    if ((unsigned char)Camera->Project(&X, &Y, &Z, B) != 0)
     {
-        Right = static_cast<int>(X);
-        Bottom = static_cast<int>(Y);
+        Right = (int)X;
+        Bottom = (int)Y;
     }
 
     OutRect4[0] = Left;
@@ -595,7 +595,7 @@ bool HudIsUnvisitedSolar(CSimple const* Object)
     unsigned char const OwnVisit = static_cast<CSolar const*>(Object)->GetVisitValue();
     unsigned char MapFlags = 0;
     GetPlayerVisitFlagsRetail(Object->Id, &MapFlags, 0, 0);
-    return ((MapFlags | OwnVisit) & 1u) == 0;
+    return ((MapFlags | OwnVisit) & 1) == 0;
 }
 
 unsigned char HudObjectVisitFlags(CObject const* Object)
@@ -609,7 +609,7 @@ unsigned char HudObjectVisitFlags(CObject const* Object)
     unsigned char const OwnVisit = Solar->GetVisitValue();
     unsigned char MapFlags = 0;
     GetPlayerVisitFlagsRetail(Solar->Id, &MapFlags, 0, 0);
-    return static_cast<unsigned char>(MapFlags | OwnVisit);
+    return (unsigned char)(MapFlags | OwnVisit);
 }
 
 unsigned HudObjectTypeIds(CSimple const* Object)
@@ -646,7 +646,7 @@ namespace
     // (FHudWideText::Reserve, font_string.cpp), which retail inlines.
     void HudWideTextAssign(FHudWideText* Out, wchar_t const* Source, size_t Length)
     {
-        Out->Reserve(static_cast<unsigned>(Length + 1));
+        Out->Reserve((unsigned)(Length + 1));
         wcsncpy(Out->Text, Source, Length);
         Out->Text[Length] = 0;
     }
@@ -690,7 +690,7 @@ namespace
             return;
         }
         wchar_t Count[0x80];
-        swprintf(Count, 0x80, L" (%d)", static_cast<int>(Units));
+        swprintf(Count, 0x80, L" (%d)", (int)Units);
         wcscat(G_NnTextScratchB, Count);
     }
 
@@ -742,7 +742,7 @@ unsigned GetObjectIdsName(CObject const* Object)
     if (IsObjectClass(Object, CObject::ClassShip))
     {
         // No null test on Archetype, as retail.
-        return static_cast<unsigned>(Object->Archetype->IdsName);
+        return (unsigned)Object->Archetype->IdsName;
     }
     return static_cast<CSimple const*>(Object)->get_name();
 }
@@ -775,7 +775,7 @@ unsigned GetShipPilotName(CObject const* Object, FHudWideText* Out)
     {
         return 0;
     }
-    return static_cast<unsigned>(wcslen(Out->Text));
+    return (unsigned)wcslen(Out->Text);
 }
 
 void NavMapSectorName(Vector const* Pos, wchar_t* Out)
@@ -882,17 +882,17 @@ bool HudTradelaneCaption(CSimple const* Object, wchar_t* Out, int Capacity)
     G_HudObjectsMath->TransformMatrix(Axis, Orientation, Back); // vt+0x2c
     // Inline, not FUN_00410190: the reciprocal stays in double. X and Y are rounded to float;
     // Z is too, but the unrounded product feeds the plane offset.
-    double const Inverse = 1.0 / sqrt(static_cast<double>(Axis.x) * Axis.x +
-                                      static_cast<double>(Axis.y) * Axis.y +
-                                      static_cast<double>(Axis.z) * Axis.z);
-    float const NormalX = static_cast<float>(Axis.x * Inverse);
-    float const NormalY = static_cast<float>(Axis.y * Inverse);
+    double const Inverse = 1.0 / sqrt((double)Axis.x * Axis.x +
+                                      (double)Axis.y * Axis.y +
+                                      (double)Axis.z * Axis.z);
+    float const NormalX = (float)(Axis.x * Inverse);
+    float const NormalY = (float)(Axis.y * Inverse);
     double const NormalZExact = Inverse * Axis.z;
-    float const NormalZ = static_cast<float>(NormalZExact);
+    float const NormalZ = (float)NormalZExact;
     Vector const& RingPos = Object->WorldPosition;
-    float const PlaneOffset = static_cast<float>(
-        -(NormalZExact * RingPos.z + static_cast<double>(NormalY) * RingPos.y +
-          static_cast<double>(NormalX) * RingPos.x));
+    float const PlaneOffset = (float)(
+        -(NormalZExact * RingPos.z + (double)NormalY * RingPos.y +
+          (double)NormalX * RingPos.x));
 
     // The player's side of that plane.
     Vector const PlayerPos = Player->get_position();
@@ -940,7 +940,7 @@ bool HudTradelaneCaption(CSimple const* Object, wchar_t* Out, int Capacity)
     // (signed compare).
     wchar_t Text[0x100];
     GetIdsStringWWithRawFallback(First, Text, 0xff);
-    int const FirstLength = static_cast<int>(wcslen(Text)) + 2;
+    int const FirstLength = (int)wcslen(Text) + 2;
     if (FirstLength >= Capacity)
     {
         return false;
@@ -948,7 +948,7 @@ bool HudTradelaneCaption(CSimple const* Object, wchar_t* Out, int Capacity)
     wcscpy(Out, Text);
     wcscat(Out, L"->"); // DAT_005cef58
     GetIdsStringWWithRawFallback(Second, Text, 0xff);
-    if (static_cast<int>(wcslen(Text)) + FirstLength >= Capacity)
+    if ((int)wcslen(Text) + FirstLength >= Capacity)
     {
         return false;
     }
@@ -994,7 +994,7 @@ bool HudBuildObjectCaption(CSimple const* Object, FHudWideText* Out, int Mode,
 
     // The faction of the object's reputation instance (+0x104).
     CEqObj const* const EqObj = static_cast<CEqObj const*>(Object);
-    int const VibeId = static_cast<int>(EqObj->VibeId);
+    int const VibeId = (int)EqObj->VibeId;
     unsigned Affiliation = 0;
     if (Reputation::Vibe::GetAffiliation(VibeId, Affiliation, false) != 0 ||
         Affiliation == kNoAffiliation)
@@ -1055,7 +1055,7 @@ bool HudBuildObjectCaption(CSimple const* Object, FHudWideText* Out, int Mode,
                 }
                 else
                 {
-                    if (bNoName1 && ShortName != 0 && ShortName != 0xffffffffu &&
+                    if (bNoName1 && ShortName != 0 && ShortName != 0xffffffff &&
                         bFactionShortName)
                     {
                         wchar_t Short[0x80];
@@ -1122,7 +1122,7 @@ bool HudBuildObjectCaption(CSimple const* Object, FHudWideText* Out, int Mode,
                     FClientGameobj* Scan = nullptr;
                     for (;;)
                     {
-                        int Kind = static_cast<int>(EClientGameobjKind::Solar); // re-stored every pass, as retail
+                        int Kind = (int)EClientGameobjKind::Solar; // re-stored every pass, as retail
                         Scan = Scan != nullptr ? Scan->ListNext : ClientObjDb_GetKindHead(&Kind);
                         if (Scan == nullptr)
                         {
@@ -1359,21 +1359,21 @@ void HudTargetBase::SetViewObject(IObjRW* Target)
     Reach.x = Bounds.Max.x - ViewCenter.x;
     Reach.y = Bounds.Max.y - ViewCenter.y;
     Reach.z = Bounds.Max.z - ViewCenter.z;
-    ViewRadius = static_cast<float>(Vec3Length(&Reach));
+    ViewRadius = (float)Vec3Length(&Reach);
 
     // The X span wins only when strictly larger (NaN takes Z); * 0.5 is DAT_005c75e8, double.
     float const SpanX = Bounds.Max.x - Bounds.Min.x;
     float const SpanZ = Bounds.Max.z - Bounds.Min.z;
     float const Span = (SpanX > SpanZ) ? SpanX : SpanZ;
-    ViewRadius = static_cast<float>(static_cast<double>(Span) * 0.5);
+    ViewRadius = (float)((double)Span * 0.5);
 
     // The chrome colour DAT_00679bb4 dimmed to 70 % per byte (byte 0 clamped inline,
     // bytes 1..3 through FUN_004104c0), packed as byte3 << 24 | byte0 << 16 | byte1 << 8 | byte2.
     unsigned char const* const Chrome = G_HudChromeColorRgba;
-    unsigned const Byte0 = static_cast<unsigned>(ClampByte(DimChromeByte(Chrome[0])));
-    unsigned const Byte1 = static_cast<unsigned>(ClampByte(DimChromeByte(Chrome[1])));
-    unsigned const Byte2 = static_cast<unsigned>(ClampByte(DimChromeByte(Chrome[2])));
-    unsigned const Byte3 = static_cast<unsigned>(ClampByte(DimChromeByte(Chrome[3])));
+    unsigned const Byte0 = (unsigned)ClampByte(DimChromeByte(Chrome[0]));
+    unsigned const Byte1 = (unsigned)ClampByte(DimChromeByte(Chrome[1]));
+    unsigned const Byte2 = (unsigned)ClampByte(DimChromeByte(Chrome[2]));
+    unsigned const Byte3 = (unsigned)ClampByte(DimChromeByte(Chrome[3]));
     unsigned const Tag = (Byte3 << 24) | (Byte0 << 16) | (Byte1 << 8) | Byte2;
 
     // get_index again; the renderer LODs pinned to 3 while the cache is built, then put back
@@ -1462,10 +1462,10 @@ namespace
     // The part tag both colouring passes build from a colour's four memory bytes.
     unsigned PackPartTag(unsigned long Colour)
     {
-        unsigned const Byte0 = static_cast<unsigned>(Colour & 0xffu);
-        unsigned const Byte1 = static_cast<unsigned>((Colour >> 8) & 0xffu);
-        unsigned const Byte2 = static_cast<unsigned>((Colour >> 16) & 0xffu);
-        unsigned const Byte3 = static_cast<unsigned>((Colour >> 24) & 0xffu);
+        unsigned const Byte0 = (unsigned)(Colour & 0xff);
+        unsigned const Byte1 = (unsigned)((Colour >> 8) & 0xff);
+        unsigned const Byte2 = (unsigned)((Colour >> 16) & 0xff);
+        unsigned const Byte3 = (unsigned)((Colour >> 24) & 0xff);
         return (Byte3 << 24) | (Byte0 << 16) | (Byte1 << 8) | Byte2;
     }
 
@@ -1501,24 +1501,24 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
     // quirk: it subtracts the width term still on the FPU stack). The products and sums stay in
     // double, as on the x87 stack.
     int const* const Screen = Win3DGetCamera()->Viewport;
-    double const ScreenWidth = static_cast<double>(Screen[2] - Screen[0] + 1);
-    double const WidthInset = static_cast<double>(Right - Left) * 0.125;
-    double const HeightInset = static_cast<double>(Bottom - Top) * 0.125;
+    double const ScreenWidth = (double)(Screen[2] - Screen[0] + 1);
+    double const WidthInset = (double)(Right - Left) * 0.125;
+    double const HeightInset = (double)(Bottom - Top) * 0.125;
     int const ShiftedLeft =
-        static_cast<int>(ScreenWidth * static_cast<double>(ScreenShift) + static_cast<double>(Left));
+        (int)(ScreenWidth * (double)ScreenShift + (double)Left);
     int const ShiftedRight =
-        static_cast<int>(ScreenWidth * static_cast<double>(ScreenShift) + static_cast<double>(Right));
+        (int)(ScreenWidth * (double)ScreenShift + (double)Right);
     int Viewport[4];
-    Viewport[0] = static_cast<int>(static_cast<double>(ShiftedLeft) + WidthInset);
-    Viewport[1] = static_cast<int>(HeightInset + static_cast<double>(Top));
-    Viewport[2] = static_cast<int>(static_cast<double>(ShiftedRight) - WidthInset);
-    Viewport[3] = static_cast<int>(static_cast<double>(Bottom) - WidthInset);
+    Viewport[0] = (int)((double)ShiftedLeft + WidthInset);
+    Viewport[1] = (int)(HeightInset + (double)Top);
+    Viewport[2] = (int)((double)ShiftedRight - WidthInset);
+    Viewport[3] = (int)((double)Bottom - WidthInset);
     ViewCamera.SetViewportEx(Viewport, 1);
 
     // DAT_00674b08 -- 1 / tan(35 degrees), computed once (bit 0 of DAT_00674b0c); the degree
     // factor 0.0174533f is DAT_005c77f4.
-    static float const InvTanHalfFov = static_cast<float>(
-        1.0 / tan(static_cast<double>(kViewHalfFovX) * static_cast<double>(0.0174533f)));
+    static float const InvTanHalfFov = (float)(
+        1.0 / tan((double)kViewHalfFovX * (double)0.0174533f));
     ViewCamera.SetHalfFovX(kViewHalfFovX);
 
     IObjRW* const Viewed = WatchedObject(ViewObject);
@@ -1526,9 +1526,9 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
     if (!bFixedOrbit)
     {
         // ViewRadius * 1.1 (DAT_005d8468) / tan(35) away from the object's centre.
-        float const Distance = static_cast<float>(static_cast<double>(InvTanHalfFov) *
-                                                  static_cast<double>(ViewRadius) *
-                                                  static_cast<double>(1.1f));
+        float const Distance = (float)((double)InvTanHalfFov *
+                                                  (double)ViewRadius *
+                                                  (double)1.1f);
         Win3DIdentityRotation3x3(&Xform.Rotation);
         Xform.Translation = {0.0f, 0.0f, 0.0f};
 
@@ -1571,20 +1571,20 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         Transform const* const ObjectXform = &Viewed->get_transform();
         Xform.Rotation = ObjectXform->Rotation;
         Xform.Translation = {0.0f, 0.0f, 0.0f};
-        double const Angle = static_cast<double>(-1.57079637f);
+        double const Angle = (double)(-1.57079637f);
         double const Cos = cos(Angle);
         double const Sin = sin(Angle);
         for (int Row = 0; Row < 3; ++Row)
         {
-            double const M1 = static_cast<double>(Xform.Rotation.E[Row][1]);
-            double const M2 = static_cast<double>(Xform.Rotation.E[Row][2]);
-            Xform.Rotation.E[Row][1] = static_cast<float>(M1 * Cos + Sin * M2);
-            Xform.Rotation.E[Row][2] = static_cast<float>(Cos * M2 - M1 * Sin);
+            double const M1 = (double)Xform.Rotation.E[Row][1];
+            double const M2 = (double)Xform.Rotation.E[Row][2];
+            Xform.Rotation.E[Row][1] = (float)(M1 * Cos + Sin * M2);
+            Xform.Rotation.E[Row][2] = (float)(Cos * M2 - M1 * Sin);
         }
 
-        float const Distance = static_cast<float>(static_cast<double>(InvTanHalfFov) *
-                                                  static_cast<double>(ViewRadius) *
-                                                  static_cast<double>(1.1f));
+        float const Distance = (float)((double)InvTanHalfFov *
+                                                  (double)ViewRadius *
+                                                  (double)1.1f);
         // Slot 4 (+0x10) through DAT_00674b1c directly (FUN_004e7090 inlined).
         Transform const* const ViewXform = &Viewed->get_transform();
         Vector Center;
@@ -1641,14 +1641,14 @@ void HudTargetBase::ColourGroupParts()
             Colour = *HudDamageColorArgb(&Damaged, Damage);
         }
 
-        unsigned long const Dim0 = static_cast<unsigned long>(
-            ClampByte(DimChromeByte(static_cast<unsigned char>(Colour))));
-        unsigned long const Dim1 = static_cast<unsigned long>(
-            ClampByte(DimChromeByte(static_cast<unsigned char>(Colour >> 8))));
-        unsigned long const Dim2 = static_cast<unsigned long>(
-            ClampByte(DimChromeByte(static_cast<unsigned char>(Colour >> 16))));
-        unsigned long const Dim3 = static_cast<unsigned long>(
-            ClampByte(DimChromeByte(static_cast<unsigned char>(Colour >> 24))));
+        unsigned long const Dim0 = (unsigned long)(
+            ClampByte(DimChromeByte((unsigned char)Colour)));
+        unsigned long const Dim1 = (unsigned long)(
+            ClampByte(DimChromeByte((unsigned char)(Colour >> 8))));
+        unsigned long const Dim2 = (unsigned long)(
+            ClampByte(DimChromeByte((unsigned char)(Colour >> 16))));
+        unsigned long const Dim3 = (unsigned long)(
+            ClampByte(DimChromeByte((unsigned char)(Colour >> 24))));
         Colour = Dim0 | (Dim1 << 8) | (Dim2 << 16) | (Dim3 << 24);
 
         // The sub-target pulses (FUN_00561f20) unless the mouse may not pick.
@@ -1773,10 +1773,10 @@ void HudTargetBase::UpdateSubTargetToolTip()
             Info.CaptionW[0] = 0;
         }
         Info.bLive = 0;
-        Info.Ids = static_cast<int>(SubTargetId);
+        Info.Ids = (int)SubTargetId;
 
         size_t const Length = wcslen(Text);
-        unsigned const Need = static_cast<unsigned>(Length + 1);
+        unsigned const Need = (unsigned)(Length + 1);
         if (Need > Info.CaptionCapacity)
         {
             // FUN_004142a0
@@ -1803,8 +1803,8 @@ void HudTargetBase::UpdateSubTargetToolTip()
     Info.Ids = -1;
     Info.AuxField = 0;
     Info.bLive = 0;
-    Info.Ids = static_cast<int>(SubTargetId);
-    Info.IdsAlt = static_cast<int>(Ids);
+    Info.Ids = (int)SubTargetId;
+    Info.IdsAlt = (int)Ids;
     NnToolTipFeedHover(&Info);
 }
 
@@ -1829,8 +1829,8 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
     CEqObj* const EqObj = static_cast<CEqObj*>(Object);
 
     // The view camera's unprojection of (X, Y) (slot 0x38), offset by its position (slot 0x0c).
-    float const ScreenX = static_cast<float>(X);
-    float const ScreenY = static_cast<float>(Y);
+    float const ScreenX = (float)X;
+    float const ScreenY = (float)Y;
     ICamera* const Camera = AsCamera(&ViewCamera);
     Vector Unprojected;
     Camera->Unproject(&Unprojected, ScreenX, ScreenY);
@@ -1845,10 +1845,10 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
     // direction the WinControl face's HitTest (slot 4) takes.
     FSpaceCamera const* const UiCamera = Win3DGetCamera();
     Vector Near;
-    Near.x = static_cast<float>((static_cast<double>(ScreenX) - UiCamera->ScreenCenterX) *
-                                (static_cast<double>(UiCamera->ZNear) / UiCamera->XScale));
-    Near.y = static_cast<float>((static_cast<double>(ScreenY) - UiCamera->ScreenCenterY) *
-                                (static_cast<double>(UiCamera->ZNear) / UiCamera->YScale));
+    Near.x = (float)(((double)ScreenX - UiCamera->ScreenCenterX) *
+                                ((double)UiCamera->ZNear / UiCamera->XScale));
+    Near.y = (float)(((double)ScreenY - UiCamera->ScreenCenterY) *
+                                ((double)UiCamera->ZNear / UiCamera->YScale));
     Near.z = -UiCamera->ZNear;
     Matrix Orientation;
     Orientation = UiCamera->World;
@@ -1874,7 +1874,7 @@ unsigned HudTargetBase::PickSubTarget(int X, int Y, unsigned short* OutSubId, in
             Pick.Test(Attached->GetRootIndex(), kSubTargetPickSlack))
         {
             *OutSubId = Equip->Id;
-            Result = static_cast<unsigned>(Equip->Arch->IdsName);
+            Result = (unsigned)Equip->Arch->IdsName;
             CELauncher* const Launcher = CELauncher::cast(Equip);
             *OutCount = (Launcher != nullptr) ? Launcher->GetAmmoCount() : 1;
         }

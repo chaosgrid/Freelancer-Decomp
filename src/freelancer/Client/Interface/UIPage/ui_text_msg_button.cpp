@@ -66,11 +66,11 @@ void UiTextMsgButton::SetPosition(Vector const* NewPosition)
     Half.z = 0.0f;
     Vector Centre;
     Math->TransformMatrix(Centre, Orientation, Half);
-    double const SumX = static_cast<double>(Centre.x) + NewPosition->x;
-    double const SumY = static_cast<double>(Centre.y) + NewPosition->y;
+    double const SumX = (double)Centre.x + NewPosition->x;
+    double const SumY = (double)Centre.y + NewPosition->y;
     double const Scale = -1.0 / NewPosition->z;
-    Offset.x = static_cast<float>(SumX * Scale - NewPosition->x);
-    Offset.y = static_cast<float>(SumY * Scale - NewPosition->y);
+    Offset.x = (float)(SumX * Scale - NewPosition->x);
+    Offset.y = (float)(SumY * Scale - NewPosition->y);
     Offset.z = -1.0f - NewPosition->z;
     BaseRichTextWin::SetPosition(NewPosition);
 }
@@ -102,7 +102,7 @@ void UiTextMsgButton::ApplyCaptionLayout()
     StyleNode Style(kTextStyleButton);
     AppendNode(Style);
 
-    TRANode Tra(CaptionAttrs, 0xffffff00u, 0u);
+    TRANode Tra(CaptionAttrs, 0xffffff00, 0);
     AppendNode(Tra);
 
     RDLRefNode TextRef(TextBodyList);
@@ -128,7 +128,7 @@ bool UiTextMsgButton::Create(Win3D* NewParent, void* Data)
         if (Payload->ExtraId != 0)
         {
             // Appends, with no trailing-paragraph trim here.
-            LoadIdsIntoRdl(static_cast<unsigned>(Payload->ExtraId), TextBodyList);
+            LoadIdsIntoRdl((unsigned)Payload->ExtraId, TextBodyList);
         }
         else
         {
@@ -172,9 +172,9 @@ void UiTextMsgButton::Draw()
     {
         if (bHovered)
         {
-            unsigned char const R = static_cast<unsigned char>(PulseArgb & 0xff);
-            unsigned char const G = static_cast<unsigned char>((PulseArgb >> 8) & 0xff);
-            unsigned char const B = static_cast<unsigned char>((PulseArgb >> 16) & 0xff);
+            unsigned char const R = (unsigned char)(PulseArgb & 0xff);
+            unsigned char const G = (unsigned char)((PulseArgb >> 8) & 0xff);
+            unsigned char const B = (unsigned char)((PulseArgb >> 16) & 0xff);
             if (Attrs[1] != R || Attrs[2] != G || Attrs[3] != B)
             {
                 Attrs[1] = R;
@@ -183,13 +183,13 @@ void UiTextMsgButton::Draw()
                 bRelayout = true;
             }
         }
-        else if (((CaptionAttrs.Packed ^ G_UiTextMsgButtonIdleAttrs.Packed) & 0xffffff00u) != 0)
+        else if (((CaptionAttrs.Packed ^ G_UiTextMsgButtonIdleAttrs.Packed) & 0xffffff00) != 0)
         {
             CaptionAttrs = G_UiTextMsgButtonIdleAttrs;
             bRelayout = true;
         }
     }
-    else if (((CaptionAttrs.Packed ^ G_UiTextMsgButtonInactiveAttrs.Packed) & 0xffffff00u) != 0)
+    else if (((CaptionAttrs.Packed ^ G_UiTextMsgButtonInactiveAttrs.Packed) & 0xffffff00) != 0)
     {
         CaptionAttrs = G_UiTextMsgButtonInactiveAttrs;
         bRelayout = true;
@@ -223,7 +223,7 @@ bool UiTextMsgButton::MouseEvent(FWin3DMouseEvent const* Event)
     if (bInteractive == 0)
         return false;
     if (Parent != nullptr)
-        Parent->ProcessMessage(kWinMsgCommand, static_cast<unsigned>(MessageArg), 0u);
+        Parent->ProcessMessage(kWinMsgCommand, (unsigned)MessageArg, 0);
     return true;
 }
 

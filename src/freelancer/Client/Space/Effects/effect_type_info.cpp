@@ -188,13 +188,13 @@ bool LoadEffectTypeSection(INI_Reader* Reader)
             {
                 char const* Value = Reader->get_value_string();
                 Current->VisibilityOffscreen =
-                    static_cast<unsigned char>(_stricmp(Value, "EXIST_OFFSCREEN") == 0 ? 1 : 0);
+                    (unsigned char)(_stricmp(Value, "EXIST_OFFSCREEN") == 0 ? 1 : 0);
             }
             else if (Reader->is_value("update"))
             {
                 char const* Value = Reader->get_value_string();
                 Current->UpdateOffscreen =
-                    static_cast<unsigned char>(_stricmp(Value, "UPDATE_OFFSCREEN") == 0 ? 1 : 0);
+                    (unsigned char)(_stricmp(Value, "UPDATE_OFFSCREEN") == 0 ? 1 : 0);
             }
             else if (Reader->is_value("run_time"))
                 Current->RunTime = Reader->get_value_float(0);
@@ -232,12 +232,12 @@ bool LoadEffectLodSection(INI_Reader* Reader)
 
     char const* TypeName = Reader->get_value_string();
     unsigned Lod = 1;
-    for (Lod = 1; Lod < static_cast<unsigned>(kEffectLodTypeCount); ++Lod)
+    for (Lod = 1; Lod < (unsigned)kEffectLodTypeCount; ++Lod)
     {
         if (_stricmp(TypeName, kEffectLodIniNames[Lod]) == 0)
             break;
     }
-    if (Lod >= static_cast<unsigned>(kEffectLodTypeCount))
+    if (Lod >= (unsigned)kEffectLodTypeCount)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: invalid LOD type (%s)",
               "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x69, TypeName);
@@ -265,17 +265,17 @@ bool LoadEffectLodSection(INI_Reader* Reader)
 bool FEffectLodSizes::RowBlend(ICamera* Cam, float Distance, float Radius, float* OutBlend) const
 {
     // FUN_0042da00. Only a distance strictly below the double 1e-5 gives 1.0 straight away.
-    if (static_cast<double>(Distance) < 1e-05)
+    if ((double)Distance < 1e-05)
     {
         *OutBlend = 1.0f;
         return true;
     }
 
     // Slot +0x2c first (rounded to float), then slot +0x20 times it; the rest unrounded.
-    float const XScale = static_cast<float>(Cam->GetXScaleOverNear());
+    float const XScale = (float)Cam->GetXScaleOverNear();
     double const ZNear = Cam->GetZNear();
     double const ScreenSize =
-        (static_cast<double>(Radius) / Distance) * (ZNear * static_cast<double>(XScale));
+        ((double)Radius / Distance) * (ZNear * (double)XScale);
 
     // At or below min_screen_size (or NaN) the effect is not drawn.
     if (!(ScreenSize > MinScreenSize))
@@ -286,7 +286,7 @@ bool FEffectLodSizes::RowBlend(ICamera* Cam, float Distance, float Radius, float
 
     // Clamped to [0, 1].
     double Blend = (ScreenSize - MinLodScreenSize) /
-                   (static_cast<double>(MaxLodScreenSize) - MinLodScreenSize);
+                   ((double)MaxLodScreenSize - MinLodScreenSize);
     if (Blend > 1.0)
     {
         *OutBlend = 1.0f;
@@ -294,7 +294,7 @@ bool FEffectLodSizes::RowBlend(ICamera* Cam, float Distance, float Radius, float
     }
     if (Blend < 0.0)
         Blend = 0.0;
-    *OutBlend = static_cast<float>(Blend);
+    *OutBlend = (float)Blend;
     return true;
 }
 

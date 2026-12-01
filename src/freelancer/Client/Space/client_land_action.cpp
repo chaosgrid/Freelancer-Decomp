@@ -235,17 +235,17 @@ void Action_JumpOut::do_simulation_controller(IVP_Event_Sim* EventSim,
     (void)CoreList;
 
     // Past the duration (compared unrounded) the action is done and nothing moves.
-    double const Clock = static_cast<double>(EventSim->delta_time) + static_cast<double>(Elapsed);
-    Elapsed = static_cast<float>(Clock);
-    if (Clock > static_cast<double>(Duration))
+    double const Clock = (double)EventSim->delta_time + (double)Elapsed;
+    Elapsed = (float)Clock;
+    if (Clock > (double)Duration)
     {
         bDone = true;
         return;
     }
 
     // Eased to t * t, stored as a float.
-    double const Fraction = Clock / static_cast<double>(Duration);
-    float Eased = static_cast<float>(Fraction * Fraction);
+    double const Fraction = Clock / (double)Duration;
+    float Eased = (float)(Fraction * Fraction);
     if (Eased > kJumpOutMaxFraction)
         Eased = kJumpOutMaxFraction;
 

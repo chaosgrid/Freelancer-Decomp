@@ -100,7 +100,7 @@ namespace
         CEqObj* const EqObj =
             static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(ObjRW)->Object);
         if (EqObj == nullptr ||
-            (static_cast<unsigned>(EqObj->ObjectClass) & ClassMask) != ClassMask)
+            ((unsigned)EqObj->ObjectClass & ClassMask) != ClassMask)
             return nullptr;
         return EqObj;
     }
@@ -124,7 +124,7 @@ namespace
             // the launch is over -- +0xba9 drops and, unless +0xba8 holds it, the camera goes
             // back to "player" (attach target 0).
             CEqObj* const EqObj = PlayerEqObj(CObject::ClassShip);
-            if (EqObj != nullptr && !EqObj->is_control_excluded(4u))
+            if (EqObj != nullptr && !EqObj->is_control_excluded(4))
             {
                 State->bSpaceReady = 0;
                 if (State->bScriptCameraLatch == 0)
@@ -146,7 +146,7 @@ namespace
             {
                 IObjRW const* Port = nullptr;
                 int PortIndex = 0;
-                State->bDockingPending = static_cast<char>(
+                State->bDockingPending = (char)(
                     EqObj->get_behavior_interface()->get_docking_port(Port, PortIndex) ? 1 : 0);
                 if (State->bDockingPending != 0)
                 {
@@ -180,7 +180,7 @@ namespace
                         SetLetterboxTarget(1.0f, 3.0f);
                         SetClientMouseCursorDrawFlag(0);
                     }
-                    EqObj->set_control_exclusion(4u);
+                    EqObj->set_control_exclusion(4);
                 }
             }
         }
@@ -536,7 +536,7 @@ void SpaceAppLoadCamerasIni(SpaceApp* App)
         {
             const char* const Name = Reader.get_name_ptr();
             const char* const Value = Reader.get_value_string();
-            if (static_cast<unsigned char>(AsCamera(Camera)->SetProperty(Name, Value)) == 0)
+            if ((unsigned char)AsCamera(Camera)->SetProperty(Name, Value) == 0)
             {
                 FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: [%s] unknown property '%s = %s'",
                       "E:\\FL\\Scratch\\Source\\Client\\space\\space.cpp", 0x18a,
@@ -609,8 +609,8 @@ void SpaceAppArmDeathCamera()
     // The player's object narrowed with mask 0x103 (a CEqObj); control exclusion 3 set unless
     // it already is.
     CEqObj* const EqObj = PlayerEqObj(CObject::ClassEqObj);
-    if (EqObj != nullptr && !EqObj->is_control_excluded(3u))
-        EqObj->set_control_exclusion(3u);
+    if (EqObj != nullptr && !EqObj->is_control_excluded(3))
+        EqObj->set_control_exclusion(3);
 
     // The player's object is re-read.
     SwitchSpaceCameraMode("death", GetPlayerObjRW());
@@ -751,7 +751,7 @@ static bool LoadSpaceSceneSlice()
 {
     // FUN_005020a0 -- the jump-gate FX INI (JumpGateEffect / JumpShipEffect sections).
     JumpEffectIniLoad();
-    ::LoadSolarStarArchIni(); // FUN_00510f90
+    LoadSolarStarArchIni(); // FUN_00510f90
     RefreshLoadingProgress();
     return true;
 }
@@ -1005,7 +1005,7 @@ int SpaceApp::Update(float DeltaSeconds)
         {
             Cam->BeginFrame();
             FGameCamera* const DrawCam = GetActiveSpaceCamera();
-            DrawCam->DrawScene(0xffffu, 0u);
+            DrawCam->DrawScene(0xffff, 0);
         }
 
         Win3DImmedBatchFlushAll();    // FUN_005a2a20
@@ -1120,8 +1120,8 @@ void SpaceApp::Destroy()
 
     // The player's ship CEqObj; when control exclusion 7 is set it is cleared (0).
     CEqObj* const EqObj = PlayerEqObj(CObject::ClassShip);
-    if (EqObj != nullptr && EqObj->is_control_excluded(7u))
-        EqObj->set_control_exclusion(0u);
+    if (EqObj != nullptr && EqObj->is_control_excluded(7))
+        EqObj->set_control_exclusion(0);
 
     bCameraReady = 0;
 

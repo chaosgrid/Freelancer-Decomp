@@ -70,17 +70,17 @@ namespace
     // double.
     void FlashLightNormalizeFast(Vector* V)
     {
-        float const LenSq = static_cast<float>(
-            (static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y) +
-            static_cast<double>(V->z) * V->z);
+        float const LenSq = (float)(
+            ((double)V->x * V->x + (double)V->y * V->y) +
+            (double)V->z * V->z);
         int Bits = BitCast<int>(LenSq);
         int const GuessBits = 0x5f3759df - (Bits >> 1);
         float Guess = BitCast<float>(GuessBits);
         double const Scale =
-            (1.5 - static_cast<double>(Guess) * Guess * LenSq * 0.5) * static_cast<double>(Guess);
-        V->x = static_cast<float>(Scale * V->x);
-        V->y = static_cast<float>(Scale * V->y);
-        V->z = static_cast<float>(Scale * V->z);
+            (1.5 - (double)Guess * Guess * LenSq * 0.5) * (double)Guess;
+        V->x = (float)(Scale * V->x);
+        V->y = (float)(Scale * V->y);
+        V->z = (float)(Scale * V->z);
     }
 
     // The quad both flare passes emit (inlined identically in FUN_005579b0 and FUN_00557d70).
@@ -115,10 +115,10 @@ namespace
         // Center - R - U: x and y keep Center - R unrounded, z rounds it to float first.
         Win3DTexCoord2f(0.0f, 1.0f);
         float const LeftZ = Center->z - R->z;
-        Corner.x = static_cast<float>(
-            (static_cast<double>(Center->x) - static_cast<double>(R->x)) - static_cast<double>(U->x));
-        Corner.y = static_cast<float>(
-            (static_cast<double>(Center->y) - static_cast<double>(R->y)) - static_cast<double>(U->y));
+        Corner.x = (float)(
+            ((double)Center->x - (double)R->x) - (double)U->x);
+        Corner.y = (float)(
+            ((double)Center->y - (double)R->y) - (double)U->y);
         Corner.z = LeftZ - U->z;
         Win3DVertex3f(Corner.x, Corner.y, Corner.z);
     }
@@ -142,20 +142,20 @@ FFlashLight::FFlashLight(Archetype::ICliObj* Companion)
 
     // The period: avg_delay (+0x80) jittered to 0.9 .. 1.1 of itself.
     double const Period =
-        (static_cast<double>(static_cast<float>(rand()) * kRandScale) * kJitterSpan + kJitterBase) *
+        ((double)((float)rand() * kRandScale) * kJitterSpan + kJitterBase) *
         CompanionFloat(Companion, 0x80);
-    float const PeriodF = static_cast<float>(Period);
+    float const PeriodF = (float)Period;
     // Only a positive period sets the rate and the lit fraction (blink_duration at +0x84).
     if (Period > 0.0)
     {
-        double const Inverse = 1.0 / static_cast<double>(PeriodF);
-        Rate = static_cast<float>(Inverse);
+        double const Inverse = 1.0 / (double)PeriodF;
+        Rate = (float)Inverse;
         float const BlinkDuration = CompanionFloat(Companion, 0x84);
         float const Lit = BlinkDuration <= PeriodF ? BlinkDuration : PeriodF;
-        BlinkFraction = static_cast<float>(Inverse * Lit);
+        BlinkFraction = (float)(Inverse * Lit);
     }
 
-    Phase = static_cast<float>(rand()) * kRandScale;
+    Phase = (float)rand() * kRandScale;
 
     // +0x18 / +0x24 (BlendColor / GlowColor) are not written by the constructor; FUN_00557860
     // sets both before anything reads them.
@@ -183,11 +183,11 @@ FFlashLight::FFlashLight(Vector const* InColor, Vector const* InMinColor, float 
         return;
 
     // The quotient is kept unrounded for the lit fraction.
-    double const Inverse = 1.0 / static_cast<double>(Period);
-    Rate = static_cast<float>(Inverse);
+    double const Inverse = 1.0 / (double)Period;
+    Rate = (float)Inverse;
     // Unordered takes BlinkDuration.
     float const Lit = Period < BlinkDuration ? Period : BlinkDuration;
-    BlinkFraction = static_cast<float>(Inverse * static_cast<double>(Lit));
+    BlinkFraction = (float)(Inverse * (double)Lit);
 
     // +0x18 / +0x24 (BlendColor / GlowColor) are not written, as in FUN_00557700.
 }

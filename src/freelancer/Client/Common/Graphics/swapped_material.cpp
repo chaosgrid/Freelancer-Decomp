@@ -52,7 +52,7 @@ namespace
     {
         int Count = 0;
         DALib::g_MaterialLib->GetGroupMaterialCount(0, &Count);
-        for (unsigned long Index = 0; Index < static_cast<unsigned long>(Count); ++Index)
+        for (unsigned long Index = 0; Index < (unsigned long)Count; ++Index)
         {
             IMaterial* Material = nullptr;
             DALib::g_MaterialLib->EnumGroupMaterial(0, Index, &Material);
@@ -216,7 +216,7 @@ void FSwappedMaterial::SetDtName(char const* TextureName)
         FDUMP(kFdumpError, kNoDtName, kSwappedMaterialCpp, 0xd4, MaterialName);
 
     // Slot 6 with (0, 1.0f).
-    Material->ApplyVerify(nullptr, reinterpret_cast<void*>(0x3f800000u));
+    Material->ApplyVerify(nullptr, reinterpret_cast<void*>(0x3f800000));
     Material->Release();
 }
 

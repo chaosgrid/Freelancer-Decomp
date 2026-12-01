@@ -53,7 +53,7 @@ namespace
     // LAB_00512da0.
     double RandomScaled(float Scale)
     {
-        return static_cast<double>(rand()) * Scale * kRandUnit;
+        return (double)rand() * Scale * kRandUnit;
     }
 
     // [[this+0x6c]+4]: the wrapper's equipment, used as the CETractor without a cast.
@@ -126,28 +126,28 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
         // The source -> tip distance (rounded to float) and the unit direction.
         Vector const Tip = Arm.GetTipPos();
         float const ToTip[3] = {Tip.x - Source.x, Tip.y - Source.y, Tip.z - Source.z};
-        float const TipDistance = static_cast<float>(
-            sqrt(static_cast<double>(ToTip[1]) * ToTip[1] +
-                 static_cast<double>(ToTip[2]) * ToTip[2] +
-                 static_cast<double>(ToTip[0]) * ToTip[0]));
+        float const TipDistance = (float)(
+            sqrt((double)ToTip[1] * ToTip[1] +
+                 (double)ToTip[2] * ToTip[2] +
+                 (double)ToTip[0] * ToTip[0]));
         double const InvTipDistance = 1.0 / TipDistance;
-        float const TipDir[3] = {static_cast<float>(ToTip[0] * InvTipDistance),
-                                 static_cast<float>(ToTip[1] * InvTipDistance),
-                                 static_cast<float>(ToTip[2] * InvTipDistance)};
+        float const TipDir[3] = {(float)(ToTip[0] * InvTipDistance),
+                                 (float)(ToTip[1] * InvTipDistance),
+                                 (float)(ToTip[2] * InvTipDistance)};
 
         Vector const LootPos = Loot->WorldPosition;
         float const ToLoot[3] = {LootPos.x - Source.x, LootPos.y - Source.y,
                                  LootPos.z - Source.z};
-        float const LootDistance = static_cast<float>(
-            sqrt(static_cast<double>(ToLoot[1]) * ToLoot[1] +
-                 static_cast<double>(ToLoot[2]) * ToLoot[2] +
-                 static_cast<double>(ToLoot[0]) * ToLoot[0]));
+        float const LootDistance = (float)(
+            sqrt((double)ToLoot[1] * ToLoot[1] +
+                 (double)ToLoot[2] * ToLoot[2] +
+                 (double)ToLoot[0] * ToLoot[0]));
 
         // Reach = distance to the loot's shell (0.2 x its physical radius), Excess = how far the
         // tip is beyond it.
         Vector RadiusCentre;
         float const Radius =
-            static_cast<float>(Loot->get_physical_radius_r(RadiusCentre) * kLootRadiusScale);
+            (float)(Loot->get_physical_radius_r(RadiusCentre) * kLootRadiusScale);
         float const Reach = LootDistance - Radius;
         Vector EndPoint = {Tip.x, Tip.y, Tip.z};
         float const Excess = TipDistance - Reach;
@@ -156,28 +156,28 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
         // exactly 0. z keeps its product unrounded into the sum; x and y are rounded first.
         if (Excess > 0.0f)
         {
-            double const LootDistanceSq = static_cast<double>(ToLoot[1]) * ToLoot[1] +
-                                          static_cast<double>(ToLoot[2]) * ToLoot[2] +
-                                          static_cast<double>(ToLoot[0]) * ToLoot[0];
+            double const LootDistanceSq = (double)ToLoot[1] * ToLoot[1] +
+                                          (double)ToLoot[2] * ToLoot[2] +
+                                          (double)ToLoot[0] * ToLoot[0];
             float ShellX = ToLoot[0];
             float ShellY = ToLoot[1];
             double ShellZ = ToLoot[2];
             if (LootDistanceSq != 0.0)
             {
                 double const Scale = Reach / sqrt(LootDistanceSq);
-                ShellX = static_cast<float>(ToLoot[0] * Scale);
-                ShellY = static_cast<float>(ToLoot[1] * Scale);
+                ShellX = (float)(ToLoot[0] * Scale);
+                ShellY = (float)(ToLoot[1] * Scale);
                 ShellZ = ToLoot[2] * Scale;
             }
             EndPoint.x = ShellX + Source.x;
             EndPoint.y = ShellY + Source.y;
-            EndPoint.z = static_cast<float>(ShellZ + Source.z);
+            EndPoint.z = (float)(ShellZ + Source.z);
         }
 
         // Two draws: the first (rounded) moves y, the second (unrounded) moves x.
-        float const JitterY = static_cast<float>(RandomScaled(kEndJitter));
+        float const JitterY = (float)RandomScaled(kEndJitter);
         double const JitterX = RandomScaled(kEndJitter);
-        EndPoint.x = static_cast<float>(EndPoint.x + JitterX);
+        EndPoint.x = (float)(EndPoint.x + JitterX);
         EndPoint.y = EndPoint.y + JitterY;
 
         // The straight beam, source -> end.
@@ -191,7 +191,7 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
         if (Excess > 0.0f)
         {
             // The spread Excess / Radius * 0.8 pi.
-            float const Spread = static_cast<float>(static_cast<double>(Excess) / Radius *
+            float const Spread = (float)((double)Excess / Radius *
                                                     kSparkSpreadScale);
             Vector LookDir;
             LookDir = {ToLoot[0], ToLoot[1], ToLoot[2]};
@@ -206,21 +206,21 @@ unsigned char FCliTractorBeam::BuildGeometry(FSpaceCamera* Cam)
             // The spark centre, 0.3f back along the beam from the loot; x and y subtract the
             // unrounded product, z the rounded one.
             float const Centre[3] = {
-                static_cast<float>(LootPos.x - static_cast<double>(TipDir[0]) * kSparkPullBack),
-                static_cast<float>(LootPos.y - static_cast<double>(TipDir[1]) * kSparkPullBack),
+                (float)(LootPos.x - (double)TipDir[0] * kSparkPullBack),
+                (float)(LootPos.y - (double)TipDir[1] * kSparkPullBack),
                 LootPos.z - TipDir[2] * kSparkPullBack};
 
             // sin kept as a double, cos rounded to float.
-            double const SinSpread = sin(static_cast<double>(Spread));
-            float const CosSpread = static_cast<float>(cos(static_cast<double>(Spread)));
+            double const SinSpread = sin((double)Spread);
+            float const CosSpread = (float)cos((double)Spread);
 
             for (int Spark = 0; Spark < 5; ++Spark)
             {
                 // A direction on the cone about the look axis.
                 double const Theta = RandomScaled(kTwoPi);
                 Vector ConeDir;
-                ConeDir.x = static_cast<float>(cos(Theta) * SinSpread);
-                ConeDir.y = static_cast<float>(sin(Theta) * SinSpread);
+                ConeDir.x = (float)(cos(Theta) * SinSpread);
+                ConeDir.y = (float)(sin(Theta) * SinSpread);
                 ConeDir.z = CosSpread;
 
                 if (G_TractorBeamMath == nullptr)
@@ -262,7 +262,7 @@ FCliTractorBeam::FCliTractorBeam() : FEffectBase(kTractorBeamEffectType)
 FCliTractorBeam* CliTractorBeamCreate()
 {
     // Inlined in the tractor's equip FX (0x0052fa2b).
-    FCliTractorBeam* const Beam = static_cast<FCliTractorBeam*>(EffectAlloc(0x84u));
+    FCliTractorBeam* const Beam = static_cast<FCliTractorBeam*>(EffectAlloc(0x84));
     if (Beam == nullptr)
         return nullptr;
     ::new (Beam) FCliTractorBeam();
@@ -277,9 +277,9 @@ unsigned char FCliTractorBeam::Init(FClientEquip* Owner)
     // The CliEQTractor companion's colour bytes +0x54..+0x56 (no tests), scaled by 1/255.
     unsigned char const* const Comp =
         reinterpret_cast<unsigned char const*>(Owner->Equip->Arch->Companion);
-    Color.r = static_cast<float>(Comp[0x54]) * kByteToUnit;
-    Color.g = static_cast<float>(Comp[0x55]) * kByteToUnit;
-    Color.b = static_cast<float>(Comp[0x56]) * kByteToUnit;
+    Color.r = (float)Comp[0x54] * kByteToUnit;
+    Color.g = (float)Comp[0x55] * kByteToUnit;
+    Color.b = (float)Comp[0x56] * kByteToUnit;
 
     // The inlined ShapeDB find FDUMPs a miss (cmn\ShapeDB.h line 0xf2).
     LineShape = G_EffectShapeDB.Find("line");

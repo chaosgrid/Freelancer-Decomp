@@ -311,7 +311,7 @@ void FThornCamera::Stop()
 // FUN_00450870 (ICF-folded with every "-1" getter of the exe).
 InstanceIndex FThornCamera::GetEngineInstance()
 {
-    return static_cast<intptr_t>(-1);
+    return (intptr_t)(-1);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -435,7 +435,7 @@ InstanceIndex FThornCameraReference::GetEngineInstance()
     if (Target == nullptr)
     {
         ReportInvalidReference(Name, 0x1ff);
-        return static_cast<intptr_t>(-1);
+        return (intptr_t)(-1);
     }
     return Target->GetEngineInstance();
 }

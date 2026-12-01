@@ -48,7 +48,7 @@ FThornComponent::FThornComponent(Csys const& ScriptFrame, FGfScript* InOwner,
       Type(Desc->Type)
 {
     malloc_strcpy(&Name, Desc->Name);
-    bReference = static_cast<unsigned char>(Desc->Flags & 1);
+    bReference = (unsigned char)(Desc->Flags & 1);
 }
 
 // FUN_0044fd80 / FUN_0044fd10.
@@ -69,8 +69,8 @@ GENRESULT DACOM_API FThornComponent::QueryInterface(const char* Iid, void** Out)
 
         unsigned long const Offset = G_ThornFacetTable[Index].Offset;
         IDAComponent* Facet = nullptr;
-        if ((Offset & 0x80000000u) != 0)
-            Facet = *reinterpret_cast<IDAComponent**>(Base + (Offset & 0x7fffffffu));
+        if ((Offset & 0x80000000) != 0)
+            Facet = *reinterpret_cast<IDAComponent**>(Base + (Offset & 0x7fffffff));
         else
             Facet = reinterpret_cast<IDAComponent*>(Base + Offset);
         Facet->AddRef();

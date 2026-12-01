@@ -53,13 +53,13 @@ namespace
     // slide-in and the slide-out.
     void PlaceColumnButton(TypeSelect* Self, unsigned Index)
     {
-        int const Count = 6 - static_cast<int>(Index);
-        double const Offset = static_cast<double>(Count) * 0.1; // DAT_005c7720
+        int const Count = 6 - (int)Index;
+        double const Offset = (double)Count * 0.1; // DAT_005c7720
         double const SlideX = Offset + Self->AnimTime - 0.45500001311302185; // DAT_005e28d0
         Vector Position;
-        Position.y = static_cast<float>(static_cast<double>(kColumnTopY) -
-                                         static_cast<double>(Index) *
-                                             static_cast<double>(kColumnStepY));
+        Position.y = (float)((double)kColumnTopY -
+                                         (double)Index *
+                                             (double)kColumnStepY);
         Position.z = kColumnZ;
         Vector StaticOffset = {0.0f, 0.0f, 0.0f};
         // DAT_005e28c8: at or left of -0.455 (or unordered) the button follows the slide and
@@ -71,8 +71,8 @@ namespace
         }
         else
         {
-            Position.x = static_cast<float>(SlideX);
-            StaticOffset.x = static_cast<float>(Offset + Self->AnimTime);
+            Position.x = (float)SlideX;
+            StaticOffset.x = (float)(Offset + Self->AnimTime);
         }
         Self->Buttons[Index].SetPosition(&Position);
         Self->Statics[Index]->SetPosition(&StaticOffset);
@@ -114,7 +114,7 @@ bool TextMsgButton::MouseEvent(FWin3DMouseEvent const* Event)
         return false;
     if (Parent == nullptr)
         return false;
-    return Parent->ProcessMessage(kWinMsgCommand, static_cast<unsigned>(Command), 0);
+    return Parent->ProcessMessage(kWinMsgCommand, (unsigned)Command, 0);
 }
 
 void TextMsgButton::Init(Win3D* NewParent, wchar_t const* Caption, float BoxWidth,
@@ -195,7 +195,7 @@ bool TypeSelect::Create(Win3D* NewParent, void* /*Data*/)
     AnimTime = 1.0;
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
     if (SensApi == nullptr)
     {
@@ -230,11 +230,11 @@ bool TypeSelect::Create(Win3D* NewParent, void* /*Data*/)
                 }
                 else
                 {
-                    Result = static_cast<HRESULT>(0x80004005L); // E_FAIL
+                    Result = (HRESULT)0x80004005L; // E_FAIL
                 }
                 FreeLibrary(ShDocVw);
                 // Only E_FAIL itself skips the version test.
-                bHaveVersion = Result != static_cast<HRESULT>(0x80004005L);
+                bHaveVersion = Result != (HRESULT)0x80004005L;
             }
         }
         else
@@ -294,7 +294,7 @@ void TypeSelect::Destroy()
         SensApi = nullptr;
     }
     IsNetworkAlive = nullptr;
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
 
     // Every child is destroyed; StaticControls are also deleted. The class name (<= 31 chars) is
     // copied before Destroy and compared afterwards (14 bytes, terminator included).
@@ -377,9 +377,9 @@ void TypeSelect::Update()
     for (unsigned Index = 0; Index < 5; ++Index)
     {
         Buttons[Index].Flags =
-            static_cast<unsigned char>(Buttons[Index].Flags & ~(kWin3DActive | kWin3DVisible));
+            (unsigned char)(Buttons[Index].Flags & ~(kWin3DActive | kWin3DVisible));
         Statics[Index]->Flags =
-            static_cast<unsigned char>(Statics[Index]->Flags & ~(kWin3DActive | kWin3DVisible));
+            (unsigned char)(Statics[Index]->Flags & ~(kWin3DActive | kWin3DVisible));
     }
     if (Phase >= 2)
     {
@@ -409,7 +409,7 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
         // Start the slide-out unless one is running.
         if (bAnimating != 0)
             return false;
-        PendingCommand = static_cast<int>(A);
+        PendingCommand = (int)A;
         Phase = 0;
         bAnimating = 1;
         AnimTime = 0.34999999999999998;
@@ -451,7 +451,7 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
         // The slide-out of case 3, inlined.
         if (bAnimating != 0)
             return false;
-        PendingCommand = static_cast<int>(A);
+        PendingCommand = (int)A;
         Phase = 0;
         bAnimating = 1;
         AnimTime = 0.34999999999999998;
@@ -464,7 +464,7 @@ bool TypeSelect::ProcessMessage(unsigned Msg, unsigned A, unsigned /*B*/)
         return true;
 
     case kMenuStateFlasher:
-        NextState = static_cast<int>(A);
+        NextState = (int)A;
         return true;
 
     default:

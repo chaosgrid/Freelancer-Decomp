@@ -35,7 +35,7 @@ void RetailU32QueuePushBack(unsigned Value)
 // FUN_004c5890.
 unsigned RetailU32QueueSize()
 {
-    return static_cast<unsigned>(GRetailU32Queue.Items.size());
+    return (unsigned)GRetailU32Queue.Items.size();
 }
 
 // FUN_004c58b0 -- out of range gives 0. A negative int converts to an unsigned above any size,

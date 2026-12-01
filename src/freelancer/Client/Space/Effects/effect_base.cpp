@@ -35,11 +35,11 @@ namespace
     // FreeList 0, MaxFreeCount -1, CurrentFreeCount 0}, stored by the static initializer
     // LAB_004f6fc0 (Heap ctor inlined there). FUN_004f79a0 / FUN_004f79c0 allocate and free
     // through it, FUN_004f7140 / FUN_004f8030 shrink and free into it.
-    Heap G_EffectHeap(0x84u, -1);
+    Heap G_EffectHeap(0x84, -1);
 
     // DAT_00674cbc — a second {0x84, 0, -1, 0} Heap set up by the static initializer
     // LAB_004f6ff0. Nothing in the exe allocates from it; kept because FUN_004f7140 shrinks it.
-    Heap G_EffectHeapSecond(0x84u, -1);
+    Heap G_EffectHeapSecond(0x84, -1);
 }
 
 void EffectSystemShutdown()
@@ -64,7 +64,7 @@ void EffectSystemShutdown()
 void* EffectAlloc(unsigned Size)
 {
     // FUN_004f79a0: size 0x84 from the pool DAT_00674ccc, anything else malloc.
-    if (Size != 0x84u)
+    if (Size != 0x84)
         return malloc(Size);
     return G_EffectHeap.Malloc();
 }
@@ -72,7 +72,7 @@ void* EffectAlloc(unsigned Size)
 void EffectFree(void* Ptr, unsigned Size)
 {
     // FUN_004f79c0.
-    if (Size != 0x84u)
+    if (Size != 0x84)
     {
         free(Ptr);
         return;
@@ -111,8 +111,8 @@ void FEffectBase::AddRef()
 int FEffectBase::Release()
 {
     // FUN_004f7a90: a signed count below 1 runs the scalar deleting dtor (slot +0x20).
-    int const Next = static_cast<int>(RefCount) - 1;
-    RefCount = static_cast<unsigned>(Next);
+    int const Next = (int)RefCount - 1;
+    RefCount = (unsigned)Next;
     if (Next < 1)
     {
         delete this;
@@ -127,11 +127,11 @@ unsigned char FEffectBase::Start(FEffectArch* Arch)
         return 1;
 
     // A signed test on the type id.
-    if (static_cast<int>(EffectTypeId) <= 0)
-        EffectTypeId = static_cast<unsigned>(Arch->EffectType);
+    if ((int)EffectTypeId <= 0)
+        EffectTypeId = (unsigned)Arch->EffectType;
     // Retail's own null test.
     FEffectTypeInfo const* const Info =
-        EffectTypeInfoByIndex(static_cast<int>(EffectTypeId));
+        EffectTypeInfoByIndex((int)EffectTypeId);
     if (Info != nullptr)
         Priority = Info->Priority;
     return 1;
@@ -245,7 +245,7 @@ void FEffectBase::FreezeToWorld()
         // Retail (0x004f7e17) calls itself here with the index still set and the watcher still
         // empty, and recurses until the stack runs out. The port goes straight on to what
         // follows that call: the effect is marked dead.
-        EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+        EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
         return;
     }
 
@@ -263,13 +263,13 @@ void FEffectBase::Kill()
         {
             // Retail (0x004f7c37) calls itself here with nothing changed and recurses until the
             // stack runs out. The port goes straight on to what follows that call.
-            EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+            EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
             return;
         }
         BakeInstance();
     }
 
-    EffectFlags = static_cast<unsigned char>(EffectFlags | kEffectFlagDeactivated);
+    EffectFlags = (unsigned char)(EffectFlags | kEffectFlagDeactivated);
 }
 
 void FEffectBase::GetWorldTransform(Transform* Out) const
@@ -302,5 +302,5 @@ unsigned char FEffectBase::InCameraView(FSpaceCamera* Cam)
     // The camera's sphere classification (slot +0x3c); 3 and up is visible.
     Vector Centre = ViewPos;
     int const Class = CamIface->ClassifySphere(&Centre, Radius);
-    return static_cast<unsigned char>(Class >= kSphereStraddling ? 1 : 0);
+    return (unsigned char)(Class >= kSphereStraddling ? 1 : 0);
 }

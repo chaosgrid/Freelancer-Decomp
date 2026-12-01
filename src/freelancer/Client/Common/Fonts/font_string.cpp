@@ -72,7 +72,7 @@ int FontStringWordWrap(IFont* Font, wchar_t const* Text, float MaxWidth,
                        wchar_t** LinePtrs, unsigned* LineCaps, int* OutCount, int MaxLines)
 {
     // The length is signed.
-    int Remain = static_cast<int>(wcslen(Text));
+    int Remain = (int)wcslen(Text);
     int LineCount = 0;
     if (Remain <= 0)
     {
@@ -117,14 +117,14 @@ int FontStringWordWrap(IFont* Font, wchar_t const* Text, float MaxWidth,
                     BreakKind = 0;
                     bHitBreak = true;
                 }
-                else if (!(static_cast<double>(Accum) + static_cast<double>(Adv) <=
-                           static_cast<double>(WidthLeft)))
+                else if (!((double)Accum + (double)Adv <=
+                           (double)WidthLeft))
                 {
                     BreakKind = 3;
                     break;
                 }
                 ++Taken;
-                Accum = static_cast<float>(static_cast<double>(Adv) + static_cast<double>(Accum));
+                Accum = (float)((double)Adv + (double)Accum);
             } while (!bHitBreak);
 
             // An overflow chunk after the first is left for the next line.
@@ -140,8 +140,8 @@ int FontStringWordWrap(IFont* Font, wchar_t const* Text, float MaxWidth,
                     }
                     ++Cursor;
                 }
-                WidthLeft = static_cast<float>(static_cast<double>(WidthLeft) -
-                                               static_cast<double>(Accum));
+                WidthLeft = (float)((double)WidthLeft -
+                                               (double)Accum);
                 Remain = Remain - Taken;
                 *Out = L'\0';
             }
@@ -156,17 +156,17 @@ int FontStringWordWrap(IFont* Font, wchar_t const* Text, float MaxWidth,
         if (LineCount >= MaxLines)
             continue;
 
-        unsigned const Len = static_cast<unsigned>(wcslen(LineBuf));
-        unsigned const Need = Len + 1u;
+        unsigned const Len = (unsigned)wcslen(LineBuf);
+        unsigned const Need = Len + 1;
         if (Need > LineCaps[LineCount])
         {
             if (LinePtrs[LineCount] != nullptr)
             {
-                LinePtrs[LineCount] = ReallocWide(LinePtrs[LineCount], Need * 2u);
+                LinePtrs[LineCount] = ReallocWide(LinePtrs[LineCount], Need * 2);
             }
             else
             {
-                LinePtrs[LineCount] = AllocWideBytes(Need * 2u);
+                LinePtrs[LineCount] = AllocWideBytes(Need * 2);
                 LinePtrs[LineCount][0] = L'\0';
             }
             LineCaps[LineCount] = Need;
@@ -200,18 +200,18 @@ void ChildVectorInsertAtEnd(FFontString* Self, unsigned Count, FFontStringChildS
 {
     FFontStringChildSlot* const OldFirst = Self->ChildBegin;
     FFontStringChildSlot* const OldLast = Self->ChildEnd;
-    unsigned const Room = static_cast<unsigned>(Self->ChildCap - OldLast);
+    unsigned const Room = (unsigned)(Self->ChildCap - OldLast);
     if (Room < Count)
     {
-        unsigned const Size = (OldFirst != nullptr) ? static_cast<unsigned>(OldLast - OldFirst) : 0u;
+        unsigned const Size = (OldFirst != nullptr) ? (unsigned)(OldLast - OldFirst) : 0;
         unsigned Grow = Count;
         if (OldFirst != nullptr && Grow < Size)
             Grow = Size;
-        int NewCap = static_cast<int>(Grow + Size);
+        int NewCap = (int)(Grow + Size);
         if (NewCap < 0)
             NewCap = 0;
         FFontStringChildSlot* const NewBuf = static_cast<FFontStringChildSlot*>(
-            operator new[](static_cast<unsigned>(NewCap) * sizeof(FFontStringChildSlot)));
+            operator new[]((unsigned)NewCap * sizeof(FFontStringChildSlot)));
         FFontStringChildSlot* Out = NewBuf;
         for (FFontStringChildSlot* It = OldFirst; It != OldLast; ++It, ++Out)
             ChildSlotCopyConstruct(Out, *It);
@@ -335,7 +335,7 @@ FontStringChild::FontStringChild()
     , CachedW_(0)
     , CachedH_(0)
     , LayoutGen_(0)
-    , Color_(0xff080808u)
+    , Color_(0xff080808)
     , bShadow_(1) // FUN_00414850(1) from FUN_004147a0
 {
     Pad29_[0] = 0;
@@ -423,7 +423,7 @@ void FontStringChild::SetText(wchar_t const* Text)
 
     // Allocation results are not tested.
     size_t const Len = wcslen(Incoming);
-    unsigned const Need = static_cast<unsigned>(Len + 1u);
+    unsigned const Need = (unsigned)(Len + 1);
     if (Need > Capacity_)
     {
         if (Text_ != nullptr)
@@ -498,32 +498,32 @@ void FontStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
 
     // The shadow offset -- 2 above an 800-wide surface (DAT_00610850, signed), else 1.
     float const Scale =
-        static_cast<float>(static_cast<int>(G_RenderSurfaceWidth) > 0x320 ? 2 : 1);
-    float OriginX = static_cast<float>(std::floor(static_cast<double>(Org->X)));
-    float const OriginY = static_cast<float>(std::floor(static_cast<double>(Org->Y)));
+        (float)((int)G_RenderSurfaceWidth > 0x320 ? 2 : 1);
+    float OriginX = (float)std::floor((double)Org->X);
+    float const OriginY = (float)std::floor((double)Org->Y);
     int Size[2];
     GetSize(Size);
 
     int ClipLeft = 0;
-    int ClipRight = static_cast<int>(G_RenderSurfaceWidth) - 1;
-    int const TrimLeftInt = static_cast<int>(std::floor(static_cast<double>(TrimLeft)));
-    int const TrimRightInt = static_cast<int>(std::floor(static_cast<double>(TrimRight)));
+    int ClipRight = (int)G_RenderSurfaceWidth - 1;
+    int const TrimLeftInt = (int)std::floor((double)TrimLeft);
+    int const TrimRightInt = (int)std::floor((double)TrimRight);
     if (TrimRightInt > 0 || TrimLeftInt > 0)
     {
         // The width is read unsigned.
-        double const Shifted = static_cast<double>(OriginX) - static_cast<double>(TrimLeftInt);
-        ClipRight = static_cast<int>(static_cast<double>(static_cast<unsigned>(Size[0])) +
-                                     Shifted - static_cast<double>(TrimRightInt));
+        double const Shifted = (double)OriginX - (double)TrimLeftInt;
+        ClipRight = (int)((double)(unsigned)Size[0] +
+                                     Shifted - (double)TrimRightInt);
         if (ClipRight < 0)
             ClipRight = 0;
-        if (ClipRight > static_cast<int>(G_RenderSurfaceWidth) - 1)
-            ClipRight = static_cast<int>(G_RenderSurfaceWidth) - 1;
+        if (ClipRight > (int)G_RenderSurfaceWidth - 1)
+            ClipRight = (int)G_RenderSurfaceWidth - 1;
         // With a positive left trim the window starts at the old x and the string moves left
         // by the trim.
         if (TrimLeftInt > 0)
         {
-            ClipLeft = static_cast<int>(OriginX);
-            OriginX = static_cast<float>(Shifted);
+            ClipLeft = (int)OriginX;
+            OriginX = (float)Shifted;
             if (ClipLeft < 0)
                 ClipLeft = 0;
         }
@@ -535,48 +535,48 @@ void FontStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
     if (Row == nullptr)
         return;
 
-    float const ClipLeftF = static_cast<float>(ClipLeft);
-    float const ClipRightF = static_cast<float>(ClipRight);
+    float const ClipLeftF = (float)ClipLeft;
+    float const ClipRightF = (float)ClipRight;
     for (; Row != nullptr; Row = Row->NextY)
     {
         for (FFontAtlasPage* Col = Row; Col != nullptr; Col = Col->NextX)
         {
             // DAT_005c75e0 = 0.5; the offsets are read unsigned.
-            float const X0 = static_cast<float>(
-                static_cast<double>(static_cast<unsigned>(Col->SrcX)) + OriginX - 0.5);
-            float const Y0 = static_cast<float>(
-                static_cast<double>(static_cast<unsigned>(Col->SrcY)) + OriginY - 0.5);
+            float const X0 = (float)(
+                (double)(unsigned)Col->SrcX + OriginX - 0.5);
+            float const Y0 = (float)(
+                (double)(unsigned)Col->SrcY + OriginY - 0.5);
             // Divided by the signed page size.
             float U0 = 0.0f;
             float V0 = 0.0f;
-            float U1 = static_cast<float>(static_cast<double>(Col->UsedW) /
-                                          static_cast<double>(static_cast<int>(Col->PageW)));
-            float V1 = static_cast<float>(static_cast<double>(Col->UsedH) /
-                                          static_cast<double>(static_cast<int>(Col->PageH)));
+            float U1 = (float)((double)Col->UsedW /
+                                          (double)(int)Col->PageW);
+            float V1 = (float)((double)Col->UsedH /
+                                          (double)(int)Col->PageH);
             // FUN_00402e30(frame, 2, 0) for every page, before any clipping. Retail writes only
             // the frame's texture dword; the four rect dwords are stack contents. The records
             // carry their own UVs, so the port passes zeros there.
             unsigned long Frame[5] = {
-                static_cast<unsigned long>(reinterpret_cast<uintptr_t>(Col->Texture)), 0ul, 0ul,
+                (unsigned long)reinterpret_cast<uintptr_t>(Col->Texture), 0ul, 0ul,
                 0ul, 0ul};
             ScreenQuadBeginBatchFrame(Frame, 2, false);
             // The shadow quad is offset from the unclipped corners.
             float ClipX0 = X0;
             float ClipY0 = Y0;
-            float X1 = static_cast<float>(static_cast<double>(Col->UsedW) + X0);
-            float Y1 = static_cast<float>(static_cast<double>(Col->UsedH) + Y0);
-            float ShadowX0 = static_cast<float>(static_cast<double>(X0) + Scale);
-            float ShadowY0 = static_cast<float>(static_cast<double>(Y0) + Scale);
-            float ShadowX1 = static_cast<float>(static_cast<double>(X1) + Scale);
-            float ShadowY1 = static_cast<float>(static_cast<double>(Y1) + Scale);
+            float X1 = (float)((double)Col->UsedW + X0);
+            float Y1 = (float)((double)Col->UsedH + Y0);
+            float ShadowX0 = (float)((double)X0 + Scale);
+            float ShadowY0 = (float)((double)Y0 + Scale);
+            float ShadowX1 = (float)((double)X1 + Scale);
+            float ShadowY1 = (float)((double)Y1 + Scale);
             // FUN_00404670. A page clipped away on x goes on to the next one.
             if (ScreenQuadClip1D(&ClipX0, &X1, &U0, &U1, ClipLeftF, ClipRightF,
-                                 static_cast<float>(static_cast<double>(X1) - X0 + 1.0)) == 0)
+                                 (float)((double)X1 - X0 + 1.0)) == 0)
                 continue;
             // A page clipped away on y ends the whole paint.
             if (ScreenQuadClip1D(&ClipY0, &Y1, &V0, &V1, 0.0f,
-                                 static_cast<float>(static_cast<int>(G_RenderSurfaceHeight) - 1),
-                                 static_cast<float>(static_cast<double>(Y1) - ClipY0 + 1.0)) == 0)
+                                 (float)((int)G_RenderSurfaceHeight - 1),
+                                 (float)((double)Y1 - ClipY0 + 1.0)) == 0)
                 return;
 
             // The shadow quad first, with its own UVs; colour = the tint's alpha (DAT_00616677)
@@ -585,23 +585,23 @@ void FontStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
             {
                 float ShadowU0 = 0.0f;
                 float ShadowV0 = 0.0f;
-                float ShadowU1 = static_cast<float>(
-                    static_cast<double>(Col->UsedW) /
-                    static_cast<double>(static_cast<int>(Col->PageW)));
-                float ShadowV1 = static_cast<float>(
-                    static_cast<double>(Col->UsedH) /
-                    static_cast<double>(static_cast<int>(Col->PageH)));
+                float ShadowU1 = (float)(
+                    (double)Col->UsedW /
+                    (double)(int)Col->PageW);
+                float ShadowV1 = (float)(
+                    (double)Col->UsedH /
+                    (double)(int)Col->PageH);
                 if (ScreenQuadClip1D(&ShadowX0, &ShadowX1, &ShadowU0, &ShadowU1, ClipLeftF,
                                      ClipRightF,
-                                     static_cast<float>(static_cast<double>(ShadowX1) -
+                                     (float)((double)ShadowX1 -
                                                         ShadowX0 + 1.0)) != 0 &&
                     ScreenQuadClip1D(&ShadowY0, &ShadowY1, &ShadowV0, &ShadowV1, 0.0f,
-                                     static_cast<float>(static_cast<int>(G_RenderSurfaceHeight) - 1),
-                                     static_cast<float>(static_cast<double>(ShadowY1) -
+                                     (float)((int)G_RenderSurfaceHeight - 1),
+                                     (float)((double)ShadowY1 -
                                                         ShadowY0 + 1.0)) != 0)
                 {
                     unsigned const Color = NumberPackColor(
-                        static_cast<unsigned char>(FontAtlasDrawColor() >> 24), Color_);
+                        (unsigned char)(FontAtlasDrawColor() >> 24), Color_);
                     FScreenQuadRecord Record;
                     Record.X0 = ShadowX0;
                     Record.Y0 = ShadowY0;
@@ -620,7 +620,7 @@ void FontStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
 
             // The page quad in the tint DAT_00616674.
             unsigned const Tint = FontAtlasDrawColor();
-            unsigned const Color = NumberPackColor(static_cast<unsigned char>(Tint >> 24), Tint);
+            unsigned const Color = NumberPackColor((unsigned char)(Tint >> 24), Tint);
             FScreenQuadRecord Record;
             Record.X0 = ClipX0;
             Record.Y0 = ClipY0;
@@ -648,7 +648,7 @@ void FFontString::Construct()
     Text = nullptr;
     Capacity = 0;
     MaxLines = 0x7fff;
-    ChildAlloc = static_cast<unsigned char>(reinterpret_cast<uintptr_t>(this) >> 24);
+    ChildAlloc = (unsigned char)(reinterpret_cast<uintptr_t>(this) >> 24);
     Pad0D[0] = 0;
     Pad0D[1] = 0;
     Pad0D[2] = 0;
@@ -784,7 +784,7 @@ void FFontString::SetText(wchar_t const* Text)
     if (Text != nullptr)
     {
         size_t const Len = wcslen(Text);
-        unsigned const Need = static_cast<unsigned>(Len + 1u);
+        unsigned const Need = static_cast<unsigned>(Len + 1);
         if (Need > Capacity)
         {
             // Neither allocation result is null-tested.
@@ -825,11 +825,11 @@ void FFontString::SetScale(float WorldSize, float ViewDepth)
         Depth = 1.0f;
     }
     double const Term =
-        (static_cast<double>(Cam->XScale) / static_cast<double>(Cam->ZNear)) *
-        (static_cast<double>(Cam->ZNear) / static_cast<double>(Depth)) *
-        static_cast<double>(WorldSize) +
+        ((double)Cam->XScale / (double)Cam->ZNear) *
+        ((double)Cam->ZNear / (double)Depth) *
+        (double)WorldSize +
         0.5;
-    int const Key = static_cast<int>(std::floor(Term));
+    int const Key = (int)std::floor(Term);
     if (Key != ScaleKey)
     {
         ScaleKey = Key;
@@ -844,7 +844,7 @@ FontStringElement* FFontString::EnsureChild(unsigned Index, unsigned char Kind)
     FontStringElement* Result = nullptr;
     bool bReuse = false;
 
-    if (ChildBegin != nullptr && Index < static_cast<unsigned>(ChildEnd - ChildBegin))
+    if (ChildBegin != nullptr && Index < (unsigned)(ChildEnd - ChildBegin))
     {
         FFontStringChildSlot& Slot = ChildBegin[Index];
         if (Slot.Kind == Kind)
@@ -871,7 +871,7 @@ FontStringElement* FFontString::EnsureChild(unsigned Index, unsigned char Kind)
     }
 
     // The size is re-read. The kind byte of a replaced child of the other kind stays as it was.
-    if (ChildBegin != nullptr && Index < static_cast<unsigned>(ChildEnd - ChildBegin))
+    if (ChildBegin != nullptr && Index < (unsigned)(ChildEnd - ChildBegin))
     {
         ChildBegin[Index].Child = Result;
         return Result;
@@ -881,7 +881,7 @@ FontStringElement* FFontString::EnsureChild(unsigned Index, unsigned char Kind)
     // final Release (no null test) the vector keeps the single reference the constructor gave.
     {
         FFontStringChildTemp Temp(Result, Kind);
-        ChildVectorInsertAtEnd(this, 1u, Temp.Slot);
+        ChildVectorInsertAtEnd(this, 1, Temp.Slot);
     }
     Result->Release();
     return Result;
@@ -914,31 +914,31 @@ void FFontString::Rebuild()
     {
         // 0x400 {line, capacity} elements (FUN_00415850 through the EH vector constructor);
         // MaxLines capped unsigned; the width is the ScaleKey read unsigned.
-        unsigned MaxLines = static_cast<unsigned>(this->MaxLines);
-        if (MaxLines >= 0x400u)
+        unsigned MaxLines = (unsigned)this->MaxLines;
+        if (MaxLines >= 0x400)
         {
-            MaxLines = 0x400u;
+            MaxLines = 0x400;
         }
         wchar_t* LinePtrs[0x400];
         unsigned LineCaps[0x400];
         for (int I = 0; I < 0x400; ++I)
         {
             LinePtrs[I] = nullptr;
-            LineCaps[I] = 0u;
+            LineCaps[I] = 0;
         }
         float const WrapWidth =
-            static_cast<float>(static_cast<double>(static_cast<unsigned>(ScaleKey)));
+            (float)(double)(unsigned)ScaleKey;
         FontStringWordWrap(FontIface, Text, WrapWidth, LinePtrs, LineCaps, &LineCount,
-                           static_cast<int>(MaxLines));
+                           (int)MaxLines);
 
         // Trailing spaces cut, never below one character.
         for (int I = 0; I < LineCount; ++I)
         {
             FontStringElement* const Child =
-                EnsureChild(static_cast<unsigned>(I), 0);
+                EnsureChild((unsigned)I, 0);
             wchar_t* const Line = LinePtrs[I];
             size_t Len = wcslen(Line);
-            while (Len > 1u && Line[Len - 1u] == L' ')
+            while (Len > 1 && Line[Len - 1] == L' ')
             {
                 --Len;
                 Line[Len] = L'\0';
@@ -953,7 +953,7 @@ void FFontString::Rebuild()
             {
                 FreeWide(LinePtrs[I]);
                 LinePtrs[I] = nullptr;
-                LineCaps[I] = 0u;
+                LineCaps[I] = 0;
             }
         }
     }
@@ -971,10 +971,10 @@ void FFontString::Rebuild()
     // (unwind Unwind@005b8899 -> FUN_00414790).
     {
         FFontStringChildTemp EmptySlot(nullptr, 0);
-        unsigned const Wanted = static_cast<unsigned>(LineCount);
+        unsigned const Wanted = (unsigned)LineCount;
         unsigned const Used = (ChildBegin == nullptr)
-                                  ? 0u
-                                  : static_cast<unsigned>(ChildEnd - ChildBegin);
+                                  ? 0
+                                  : (unsigned)(ChildEnd - ChildBegin);
         if (Used < Wanted)
         {
             ChildVectorInsertAtEnd(this, Wanted - Used, EmptySlot.Slot);
@@ -994,12 +994,12 @@ void FFontString::Rebuild()
     ExtentW = 0;
     ExtentH = 0;
     for (unsigned I = 0; ChildBegin != nullptr &&
-                         I < static_cast<unsigned>(ChildEnd - ChildBegin);
+                         I < (unsigned)(ChildEnd - ChildBegin);
          ++I)
     {
         int Size[2] = {0, 0};
         ChildBegin[I].Child->GetSize(Size);
-        if (static_cast<unsigned>(ExtentW) < static_cast<unsigned>(Size[0]))
+        if ((unsigned)ExtentW < (unsigned)Size[0])
         {
             ExtentW = Size[0];
         }
@@ -1030,7 +1030,7 @@ int FFontString::ChildCount()
     {
         return 0;
     }
-    return static_cast<int>(ChildEnd - ChildBegin);
+    return (int)(ChildEnd - ChildBegin);
 }
 
 // FUN_004142f0 (thiscall ECX = the draw origin, RET 0xc): the child's size, the box alignment,
@@ -1044,34 +1044,34 @@ void FFontStringDrawOrigin::DrawChildAligned(FontStringElement* Child, float Dra
     FFontStringDrawOrigin Local;
     // Centring reads the width unsigned, right alignment signed.
     unsigned const HMode = HAlign;
-    if (HMode == 1u)
+    if (HMode == 1)
     {
         double const Span =
-            static_cast<double>(Scale) - static_cast<double>(static_cast<unsigned>(Size[0]));
-        Local.X = static_cast<float>(Span * 0.5 + static_cast<double>(X));
+            (double)Scale - (double)(unsigned)Size[0];
+        Local.X = (float)(Span * 0.5 + (double)X);
     }
-    else if (HMode == 2u)
+    else if (HMode == 2)
     {
-        Local.X = static_cast<float>(static_cast<double>(Scale) +
-                                     static_cast<double>(X) -
-                                     static_cast<double>(Size[0]));
+        Local.X = (float)((double)Scale +
+                                     (double)X -
+                                     (double)Size[0]);
     }
     else
     {
         Local.X = X;
     }
     unsigned const VMode = VAlign;
-    if (VMode == 1u)
+    if (VMode == 1)
     {
         double const Span =
-            static_cast<double>(Height) - static_cast<double>(static_cast<unsigned>(Size[1]));
-        Local.Y = static_cast<float>(Span * 0.5 + static_cast<double>(Y));
+            (double)Height - (double)(unsigned)Size[1];
+        Local.Y = (float)(Span * 0.5 + (double)Y);
     }
-    else if (VMode == 2u)
+    else if (VMode == 2)
     {
-        Local.Y = static_cast<float>(static_cast<double>(Height) +
-                                     static_cast<double>(Y) -
-                                     static_cast<double>(Size[1]));
+        Local.Y = (float)((double)Height +
+                                     (double)Y -
+                                     (double)Size[1]);
     }
     else
     {
@@ -1098,7 +1098,7 @@ void FFontStringDrawOrigin::DrawChildren(FFontString* Self, float DrawCtx, float
     float const SavedY = Y;
 
     // ftol(width) (truncation) is the wrap key.
-    int const ScaleKey = static_cast<int>(Scale);
+    int const ScaleKey = (int)Scale;
     if (ScaleKey != Self->ScaleKey)
     {
         Self->ScaleKey = ScaleKey;
@@ -1113,12 +1113,12 @@ void FFontStringDrawOrigin::DrawChildren(FFontString* Self, float DrawCtx, float
     int Count = 0;
     if (Self->ChildBegin != nullptr)
     {
-        Count = static_cast<int>(Self->ChildEnd - Self->ChildBegin);
+        Count = (int)(Self->ChildEnd - Self->ChildBegin);
     }
     for (int I = 0; I < Count; ++I)
     {
         if (Self->ChildBegin == nullptr ||
-            static_cast<unsigned>(I) >= static_cast<unsigned>(Self->ChildEnd - Self->ChildBegin))
+            (unsigned)I >= (unsigned)(Self->ChildEnd - Self->ChildBegin))
         {
             continue;
         }
@@ -1130,9 +1130,9 @@ void FFontStringDrawOrigin::DrawChildren(FFontString* Self, float DrawCtx, float
         // Line I sits at y + h * I, the product read unsigned.
         int Size[2] = {0, 0};
         Child->GetSize(Size);
-        unsigned const LineOffset = static_cast<unsigned>(Size[1] * I);
+        unsigned const LineOffset = (unsigned)(Size[1] * I);
         X = SavedX;
-        Y = static_cast<float>(static_cast<double>(LineOffset) + static_cast<double>(SavedY));
+        Y = (float)((double)LineOffset + (double)SavedY);
         DrawChildAligned(Child, DrawCtx, DrawArg);
     }
 }
@@ -1163,12 +1163,12 @@ void FontStringSetNumberText(FFontString* Self, char const* Format)
     Self->ExtentH = 0;
     for (unsigned Index = 0;
          Self->ChildBegin != nullptr &&
-         Index < static_cast<unsigned>(Self->ChildEnd - Self->ChildBegin);
+         Index < (unsigned)(Self->ChildEnd - Self->ChildBegin);
          ++Index)
     {
         int Size[2] = {0, 0};
         Self->ChildBegin[Index].Child->GetSize(Size);
-        if (static_cast<unsigned>(Size[0]) > static_cast<unsigned>(Self->ExtentW))
+        if ((unsigned)Size[0] > (unsigned)Self->ExtentW)
         {
             Self->ExtentW = Size[0];
         }
@@ -1187,7 +1187,7 @@ namespace
 // u"-.0123456789MK%/" (005c8c90): capacity = wcslen + 1 = 17, freed by its atexit thunk
 // LAB_004135e0. Nothing else writes it, so between the two it is this constant pair.
 wchar_t const G_NumberGlyphText[] = L"-.0123456789MK%/";
-unsigned const G_NumberGlyphTextCapacity = 17u;
+unsigned const G_NumberGlyphTextCapacity = 17;
 
 // DAT_00616538[0x100] / DAT_00616699 -- the byte -> glyph index map Printf builds on first use:
 // zeroed, then map["-.0123456789MK%/"[i]] = i for i < 0x11 (DAT_005c8bb8, the NUL included, so
@@ -1209,20 +1209,20 @@ void AssignWideCount(wchar_t*& Text, unsigned& Capacity, wchar_t const* Source, 
         }
         return;
     }
-    if (Len == 0xffffffffu)
+    if (Len == 0xffffffff)
     {
-        Len = static_cast<unsigned>(wcslen(Source));
+        Len = (unsigned)wcslen(Source);
     }
-    unsigned const Need = Len + 1u;
+    unsigned const Need = Len + 1;
     if (Need > Capacity)
     {
         if (Text != nullptr)
         {
-            Text = ReallocWide(Text, Need * 2u);
+            Text = ReallocWide(Text, Need * 2);
         }
         else
         {
-            Text = AllocWideBytes(Need * 2u);
+            Text = AllocWideBytes(Need * 2);
             Text[0] = L'\0';
         }
         Capacity = Need;
@@ -1277,28 +1277,28 @@ void NumberFaceBuildTable(FNumberFace* Face, FontStringChild* Glyph, FFontAtlasP
 {
     IFont* const Font = Glyph->GetFont();
     wchar_t const* const Text = Glyph->GetText();
-    std::vector<int> Widths(Glyph->Capacity_ > 17u ? Glyph->Capacity_ : 17u, 0);
-    Font->GetCharWidths(Text, static_cast<int>(Glyph->Capacity_), Widths.data());
-    for (unsigned Index = 0; Index < 17u && Index < Glyph->Capacity_; ++Index)
+    std::vector<int> Widths(Glyph->Capacity_ > 17 ? Glyph->Capacity_ : 17, 0);
+    Font->GetCharWidths(Text, (int)Glyph->Capacity_, Widths.data());
+    for (unsigned Index = 0; Index < 17 && Index < Glyph->Capacity_; ++Index)
     {
         Face->Advance[Index] = Widths[Index];
     }
 
     // UsedH read unsigned, PageH signed; stays on the FPU stack for the loop.
-    double const VRatio = static_cast<double>(Page->UsedH) /
-                          static_cast<double>(static_cast<int>(Page->PageH));
+    double const VRatio = (double)Page->UsedH /
+                          (double)(int)Page->PageH;
     float Previous = 0.0f; // DAT_005c7474
     float Sum = 0.0f;
-    for (unsigned Index = 0; Index < 17u; ++Index)
+    for (unsigned Index = 0; Index < 17; ++Index)
     {
-        Sum = static_cast<float>(static_cast<double>(Face->Advance[Index]) +
-                                 static_cast<double>(Sum));
+        Sum = (float)((double)Face->Advance[Index] +
+                                 (double)Sum);
         Face->Uv[Index].V0 = 0.0f;
         float const U1 =
-            static_cast<float>(static_cast<double>(Sum) / static_cast<double>(Page->PageW));
+            (float)((double)Sum / (double)Page->PageW);
         Face->Uv[Index].U0 = Previous;
         Face->Uv[Index].U1 = U1;
-        Face->Uv[Index].V1 = static_cast<float>(VRatio);
+        Face->Uv[Index].V1 = (float)VRatio;
         Previous = U1;
     }
 }
@@ -1340,14 +1340,14 @@ namespace
 // the old buffer freed; else in place.
 void NumberGlyphAppend(NumberStringChild* Self, unsigned char Glyph)
 {
-    unsigned const Spare = static_cast<unsigned>(Self->GlyphEnd_ - Self->GlyphLast_);
-    if (Spare < 1u)
+    unsigned const Spare = (unsigned)(Self->GlyphEnd_ - Self->GlyphLast_);
+    if (Spare < 1)
     {
         unsigned const Size = Self->GlyphFirst_ == nullptr
-                                  ? 0u
-                                  : static_cast<unsigned>(Self->GlyphLast_ - Self->GlyphFirst_);
-        unsigned Grow = 1u;
-        if (Self->GlyphFirst_ != nullptr && Size > 1u)
+                                  ? 0
+                                  : (unsigned)(Self->GlyphLast_ - Self->GlyphFirst_);
+        unsigned Grow = 1;
+        if (Self->GlyphFirst_ != nullptr && Size > 1)
         {
             Grow = Size;
         }
@@ -1362,7 +1362,7 @@ void NumberGlyphAppend(NumberStringChild* Self, unsigned char Glyph)
         *Out = Glyph;
         ::operator delete(Self->GlyphFirst_);
         Self->GlyphFirst_ = NewFirst;
-        Self->GlyphLast_ = NewFirst + Size + 1u;
+        Self->GlyphLast_ = NewFirst + Size + 1;
         Self->GlyphEnd_ = NewFirst + NewCapacity;
         return;
     }
@@ -1374,10 +1374,10 @@ void NumberGlyphAppend(NumberStringChild* Self, unsigned char Glyph)
 // high to low -- the red and blue bytes of a D3DCOLOR trade places.
 unsigned NumberPackColor(unsigned char Alpha, unsigned Source)
 {
-    unsigned const B0 = Source & 0xffu;
-    unsigned const B1 = (Source >> 8) & 0xffu;
-    unsigned const B2 = (Source >> 16) & 0xffu;
-    return (static_cast<unsigned>(Alpha) << 24) | (B0 << 16) | (B1 << 8) | B2;
+    unsigned const B0 = Source & 0xff;
+    unsigned const B1 = (Source >> 8) & 0xff;
+    unsigned const B2 = (Source >> 16) & 0xff;
+    return ((unsigned)Alpha << 24) | (B0 << 16) | (B1 << 8) | B2;
 }
 
 } // namespace
@@ -1396,7 +1396,7 @@ NumberStringChild::NumberStringChild()
     , GlyphEnd_(nullptr)
     , Font_(nullptr)
     , RefCount_(1)
-    , Color_(0xff080808u)
+    , Color_(0xff080808)
     , bShadow_(0)
     , LayoutGen_(0)
     , Width_(0)
@@ -1556,14 +1556,14 @@ void NumberStringChild::FormatFloat(float Value, int Decimals, char Suffix)
 {
     // LAB_00414f00 (RET 0xc).
     char Format[0xc];
-    _snprintf(Format, 10, "%%.%df%c", Decimals, static_cast<int>(Suffix));
-    Printf(Format, static_cast<double>(Value));
+    _snprintf(Format, 10, "%%.%df%c", Decimals, (int)Suffix);
+    Printf(Format, (double)Value);
 }
 
 void NumberStringChild::FormatInt(int Value, char Suffix)
 {
     // LAB_00414f50 (RET 8): "%d%c" is DAT_005c8d28; the suffix is sign-extended.
-    Printf("%d%c", Value, static_cast<int>(Suffix));
+    Printf("%d%c", Value, (int)Suffix);
 }
 
 void NumberStringChild::Printf(char const* Format, ...)
@@ -1582,11 +1582,11 @@ void NumberStringChild::Printf(char const* Format, ...)
 
     // reserve(Count) (FUN_0044ce60 copies the old bytes one by one).
     unsigned const Capacity =
-        GlyphFirst_ == nullptr ? 0u : static_cast<unsigned>(GlyphEnd_ - GlyphFirst_);
-    if (Count >= 0 && Capacity < static_cast<unsigned>(Count))
+        GlyphFirst_ == nullptr ? 0 : (unsigned)(GlyphEnd_ - GlyphFirst_);
+    if (Count >= 0 && Capacity < (unsigned)Count)
     {
         unsigned char* const NewFirst =
-            static_cast<unsigned char*>(::operator new(static_cast<size_t>(Count)));
+            static_cast<unsigned char*>(::operator new((size_t)Count));
         unsigned char* Out = NewFirst;
         for (unsigned char* In = GlyphFirst_; In != GlyphLast_; ++In)
         {
@@ -1594,7 +1594,7 @@ void NumberStringChild::Printf(char const* Format, ...)
             ++Out;
         }
         unsigned const Size =
-            GlyphFirst_ == nullptr ? 0u : static_cast<unsigned>(GlyphLast_ - GlyphFirst_);
+            GlyphFirst_ == nullptr ? 0 : (unsigned)(GlyphLast_ - GlyphFirst_);
         ::operator delete(GlyphFirst_);
         GlyphEnd_ = NewFirst + Count;
         GlyphLast_ = NewFirst + Size;
@@ -1610,10 +1610,10 @@ void NumberStringChild::Printf(char const* Format, ...)
     {
         G_bNumberGlyphMapBuilt = 1;
         std::memset(G_NumberGlyphMap, 0, sizeof(G_NumberGlyphMap));
-        for (unsigned Index = 0; Index < 0x11u; ++Index)
+        for (unsigned Index = 0; Index < 0x11; ++Index)
         {
-            G_NumberGlyphMap[static_cast<unsigned char>(G_NumberGlyphChars[Index])] =
-                static_cast<unsigned char>(Index);
+            G_NumberGlyphMap[(unsigned char)G_NumberGlyphChars[Index]] =
+                (unsigned char)Index;
         }
     }
 
@@ -1621,7 +1621,7 @@ void NumberStringChild::Printf(char const* Format, ...)
     // bytes before DAT_00616538; vsnprintf of the callers' formats only yields ASCII.
     for (char const* It = Buffer; *It != '\0'; ++It)
     {
-        NumberGlyphAppend(this, G_NumberGlyphMap[static_cast<unsigned char>(*It)]);
+        NumberGlyphAppend(this, G_NumberGlyphMap[(unsigned char)(*It)]);
     }
 
     LayoutGen_ = 0;
@@ -1668,15 +1668,15 @@ void NumberStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
     // FUN_00402d30(DAT_00616670).
     ScreenQuadSetMaterialKey(FontAtlasMaterialKey());
     // The shadow offset / pixel scale -- 2 above an 800-wide surface (signed), else 1.
-    int const ScaleInt = static_cast<int>(G_RenderSurfaceWidth) > 0x320 ? 2 : 1;
-    float const Scale = static_cast<float>(ScaleInt);
+    int const ScaleInt = (int)G_RenderSurfaceWidth > 0x320 ? 2 : 1;
+    float const Scale = (float)ScaleInt;
     // DAT_005c75e8 (double 0.5).
     FFontStringDrawOrigin const* const Org = static_cast<FFontStringDrawOrigin const*>(Origin);
-    float const X0 = static_cast<float>(std::floor(static_cast<double>(Org->X)) - 0.5);
-    float const Y0 = static_cast<float>(std::floor(static_cast<double>(Org->Y)) - 0.5);
+    float const X0 = (float)(std::floor((double)Org->X) - 0.5);
+    float const Y0 = (float)(std::floor((double)Org->Y) - 0.5);
     // FUN_00402e30(frame, 2, 1). Retail leaves the frame's four rect dwords unwritten (stack
     // contents); the records below carry their own UVs, so the port passes zeros there.
-    unsigned long Frame[5] = {static_cast<unsigned long>(reinterpret_cast<uintptr_t>(Page->Texture)),
+    unsigned long Frame[5] = {(unsigned long)reinterpret_cast<uintptr_t>(Page->Texture),
                               0ul, 0ul, 0ul, 0ul};
     ScreenQuadBeginBatchFrame(Frame, 2, true);
     if (Face->LayoutGen != G_FontLayoutGeneration)
@@ -1687,10 +1687,10 @@ void NumberStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
     GetSize(Size);
 
     // The string box, w and h read unsigned, with the UV rect {0, glyph 0's V0, 1, glyph 0's V1}.
-    float const X1 = static_cast<float>(
-        static_cast<double>(static_cast<unsigned>(Size[0])) + X0 + Scale);
-    float const Y1 = static_cast<float>(
-        static_cast<double>(static_cast<unsigned>(Size[1])) + Y0 + Scale);
+    float const X1 = (float)(
+        (double)(unsigned)Size[0] + X0 + Scale);
+    float const Y1 = (float)(
+        (double)(unsigned)Size[1] + Y0 + Scale);
     float ClipX0 = X0;
     float ClipY0 = Y0;
     float ClipX1 = X1;
@@ -1699,18 +1699,18 @@ void NumberStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
     float ClipV0 = Face->Uv[0].V0;
     float ClipU1 = 1.0f;
     float ClipV1 = Face->Uv[0].V1;
-    int const ScreenW = static_cast<int>(G_RenderSurfaceWidth);
-    int const ScreenH = static_cast<int>(G_RenderSurfaceHeight);
+    int const ScreenW = (int)G_RenderSurfaceWidth;
+    int const ScreenH = (int)G_RenderSurfaceHeight;
     // FUN_00404670, y first.
     if (ScreenQuadClip1D(&ClipY0, &ClipY1, &ClipV0, &ClipV1, 0.0f,
-                         static_cast<float>(ScreenH - 1),
-                         static_cast<float>(static_cast<double>(Y1) - Y0 + 1.0)) == 0)
+                         (float)(ScreenH - 1),
+                         (float)((double)Y1 - Y0 + 1.0)) == 0)
     {
         return;
     }
     if (ScreenQuadClip1D(&ClipX0, &ClipX1, &ClipU0, &ClipU1, 0.0f,
-                         static_cast<float>(ScreenW - 1),
-                         static_cast<float>(static_cast<double>(X1) - X0 + 1.0)) == 0)
+                         (float)(ScreenW - 1),
+                         (float)((double)X1 - X0 + 1.0)) == 0)
     {
         return;
     }
@@ -1725,13 +1725,13 @@ void NumberStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
         {
             Face->Rebuild();
         }
-        float const Advance = static_cast<float>(Face->Advance[Index]);
+        float const Advance = (float)Face->Advance[Index];
         if (Face->LayoutGen != G_FontLayoutGeneration)
         {
             Face->Rebuild();
         }
         float const GlyphX0 = PenX;
-        PenX = static_cast<float>(static_cast<double>(Advance) + PenX);
+        PenX = (float)((double)Advance + PenX);
         FNumberGlyphUv const& Uv = Face->Uv[Index];
 
         // A glyph starting left of the clipped box is skipped (ordered less only).
@@ -1749,18 +1749,18 @@ void NumberStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
         // clipped on x again; colour = the tint's alpha over this string's colour.
         if (bShadow_ != 0)
         {
-            float ShadowX0 = static_cast<float>(static_cast<double>(GlyphX0) + Scale);
-            float const ShadowY0 = static_cast<float>(static_cast<double>(ClipY0) + Scale);
-            float ShadowX1 = static_cast<float>(static_cast<double>(PenX) + Scale);
+            float ShadowX0 = (float)((double)GlyphX0 + Scale);
+            float const ShadowY0 = (float)((double)ClipY0 + Scale);
+            float ShadowX1 = (float)((double)PenX + Scale);
             float ShadowU0 = Uv.U0;
             float ShadowU1 = Uv.U1;
             if (ScreenQuadClip1D(&ShadowX0, &ShadowX1, &ShadowU0, &ShadowU1, 0.0f,
-                                 static_cast<float>(ScreenW - 1),
-                                 static_cast<float>(static_cast<double>(ShadowX1) - ShadowX0 + 1.0)) != 0)
+                                 (float)(ScreenW - 1),
+                                 (float)((double)ShadowX1 - ShadowX0 + 1.0)) != 0)
             {
                 unsigned const Tint = FontAtlasDrawColor();
                 unsigned const Color =
-                    NumberPackColor(static_cast<unsigned char>(Tint >> 24), Color_);
+                    NumberPackColor((unsigned char)(Tint >> 24), Color_);
                 FScreenQuadRecord Record;
                 Record.X0 = ShadowX0;
                 Record.Y0 = ShadowY0;
@@ -1779,13 +1779,13 @@ void NumberStringChild::Paint(void* Origin, float DrawCtx, float DrawArg)
 
         // The glyph quad down to the clipped bottom - scale, skipped when that is above the top
         // (unordered too).
-        float const GlyphY1 = static_cast<float>(static_cast<double>(ClipY1) - Scale);
+        float const GlyphY1 = (float)((double)ClipY1 - Scale);
         if (!(GlyphY1 >= ClipY0))
         {
             continue;
         }
         unsigned const Tint = FontAtlasDrawColor();
-        unsigned const Color = NumberPackColor(static_cast<unsigned char>(Tint >> 24), Tint);
+        unsigned const Color = NumberPackColor((unsigned char)(Tint >> 24), Tint);
         FScreenQuadRecord Record;
         Record.X0 = GlyphX0;
         Record.Y0 = ClipY0;
@@ -1813,7 +1813,7 @@ FNumberFace* NumberFaceGetOrCreate(IFont* FontKey)
     FNumberFace*& Slot =
         G_NumberFaceMap
             .insert(std::map<unsigned, FNumberFace*>::value_type(
-                static_cast<unsigned>(reinterpret_cast<uintptr_t>(FontKey)), nullptr))
+                (unsigned)reinterpret_cast<uintptr_t>(FontKey), nullptr))
             .first->second;
     if (Slot != nullptr)
     {
@@ -1840,7 +1840,7 @@ void NumberFaceRelease(FNumberFace* Face)
     // erase FUN_0046c8c0). The node is looked up before the count drops. Callers test the face
     // first.
     std::map<unsigned, FNumberFace*>::iterator Found =
-        G_NumberFaceMap.find(static_cast<unsigned>(reinterpret_cast<uintptr_t>(Face->FontKey)));
+        G_NumberFaceMap.find((unsigned)reinterpret_cast<uintptr_t>(Face->FontKey));
     int const Remaining = --Face->RefCount;
     if (Remaining <= 0)
     {

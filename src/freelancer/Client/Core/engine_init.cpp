@@ -89,8 +89,8 @@ namespace
                 return false;
             IMEFocus* const Ime = IMEFocus::GetSingleton();
             if ((Ime == nullptr || !Ime->IgnoreHotKey(&Msg)) &&
-                !KeyMapRouteInputMessage(Msg.message, static_cast<unsigned>(Msg.wParam),
-                                         static_cast<unsigned>(Msg.lParam)))
+                !KeyMapRouteInputMessage(Msg.message, (unsigned)Msg.wParam,
+                                         (unsigned)Msg.lParam))
             {
                 TranslateMessage(&Msg);
                 DispatchMessageA(&Msg);
@@ -202,8 +202,8 @@ namespace
         if (Mode->width != 0 && Mode->height != 0)
         {
             memcpy(&Local, Mode, offsetof(DisplaySettings, options));
-            Width = static_cast<unsigned>(Local.width);
-            Height = static_cast<unsigned>(Local.height);
+            Width = (unsigned)Local.width;
+            Height = (unsigned)Local.height;
             Format = Local.color_bpp;
         }
         else
@@ -236,23 +236,23 @@ namespace
                 DesktopWidth >= 800 && DesktopHeight >= 600 &&
                 DesktopWidth * 3 >= DesktopHeight * 4)
             {
-                Width = static_cast<unsigned>(DesktopWidth);
-                Height = static_cast<unsigned>(DesktopHeight);
+                Width = (unsigned)DesktopWidth;
+                Height = (unsigned)DesktopHeight;
             }
         }
 
         const unsigned Rungs[3][3] = {
-            {Width, Height, static_cast<unsigned>(Format)},
-            {0x320, 0x258, static_cast<unsigned>(Format)},
+            {Width, Height, (unsigned)Format},
+            {0x320, 0x258, (unsigned)Format},
             {0x320, 0x258, 0x10},
         };
         Local.depth_bpp = -1;
         bool bOk = false;
         for (unsigned Index = 0; Index < 3; ++Index)
         {
-            Local.width = static_cast<int>(Rungs[Index][0]);
-            Local.height = static_cast<int>(Rungs[Index][1]);
-            Local.color_bpp = static_cast<int>(Rungs[Index][2]);
+            Local.width = (int)Rungs[Index][0];
+            Local.height = (int)Rungs[Index][1];
+            Local.color_bpp = (int)Rungs[Index][2];
             bOk = RenderMgrCreateBuffers(Hwnd, &Local, &g_display);
             if (bOk)
                 break;
@@ -265,7 +265,7 @@ namespace
     bool PlayStartupMovies()
     {
         MediaPlayer::SetApproach(
-            static_cast<MediaPlayer::Approach>(0)); // DAT_0067eccc, zero .bss, never written
+            (MediaPlayer::Approach)0); // DAT_0067eccc, zero .bss, never written
         MediaPlayer::Startup();
 
         for (unsigned Index = 0; Index < 3; ++Index)
@@ -305,13 +305,13 @@ namespace
     // wcsncpy len chars after the old text, terminate.
     void LowMachineWarningAppend(FHudWideText* Text, wchar_t const* Source)
     {
-        int const Length = static_cast<int>(wcslen(Source));
+        int const Length = (int)wcslen(Source);
         if (Length <= 0)
             return;
-        int const Old = Text->Text != nullptr ? static_cast<int>(wcslen(Text->Text)) : 0;
+        int const Old = Text->Text != nullptr ? (int)wcslen(Text->Text) : 0;
         int const Total = Old + Length;
-        Text->Reserve(static_cast<unsigned>(Total + 1));
-        wcsncpy(Text->Text + Old, Source, static_cast<size_t>(Length));
+        Text->Reserve((unsigned)(Total + 1));
+        wcsncpy(Text->Text + Old, Source, (size_t)Length);
         Text->Text[Total] = 0;
     }
 
@@ -332,8 +332,8 @@ namespace
         // Retail quirk: dwLength is never set before GlobalMemoryStatus.
         MEMORYSTATUS Status;
         GlobalMemoryStatus(&Status);
-        int const TotalPhysMb = static_cast<int>(Status.dwTotalPhys >> 20);
-        int const AvailVirtualMb = static_cast<int>(Status.dwAvailVirtual >> 20);
+        int const TotalPhysMb = (int)(Status.dwTotalPhys >> 20);
+        int const AvailVirtualMb = (int)(Status.dwAvailVirtual >> 20);
 
         if (TotalPhysMb < 0x78)
         {
@@ -443,7 +443,7 @@ bool RenderMgrApplyGamma()
     if (Pipe->QueryInterface(Iids::GammaControl, reinterpret_cast<void**>(&Gamma)) == 0)
     {
         // Result unread.
-        Gamma->SetGammaEnable(static_cast<unsigned char>(g_display.fullscreen));
+        Gamma->SetGammaEnable((unsigned char)g_display.fullscreen);
         bOk = Gamma->SetGammaFunction(kRpGammaRed | kRpGammaGreen | kRpGammaBlue, G_RenderGamma,
                                       0.0f, 1.0f, 0.0f) >= 0;
     }
@@ -457,7 +457,7 @@ void ApplyGammaRampOption(float Value)
     // LAB_004244e0: a value below 0 (or unordered) does nothing; the add is done in double.
     if (!(Value >= 0.0f))
         return;
-    G_RenderGamma = static_cast<float>(static_cast<double>(Value) + 1.0);
+    G_RenderGamma = (float)((double)Value + 1.0);
     RenderMgrApplyGamma();
 }
 
@@ -465,7 +465,7 @@ void ApplyDitherControlOption(float Value)
 {
     // LAB_00424630: below 0.3 (or unordered) stores 0; the compare is in double.
     G_bRenderDither = 1;
-    if (!(static_cast<double>(Value) >= 0.3))
+    if (!((double)Value >= 0.3))
         G_bRenderDither = 0;
 }
 
@@ -497,12 +497,12 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
         Local.depth_bpp = -1;
         RECT Desktop;
         GetWindowRect(GetDesktopWindow(), &Desktop);
-        const unsigned DesktopRight = static_cast<unsigned>(Desktop.right);
-        if (DesktopRight < static_cast<unsigned>(Local.width) ||
-            static_cast<unsigned>(Desktop.bottom) < static_cast<unsigned>(Local.height))
+        const unsigned DesktopRight = (unsigned)Desktop.right;
+        if (DesktopRight < (unsigned)Local.width ||
+            (unsigned)Desktop.bottom < (unsigned)Local.height)
         {
-            Local.width = static_cast<int>(DesktopRight);
-            Local.height = static_cast<int>((DesktopRight * 3) >> 2);
+            Local.width = (int)DesktopRight;
+            Local.height = (int)((DesktopRight * 3) >> 2);
         }
     }
 
@@ -511,8 +511,8 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
     bool bLaidOut = false;
     if (Local.fullscreen != 0)
     {
-        ApplyGameWindowLayout(Hwnd, true, static_cast<unsigned>(Local.width),
-                              static_cast<unsigned>(Local.height));
+        ApplyGameWindowLayout(Hwnd, true, (unsigned)Local.width,
+                              (unsigned)Local.height);
         bLaidOut = true;
     }
 
@@ -536,8 +536,8 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
     }
 
     if (!bLaidOut)
-        ApplyGameWindowLayout(Hwnd, Out->fullscreen != 0, static_cast<unsigned>(Out->width),
-                              static_cast<unsigned>(Out->height));
+        ApplyGameWindowLayout(Hwnd, Out->fullscreen != 0, (unsigned)Out->width,
+                              (unsigned)Out->height);
 
     // Restore the FPU precision the renderer wants if the device changed it.
     const unsigned int Control = _control87(0, 0);
@@ -553,10 +553,10 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
     }
 
     // FUN_00421620: the full-surface viewport.
-    Win3DSetViewportRect(0, 0, static_cast<int>(G_RenderSurfaceWidth),
-                         static_cast<int>(G_RenderSurfaceHeight),
+    Win3DSetViewportRect(0, 0, (int)G_RenderSurfaceWidth,
+                         (int)G_RenderSurfaceHeight,
                          "E:\\FL\\Scratch\\Source\\Client\\cmn\\RenderMgr.cpp", 0x269);
-    InitializeRichText(static_cast<int>(G_RenderSurfaceHeight));
+    InitializeRichText((int)G_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
     // FUN_004213d0(w, h), both arguments unread: render-state defaults.
     Win3DResetState();
@@ -568,19 +568,19 @@ bool RenderMgrCreateBuffers(HWND Hwnd, const DisplaySettings* Mode, DisplaySetti
         int ViewRect[4];
         ViewRect[0] = 0;
         ViewRect[1] = 0;
-        ViewRect[2] = static_cast<int>(G_RenderSurfaceWidth) - 1;
-        ViewRect[3] = static_cast<int>(G_RenderSurfaceHeight) - 1;
+        ViewRect[2] = (int)G_RenderSurfaceWidth - 1;
+        ViewRect[3] = (int)G_RenderSurfaceHeight - 1;
         GetWin3DSceneCamera()->SetViewportEx(ViewRect, 1);
     }
     // The current client state's slot 11 Resize: space_app.cpp, gameflow.cpp /
     // client_state.cpp (shared LAB_00437400), mission_briefing.cpp.
     if (g_client.current_state != nullptr)
     {
-        g_client.current_state->Resize(static_cast<int>(G_RenderSurfaceWidth),
-                                       static_cast<int>(G_RenderSurfaceHeight));
+        g_client.current_state->Resize((int)G_RenderSurfaceWidth,
+                                       (int)G_RenderSurfaceHeight);
     }
-    MouseSetEnabled(ClientAppIsActive(), static_cast<int>(G_RenderSurfaceWidth),
-                    static_cast<int>(G_RenderSurfaceHeight), G_bRenderSurfaceFullscreen);
+    MouseSetEnabled(ClientAppIsActive(), (int)G_RenderSurfaceWidth,
+                    (int)G_RenderSurfaceHeight, G_bRenderSurfaceFullscreen);
     G_bRenderPostCreate = true;
     return true;
 }
@@ -767,7 +767,7 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
 
     // The startup picture: width (unsigned compare) and colour bits pick one of four.
     char const* SplashPath = nullptr;
-    if (static_cast<unsigned>(g_display.width) >= 1280u)
+    if ((unsigned)g_display.width >= 1280)
     {
         if (g_display.color_bpp == 32)
             SplashPath = "../Data/Interface/Intro/images/startupscreen_1280.tga";
@@ -873,7 +873,7 @@ bool InitializeEngine(const FClientCommandLine* CommandLine)
     GetMissionBriefingState()->PreInit(); // LAB_0043d170
 
     EnsureClientIMEFocus();                                   // FUN_00564060
-    InitializeRichText(static_cast<int>(G_RenderSurfaceHeight));
+    InitializeRichText((int)G_RenderSurfaceHeight);
     ReinitializeRichTextFonts();
     DeviceTRC::set_image_root(g_display.data_path.c_str());
     ChatInit();                                               // FUN_004690c0

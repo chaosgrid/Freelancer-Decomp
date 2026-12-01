@@ -160,7 +160,7 @@ namespace
                 wcscat(G_CrashReportFiles, L"|");
             const size_t Length = wcslen(G_CrashReportFiles);
             MultiByteToWideChar(CP_UTF8, 0, ReportPath, -1, G_CrashReportFiles + Length,
-                                static_cast<int>(0x410 - Length));
+                                (int)(0x410 - Length));
             // Retail's terminator lands 0x104 wchar past the old end, not after the
             // appended text.
             G_CrashReportFiles[Length + 0x104] = L'\0';
@@ -365,7 +365,7 @@ namespace
             wcscat(Message, L"\n\n");
             const size_t Length = wcslen(Message);
             MultiByteToWideChar(CP_ACP, 0, Text, -1, Message + Length,
-                                static_cast<int>(0x1000 - Length));
+                                (int)(0x1000 - Length));
         }
 
         ShutdownRenderMgr(true);
@@ -394,7 +394,7 @@ namespace
             wcscat(Message, L"\n\n");
             const size_t Length = wcslen(Message);
             MultiByteToWideChar(CP_ACP, 0, Text, -1, Message + Length,
-                                static_cast<int>(0x1000 - Length));
+                                (int)(0x1000 - Length));
         }
 
         int ExtraShows = 0;
@@ -507,7 +507,7 @@ namespace
             char Letter = 0;
             if (Token[0] == '+' || Token[0] == '-')
             {
-                Letter = static_cast<char>(toupper(Token[1]));
+                Letter = (char)toupper(Token[1]);
                 Token += 2;
             }
 
@@ -519,7 +519,7 @@ namespace
             {
                 const int Port = MsvcrtAtoi(Token);
                 if (Port != 0)
-                    CDPClient::SetSourcePort(static_cast<unsigned long>(Port));
+                    CDPClient::SetSourcePort((unsigned long)Port);
             }
             else if (Letter == 'S' || Letter == 's')
             {
@@ -685,7 +685,7 @@ void SetFpuExceptionTrap(bool Enable)
     {
         _clearfp();
         const unsigned int Prev = _controlfp(0, 0);
-        _control87(Prev & ~static_cast<unsigned>(_EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW), _MCW_EM);
+        _control87(Prev & ~(unsigned)(_EM_INVALID | _EM_ZERODIVIDE | _EM_OVERFLOW), _MCW_EM);
     }
     else
     {
@@ -789,8 +789,8 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
 
         // Global DALib data exports ?g_FatalErrorFn@@3P6AXIPBD@ZA / ?g_CriticalWarningFn@@3P6A_NIPBD@ZA
         // (not in namespace DALib).
-        ::g_FatalErrorFn = ClientFatalError;
-        ::g_CriticalWarningFn = ClientCriticalWarning;
+        g_FatalErrorFn = ClientFatalError;
+        g_CriticalWarningFn = ClientCriticalWarning;
         CoInitialize(nullptr);
         atexit(ClientAtExitTeardown);
         g_client.instance = instance;
@@ -810,7 +810,7 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE /*prev*/, LPSTR cmd, int /*show
             Minor = 0;
             Build = 0xb;
         }
-        g_client.packed_version = (((Minor & 0xFFu) | (Major << 8)) << 16) | (Build & 0xFFFFu); // FUN_005b34b0
+        g_client.packed_version = (((Minor & 0xFF) | (Major << 8)) << 16) | (Build & 0xFFFF); // FUN_005b34b0
 
         FClientCommandLine CommandLine;
         CommandLine.Parse(cmd);

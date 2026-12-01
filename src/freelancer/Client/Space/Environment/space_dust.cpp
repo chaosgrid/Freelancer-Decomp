@@ -111,7 +111,7 @@ namespace
     {
         Effect->LocalXform = DustXform;
         Effect->SetIntensity(Intensity);
-        Effect->EffectFlags = static_cast<unsigned char>(Effect->EffectFlags | 1);
+        Effect->EffectFlags = (unsigned char)(Effect->EffectFlags | 1);
         Effect->LinkToTypeList();
     }
 }
@@ -159,7 +159,7 @@ void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
 
     Transform Offset;
     Win3DIdentityRotation3x3(&Offset.Rotation); // FUN_004215b0
-    Offset.Translation = {0.0f, 0.0f, static_cast<float>(kSpaceDustOffsetZ)};
+    Offset.Translation = {0.0f, 0.0f, (float)kSpaceDustOffsetZ};
     Transform const* const CamXform =
         reinterpret_cast<Transform const*>(Camera->GetOrientation());
     Transform DustXform;
@@ -212,13 +212,13 @@ void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
         if (G_FadingDustEffect != nullptr)
         {
             double const Fade =
-                (static_cast<double>(G_FadingDustParticles) *
-                 static_cast<double>(kDustIntensityPerParticle)) *
-                (static_cast<double>(kOneF) - static_cast<double>(Blend));
+                ((double)G_FadingDustParticles *
+                 (double)kDustIntensityPerParticle) *
+                ((double)kOneF - (double)Blend);
             // It stays when Fade > 1e-5 or unordered.
             if (!(Fade <= kFadeCutoff))
             {
-                PlaceDustEffect(G_FadingDustEffect, DustXform, static_cast<float>(Fade));
+                PlaceDustEffect(G_FadingDustEffect, DustXform, (float)Fade);
             }
             else
             {
@@ -230,10 +230,10 @@ void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
 
         if (G_ZoneDustEffect != nullptr)
         {
-            float const Level = static_cast<float>(
-                (static_cast<double>(G_ZoneDustParticles) *
-                 static_cast<double>(kDustIntensityPerParticle)) *
-                static_cast<double>(Blend));
+            float const Level = (float)(
+                ((double)G_ZoneDustParticles *
+                 (double)kDustIntensityPerParticle) *
+                (double)Blend);
             PlaceDustEffect(G_ZoneDustEffect, DustXform, Level);
         }
     }
@@ -249,10 +249,10 @@ void SpaceDustUpdate(Universe::ISystem const* System, ICamera* Camera)
     // The system's own dust.
     if (G_SystemDustEffect != nullptr)
     {
-        double const Detail = static_cast<double>(GetPerfSpaceDustDetail()); // DAT_00614080
-        float const Level = static_cast<float>(
-            ((kOneD - Detail) * static_cast<double>(G_SystemDustAtZeroDetail) +
-             static_cast<double>(G_SystemDustAtFullDetail) * Detail) *
+        double const Detail = (double)GetPerfSpaceDustDetail(); // DAT_00614080
+        float const Level = (float)(
+            ((kOneD - Detail) * (double)G_SystemDustAtZeroDetail +
+             (double)G_SystemDustAtFullDetail * Detail) *
             kSystemDustIntensityScale);
         PlaceDustEffect(G_SystemDustEffect, DustXform, Level);
         return;

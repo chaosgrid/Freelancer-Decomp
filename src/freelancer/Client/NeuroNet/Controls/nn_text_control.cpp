@@ -58,7 +58,7 @@ namespace
     // Property 0x23 carries the two trim values as float bits in its dword arguments.
     void TrimFromBits(float* Trim, uintptr_t Bits)
     {
-        *reinterpret_cast<unsigned*>(Trim) = static_cast<unsigned>(Bits);
+        *reinterpret_cast<unsigned*>(Trim) = (unsigned)Bits;
     }
 }
 
@@ -213,7 +213,7 @@ bool NnTextControl::Create(Win3D* NewParent, void* Data)
             else if (Ini->is_value("offset"))
             {
                 // The values are read in the order 1, 0, 2.
-                float const Y = static_cast<float>(Ini->get_value_float(1));
+                float const Y = (float)Ini->get_value_float(1);
                 float const X = Ini->get_value_float(0);
                 float const Z = Ini->get_value_float(2);
                 Offset = {X, Y, Z};
@@ -249,15 +249,15 @@ bool NnTextControl::Create(Win3D* NewParent, void* Data)
             }
             else if (Ini->is_value("stringID"))
             {
-                SetIds(static_cast<unsigned>(static_cast<long>(Ini->get_value_float(0))));
+                SetIds((unsigned)(long)Ini->get_value_float(0));
             }
             else if (Ini->is_value("justification"))
             {
-                Justification = static_cast<long>(Ini->get_value_float(0));
+                Justification = (long)Ini->get_value_float(0);
             }
             else if (Ini->is_value("tooltip"))
             {
-                TextToolTipIds = static_cast<long>(Ini->get_value_float(0));
+                TextToolTipIds = (long)Ini->get_value_float(0);
             }
         } while (Ini->read_value());
     }
@@ -277,14 +277,14 @@ bool NnTextControl::HitTest(Vector const* Ray)
 
     // The sums Position + Offset stay at full precision; each half extent is rounded to a float
     // first.
-    double const SumX = static_cast<double>(Position.x) + static_cast<double>(Offset.x);
-    double const SumY = static_cast<double>(Position.y) + static_cast<double>(Offset.y);
+    double const SumX = (double)Position.x + (double)Offset.x;
+    double const SumY = (double)Position.y + (double)Offset.y;
     float const CentreZ =
-        static_cast<float>(static_cast<double>(Position.z) + static_cast<double>(Offset.z));
+        (float)((double)Position.z + (double)Offset.z);
     float const HalfWidth = Width * 0.5f;   // DAT_005c75e0
     float const HalfHeight = Height * 0.5f;
-    float const CentreX = static_cast<float>(SumX + static_cast<double>(HalfWidth));
-    float const CentreY = static_cast<float>(SumY - static_cast<double>(HalfHeight));
+    float const CentreX = (float)(SumX + (double)HalfWidth);
+    float const CentreY = (float)(SumY - (double)HalfHeight);
 
     Vector const HalfExtents = {HalfWidth, HalfHeight, 0.0f};
     Transform Xform = {Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f),
@@ -413,7 +413,7 @@ void NnTextControl::Update()
             wchar_t const* const Source = FontString->Text;
             if (Source != nullptr)
             {
-                unsigned const Len = static_cast<unsigned>(wcslen(Source));
+                unsigned const Len = (unsigned)wcslen(Source);
                 FHudWideText Pending = {PendingText, PendingCapacity};
                 Pending.Reserve(Len + 1);
                 PendingText = Pending.Text;
@@ -440,10 +440,10 @@ void NnTextControl::Update()
                     G_TextControlTypingCount = G_TextControlTypingCount + 1;
                 }
             }
-            TypeElapsed = static_cast<float>(GetClientFrameTimeCapped() +
-                                             static_cast<double>(TypeElapsed));
+            TypeElapsed = (float)(GetClientFrameTimeCapped() +
+                                             (double)TypeElapsed);
             int const Length =
-                PendingText != nullptr ? static_cast<int>(wcslen(PendingText)) : 0;
+                PendingText != nullptr ? (int)wcslen(PendingText) : 0;
             while (TypeElapsed > TypeInterval)
             {
                 TypeElapsed = TypeElapsed - TypeInterval;
@@ -483,8 +483,8 @@ void NnTextControl::Update()
     // full precision.
     if (bBlink == 0)
         return;
-    double Sum = GetClientFrameTimeCapped() + static_cast<double>(BlinkElapsed);
-    BlinkElapsed = static_cast<float>(Sum);
+    double Sum = GetClientFrameTimeCapped() + (double)BlinkElapsed;
+    BlinkElapsed = (float)Sum;
     if (Sum > 1.0)
     {
         // Whole seconds subtracted, the phase toggling each time.
@@ -492,9 +492,9 @@ void NnTextControl::Update()
         do
         {
             Sum = Sum - 1.0;
-            Phase = static_cast<unsigned char>(Phase == 0);
+            Phase = (unsigned char)(Phase == 0);
         } while (Sum > 1.0);
-        BlinkElapsed = static_cast<float>(Sum);
+        BlinkElapsed = (float)Sum;
         BlinkPhase = Phase;
     }
     if (BlinkPhase != 0)
@@ -547,7 +547,7 @@ void NnTextControl::SetFont(IFont* Font)
     FontString->FontIface = Font;
     for (unsigned Index = 0;
          FontString->ChildBegin != nullptr &&
-         Index < static_cast<unsigned>(FontString->ChildEnd - FontString->ChildBegin);
+         Index < (unsigned)(FontString->ChildEnd - FontString->ChildBegin);
          ++Index)
     {
         // The argument is re-read from +0x1c each pass; no null test.
@@ -628,7 +628,7 @@ void NnTextControl::Draw()
         if (PendingText == nullptr || PendingText[0] == L'\0')
         {
             FHudWideText Pending = {PendingText, PendingCapacity};
-            Pending.Assign(FontString->Text, 0xffffffffu);
+            Pending.Assign(FontString->Text, 0xffffffff);
             PendingText = Pending.Text;
             PendingCapacity = Pending.Capacity;
         }
@@ -636,7 +636,7 @@ void NnTextControl::Draw()
         {
             // Past 0x3ff characters (unsigned) the run is cut there: the typewriter goes off
             // and a live run shows the whole text.
-            if (static_cast<unsigned>(TypedCount) > 0x3ffu)
+            if ((unsigned)TypedCount > 0x3ff)
             {
                 TypedCount = 0x3ff;
                 bTypewriter = 0;            // before the +0x389 test
@@ -655,7 +655,7 @@ void NnTextControl::Draw()
             }
             // The first TypedCount characters become the text shown.
             wchar_t Typed[0x400];
-            wcsncpy(Typed, PendingText, static_cast<size_t>(TypedCount));
+            wcsncpy(Typed, PendingText, (size_t)TypedCount);
             Typed[TypedCount] = L'\0';
             float const TypedDepth = Position.z + Offset.z; // FUN_00422b80
             FontString->SetScale(Width, TypedDepth);
@@ -680,7 +680,7 @@ void NnTextControl::Draw()
     }
     // -z against 0.001 (DAT_005c75f8, a double): below returns without the depth-test call;
     // equal or unordered go on.
-    if (-static_cast<double>(World.z) < 0.001)
+    if (-(double)World.z < 0.001)
         return;
 
     // The colour (FUN_00417780).
@@ -688,19 +688,19 @@ void NnTextControl::Draw()
     {
         unsigned long PackedOverride;
         memcpy(&PackedOverride, OverrideColour, sizeof(PackedOverride));
-        FontAtlasSetDrawColor(static_cast<unsigned>(PackedOverride));
+        FontAtlasSetDrawColor((unsigned)PackedOverride);
     }
     else if (bHighlighted != 0)
     {
-        FontAtlasSetDrawColor(static_cast<unsigned>(G_NnPaletteAmber));
+        FontAtlasSetDrawColor((unsigned)G_NnPaletteAmber);
     }
     else if ((Flags & kWin3DActive) == 0)
     {
-        FontAtlasSetDrawColor(0xff808080u); // bytes 80 80 80 ff
+        FontAtlasSetDrawColor(0xff808080); // bytes 80 80 80 ff
     }
     else
     {
-        FontAtlasSetDrawColor(static_cast<unsigned>(TextColour)); // +0x348
+        FontAtlasSetDrawColor((unsigned)TextColour); // +0x348
         if (bClickable != 0)
         {
             // The cursor (DAT_00616840 / DAT_00616844) onto the near plane of the Win3D camera
@@ -710,12 +710,12 @@ void NnTextControl::Draw()
             int CursorY = 0;
             GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
             Vector Near;
-            Near.x = static_cast<float>(
-                (static_cast<double>(CursorX) - static_cast<double>(Cam->ScreenCenterX)) /
-                static_cast<double>(Cam->XScale) * static_cast<double>(Cam->ZNear));
-            Near.y = static_cast<float>(
-                (static_cast<double>(CursorY) - static_cast<double>(Cam->ScreenCenterY)) /
-                static_cast<double>(Cam->YScale) * static_cast<double>(Cam->ZNear));
+            Near.x = (float)(
+                ((double)CursorX - (double)Cam->ScreenCenterX) /
+                (double)Cam->XScale * (double)Cam->ZNear);
+            Near.y = (float)(
+                ((double)CursorY - (double)Cam->ScreenCenterY) /
+                (double)Cam->YScale * (double)Cam->ZNear);
             Near.z = -Cam->ZNear;
             // Through a copy of the camera orientation (DAT_0067dbfc, FUN_00423b90), then
             // normalised inline.
@@ -723,19 +723,19 @@ void NnTextControl::Draw()
             CamOrientation = Cam->World;
             Vector Dir;
             Win3DTransformByMatrix(Dir, CamOrientation, Near);
-            double const Inv = 1.0 / sqrt(static_cast<double>(Dir.x) * Dir.x +
-                                          static_cast<double>(Dir.y) * Dir.y +
-                                          static_cast<double>(Dir.z) * Dir.z);
+            double const Inv = 1.0 / sqrt((double)Dir.x * Dir.x +
+                                          (double)Dir.y * Dir.y +
+                                          (double)Dir.z * Dir.z);
             Vector Ray;
-            Ray.x = static_cast<float>(Dir.x * Inv);
-            Ray.y = static_cast<float>(Dir.y * Inv);
-            Ray.z = static_cast<float>(Dir.z * Inv);
+            Ray.x = (float)(Dir.x * Inv);
+            Ray.y = (float)(Dir.y * Inv);
+            Ray.z = (float)(Dir.z * Inv);
             // A hit with bHoverPulse set draws in the pulse colour (FUN_00561da0).
             if (HitTest(&Ray) && bHoverPulse != 0)
             {
                 unsigned long Pulse = 0;
                 NnUiPulseBlendArgb(&Pulse);
-                FontAtlasSetDrawColor(static_cast<unsigned>(Pulse));
+                FontAtlasSetDrawColor((unsigned)Pulse);
             }
         }
     }
@@ -766,10 +766,10 @@ void NnTextControl::Draw()
             int Extent[2] = {0, 0};
             int const* const TextExtent = FontString->GetExtent(Extent);
             double const TextWidth =
-                static_cast<double>(static_cast<unsigned>(TextExtent[0]));
-            CachedX = static_cast<float>(
-                (static_cast<double>(ScreenWidth) - TextWidth) * 0.5 +
-                static_cast<double>(CachedX));
+                (double)(unsigned)TextExtent[0];
+            CachedX = (float)(
+                ((double)ScreenWidth - TextWidth) * 0.5 +
+                (double)CachedX);
             CachedSurfaceWidth = G_RenderSurfaceWidth;
         }
         // Left-aligned at the cached point.
@@ -780,7 +780,7 @@ void NnTextControl::Draw()
     else
     {
         // Aligned by Justification at FUN_00417730(World).
-        Origin.HAlign = static_cast<unsigned>(Justification);
+        Origin.HAlign = (unsigned)Justification;
         TextWinProjectPoint(&World, &Origin.X, &Origin.Y);
     }
     Origin.DrawChildren(FontString, TrimLeft, TrimRight);
@@ -820,37 +820,37 @@ intptr_t NnTextControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         return 0;
     }
     case kWinPropLit:
-        bHighlighted = static_cast<unsigned char>(A != 0 ? 1 : 0);
+        bHighlighted = (unsigned char)(A != 0 ? 1 : 0);
         return 0;
     case kTextPropSetText:
         FontString->SetScale(Width, TextDepth(this));
         FontString->SetText(reinterpret_cast<wchar_t const*>(A));
         break;
     case kTextPropSetIds:
-        SetIds(static_cast<unsigned>(A));
+        SetIds((unsigned)A);
         break;
     case kTextPropGetText:
         return reinterpret_cast<intptr_t>(FontString->Text);
     case kTextPropGetLength:
         if (FontString->Text == nullptr)
             return 0;
-        return static_cast<intptr_t>(wcslen(FontString->Text));
+        return (intptr_t)wcslen(FontString->Text);
     case kTextPropGetLineCount:
         return LineCount;
     case 0x22:
-        Field33c = static_cast<int>(B);
-        Field338 = static_cast<int>(A);
+        Field33c = (int)B;
+        Field338 = (int)A;
         return 0;
     case 0x23:
         TrimFromBits(&TrimLeft, A);
         TrimFromBits(&TrimRight, B);
         return 0;
     case kTextPropClickable:
-        bClickable = static_cast<unsigned char>(A != 0 ? 1 : 0);
+        bClickable = (unsigned char)(A != 0 ? 1 : 0);
         return 0;
     case kWinPropColour:
         // The override flag is B == 1; the colour is the dword A points at.
-        bColourOverride = static_cast<unsigned char>(B == 1 ? 1 : 0);
+        bColourOverride = (unsigned char)(B == 1 ? 1 : 0);
         memcpy(OverrideColour, reinterpret_cast<void const*>(A), sizeof(OverrideColour));
         return 0;
     case kTextPropTypewriter:
@@ -877,8 +877,8 @@ intptr_t NnTextControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (A == 1)
         {
             bTypewriter = 1;
-            TypeInterval = static_cast<float>(static_cast<double>(static_cast<unsigned>(B)) *
-                                              static_cast<double>(0.001f));
+            TypeInterval = (float)((double)(unsigned)B *
+                                              (double)0.001f);
         }
         return 0;
     }
@@ -923,7 +923,7 @@ namespace
             Copy->Clear();
             return;
         }
-        unsigned const Len = static_cast<unsigned>(wcslen(Source));
+        unsigned const Len = (unsigned)wcslen(Source);
         Copy->Reserve(Len + 1);
         wcsncpy(Copy->Text, Source, Len);
         Copy->Text[Len] = L'\0';
@@ -955,9 +955,9 @@ void NnEditControl::RemoveCursor()
     if (Copy.Text != nullptr)
     {
         size_t const Len = wcslen(Copy.Text);
-        if (static_cast<int>(Len) > 0)
+        if ((int)Len > 0)
         {
-            if (Copy.Capacity > static_cast<unsigned>(Len - 1))
+            if (Copy.Capacity > (unsigned)(Len - 1))
                 Copy.Text[Len - 1] = L'\0';
             SetText(Copy.Text);
         }
@@ -973,22 +973,22 @@ void NnEditControl::Update()
         return;
 
     // The timer is stored as a float but compared at full precision; less or unordered skips.
-    double const Sum = GetClientFrameTimeCapped() + static_cast<double>(CursorTimer);
-    CursorTimer = static_cast<float>(Sum);
-    if (Sum >= static_cast<double>(kEditBlinkSeconds))
+    double const Sum = GetClientFrameTimeCapped() + (double)CursorTimer;
+    CursorTimer = (float)Sum;
+    if (Sum >= (double)kEditBlinkSeconds)
     {
         // One toggle per 0.5 s owed.
         do
         {
-            CursorTimer = static_cast<float>(static_cast<double>(CursorTimer) -
-                                             static_cast<double>(kEditBlinkSeconds));
+            CursorTimer = (float)((double)CursorTimer -
+                                             (double)kEditBlinkSeconds);
             if (bCursorShown == 0)
             {
                 // The text plus '|' (a null text gives just the cursor).
                 FHudWideText Copy = {nullptr, 0};
                 EditCopyText(&Copy, FontString->Text);
                 unsigned const Len =
-                    Copy.Text != nullptr ? static_cast<unsigned>(wcslen(Copy.Text)) : 0;
+                    Copy.Text != nullptr ? (unsigned)wcslen(Copy.Text) : 0;
                 Copy.Reserve(Len + 2);
                 wcsncpy(&Copy.Text[Len], kEditCursor, 1);
                 Copy.Text[Len + 1] = L'\0';
@@ -1039,10 +1039,10 @@ bool NnEditControl::KeyEvent(unsigned Key, unsigned char* Modifiers)
         int Len = 0;
         if (Copy.Text != nullptr)
         {
-            Len = static_cast<int>(wcslen(Copy.Text));
+            Len = (int)wcslen(Copy.Text);
             if (Len > 0)
             {
-                if (Copy.Capacity > static_cast<unsigned>(Len - 1))
+                if (Copy.Capacity > (unsigned)(Len - 1))
                     Copy.Text[Len - 1] = L'\0';
                 SetText(Copy.Text);
             }
@@ -1080,7 +1080,7 @@ bool NnEditControl::KeyEvent(unsigned Key, unsigned char* Modifiers)
     {
         FHudWideText Copy = {nullptr, 0};
         EditCopyText(&Copy, FontString->Text);
-        int const Len = static_cast<int>(wcslen(Copy.Text));
+        int const Len = (int)wcslen(Copy.Text);
         Copy.Free();
         if (Len + 1 > MaxLength)
             return true;
@@ -1088,9 +1088,9 @@ bool NnEditControl::KeyEvent(unsigned Key, unsigned char* Modifiers)
 
     // The key's low byte as a one-byte UTF-8 string (FUN_005b7548, the MSLU thunk of
     // MultiByteToWideChar).
-    char Narrow[2] = {static_cast<char>(Key & 0xff), '\0'};
+    char Narrow[2] = {(char)(Key & 0xff), '\0'};
     wchar_t Wide[2] = {L'\0', L'\0'};
-    if (MultiByteToWideChar(CP_UTF8, 0, Narrow, static_cast<int>(strlen(Narrow)), Wide, 2) <= 0)
+    if (MultiByteToWideChar(CP_UTF8, 0, Narrow, (int)strlen(Narrow), Wide, 2) <= 0)
         return true;
 
     RemoveCursor();
@@ -1098,7 +1098,7 @@ bool NnEditControl::KeyEvent(unsigned Key, unsigned char* Modifiers)
 
     FHudWideText Copy = {nullptr, 0};
     EditCopyText(&Copy, FontString->Text);
-    unsigned const Len = Copy.Text != nullptr ? static_cast<unsigned>(wcslen(Copy.Text)) : 0;
+    unsigned const Len = Copy.Text != nullptr ? (unsigned)wcslen(Copy.Text) : 0;
     Copy.Reserve(Len + 2);
     wcsncpy(&Copy.Text[Len], Wide, 1);
     Copy.Text[Len + 1] = L'\0';
@@ -1131,7 +1131,7 @@ intptr_t NnEditControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         }
         bEditable = 1;
         if (B != 0) // unsigned: only zero keeps the old maximum
-            MaxLength = static_cast<int>(B);
+            MaxLength = (int)B;
         return 1;
     case kEditPropDigitsOnly:
         bDigitsOnly = (A & 1) != 0 ? 1 : 0;

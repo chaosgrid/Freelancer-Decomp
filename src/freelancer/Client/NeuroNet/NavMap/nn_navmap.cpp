@@ -166,8 +166,8 @@ NeuroNetNavMap::NeuroNetNavMap()
     // Retail re-stores the holders' instance slot (already -1).
     ZoomedMapMesh.EngineInstance = InvalidInstanceIndex;
     ZoomedMapMesh2.EngineInstance = -1;
-    PrettyMapMesh.EngineInstance = static_cast<intptr_t>(-1);
-    CachedObjectId = 0xffffffffu;
+    PrettyMapMesh.EngineInstance = (intptr_t)(-1);
+    CachedObjectId = 0xffffffff;
     HoveredObjective = -1;
 
     ZoomScale = 1.0f;
@@ -206,7 +206,7 @@ NeuroNetNavMap::NeuroNetNavMap()
     MapExtentZ = 112000.0f;
     BlinkTimer = 0.0f;
     bBlink = 0;
-    SolarTypeMask = 0x2020bdffu;
+    SolarTypeMask = 0x2020bdff;
     bResourcesLoaded = 0;
     bDebugShowAll = 0;
     // Retail stores 0 (0x0048e337); the port stores freelancer.ini [Developer]
@@ -469,7 +469,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
     // continue button, and the 0xf event.
     if (bBriefing != 0)
     {
-        CloseButton->Flags = static_cast<unsigned char>(CloseButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        CloseButton->Flags = (unsigned char)(CloseButton->Flags & ~(kWin3DActive | kWin3DVisible));
         {
             Vector const Position = {-0.76f, 0.47f, 0.0f};
             MissionBriefingText = CreateTextControl("MissionBriefingText", "MissionObjective",
@@ -637,12 +637,12 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         Vector const AttachOffset = {kNavMapPanelBaseA + 0.93f, -0.06f, 0.0f};
         InfoText = CreateRichTextWin("NavMapInfoText", 0.27f, 0.33f, &AttachOffset, true);
     }
-    InfoText->Flags = static_cast<unsigned char>(InfoText->Flags & ~kWin3DVisible);
+    InfoText->Flags = (unsigned char)(InfoText->Flags & ~kWin3DVisible);
     {
         Vector const AttachOffset = {0.4f, -0.02f, 0.0f};
         InfoCard = CreateRichTextWin("NavMapInfoCard", 0.43f, 0.41f, &AttachOffset, true);
     }
-    InfoCard->Flags = static_cast<unsigned char>(InfoCard->Flags & ~kWin3DVisible);
+    InfoCard->Flags = (unsigned char)(InfoCard->Flags & ~kWin3DVisible);
     {
         Vector const Position = {kNavMapPanelBaseA + 0.36f, 0.256f, 0.0f};
         InfoTitle = CreateTextControl("NavMapInfoTitle", "Normal", &Position, nullptr, 0.32f,
@@ -786,20 +786,20 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
     {
         sprintf(Name, "NavMapGridLetter%c", 'A' + Index);
         Vector const Position = {
-            static_cast<float>(static_cast<double>(Index) * 0.07f - 0.279f), -0.294f, 0.0f};
+            (float)((double)Index * 0.07f - 0.279f), -0.294f, 0.0f};
         GridLetters[Index] =
             CreateTextControl(Name, "Normal", &Position, nullptr, 0.08f, 0.03f, 1.9f,
-                              static_cast<unsigned>(Index + 0x506), 1, 0, 1);
+                              (unsigned)(Index + 0x506), 1, 0, 1);
     }
     // The grid numbers 1..8 (ids 0x515 + i), y = 0.252 - i * 0.07.
     for (int Index = 0; Index < 8; ++Index)
     {
         sprintf(Name, "NavMapGridNumber%d", Index + 1);
         Vector const Position = {
-            -0.309f, static_cast<float>(0.252f - static_cast<double>(Index) * 0.07f), 0.0f};
+            -0.309f, (float)(0.252f - (double)Index * 0.07f), 0.0f};
         GridNumbers[Index] =
             CreateTextControl(Name, "Normal", &Position, nullptr, 0.032f, 0.03f, 1.9f,
-                              static_cast<unsigned>(Index + 0x515), 1, 0, 1);
+                              (unsigned)(Index + 0x515), 1, 0, 1);
     }
 
     // The legend labels, hidden, in the idle palette colour (one stack
@@ -832,14 +832,14 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
         CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &Position,
                                               nullptr, 0.266f, 0.03f, 1.9f, IDS_CLOSE, 1, 0, 1);
     }
-    CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
-    CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
+    CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
+    CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
 
     // The fifteen known-base rows, y = 0.171 - i * 0.03.
     for (int Index = 0; Index < 15; ++Index)
     {
         sprintf(Name, "NavMapBaseText%d", Index);
-        float const Y = static_cast<float>(0.171f - static_cast<double>(Index) * 0.03f);
+        float const Y = (float)(0.171f - (double)Index * 0.03f);
         Vector const BasePosition = {-0.259f, Y, 0.0f};
         BaseTexts[Index] = CreateTextControl(Name, "ItemName", &BasePosition, nullptr, 0.39f,
                                              0.03f, 1.9f, 0, 0, 0, 1);
@@ -892,7 +892,7 @@ bool NeuroNetNavMap::Create(Win3D* NewParent, void* Data)
 
     // Hidden until shown (0xef01), the frame offset, the position again
     // (through slot 5), then FUN_004b5060.
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     SetOffset(0.624f, -0.23f, -0.22f);
     SetPosition(&Position);
     return Win3D::Create(NewParent, Data);
@@ -909,7 +909,7 @@ bool NeuroNetNavMap::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
             SetPosition(&GetParent()->Position);
         InitialShow();
         TransitionTime = TransitionDuration;
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
         // Retail stores 0 to the teleport mode at every show (0x00494627) and nothing stores 1;
         // the port stores freelancer.ini [Developer] nav_map_teleport (0 when absent).
         bDebugTeleportMode = G_bDevNavMapTeleport;
@@ -957,7 +957,7 @@ bool NeuroNetNavMap::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     if (Msg != kWinMsgHide)
         return false;
 
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     Win3DReparent(this, nullptr);
     Win3D* Child = GetChildHead();
     while (Child != nullptr)
@@ -1021,9 +1021,9 @@ void NeuroNetNavMap::LoadMapResources()
     Engine->SetInstancePosition(PrettyMapMesh.EngineInstance, &MeshPosition);
     Transform = *Engine->GetInstanceTransform(PrettyMapMesh.EngineInstance);
     Transform.Rotation.E[0][0] =
-        static_cast<float>(static_cast<double>(Transform.Rotation.E[0][0]) * 1.175);
+        (float)((double)Transform.Rotation.E[0][0] * 1.175);
     Transform.Rotation.E[1][1] =
-        static_cast<float>(static_cast<double>(Transform.Rotation.E[1][1]) * 1.5);
+        (float)((double)Transform.Rotation.E[1][1] * 1.5);
     Engine->SetInstanceMatrix(PrettyMapMesh.EngineInstance, &Transform);
     Engine->UpdateInstance(PrettyMapMesh.EngineInstance, 0, nullptr);
 
@@ -1086,7 +1086,7 @@ void NeuroNetNavMap::InitialShow()
         }
         else
         {
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(CurrentSystem->GetStridName()),
+            GetIdsStringWWithRawFallback((unsigned)CurrentSystem->GetStridName(),
                                          G_NnTextScratchB, G_NnTextScratchCapacity);
             CharUpperW(G_NnTextScratchB); // FUN_005b74d9
             SystemNameText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
@@ -1147,7 +1147,7 @@ void NeuroNetNavMap::BuildUniverseItems()
     {
         // Kept as a float.
         int const Random = rand() * 0x7d0 / 0x8000 + 0xbb8;
-        float const RandomRadius = static_cast<float>(Random);
+        float const RandomRadius = (float)Random;
 
         // The [system] pos scaled to the map (1/15 * 200000 - 100000; z
         // is rounded to float after the first product and shifted by 5000).
@@ -1157,9 +1157,9 @@ void NeuroNetNavMap::BuildUniverseItems()
         float const ScaleK = NnFloatBits(0x3d888889); // DAT_005d3d30, 1/15
         float const ScaledY = PosY * ScaleK;
         float const X =
-            static_cast<float>(static_cast<double>(PosX) * ScaleK * 200000.0f - 100000.0f);
-        float const Z = static_cast<float>(
-            static_cast<double>(ScaledY) * 200000.0f - 100000.0f + 5000.0f);
+            (float)((double)PosX * ScaleK * 200000.0f - 100000.0f);
+        float const Z = (float)(
+            (double)ScaledY * 200000.0f - 100000.0f + 5000.0f);
 
         // Id (slot 0), visit (slot 18), ids_info (slot 4), strid (slot 3),
         // in retail's call order.
@@ -1174,10 +1174,10 @@ void NeuroNetNavMap::BuildUniverseItems()
         Item->System = System;
         Item->Variant = rand() * 7 / 0x8000;
         int const Twinkle = rand() * 0x384 / 0x8000 + 0x64;
-        Item->PulsePhase = static_cast<float>(static_cast<double>(Twinkle) * 0.001f);
+        Item->PulsePhase = (float)((double)Twinkle * 0.001f);
         int const Pulse = rand() * 0x64 / 0x8000 + 1;
         Item->RestSize = RandomRadius;
-        Item->PulseRate = static_cast<float>(static_cast<double>(Pulse) * 0.01f);
+        Item->PulseRate = (float)((double)Pulse * 0.01f);
 
         // The visit map's flags for the system join the item's; bit 0
         // shows it (or +0x87e forces every one).
@@ -1186,8 +1186,8 @@ void NeuroNetNavMap::BuildUniverseItems()
 
         unsigned char VisitFlags = 0;
         GetPlayerVisitFlagsRetail(Item->Id, &VisitFlags, 0, 0); // FUN_004c4da0
-        Item->Visit = static_cast<unsigned char>(Item->Visit | VisitFlags);
-        Item->bShown = static_cast<unsigned char>(Item->Visit & kVisitShown);
+        Item->Visit = (unsigned char)(Item->Visit | VisitFlags);
+        Item->bShown = (unsigned char)(Item->Visit & kVisitShown);
         if (bDebugShowAll != 0)
             Item->bShown = 1;
     }
@@ -1300,7 +1300,7 @@ void NavMapRequestFocus(unsigned Id, unsigned char bZone)
         Object.NextRing.Data[0] = '\0';
         Object.PrevRing.Length = 0;
         Object.PrevRing.Data[0] = '\0';
-        unsigned const Count = static_cast<unsigned>(System->GetObjectCount());
+        unsigned const Count = (unsigned)System->GetObjectCount();
         for (unsigned Index = 0; Index < Count; ++Index)
         {
             if (!System->GetSystemObject(Index, &Object))

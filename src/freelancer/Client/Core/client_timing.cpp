@@ -50,7 +50,7 @@ namespace
     void TickFrameTimer()
     {
         // FUN_0042d770.
-        const double MinFrameSeconds = 1.0 / static_cast<double>(G_FpsCap);
+        const double MinFrameSeconds = 1.0 / (double)G_FpsCap;
         double Dt = 0.0;
         while (true)
         {
@@ -64,7 +64,7 @@ namespace
 
         G_FrameDtRaw = Dt;
 
-        const double MaxFrameSeconds = 1.0 / static_cast<double>(kMinFps);
+        const double MaxFrameSeconds = 1.0 / (double)kMinFps;
         // x87 compare: keep Dt only when Dt < Max; Max otherwise, including a NaN Dt.
         G_FrameDtCapped = (Dt < MaxFrameSeconds) ? Dt : MaxFrameSeconds;
 
@@ -75,7 +75,7 @@ namespace
         if (G_FpsWindow > kFpsWindowSeconds)
         {
             // Seconds per frame, not frames per second.
-            G_AvgFrameTime = G_FpsWindow / static_cast<double>(G_FpsWindowFrames);
+            G_AvgFrameTime = G_FpsWindow / (double)G_FpsWindowFrames;
             G_FpsWindowFrames = 0;
             G_FpsWindow = 0.0;
         }

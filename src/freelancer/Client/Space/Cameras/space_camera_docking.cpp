@@ -132,13 +132,13 @@ void FDockingCamera::Update(float DeltaSeconds)
 
     // The subtraction below uses the unrounded sum (FST leaves it on the FPU).
     const double ElapsedSum =
-        static_cast<double>(DeltaSeconds) + static_cast<double>(ElapsedSeconds);
-    ElapsedSeconds = static_cast<float>(ElapsedSum);
+        (double)DeltaSeconds + (double)ElapsedSeconds;
+    ElapsedSeconds = (float)ElapsedSum;
 
     // Once the REMAINING time drops below the fade's own duration the fade starts, so it ends
     // with the docking sequence. Ordered "less" only.
-    const double Remaining = static_cast<double>(TotalSeconds) - ElapsedSum;
-    if (!(Remaining < static_cast<double>(GetFadeDuration())))
+    const double Remaining = (double)TotalSeconds - ElapsedSum;
+    if (!(Remaining < (double)GetFadeDuration()))
         return;
 
     // Disarmed first, so the fade is started exactly once.

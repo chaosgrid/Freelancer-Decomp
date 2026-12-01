@@ -383,7 +383,7 @@ namespace
                 WaitForClientRunPermission();
             double const Delta = GetClientFrameTimeCapped(); // FUN_0042d680
             Win3DUpdateAll(Delta);                           // FUN_0059e080
-            CallClientStateUpdateSlot(static_cast<float>(Delta));
+            CallClientStateUpdateSlot((float)Delta);
             if (!bUpdateServer)
                 GiveServerRunPermission();
         } while (Win3DFindByClassName("NN_Prompt") != nullptr);

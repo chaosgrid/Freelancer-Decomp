@@ -26,7 +26,7 @@ namespace
 
 FHotspot::FHotspot()
     : Owner(nullptr)
-    , Cookie(0xffffffffu)
+    , Cookie(0xffffffff)
     , bEnabled(0)
     , bHovered(0)
 {
@@ -94,18 +94,18 @@ bool FindHotspotAt(int const* Point, FHotspot** OutHotspot)
         double Score = 1.0;
         if (Copy.Width > 0 && Copy.Height > 0)
         {
-            double const Dx = static_cast<double>(Point[0] - CenterX) /
-                              static_cast<double>(Copy.Width);
-            double const Dy = static_cast<double>(Point[1] - CenterY) /
-                              static_cast<double>(Copy.Height);
+            double const Dx = (double)(Point[0] - CenterX) /
+                              (double)Copy.Width;
+            double const Dy = (double)(Point[1] - CenterY) /
+                              (double)Copy.Height;
             Score = Dy * Dy + Dx * Dx;
         }
 
         // The unrounded score against the stored float: taken only when strictly less (not on
         // equal, not on a NaN).
-        if (Best == nullptr || Score < static_cast<double>(BestScore))
+        if (Best == nullptr || Score < (double)BestScore)
         {
-            BestScore = static_cast<float>(Score);
+            BestScore = (float)Score;
             Best = Hotspot;
         }
     }

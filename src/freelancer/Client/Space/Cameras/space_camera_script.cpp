@@ -51,7 +51,7 @@ namespace
     const int kScriptEntityTypeCamera = 4;
 
     // The code a failed QueryInterface returns (not in dacom.h).
-    const GENRESULT kGrInterfaceUnsupported = static_cast<GENRESULT>(0xFFFFFFFD);
+    const GENRESULT kGrInterfaceUnsupported = (GENRESULT)0xFFFFFFFD;
 
     // .rdata 0x005d3f50: the script engine is ticked in whole MILLISECONDS.
     const double kSecondsToMilliseconds = 1000.0;
@@ -158,7 +158,7 @@ unsigned long DACOM_API FScriptCamSink::AddRef()
 {
     // LAB_0051e8e0: returns the NEW value.
     ++RefCount;
-    return static_cast<unsigned long>(RefCount);
+    return (unsigned long)RefCount;
 }
 
 unsigned long DACOM_API FScriptCamSink::Release()
@@ -169,7 +169,7 @@ unsigned long DACOM_API FScriptCamSink::Release()
         --RefCount;
 
     if (RefCount != 0)
-        return static_cast<unsigned long>(RefCount);
+        return (unsigned long)RefCount;
 
     // The count is put back to 1 before the free, so a re-entrant release cannot free twice;
     // zero comes back. The port's sinks are malloc'd (see FScriptCamera::Construct).
@@ -318,15 +318,15 @@ FScriptCamera::~FScriptCamera()
 
     // The camera's own sink: its inlined dtor only rewrites its vptr, then operator delete; the
     // port's sinks are malloc'd, so free(). The member is not cleared afterwards.
-    if (this->CameraTransform != nullptr)
-        free(this->CameraTransform);
+    if (CameraTransform != nullptr)
+        free(CameraTransform);
 
     // The object sink: its watcher is unhooked first, THEN the object is deleted.
-    if (this->ObjectTransform != nullptr)
+    if (ObjectTransform != nullptr)
     {
-        if (this->ObjectTransform->Watched.target() != nullptr)
-            this->ObjectTransform->Watched.set(nullptr);
-        free(this->ObjectTransform);
+        if (ObjectTransform->Watched.target() != nullptr)
+            ObjectTransform->Watched.set(nullptr);
+        free(ObjectTransform);
     }
 
     // The inlined FGameCamera and FSpaceCamera dtors only unhook the +0xc0 watcher and store
@@ -367,12 +367,12 @@ void FScriptCamera::Setup(const char* ScriptName, IObjRW* Object, const float* T
     {
         // An over-long name is truncated to 0x103, never rejected.
         size_t Length = strlen(ScriptName);
-        if (Length > static_cast<size_t>(kScriptCameraNameMax))
-            Length = static_cast<size_t>(kScriptCameraNameMax);
+        if (Length > (size_t)kScriptCameraNameMax)
+            Length = (size_t)kScriptCameraNameMax;
 
         memcpy(Name, ScriptName, Length);
         Name[Length] = '\0';
-        NameLength = static_cast<unsigned>(Length);
+        NameLength = (unsigned)Length;
     }
 
     // Nine floats of orientation then three of position; null leaves the transform untouched.
@@ -431,7 +431,7 @@ bool FScriptCamera::Activate(int const* ViewRect4)
     ObjectTransform->PositionA = Position;
 
     // The stored name is a DATA-relative path.
-    const char* const FullPath = GetFullFilename(this->Name);
+    const char* const FullPath = GetFullFilename(Name);
 
     const GENRESULT LoadResult = Script->LoadFromPath(FullPath);
     if (LoadResult != GR_OK)
@@ -447,7 +447,7 @@ bool FScriptCamera::Activate(int const* ViewRect4)
     // Walk every entity once and bind the two sinks.
     const unsigned long EntityCount = Script->GetEntityCount();
 
-    for (int Index = 0; Index < static_cast<int>(EntityCount); ++Index)
+    for (int Index = 0; Index < (int)EntityCount; ++Index)
     {
         // The FIRST dword is the entity type; dereferenced without a test.
         const int* const Entity =
@@ -502,7 +502,7 @@ void FScriptCamera::Update(float DeltaSeconds)
         return;
 
     // Whole milliseconds, truncated.
-    const int DeltaMs = static_cast<int>(static_cast<double>(DeltaSeconds) * kSecondsToMilliseconds);
+    const int DeltaMs = (int)((double)DeltaSeconds * kSecondsToMilliseconds);
     Script->TickPlayback(DeltaMs);
 
     // The camera sink (+0xfc, no null test) is read back through its slots, not off the fields.

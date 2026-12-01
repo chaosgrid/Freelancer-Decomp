@@ -26,11 +26,11 @@ bool UiStaticText::Create(Win3D* NewParent, void* Payload)
     // FUN_00599ac0 (RET 8).
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
     InitTextDefaults();
 
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DActive);
+    Flags = (unsigned char)(Flags & ~kWin3DActive);
     Width = 0.1f;
     Height = 0.1f;
     bDrawBackground = 0;
@@ -45,7 +45,7 @@ bool UiStaticText::Create(Win3D* NewParent, void* Payload)
     LocalHeight = TextPayload->Bottom;
     Height = TextPayload->Bottom;
     SetText(TextPayload->CaptionUtf16);
-    BackgroundColor = 0xff000000u;
+    BackgroundColor = 0xff000000;
     return true;
 }
 

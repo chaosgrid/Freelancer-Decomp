@@ -60,7 +60,7 @@ namespace
 void GfScriptSequenceSetSkipOption(float Value)
 {
     G_bGfScriptSequenceSkipLatch = false;
-    if (!(static_cast<double>(Value) >= 0.5))
+    if (!((double)Value >= 0.5))
         G_bGfScriptSequenceSkipLatch = true;
 }
 
@@ -261,7 +261,7 @@ void FGfScriptSequence::AddScript(char const* File, int InKind, Csys const* InFr
     // script file that did not load faults here. The port leaves the arrival delay alone then;
     // the entry keeps the null engine, which FGfScript treats as a script that has ended.
     if (Engine != nullptr)
-        SetGameflowArrivalDelayMs(static_cast<unsigned>(Engine->GetScriptDuration()));
+        SetGameflowArrivalDelayMs((unsigned)Engine->GetScriptDuration());
     ++Count;
 }
 
@@ -635,8 +635,8 @@ void __cdecl FGfScriptSequence::OnOfferAnswer(void* Context, int Answer)
             {
                 if (!SinglePlayer() && Seq->OfferType == 3)
                     SetMissionOfferSequenceRetail(Seq);
-                G_Server->MissionResponse(static_cast<unsigned>(Seq->OfferId),
-                                          static_cast<unsigned long>(Seq->OfferKind),
+                G_Server->MissionResponse((unsigned)Seq->OfferId,
+                                          (unsigned long)Seq->OfferKind,
                                           Seq->bOfferAccepted != 0, GetPlayerConnectionId());
             }
         }
@@ -652,8 +652,8 @@ void __cdecl FGfScriptSequence::OnOfferAnswer(void* Context, int Answer)
         {
             Seq->bOfferAnswered = 1;
             Seq->bOfferAccepted = 0;
-            G_Server->MissionResponse(static_cast<unsigned>(Seq->OfferId),
-                                      static_cast<unsigned long>(Seq->OfferKind), false,
+            G_Server->MissionResponse((unsigned)Seq->OfferId,
+                                      (unsigned long)Seq->OfferKind, false,
                                       GetPlayerConnectionId());
         }
     }
@@ -956,7 +956,7 @@ void FGfScriptManager::Update(int Ms)
         }
     }
 
-    float const Seconds = static_cast<float>(static_cast<double>(Ms) * 0.001);
+    float const Seconds = (float)((double)Ms * 0.001);
     if (!TickClientAudioFade(Seconds))
         return;
     for (It = Sequences.begin(); It != Sequences.end(); ++It)

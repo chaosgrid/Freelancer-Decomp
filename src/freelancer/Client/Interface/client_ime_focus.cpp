@@ -42,15 +42,15 @@ namespace
     unsigned PackDrawColorBytes(unsigned Color)
     {
         unsigned char Bytes[4];
-        Bytes[0] = static_cast<unsigned char>((Color >> 16) & 0xffu);
-        Bytes[1] = static_cast<unsigned char>((Color >> 8) & 0xffu);
-        Bytes[2] = static_cast<unsigned char>(Color & 0xffu);
-        Bytes[3] = static_cast<unsigned char>((Color >> 24) & 0xffu);
+        Bytes[0] = (unsigned char)((Color >> 16) & 0xff);
+        Bytes[1] = (unsigned char)((Color >> 8) & 0xff);
+        Bytes[2] = (unsigned char)(Color & 0xff);
+        Bytes[3] = (unsigned char)((Color >> 24) & 0xff);
         unsigned Packed = 0;
-        Packed |= static_cast<unsigned>(Bytes[0]);
-        Packed |= static_cast<unsigned>(Bytes[1]) << 8;
-        Packed |= static_cast<unsigned>(Bytes[2]) << 16;
-        Packed |= static_cast<unsigned>(Bytes[3]) << 24;
+        Packed |= (unsigned)Bytes[0];
+        Packed |= (unsigned)Bytes[1] << 8;
+        Packed |= (unsigned)Bytes[2] << 16;
+        Packed |= (unsigned)Bytes[3] << 24;
         return Packed;
     }
 }
@@ -149,24 +149,24 @@ void ClientIMEFocus::DrawRect(int X1, int Y1, int X2, int Y2, DWORD Color)
 
     ScreenQuadSetMaterialKey(G_ImeBackgroundKey);
 
-    float Fx0 = static_cast<float>(Left);
-    float Fy0 = static_cast<float>(Y1);
-    float Fx1 = static_cast<float>(Right);
-    float Fy1 = static_cast<float>(Y2);
+    float Fx0 = (float)Left;
+    float Fy0 = (float)Y1;
+    float Fx1 = (float)Right;
+    float Fy1 = (float)Y2;
     float U0 = 0.0f;
     float V0 = 0.0f;
     float U1 = 1.0f;
     float V1 = 1.0f;
 
     // Both spans are computed before the x clip.
-    float const SpanX = static_cast<float>(static_cast<double>(Fx1) - Fx0 + 1.0);
-    float const SpanY = static_cast<float>(static_cast<double>(Fy1) - Fy0 + 1.0);
+    float const SpanX = (float)((double)Fx1 - Fx0 + 1.0);
+    float const SpanY = (float)((double)Fy1 - Fy0 + 1.0);
     if (ScreenQuadClip1D(&Fx0, &Fx1, &U0, &U1, 0.0f,
-                         static_cast<float>(static_cast<int>(G_RenderSurfaceWidth) - 1),
+                         (float)((int)G_RenderSurfaceWidth - 1),
                          SpanX) == 0)
         return;
     if (ScreenQuadClip1D(&Fy0, &Fy1, &V0, &V1, 0.0f,
-                         static_cast<float>(static_cast<int>(G_RenderSurfaceHeight) - 1),
+                         (float)((int)G_RenderSurfaceHeight - 1),
                          SpanY) == 0)
         return;
 
@@ -196,10 +196,10 @@ void ClientIMEFocus::DrawTextW(const wchar_t* Text, unsigned Color, void* Layout
     Win3DBegin(kWin3DTriangleFan);
     Win3DVertex3f(Entries[0], Entries[1], 0.0f);
 
-    if (Count > 1u)
+    if (Count > 1)
     {
         unsigned char* const Base = static_cast<unsigned char*>(Layout);
-        for (unsigned Index = 1u; Index < Count; ++Index)
+        for (unsigned Index = 1; Index < Count; ++Index)
         {
             unsigned char* const Entry = Base + (Index << 5);
             // The entry's AARRGGBB dword at +0x10: R (+0x12), G (+0x11), B (+0x10).
@@ -208,7 +208,7 @@ void ClientIMEFocus::DrawTextW(const wchar_t* Text, unsigned Color, void* Layout
             float* const Cur = reinterpret_cast<float*>(Entry);
             Win3DVertex3f(Cur[0], Cur[1], 0.0f);
 
-            unsigned NextIdx = (Index == Count - 1u) ? 1u : (Index + 1u);
+            unsigned NextIdx = (Index == Count - 1) ? 1u : (Index + 1);
             float* const Next = reinterpret_cast<float*>(Base + (NextIdx << 5));
             Win3DVertex3f(Next[0], Next[1], 0.0f);
         }
@@ -217,10 +217,10 @@ void ClientIMEFocus::DrawTextW(const wchar_t* Text, unsigned Color, void* Layout
     Win3DEnd();
 
     unsigned PrevMat = 0;
-    SwapFontAtlasMaterialKey(&PrevMat, static_cast<unsigned>(G_ImeTextKey));
+    SwapFontAtlasMaterialKey(&PrevMat, (unsigned)G_ImeTextKey);
 
-    int PosX = static_cast<int>(Entries[0]);
-    int PosY = static_cast<int>(Entries[1]);
+    int PosX = (int)Entries[0];
+    int PosY = (int)Entries[1];
     FontAtlasSetDrawColor(PackDrawColorBytes(Color));
 
     ConfirmText->SetText(Text);
@@ -230,12 +230,12 @@ void ClientIMEFocus::DrawTextW(const wchar_t* Text, unsigned Color, void* Layout
     // Retail converts the origin as unsigned, so a negative result becomes a large positive
     // float. Paint reads only x and y.
     unsigned const OriginXBits =
-        static_cast<unsigned>(PosX) - (static_cast<unsigned>(SizeWH[0]) >> 1);
+        (unsigned)PosX - ((unsigned)SizeWH[0] >> 1);
     unsigned const OriginYBits =
-        static_cast<unsigned>(PosY) - (static_cast<unsigned>(SizeWH[1]) >> 1);
+        (unsigned)PosY - ((unsigned)SizeWH[1] >> 1);
     FFontStringDrawOrigin Origin;
-    Origin.X = static_cast<float>(static_cast<double>(OriginXBits));
-    Origin.Y = static_cast<float>(static_cast<double>(OriginYBits));
+    Origin.X = (float)(double)OriginXBits;
+    Origin.Y = (float)(double)OriginYBits;
     Origin.Scale = 0.0f;
     ConfirmText->Paint(&Origin, 0.0f, 0.0f);
 

@@ -71,7 +71,7 @@ WinControl::WinControl()
     ToolTipIds = 0;
     UserData = 0;
     OwnerData = 0;
-    PositionFlags = static_cast<unsigned char>(PositionFlags | kWinPositionAddOffset);
+    PositionFlags = (unsigned char)(PositionFlags | kWinPositionAddOffset);
     bIdentityHitOrientation = 1;
     HitOffset = {0.0f, 0.0f, 0.0f};
     RequestedPosition.x = 0.0f;
@@ -102,7 +102,7 @@ WinControl::~WinControl()
         Child = ChildHead;
     }
 
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     for (Win3D* Rest = ChildHead; Rest != nullptr; Rest = Rest->NextSibling)
         Rest->Destroy();
     Win3DUnregister(this);
@@ -212,7 +212,7 @@ void WinControl::Destroy()
         delete Child;
         Child = ChildHead;
     }
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     for (Win3D* Rest = ChildHead; Rest != nullptr; Rest = Rest->NextSibling)
         Rest->Destroy();
     Win3DUnregister(this);
@@ -237,13 +237,13 @@ void WinControl::DrawStaticMesh()
 
     Win3DDisable(kWin3DDepthTest);
     MeshHolder.UserFloats[0] =
-        static_cast<float>(static_cast<double>(G_HudChromeColorRgba[0]) * kInv255);
+        (float)((double)G_HudChromeColorRgba[0] * kInv255);
     MeshHolder.UserFloats[1] =
-        static_cast<float>(static_cast<double>(G_HudChromeColorRgba[1]) * kInv255);
+        (float)((double)G_HudChromeColorRgba[1] * kInv255);
     MeshHolder.UserFloats[2] =
-        static_cast<float>(static_cast<double>(G_HudChromeColorRgba[2]) * kInv255);
+        (float)((double)G_HudChromeColorRgba[2] * kInv255);
     MeshHolder.UserFloats[4] =
-        static_cast<float>(static_cast<double>(G_HudChromeColorRgba[3]) * kInv255);
+        (float)((double)G_HudChromeColorRgba[3] * kInv255);
     MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
     Win3DDisable(kWin3DDepthTest);
 }
@@ -260,9 +260,9 @@ void WinControl::SetHiddenWithChildren(bool bHide)
         }
     }
     if (bHide)
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     else
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
 }
 
 bool WinControl::MouseEvent(FWin3DMouseEvent const* Event)
@@ -282,12 +282,12 @@ bool WinControl::ProcessMessage(unsigned Msg, unsigned /*A*/, unsigned /*B*/)
     {
         if (Parent != nullptr)
             SetPosition(&Parent->Position);
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
         return true;
     }
     if (Msg == kWinMsgHide)
     {
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         return true;
     }
     return false;
@@ -352,11 +352,11 @@ void WinControl::LoadIni(char const* Path)
         }
         if (Ini.is_value("z_order"))
         {
-            DrawLayer = static_cast<unsigned>(static_cast<int>(Ini.get_value_float(0)));
+            DrawLayer = (unsigned)(int)Ini.get_value_float(0);
             continue;
         }
         if (Ini.is_value("tooltip"))
-            ToolTipIds = static_cast<int>(Ini.get_value_float(0));
+            ToolTipIds = (int)Ini.get_value_float(0);
     }
 
     // Every further section names a child; its class_name value picks the factory.
@@ -431,7 +431,7 @@ void WinControl::ShowToolTip()
     FToolTipHoverInfo Info;
     Info.AuxField = 0;                // +0x44
     Info.bLive = 0;                   // +0x60
-    Info.Ids = static_cast<int>(reinterpret_cast<intptr_t>(this)); // +0x00
+    Info.Ids = (int)reinterpret_cast<intptr_t>(this); // +0x00
     Info.IdsAlt = ToolTipIds;         // +0x04 <- +0xcc
     NnToolTipFeedHover(&Info);        // FUN_004be370
 }
@@ -474,7 +474,7 @@ bool WinControl::GetHardpointTransform(char const* Name, Transform* OutXform)
         Key.Name = Name;
         Key.Crc = DACOM_CRC::GetCRC32(Name);
         FHardpointData hardpoint;
-        if (static_cast<unsigned char>(DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint)) != 0)
+        if ((unsigned char)DALib::g_Hardpoint->GetHardpoint(Archetype, &Key, &hardpoint) != 0)
         {
             Transform Local;
             Local.Rotation = hardpoint.Orient;
@@ -565,15 +565,15 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
     case kWinPropHide:
         if (A == 1)
-            Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         else
-            Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+            Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
         return 1;
     case kWinPropDisable:
-        Flags = static_cast<unsigned char>((Flags & ~kWin3DActive) | (A == 0 ? 1 : 0));
+        Flags = (unsigned char)((Flags & ~kWin3DActive) | (A == 0 ? 1 : 0));
         return 1;
     case kWinPropToolTip:
-        ToolTipIds = static_cast<int>(A);
+        ToolTipIds = (int)A;
         return 1;
     case kWinPropMesh:
         SetMesh(reinterpret_cast<char const*>(A), reinterpret_cast<char const*>(B));
@@ -626,9 +626,9 @@ intptr_t WinControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Field2d2 = (A != 0) ? 1 : 0;
         return 1;
     case kWinPropGetInstance:
-        return static_cast<intptr_t>(MeshHolder.EngineInstance);
+        return (intptr_t)MeshHolder.EngineInstance;
     case kWinPropGetMeshPath:
-        strncpy(reinterpret_cast<char*>(A), MeshPath, static_cast<size_t>(B));
+        strncpy(reinterpret_cast<char*>(A), MeshPath, (size_t)B);
         return 0;
     default:
         return 0;

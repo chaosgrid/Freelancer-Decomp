@@ -47,7 +47,7 @@ void ToolTipHoverInit(FToolTipHoverInfo* Info)
 // FUN_004142a0(Length + 1) then wcsncpy + NUL.
 void ToolTipHoverSetCaption(FToolTipHoverInfo* Info, wchar_t const* Text)
 {
-    unsigned const Length = static_cast<unsigned>(wcslen(Text));
+    unsigned const Length = (unsigned)wcslen(Text);
     unsigned const Need = Length + 1;
     if (Need > Info->CaptionCapacity)
     {
@@ -177,9 +177,9 @@ bool CargoBarControl::Create(Win3D* NewParent, void* Data)
         // "offset" is tested even after "mesh" matched.
         if (Ini->is_value("offset"))
         {
-            float const Y = static_cast<float>(Ini->get_value_float(1));
-            float const X = static_cast<float>(Ini->get_value_float(0));
-            float const Z = static_cast<float>(Ini->get_value_float(2));
+            float const Y = (float)Ini->get_value_float(1);
+            float const X = (float)Ini->get_value_float(0);
+            float const Z = (float)Ini->get_value_float(2);
             Offset = {X, Y, Z};
             continue;
         }
@@ -200,9 +200,9 @@ bool CargoBarControl::Create(Win3D* NewParent, void* Data)
         }
         if (Ini->is_value("mouse_size"))
         {
-            float const Y = static_cast<float>(Ini->get_value_float(1));
-            float const X = static_cast<float>(Ini->get_value_float(0));
-            float const Z = static_cast<float>(Ini->get_value_float(2));
+            float const Y = (float)Ini->get_value_float(1);
+            float const X = (float)Ini->get_value_float(0);
+            float const Z = (float)Ini->get_value_float(2);
             HalfExtents = {X, Y, Z};
             continue;
         }
@@ -218,7 +218,7 @@ bool CargoBarControl::Create(Win3D* NewParent, void* Data)
         }
         if (Ini->is_value("tooltip2"))
         {
-            ToolTip2Ids = static_cast<int>(Ini->get_value_float(0));
+            ToolTip2Ids = (int)Ini->get_value_float(0);
             bToolTip = 1;
             continue;
         }
@@ -229,10 +229,10 @@ bool CargoBarControl::Create(Win3D* NewParent, void* Data)
             double const V1 = Ini->get_value_float(1);
             double const V0 = Ini->get_value_float(0);
             unsigned char Rgba[4];
-            Rgba[0] = static_cast<unsigned char>(static_cast<int>(V0));
-            Rgba[1] = static_cast<unsigned char>(static_cast<int>(V1));
-            Rgba[2] = static_cast<unsigned char>(static_cast<int>(V2));
-            Rgba[3] = static_cast<unsigned char>(static_cast<int>(Ini->get_value_float(3)));
+            Rgba[0] = (unsigned char)(int)V0;
+            Rgba[1] = (unsigned char)(int)V1;
+            Rgba[2] = (unsigned char)(int)V2;
+            Rgba[3] = (unsigned char)(int)Ini->get_value_float(3);
             memcpy(Color, Rgba, sizeof(Color));
             continue;
         }
@@ -243,10 +243,10 @@ bool CargoBarControl::Create(Win3D* NewParent, void* Data)
         double const V1 = Ini->get_value_float(1);
         double const V0 = Ini->get_value_float(0);
         unsigned char Rgba[4];
-        Rgba[0] = static_cast<unsigned char>(static_cast<int>(V0));
-        Rgba[1] = static_cast<unsigned char>(static_cast<int>(V1));
-        Rgba[2] = static_cast<unsigned char>(static_cast<int>(V2));
-        Rgba[3] = static_cast<unsigned char>(static_cast<int>(Ini->get_value_float(3)));
+        Rgba[0] = (unsigned char)(int)V0;
+        Rgba[1] = (unsigned char)(int)V1;
+        Rgba[2] = (unsigned char)(int)V2;
+        Rgba[3] = (unsigned char)(int)Ini->get_value_float(3);
         memcpy(HighlightColor, Rgba, sizeof(HighlightColor));
     }
     return bResult;
@@ -324,11 +324,11 @@ void CargoBarControl::Draw()
                 // The tail segment ends at Used. Unlike the head, it scales through a double
                 // reciprocal, as retail.
                 double const Inverse = 1.0 / Capacity;
-                float const UsedLength = static_cast<float>(Inverse * Used * Width2);
+                float const UsedLength = (float)(Inverse * Used * Width2);
                 float TailLength = 0.0f;
                 if (TailSegment != 0.0f)
                 {
-                    TailLength = static_cast<float>(Inverse * TailSegment * Width2);
+                    TailLength = (float)(Inverse * TailSegment * Width2);
                     Win3DColor4ub(Segment[0], Segment[1], Segment[2], 0xff);
                     float const TailStart = UsedLength - HalfExtents.x - TailLength;
                     DrawBarQuad(TailStart, -HalfExtents.y, TailLength, Height2);
@@ -351,11 +351,11 @@ void CargoBarControl::Draw()
             }
 
             double const Inverse = 1.0 / Capacity;
-            float const UsedLength = static_cast<float>(Inverse * Used * Height2);
+            float const UsedLength = (float)(Inverse * Used * Height2);
             float TailLength = 0.0f;
             if (TailSegment != 0.0f)
             {
-                TailLength = static_cast<float>(Inverse * TailSegment * Height2);
+                TailLength = (float)(Inverse * TailSegment * Height2);
                 Win3DColor4ub(Segment[0], Segment[1], Segment[2], 0xff);
                 float const TailStart = UsedLength - HalfExtents.y - TailLength;
                 DrawBarQuad(-HalfExtents.x, TailStart, Width2, TailLength);
@@ -415,16 +415,16 @@ void CargoBarControl::Update()
         if (ToolTip2Ids != 0)
         {
             // "<IDS> used/capacity", keyed by this control.
-            int const UsedCount = static_cast<int>(Used);
-            int const CapacityCount = static_cast<int>(Capacity);
+            int const UsedCount = (int)Used;
+            int const CapacityCount = (int)Capacity;
             wchar_t Name[0x100];
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(ToolTip2Ids), Name, 0xff);
+            GetIdsStringWWithRawFallback((unsigned)ToolTip2Ids, Name, 0xff);
             wchar_t Text[0x100];
             swprintf(Text, 0x100, L"%s %d/%d", Name, UsedCount, CapacityCount);
             FToolTipHoverInfo Info;
             ToolTipHoverInit(&Info);
             ToolTipHoverSetCaption(&Info, Text);
-            Info.Ids = static_cast<int>(reinterpret_cast<intptr_t>(this));
+            Info.Ids = (int)reinterpret_cast<intptr_t>(this);
             Info.IdsAlt = 0;
             NnToolTipFeedHover(&Info);
         }
@@ -440,14 +440,14 @@ void CargoBarControl::Update()
         else
         {
             // "used/capacity", keyed by this control.
-            int const UsedCount = static_cast<int>(Used);
-            int const CapacityCount = static_cast<int>(Capacity);
+            int const UsedCount = (int)Used;
+            int const CapacityCount = (int)Capacity;
             wchar_t Text[0x100];
             swprintf(Text, 0x100, L"%d/%d", UsedCount, CapacityCount);
             FToolTipHoverInfo Info;
             ToolTipHoverInit(&Info);
             ToolTipHoverSetCaption(&Info, Text);
-            Info.Ids = static_cast<int>(reinterpret_cast<intptr_t>(this));
+            Info.Ids = (int)reinterpret_cast<intptr_t>(this);
             Info.IdsAlt = 0;
             NnToolTipFeedHover(&Info);
         }
@@ -501,19 +501,19 @@ intptr_t CargoBarControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
     case kWinPropHide:
         if (A != 0)
-            Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         else
-            Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+            Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
         break;
     case kWinPropDisable:
         bShow = (A == 0) ? 1 : 0;
         break;
     case kWinPropToolTip:
-        ToolTipIds = static_cast<int>(A);
+        ToolTipIds = (int)A;
         bToolTip = (A != 0) ? 1 : 0;
         break;
     case kWinPropRenderFlags:
-        bBorder = ((A & 0xffff0000u) != 0) ? 0 : 1;
+        bBorder = ((A & 0xffff0000) != 0) ? 0 : 1;
         break;
     case kWinNotifyHighlight:
         Field34b = 1;
@@ -526,12 +526,12 @@ intptr_t CargoBarControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         break;
     case kBarPropFill:
         // The arguments convert as unsigned.
-        Capacity = static_cast<float>(static_cast<unsigned>(A));
-        Used = static_cast<float>(static_cast<unsigned>(B));
+        Capacity = (float)(unsigned)A;
+        Used = (float)(unsigned)B;
         break;
     case kBarPropSegments:
-        TailSegment = static_cast<float>(static_cast<unsigned>(A));
-        HeadSegment = static_cast<float>(static_cast<unsigned>(B));
+        TailSegment = (float)(unsigned)A;
+        HeadSegment = (float)(unsigned)B;
         break;
     default:
         break;

@@ -65,7 +65,7 @@ namespace
     {
         IObjRW* const ObjRW = GetPlayerObjRW();
         // Retail tests `ObjRW + 0xc`, so an IObjRW* of -0xc is the other "no object" value.
-        if (ObjRW == nullptr || ObjRW == reinterpret_cast<IObjRW*>(static_cast<intptr_t>(-0xc)))
+        if (ObjRW == nullptr || ObjRW == reinterpret_cast<IObjRW*>((intptr_t)(-0xc)))
             return nullptr;
         CEqObj* const EqObj =
             static_cast<CEqObj*>(static_cast<IObjInspectImpl*>(ObjRW)->Object);
@@ -83,7 +83,7 @@ namespace
     {
         bool const bFlightView = IsMouseFlightLocked() || IsMouseFlightHoldThresholdReached();
         if (bFlightView && GetGameOption(kGameOptInverseMouse) != 0)
-            return static_cast<int>(G_RenderSurfaceHeight) - CursorY;
+            return (int)G_RenderSurfaceHeight - CursorY;
         return CursorY;
     }
 }
@@ -244,7 +244,7 @@ void HUDItem::ShowToolTip()
     Info.AuxField = 0;
     Info.bLive = 0;
     Info.IdsAlt = ToolTipIds;
-    Info.Ids = static_cast<int>(reinterpret_cast<intptr_t>(this) + ToolTipIds);
+    Info.Ids = (int)(reinterpret_cast<intptr_t>(this) + ToolTipIds);
     NnToolTipFeedHover(&Info); // FUN_004be370
 }
 
@@ -412,7 +412,7 @@ void SetHudIniPath(char const* Path)
         G_HudIniPath[0] = '\0';
         return;
     }
-    unsigned Len = static_cast<unsigned>(strlen(Path));
+    unsigned Len = (unsigned)strlen(Path);
     if (Len >= 0x104)
         Len = 0x103;
     memcpy(G_HudIniPath, Path, Len);
@@ -458,7 +458,7 @@ void LoadHudElementsFromIni()
                     else if (Reader.is_value("static_blend"))
                     {
                         // Read as a float, then truncated.
-                        G_HudStaticBlend = static_cast<int>(Reader.get_value_float(0));
+                        G_HudStaticBlend = (int)Reader.get_value_float(0);
                     }
                 }
                 continue;
@@ -521,18 +521,18 @@ float HudVectorAngle(float X, float Y)
 
     if (AbsX > AbsY)
     {
-        double const A = atan(static_cast<double>(Y) / AbsX);
+        double const A = atan((double)Y / AbsX);
         if (X > 0.0f)
-            return static_cast<float>(A - HalfPi);
-        return static_cast<float>(HalfPi - A);
+            return (float)(A - HalfPi);
+        return (float)(HalfPi - A);
     }
 
-    double const A = atan(-(static_cast<double>(X) / AbsY));
+    double const A = atan(-((double)X / AbsY));
     if (!(Y < 0.0f))
-        return static_cast<float>(A);
+        return (float)A;
     if (A > 0.0)
-        return static_cast<float>(Pi - A);
-    return static_cast<float>(MinusPi - A);
+        return (float)(Pi - A);
+    return (float)(MinusPi - A);
 }
 
 // ============================================================================================
@@ -617,30 +617,30 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
     int CursorY = 0;
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-    int const SurfaceW = static_cast<int>(G_RenderSurfaceWidth);   // DAT_00610850
-    int const SurfaceH = static_cast<int>(G_RenderSurfaceHeight);  // DAT_00610854
+    int const SurfaceW = (int)G_RenderSurfaceWidth;   // DAT_00610850
+    int const SurfaceH = (int)G_RenderSurfaceHeight;  // DAT_00610854
 
     // The cursor's offset from the surface centre, divided by -(range * width * 0.00125), and
     // radius / range as the dead zone.
-    float const CursorYf = static_cast<float>(HudSteerCursorY(CursorY));
-    float const HalfW = static_cast<float>(SurfaceW / 2);
-    float const HalfH = static_cast<float>(SurfaceH / 2);
+    float const CursorYf = (float)HudSteerCursorY(CursorY);
+    float const HalfW = (float)(SurfaceW / 2);
+    float const HalfH = (float)(SurfaceH / 2);
     // Port-only Hor+: the steering circle is interface, scaled by height like the rest of it
     // (retail: the surface width SurfaceW).
-    float const RangePixels = static_cast<float>(
-        static_cast<double>(Range) * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
-    int const CursorYi = static_cast<int>(CursorYf);
-    float const Cursor[3] = {static_cast<float>(CursorX), static_cast<float>(CursorYi), 0.0f};
+    float const RangePixels = (float)(
+        (double)Range * WidescreenEquivalentSurfaceWidth() * 0.0012499999720603228);
+    int const CursorYi = (int)CursorYf;
+    float const Cursor[3] = {(float)CursorX, (float)CursorYi, 0.0f};
     Vector const Offset = {Cursor[0] - HalfW, Cursor[1] - HalfH, 0.0f}; // FUN_00423b60
     Vector Dir;
     HudVec3ScaleByInverse(&Dir, &Offset, -RangePixels);
-    float const DeadZone = static_cast<float>(static_cast<double>(Radius) / Range);
+    float const DeadZone = (float)((double)Radius / Range);
 
     // The length (FUN_00410190) clamped to 1, and zero inside the dead zone.
-    double const LengthExact = sqrt(static_cast<double>(Dir.x) * Dir.x +
-                                    static_cast<double>(Dir.y) * Dir.y +
-                                    static_cast<double>(Dir.z) * Dir.z);
-    float Length = static_cast<float>(LengthExact);
+    double const LengthExact = sqrt((double)Dir.x * Dir.x +
+                                    (double)Dir.y * Dir.y +
+                                    (double)Dir.z * Dir.z);
+    float Length = (float)LengthExact;
     if (LengthExact > 1.0)
         Length = 1.0f;
     // An unordered compare keeps the length.
@@ -648,26 +648,26 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
         Length = 0.0f;
 
     // The arrow's roll; retail recomputes the cursor Y here.
-    int const CursorYi2 = static_cast<int>(static_cast<float>(HudSteerCursorY(CursorY)));
-    float const Dx = static_cast<float>(CursorX - SurfaceW / 2);
-    float const Dy = static_cast<float>(SurfaceH / 2 - CursorYi2);
+    int const CursorYi2 = (int)(float)HudSteerCursorY(CursorY);
+    float const Dx = (float)(CursorX - SurfaceW / 2);
+    float const Dy = (float)(SurfaceH / 2 - CursorYi2);
     float const Angle = -HudVectorAngle(Dx, Dy);
 
     Win3DBeginDraw();
 
     // The HUD chrome colour into the holder's user floats.
     double const Inv255 = 0.003921568859368563; // DAT_005c7f68
-    MeshHolder.UserFloats[0] = static_cast<float>(G_HudChromeColorRgba[0] * Inv255);
-    MeshHolder.UserFloats[1] = static_cast<float>(G_HudChromeColorRgba[1] * Inv255);
-    MeshHolder.UserFloats[2] = static_cast<float>(G_HudChromeColorRgba[2] * Inv255);
-    MeshHolder.UserFloats[4] = static_cast<float>(G_HudChromeColorRgba[3] * Inv255);
+    MeshHolder.UserFloats[0] = (float)(G_HudChromeColorRgba[0] * Inv255);
+    MeshHolder.UserFloats[1] = (float)(G_HudChromeColorRgba[1] * Inv255);
+    MeshHolder.UserFloats[2] = (float)(G_HudChromeColorRgba[2] * Inv255);
+    MeshHolder.UserFloats[4] = (float)(G_HudChromeColorRgba[3] * Inv255);
 
     // The roll is multiplied by -0.99999994f (DAT_005d6ee0), not negated.
     Matrix Rotation;
     HudMatrixRotationY(&Rotation, 0.0f);
     HudMatrixRotateRows12(&Rotation, 0.0f);
     HudMatrixRotateRows01(&Rotation,
-                          static_cast<float>(static_cast<double>(Angle) * -0.9999999403953552));
+                          (float)((double)Angle * -0.9999999403953552));
 
     // One arrow segment every 0.15 (DAT_005d6edc) while below the length: placed at
     // Rotation * (0, t * 0.265, 0) with z = -1, scaled by t * 0.5 + 0.1.
@@ -679,7 +679,7 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
         {
             Vector Local;
             Local.x = 0.0f;
-            Local.y = static_cast<float>(static_cast<double>(T) * 0.26499998569488525);
+            Local.y = (float)((double)T * 0.26499998569488525);
             Local.z = 0.0f;
             if (G_HudSteerMath == nullptr)
                 G_HudSteerMath = Acquire3DMathEngine();
@@ -693,7 +693,7 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
             Xform.Translation.z = -1.0f;
             if (G_HudSteerMath == nullptr)
                 G_HudSteerMath = Acquire3DMathEngine();
-            float const Scale = static_cast<float>(static_cast<double>(T) * 0.5 +
+            float const Scale = (float)((double)T * 0.5 +
                                                    0.10000000149011612);
             G_HudSteerMath->Scale(Xform.Rotation, Xform.Rotation, Scale);
 
@@ -703,8 +703,8 @@ void HUD_Steer::Render(FSpaceCamera* Camera, float DeltaSeconds)
                                    nullptr);
 
             // The unrounded sum is compared against the length.
-            double const Sum = static_cast<double>(T) + Step;
-            T = static_cast<float>(Sum);
+            double const Sum = (double)T + Step;
+            T = (float)Sum;
             if (!(Sum < Length))
                 break;
         } while (true);

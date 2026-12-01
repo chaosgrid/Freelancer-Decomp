@@ -106,8 +106,8 @@ void EffectTypeListUnlinkAndRelease(void* EffectPtr)
     *NodeNext(Node) = nullptr;
     --Bucket->Count;
 
-    int const Remaining = static_cast<int>(Effect->RefCount) - 1;
-    Effect->RefCount = static_cast<unsigned>(Remaining);
+    int const Remaining = (int)Effect->RefCount - 1;
+    Effect->RefCount = (unsigned)Remaining;
     if (Remaining <= 0)
         delete Effect;
 }

@@ -121,7 +121,7 @@ void EventHandler::RegisterEvent(unsigned MsgId)
 
     std::vector<FHudCmdRegEntry>& Registry = *G_HudCmdRegistryPtr;
     std::vector<FHudCmdRegEntry>::iterator It = Registry.begin();
-    while (It != Registry.end() && static_cast<int>(It->MsgId) <= static_cast<int>(MsgId))
+    while (It != Registry.end() && (int)It->MsgId <= (int)MsgId)
         ++It;
     Registry.insert(It, Entry);
 }
@@ -255,11 +255,11 @@ int HudPostCommand(unsigned MsgId, int bSkipMods)
 
         unsigned Mods = 0;
         if ((GetKeyState(VK_SHIFT) & 0x8000) != 0)
-            Mods = Mods | 1u;
+            Mods = Mods | 1;
         if ((GetKeyState(VK_CONTROL) & 0x8000) != 0)
-            Mods = Mods | 4u;
+            Mods = Mods | 4;
         if ((GetKeyState(VK_MENU) & 0x8000) != 0)
-            Mods = Mods | 0x10u;
+            Mods = Mods | 0x10;
 
         G_HudCmdRecord.Modifiers = Mods;
         G_HudCmdRecord.bKeyDown = 1;
@@ -355,7 +355,7 @@ bool SpaceSendCommand(FSpaceCommand* Command)
     }
 
     // Ids up to 0xe stop here, unconsumed.
-    if (Command->Id <= static_cast<int>(USER_EVENTS))
+    if (Command->Id <= (int)USER_EVENTS)
         return false;
 
     if (Camera == nullptr)

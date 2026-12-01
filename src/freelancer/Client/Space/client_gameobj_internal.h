@@ -18,7 +18,7 @@ namespace
     CObject* NarrowObject(FClientGameobj const* Self, unsigned Mask)
     {
         CObject* const Obj = Self->Object;
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & Mask) != Mask)
+        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
             return nullptr;
         return Obj;
     }
@@ -30,7 +30,7 @@ namespace
         // The reference overload ?Find@CObject@@SAPAU1@ABIW4Class@1@@Z, as the exe imports.
         Self->Object = CObject::Find(Id, ObjectClass);
         Self->advise(true);
-        static_cast<CEqObj*>(NarrowObject(Self, static_cast<unsigned>(ObjectClass)))
+        static_cast<CEqObj*>(NarrowObject(Self, (unsigned)ObjectClass))
             ->connect(static_cast<INotify*>(Self));
         return Self->Object != nullptr;
     }

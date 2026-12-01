@@ -111,7 +111,7 @@ public:
     // FUN_00594580.
     FUiPageData* GetPageData() { return &Data; }
 
-    unsigned GetEntryCount() const { return static_cast<unsigned>(EntryList.size()); }
+    unsigned GetEntryCount() const { return (unsigned)EntryList.size(); }
 
 private:
     // FUN_00594540 -- delete every tracked block and erase it from the set.

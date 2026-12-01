@@ -30,12 +30,12 @@
 #include <string>
 #include <string.h>
 
-const CHAT_ID G_ChatIdChannel3(0x00010003u);
-const CHAT_ID G_ChatIdChannel2(0x00010002u);
-const CHAT_ID G_ChatIdChannel1(0x00010001u);
-const CHAT_ID G_ChatIdChannel0(0x00010000u);
-const CHAT_ID G_ChatIdNone(0x00000000u);
-const CHAT_ID G_ChatIdGroupInvite(0x00010004u);
+const CHAT_ID G_ChatIdChannel3(0x00010003);
+const CHAT_ID G_ChatIdChannel2(0x00010002);
+const CHAT_ID G_ChatIdChannel1(0x00010001);
+const CHAT_ID G_ChatIdChannel0(0x00010000);
+const CHAT_ID G_ChatIdNone(0x00000000);
+const CHAT_ID G_ChatIdGroupInvite(0x00010004);
 
 CHAT_ID G_ChatInputTarget;
 
@@ -46,38 +46,38 @@ namespace
     // 0x0060f4a0): byte +0 = the flags byte, the dword at +1 = (old & 0xff000000) | RGB over
     // zeroed .data -- so Packed = flags | RGB << 8. Retail spaces them 8 bytes apart; only the
     // first dword is ever read (StyleCollection::set_style copies Packed).
-    TextRenderAttributes G_ChatStyleAttrs_d5ec = {0xffffff10u}; // DAT_0066da14, LAB_0045df30
+    TextRenderAttributes G_ChatStyleAttrs_d5ec = {0xffffff10}; // DAT_0066da14, LAB_0045df30
     TextRenderAttributes G_ChatStyleAttrsConsole = {0x1dbf3b16u}; // DAT_0066da0c, LAB_0045df50
-    TextRenderAttributes G_ChatStyleAttrsUniverse = {0xffffff00u}; // DAT_0066da04, LAB_0045df70
-    TextRenderAttributes G_ChatStyleAttrsSystem = {0xe0c38700u}; // DAT_0066d9fc, LAB_0045df90
+    TextRenderAttributes G_ChatStyleAttrsUniverse = {0xffffff00}; // DAT_0066da04, LAB_0045df70
+    TextRenderAttributes G_ChatStyleAttrsSystem = {0xe0c38700}; // DAT_0066d9fc, LAB_0045df90
     TextRenderAttributes G_ChatStyleAttrsLocal = {0x1dbf3b00u}; // DAT_0066d9f4, LAB_0045dfb0
     TextRenderAttributes G_ChatStyleAttrsPlayer = {0x1dbf3b02u}; // DAT_0066d9ec, LAB_0045dfd0
-    TextRenderAttributes G_ChatStyleAttrs_e784 = {0xffffff01u}; // DAT_0066d9e4, LAB_0045dff0
+    TextRenderAttributes G_ChatStyleAttrs_e784 = {0xffffff01}; // DAT_0066d9e4, LAB_0045dff0
     TextRenderAttributes G_ChatStyleAttrsNotice = {0x1d1dbf01u}; // DAT_0066d9dc, LAB_0045e010
-    TextRenderAttributes G_ChatStyleAttrsGroup = {0xfd7eff00u}; // DAT_0066d9d4, LAB_0045e030
+    TextRenderAttributes G_ChatStyleAttrsGroup = {0xfd7eff00}; // DAT_0066d9d4, LAB_0045e030
     TextRenderAttributes G_ChatStyleAttrs_66b7 = {0x52eaf501u}; // DAT_0066d9cc, LAB_0045e050
     TextRenderAttributes G_ChatStyleAttrs_2b34 = {0x52eaf506u}; // DAT_0066d9c4, LAB_0045e070
-    TextRenderAttributes G_ChatStyleAttrs_66ac = {0xffffff00u}; // DAT_0066d9bc, LAB_0045e090
-    TextRenderAttributes G_ChatStyleAttrsButton = {0xe0c38708u}; // DAT_0066d9b4, LAB_0045e0b0
-    TextRenderAttributes G_ChatStyleAttrsScreenTitle = {0xe0c38718u}; // DAT_0066d9ac, LAB_0045e0d0
-    TextRenderAttributes G_ChatStyleAttrsScreenSubtitle = {0xe0c38718u}; // DAT_0066d9a4, LAB_0045e0f0
-    TextRenderAttributes G_ChatStyleAttrsColumnHeader = {0xe0c38708u}; // DAT_0066d99c, LAB_0045e110
+    TextRenderAttributes G_ChatStyleAttrs_66ac = {0xffffff00}; // DAT_0066d9bc, LAB_0045e090
+    TextRenderAttributes G_ChatStyleAttrsButton = {0xe0c38708}; // DAT_0066d9b4, LAB_0045e0b0
+    TextRenderAttributes G_ChatStyleAttrsScreenTitle = {0xe0c38718}; // DAT_0066d9ac, LAB_0045e0d0
+    TextRenderAttributes G_ChatStyleAttrsScreenSubtitle = {0xe0c38718}; // DAT_0066d9a4, LAB_0045e0f0
+    TextRenderAttributes G_ChatStyleAttrsColumnHeader = {0xe0c38708}; // DAT_0066d99c, LAB_0045e110
     TextRenderAttributes G_ChatStyleAttrsColumnHeaderSorted = {0x52eaf508u}; // DAT_0066d994, LAB_0045e130
-    TextRenderAttributes G_ChatStyleAttrsRow = {0xe0c38700u}; // DAT_0066d98c, LAB_0045e150
+    TextRenderAttributes G_ChatStyleAttrsRow = {0xe0c38700}; // DAT_0066d98c, LAB_0045e150
     TextRenderAttributes G_ChatStyleAttrsRowSelected = {0x52eaf500u}; // DAT_0066d984, LAB_0045e170
-    TextRenderAttributes G_ChatStyleAttrsDisabled = {0xb6b6b600u}; // DAT_0066d97c, LAB_0045e190
-    TextRenderAttributes G_ChatStyleAttrsRowDetail = {0xe0c38708u}; // DAT_0066d974, LAB_0045e1b0
+    TextRenderAttributes G_ChatStyleAttrsDisabled = {0xb6b6b600}; // DAT_0066d97c, LAB_0045e190
+    TextRenderAttributes G_ChatStyleAttrsRowDetail = {0xe0c38708}; // DAT_0066d974, LAB_0045e1b0
     TextRenderAttributes G_ChatStyleAttrsRowDetailSelected = {0x52eaf508u}; // DAT_0066d96c, LAB_0045e1d0
-    TextRenderAttributes G_ChatStyleAttrs_867f = {0xb6b6b608u}; // DAT_0066d964, LAB_0045e1f0
-    TextRenderAttributes G_ChatStyleAttrsBody = {0xe0c38700u}; // DAT_0066d95c, LAB_0045e210
-    TextRenderAttributes G_ChatStyleAttrs_686c = {0xe0c38728u}; // DAT_0066d954, LAB_0045e230
-    TextRenderAttributes G_ChatStyleAttrsCardTitle = {0xe0c38701u}; // DAT_0066d94c, LAB_0045e250
+    TextRenderAttributes G_ChatStyleAttrs_867f = {0xb6b6b608}; // DAT_0066d964, LAB_0045e1f0
+    TextRenderAttributes G_ChatStyleAttrsBody = {0xe0c38700}; // DAT_0066d95c, LAB_0045e210
+    TextRenderAttributes G_ChatStyleAttrs_686c = {0xe0c38728}; // DAT_0066d954, LAB_0045e230
+    TextRenderAttributes G_ChatStyleAttrsCardTitle = {0xe0c38701}; // DAT_0066d94c, LAB_0045e250
 
     // FUN_00468c20's colour copy: bytes 0..2 of a palette colour into bytes 1..3 of the
     // attributes; the flags byte stays.
     void ChatStyleTakeColor(TextRenderAttributes& Attrs, unsigned long Rgba)
     {
-        Attrs.Packed = (Attrs.Packed & 0xffu) | ((Rgba & 0x00ffffffu) << 8);
+        Attrs.Packed = (Attrs.Packed & 0xff) | ((Rgba & 0x00ffffff) << 8);
     }
 }
 
@@ -110,9 +110,9 @@ void ChatRegisterTextStyles()
 
     // Four styles take the HUD chrome colour (DAT_00679bb4), and one more reuses the body
     // record (DAT_0066d95c) with the pulse amber (DAT_00679ba4).
-    unsigned long const Chrome = static_cast<unsigned long>(G_HudChromeColorRgba[0]) |
-                                 (static_cast<unsigned long>(G_HudChromeColorRgba[1]) << 8) |
-                                 (static_cast<unsigned long>(G_HudChromeColorRgba[2]) << 16);
+    unsigned long const Chrome = (unsigned long)G_HudChromeColorRgba[0] |
+                                 ((unsigned long)G_HudChromeColorRgba[1] << 8) |
+                                 ((unsigned long)G_HudChromeColorRgba[2] << 16);
     ChatStyleTakeColor(G_ChatStyleAttrsBody, Chrome);
     StyleCollection::set_style(kTextStyleBody, G_ChatStyleAttrsBody);
     StyleCollection::set_style(0x76ec, G_ChatStyleAttrsBody);
@@ -127,14 +127,14 @@ void ChatRegisterTextStyles()
     RenderDisplayList Style;
     {
         TextRenderAttributes Attrs;
-        Attrs.Packed = 0xe0c38708u;
-        TRANode Tra(Attrs, 0xffffffffu, 0);
+        Attrs.Packed = 0xe0c38708;
+        TRANode Tra(Attrs, 0xffffffff, 0);
         RDLNode* const TraClone = Tra.Clone();
         RdlAppendNode(Style, TraClone->Clone());
         delete TraClone;
     }
     {
-        JustifyNode Justify(static_cast<TextJustify>(1));
+        JustifyNode Justify((TextJustify)1);
         RDLNode* const JustifyClone = Justify.Clone();
         RdlAppendNode(Style, JustifyClone->Clone());
         delete JustifyClone;
@@ -176,7 +176,7 @@ namespace
     // The clock()/1000*1000 stamp every chat path computes (0x10624dd3 multiply = signed /1000).
     int ChatNowMsRounded()
     {
-        int const Ticks = static_cast<int>(clock());
+        int const Ticks = (int)clock();
         return (Ticks / 1000) * 1000;
     }
 
@@ -359,7 +359,7 @@ void FChatChannelTable::RemovePlayerChannels()
     while (It != Names.end())
     {
         unsigned const Key = It->first;
-        if (((Key >> 16) & 0xffu) != 0 || Key == G_ChatIdNone.Id)
+        if (((Key >> 16) & 0xff) != 0 || Key == G_ChatIdNone.Id)
         {
             ++It;
             continue;
@@ -458,8 +458,8 @@ void FChatMessageStore::RebuildRecent()
     for (; It != Active.rend(); ++It)
     {
         FChatMessageEntry* const Entry = *It;
-        unsigned const Age = static_cast<unsigned>(NowMs - Entry->TimestampMs);
-        if (static_cast<unsigned>(MaxAgeMs) < Age || MaxCount < Kept)
+        unsigned const Age = (unsigned)(NowMs - Entry->TimestampMs);
+        if ((unsigned)MaxAgeMs < Age || MaxCount < Kept)
             break;
         LastClockMs = Entry->TimestampMs;
         ++Kept;
@@ -562,7 +562,7 @@ void ChatInit()
     {
         Vector const Position = {0.0f, 0.0f, -1.0f};
         G_ChatGroupControl->SetPosition(&Position);
-        G_ChatGroupControl->Flags = static_cast<unsigned char>(G_ChatGroupControl->Flags & ~(kWin3DActive | kWin3DVisible));
+        G_ChatGroupControl->Flags = (unsigned char)(G_ChatGroupControl->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 }
 
@@ -837,7 +837,7 @@ namespace
 
         G_bChatMsgWinWanted = false;
         if (G_ChatMsgWin != nullptr)
-            G_ChatMsgWin->Flags = static_cast<unsigned char>(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
+            G_ChatMsgWin->Flags = (unsigned char)(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
 
         ChatSetInputOpen(false);   // FUN_0046a3c0(0)
 
@@ -874,12 +874,12 @@ void ChatShowMsgWin(bool bShow)
     if (bShow)
     {
         if (G_ChatMsgWin != nullptr)
-            G_ChatMsgWin->Flags = static_cast<unsigned char>(G_ChatMsgWin->Flags | kWin3DActive | kWin3DVisible);
+            G_ChatMsgWin->Flags = (unsigned char)(G_ChatMsgWin->Flags | kWin3DActive | kWin3DVisible);
     }
     else
     {
         if (G_ChatMsgWin != nullptr)
-            G_ChatMsgWin->Flags = static_cast<unsigned char>(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
+            G_ChatMsgWin->Flags = (unsigned char)(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 }
 
@@ -955,17 +955,17 @@ void MsgWin::Update()
                 continue;
             // The map holds the affiliation the client had; Vibe::GetAffiliation the one it has.
             unsigned const Lost = It->second;
-            unsigned Current = 0xffffffffu;
+            unsigned Current = 0xffffffff;
             int const PlayerVibe = GetPlayerRepVibeRetail();   // FUN_004c4670
             Reputation::Vibe::GetAffiliation(PlayerVibe, Current, false);
-            if (Lost != 0xffffffffu)
+            if (Lost != 0xffffffff)
             {
                 wchar_t Name[0x80];
                 if (GetIdsStringWWithRawFallback(Reputation::get_name(Lost), Name, 0x80) == 0)
                     Name[0] = 0;
                 ChatPostLostAffiliation(Name);   // FUN_0046a4d0
             }
-            if (Current == 0xffffffffu)
+            if (Current == 0xffffffff)
                 continue;
 
             wchar_t Name[0x80];
@@ -982,10 +982,10 @@ void MsgWin::Update()
         FChatMessageStore* const Store = G_ChatMessageStore;
         if (Store != nullptr)
         {
-            int const Ticks = static_cast<int>(clock());
+            int const Ticks = (int)clock();
             int const NowMs = (Ticks / 1000) * 1000;
-            if (static_cast<unsigned>(NowMs - Store->LastClockMs) >
-                static_cast<unsigned>(Store->MaxAgeMs))
+            if ((unsigned)(NowMs - Store->LastClockMs) >
+                (unsigned)Store->MaxAgeMs)
                 Store->RebuildRecent();
         }
         if (SnapshotGeneration != Snapshot->Generation)
@@ -1021,7 +1021,7 @@ void ChatCreateMsgWin()
     // Retail does not test the window again here.
     G_ChatMsgWin->Snapshot = G_ChatRecentMessages;
     G_ChatMsgWin->SnapshotGeneration = 0;
-    G_ChatMsgWin->Flags = static_cast<unsigned char>(G_ChatMsgWin->Flags | kWin3DActive | kWin3DVisible);
+    G_ChatMsgWin->Flags = (unsigned char)(G_ChatMsgWin->Flags | kWin3DActive | kWin3DVisible);
     G_ChatMsgWin->SetDrawFrame(false);
     G_ChatMsgWin->SetAlignMode(kRichAlignBottom);
     G_ChatMsgWin->SetAutoScrollbar(false);
@@ -1059,7 +1059,7 @@ void ChatSetServerMotd(const wchar_t* Text)
 {
     // FUN_0046b0f0
     RdlClear(G_ChatServerMotd);
-    AppendTextAsRdl(Text, static_cast<unsigned int>(wcslen(Text)), G_ChatServerMotd, false);
+    AppendTextAsRdl(Text, (unsigned int)wcslen(Text), G_ChatServerMotd, false);
     ++G_ChatServerMotdVersion;
 }
 
@@ -1087,7 +1087,7 @@ RenderDisplayList* ChatGetShipArchName(unsigned ShipArchId)
     RenderDisplayList* const Name = new RenderDisplayList();
     Archetype::Ship* const Ship = Archetype::GetShip(ShipArchId);
     return CacheNewName(*G_ChatShipArchNameCache, ShipArchId, Name, Ship != nullptr,
-                        Ship != nullptr ? static_cast<unsigned>(Ship->IdsName) : 0);
+                        Ship != nullptr ? (unsigned)Ship->IdsName : 0);
 }
 
 RenderDisplayList* ChatGetBaseName(unsigned BaseId)
@@ -1099,7 +1099,7 @@ RenderDisplayList* ChatGetBaseName(unsigned BaseId)
     RenderDisplayList* const Name = new RenderDisplayList();
     Universe::IBase* const Base = Universe::get_base(BaseId);
     return CacheNewName(*G_ChatBaseNameCache, BaseId, Name, Base != nullptr,
-                        Base != nullptr ? static_cast<unsigned>(Base->StridName) : 0);
+                        Base != nullptr ? (unsigned)Base->StridName : 0);
 }
 
 RenderDisplayList* ChatGetServerMotdRdl()

@@ -170,9 +170,9 @@ void PageAccountSelect::Update()
         if (SlideT < 0.0)
         {
             // Slot 42 property 6 on the buttons, slot 5 on the box.
-            float const T = static_cast<float>(SlideT);
+            float const T = (float)SlideT;
             Vector BackOffset = {T, 0.0f, 0.0f};
-            Vector ServerOffset = {static_cast<float>(-SlideT), 0.0f, 0.0f};
+            Vector ServerOffset = {(float)(-SlideT), 0.0f, 0.0f};
             Vector const Lift = {0.0f, T, 0.0f};
             Back->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&BackOffset), 0);
             SelectServer->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&ServerOffset), 0);
@@ -204,9 +204,9 @@ void PageAccountSelect::Update()
     if (bLeaving != 0 && LeaveDirection != 0)
     {
         SlideT = SlideT - GetClientFrameTimeCapped() * 1.5;
-        float const T = static_cast<float>(SlideT);
+        float const T = (float)SlideT;
         Vector BackOffset = {T, 0.0f, 0.0f};
-        Vector ServerOffset = {static_cast<float>(-SlideT), 0.0f, 0.0f};
+        Vector ServerOffset = {(float)(-SlideT), 0.0f, 0.0f};
         Back->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&BackOffset), 0);
         SelectServer->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&ServerOffset), 0);
         Vector BoxPosition = {BoxHome.x, T + BoxHome.y, BoxHome.z}; // FUN_00422b80
@@ -262,7 +262,7 @@ bool PageAccountSelect::SubmitTypedKey()
     wchar_t Typed[0x2a];
     AccountId->GetText(Typed, 0x29); // FUN_0057c2c0
     for (wchar_t* Ch = Typed; *Ch != 0; ++Ch)
-        *Ch = static_cast<wchar_t>(towlower(*Ch));
+        *Ch = (wchar_t)towlower(*Ch);
     size_t const Count = wcslen(Typed) + 1;
     std::vector<char> Narrow(Count);
     wcstombs(Narrow.data(), Typed, Count);

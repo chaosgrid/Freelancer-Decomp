@@ -34,7 +34,7 @@ double SpaceEffectPerfOneMinus();
 // and fog), then the nearby lights. Callers: the cockpit pass, the asteroid ambient and
 // FUN_00539b40.
 void SpaceApplyObjectLighting(Vector const* Pos3, float Radius, ICamera* Camera, unsigned NebulaBits,
-                              float FogFactorBits, unsigned char Flag);
+                              float fogFactor, unsigned char Flag);
 
 // FUN_00533880 / FUN_00533930 -- DALib::g_Engine QI for IFLAppearance, then Slot3 (InstId,
 // Value) / Slot8 (Index, Out); true when the call returned >= 0, false when the QI failed.

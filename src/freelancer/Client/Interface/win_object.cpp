@@ -24,7 +24,7 @@ WinObject::WinObject()
     TintRgba[2] = 0;
     TintRgba[1] = 0;
     TintRgba[0] = 0;
-    DrawFlags = static_cast<unsigned char>(DrawFlags & 0xf8);
+    DrawFlags = (unsigned char)(DrawFlags & 0xf8);
 }
 
 WinObject::~WinObject()
@@ -45,7 +45,7 @@ void WinObject::Destroy()
     // FUN_004c9150.
     if (MeshHolder.HasInstance())
         MeshHolder.ReleaseWithAnim();
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
         Child->Destroy();
     Win3DUnregister(this);
@@ -96,7 +96,7 @@ void WinObject::Draw()
     // Tinted pass when bit0 (FUN_00434630): front culling, lighting unless bit1.
     if ((DrawFlags & 1) != 0)
     {
-        unsigned char const bLighting = static_cast<unsigned char>((~DrawFlags >> 1) & 1);
+        unsigned char const bLighting = (unsigned char)((~DrawFlags >> 1) & 1);
         SubmitWin3DTintedEngineInstanceWrapped(Win3DGetCamera(), MeshHolder.EngineInstance, 1,
                                                TintRgba, bLighting, 1.0f, 0);
     }

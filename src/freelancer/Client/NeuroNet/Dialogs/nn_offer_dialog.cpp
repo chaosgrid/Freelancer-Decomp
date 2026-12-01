@@ -38,12 +38,12 @@ namespace
     // The Flags (+0x6c) edits FUN_004a6630 makes: AND 0xfc hides, OR 3 shows.
     void HideControl(WinControl* Control)
     {
-        Control->Flags = static_cast<unsigned char>(Control->Flags & ~(kWin3DActive | kWin3DVisible));
+        Control->Flags = (unsigned char)(Control->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 
     void ShowControl(WinControl* Control)
     {
-        Control->Flags = static_cast<unsigned char>(Control->Flags | kWin3DActive | kWin3DVisible);
+        Control->Flags = (unsigned char)(Control->Flags | kWin3DActive | kWin3DVisible);
     }
 }
 
@@ -199,7 +199,7 @@ void NnOfferDialog::Open(int Type, FmtStr const* Text, bool bInSingleButton,
         RdlAppendNode(Body, Temp->Clone());
         delete Temp;
     }
-    AppendTextMaybeXmlRdl(G_NnTextScratchB, static_cast<unsigned>(wcslen(G_NnTextScratchB)),
+    AppendTextMaybeXmlRdl(G_NnTextScratchB, (unsigned)wcslen(G_NnTextScratchB),
                           Body, false);
     OfferText->SetScrollOrigin(0, 0); // FUN_005798b0
     OfferText->ClearContent();        // FUN_0057b370

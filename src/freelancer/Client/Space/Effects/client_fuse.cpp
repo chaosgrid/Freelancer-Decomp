@@ -54,17 +54,17 @@ namespace
     // A = cos*A - sin*B, B = sin*A + cos*B (both from the old A and B).
     void RotateRowPair(float* RowA, float* RowB, float Degrees)
     {
-        double const Angle = static_cast<double>(Degrees) * static_cast<double>(kDegToRad);
-        float const Cos = static_cast<float>(std::cos(Angle));
+        double const Angle = (double)Degrees * (double)kDegToRad;
+        float const Cos = (float)std::cos(Angle);
         double const Sin = std::sin(Angle);
         for (int Column = 0; Column < 3; ++Column)
         {
             float const A = RowA[Column];
             float const B = RowB[Column];
-            RowA[Column] = static_cast<float>(static_cast<double>(Cos) * static_cast<double>(A) -
-                                              Sin * static_cast<double>(B));
-            RowB[Column] = static_cast<float>(Sin * static_cast<double>(A) +
-                                              static_cast<double>(Cos) * static_cast<double>(B));
+            RowA[Column] = (float)((double)Cos * (double)A -
+                                              Sin * (double)B);
+            RowB[Column] = (float)(Sin * (double)A +
+                                              (double)Cos * (double)B);
         }
     }
 }
@@ -238,7 +238,7 @@ void StartExplosionAction::Trigger(unsigned SourceId, unsigned short SubObjId)
         {
             long HpHandle = 0;
             HardpointInfo Info;
-            if (FindHardpoint_OS(static_cast<long>(Host->get_index()), Hardpoint.Value, HpHandle,
+            if (FindHardpoint_OS((long)Host->get_index(), Hardpoint.Value, HpHandle,
                                  Info))
             {
                 // Into world space on the handle it came back with.
@@ -449,8 +449,8 @@ bool StartEffectAction::Read(INI_Reader& Reader)
                 float const RotRows12 = Reader.get_value_float(0);
                 float const RotRows01 = Reader.get_value_float(1);
                 double const AngleY =
-                    static_cast<double>(Reader.get_value_float(2)) * static_cast<double>(kDegToRad);
-                float const AngleYStored = static_cast<float>(AngleY);
+                    (double)Reader.get_value_float(2) * (double)kDegToRad;
+                float const AngleYStored = (float)AngleY;
                 Matrix& M = Hardpoints.back().Orientation;
                 double const CosY = std::cos(AngleY);
                 M.E[0][1] = 0.0f;
@@ -458,11 +458,11 @@ bool StartEffectAction::Read(INI_Reader& Reader)
                 M.E[1][2] = 0.0f;
                 M.E[2][1] = 0.0f;
                 M.E[1][0] = 0.0f;
-                double const SinY = std::sin(static_cast<double>(AngleYStored));
-                M.E[0][0] = static_cast<float>(CosY);
-                M.E[0][2] = static_cast<float>(SinY);
-                M.E[2][0] = static_cast<float>(-SinY);
-                M.E[2][2] = static_cast<float>(CosY);
+                double const SinY = std::sin((double)AngleYStored);
+                M.E[0][0] = (float)CosY;
+                M.E[0][2] = (float)SinY;
+                M.E[2][0] = (float)(-SinY);
+                M.E[2][2] = (float)CosY;
                 RotateRowPair(M.E[1], M.E[2], RotRows12);
                 RotateRowPair(M.E[0], M.E[1], RotRows01);
             }
@@ -501,7 +501,7 @@ void StartEffectAction::Trigger(unsigned SourceId, unsigned short SubObjId)
         bool bFound = false;
 
         // No hardpoints -> the host's root.
-        int const Count = static_cast<int>(Hardpoints.size());
+        int const Count = (int)Hardpoints.size();
         if (Count == 0)
         {
             EngineIndex = Host->get_index();
@@ -574,7 +574,7 @@ void StartEffectAction::Trigger(unsigned SourceId, unsigned short SubObjId)
             if (!Effect.IsEmpty())
             {
                 CliCreateEffectOneShot(FindEffectArch(&Effect.Id), Host,
-                                       static_cast<int>(EngineIndex), &Local, &Companion);
+                                       (int)EngineIndex, &Local, &Companion);
             }
         }
         else if (bFound)
@@ -701,11 +701,11 @@ void ClientImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
             Pos.z = Turned.z + Info.Position.z;
 
             // Radius and force must both be strictly above 1e-4 (NaN fails).
-            if (static_cast<double>(Radius) > kImpulseMinimum &&
-                static_cast<double>(Force) > kImpulseMinimum)
+            if ((double)Radius > kImpulseMinimum &&
+                (double)Force > kImpulseMinimum)
             {
                 // The ObjDB kind-10 bucket.
-                int Kind = static_cast<int>(EClientGameobjKind::Debris);
+                int Kind = (int)EClientGameobjKind::Debris;
                 FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind);
                 while (Go != nullptr)
                 {
@@ -722,15 +722,15 @@ void ClientImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
                     float const Dx = Obj->WorldPosition.x - Pos.x;
                     Vector Impulse;
                     Impulse = {Dx, Dy, Dz};
-                    float const Distance = static_cast<float>(
-                        std::sqrt(static_cast<double>(Dx) * static_cast<double>(Dx) +
-                                  static_cast<double>(Dy) * static_cast<double>(Dy) +
-                                  static_cast<double>(Dz) * static_cast<double>(Dz)));
+                    float const Distance = (float)(
+                        std::sqrt((double)Dx * (double)Dx +
+                                  (double)Dy * (double)Dy +
+                                  (double)Dz * (double)Dz));
 
                     if (Force > 0.0f && Distance < Radius)
                     {
                         // A distance below 1e-4 pushes straight up by the force.
-                        if (static_cast<double>(Distance) < kImpulseMinimum)
+                        if ((double)Distance < kImpulseMinimum)
                         {
                             Impulse = {0.0f, Force, 0.0f};
                         }
@@ -738,11 +738,11 @@ void ClientImpulseAction::Trigger(unsigned SourceId, unsigned short SubObjId)
                         {
                             // (1 - d / radius) * force / d, kept double.
                             double const Scale =
-                                (1.0 - static_cast<double>(Distance) / static_cast<double>(Radius)) *
-                                static_cast<double>(Force) / static_cast<double>(Distance);
-                            Impulse.x = static_cast<float>(static_cast<double>(Dx) * Scale);
-                            Impulse.y = static_cast<float>(static_cast<double>(Dy) * Scale);
-                            Impulse.z = static_cast<float>(static_cast<double>(Dz) * Scale);
+                                (1.0 - (double)Distance / (double)Radius) *
+                                (double)Force / (double)Distance;
+                            Impulse.x = (float)((double)Dx * Scale);
+                            Impulse.y = (float)((double)Dy * Scale);
+                            Impulse.z = (float)((double)Dz * Scale);
                         }
                         // Only an object with a physics body (+0x54).
                         if (Obj->BodyPtr != nullptr)

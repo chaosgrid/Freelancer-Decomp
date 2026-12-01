@@ -58,10 +58,10 @@ void NeuroNetNavMap::BuildJumpLinks()
         {
             // The connection, its object's visit flags OR'd with its own.
             Universe::FSystemConnection Connection;
-            System->GetConnection(static_cast<unsigned>(Index), &Connection);
+            System->GetConnection((unsigned)Index, &Connection);
             unsigned char VisitFlags = 0;
             GetPlayerVisitFlagsRetail(Connection.ObjectId, &VisitFlags, 0, 0); // FUN_004c4da0
-            unsigned char const Flags = static_cast<unsigned char>(VisitFlags | Connection.Visit);
+            unsigned char const Flags = (unsigned char)(VisitFlags | Connection.Visit);
             if ((Flags & 1) == 0)
                 continue;
 
@@ -199,7 +199,7 @@ Universe::ISystem const* NeuroNetNavMap::BestPathWaypointSystem(int Index)
                  System = Universe::GetNextSystem())
             {
                 Universe::FSystemObject Object;
-                unsigned const Count = static_cast<unsigned>(System->GetObjectCount());
+                unsigned const Count = (unsigned)System->GetObjectCount();
                 for (unsigned ObjectIndex = 0; ObjectIndex < Count; ++ObjectIndex)
                 {
                     if (System->GetSystemObject(ObjectIndex, &Object) && Object.DockWith == BaseId)
@@ -237,7 +237,7 @@ void NeuroNetNavMap::RefreshMissionInfo()
         AbortMissionText->Hide();
         wcscpy(G_NnTextScratchB, L" ");
         InfoTitle->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
-        InfoText->Flags = static_cast<unsigned char>(InfoText->Flags & ~kWin3DVisible);
+        InfoText->Flags = (unsigned char)(InfoText->Flags & ~kWin3DVisible);
 
         RenderDisplayList Text;
         {
@@ -245,7 +245,7 @@ void NeuroNetNavMap::RefreshMissionInfo()
             RdlAppendNode(Text, Style.Clone());
         }
         AppendTextMaybeXmlRdl(G_NnTextScratchB,
-                              static_cast<unsigned>(wcslen(G_NnTextScratchB)), Text, false);
+                              (unsigned)wcslen(G_NnTextScratchB), Text, false);
         InfoText->ClearContent();
         InfoText->AppendContent(Text);
         InfoText->SetScrollOrigin(0, 0);
@@ -256,7 +256,7 @@ void NeuroNetNavMap::RefreshMissionInfo()
     FmtStrSprintf(&Path->Title, G_NnTextScratchB, G_NnTextScratchCapacity);
     InfoTitle->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
     FmtStrSprintf(&Path->Text, G_NnTextScratchB, G_NnTextScratchCapacity);
-    InfoText->Flags = static_cast<unsigned char>(InfoText->Flags | kWin3DVisible);
+    InfoText->Flags = (unsigned char)(InfoText->Flags | kWin3DVisible);
 
     {
         RenderDisplayList Text;
@@ -265,7 +265,7 @@ void NeuroNetNavMap::RefreshMissionInfo()
             RdlAppendNode(Text, Style.Clone());
         }
         AppendTextMaybeXmlRdl(G_NnTextScratchB,
-                              static_cast<unsigned>(wcslen(G_NnTextScratchB)), Text, false);
+                              (unsigned)wcslen(G_NnTextScratchB), Text, false);
         InfoText->ClearContent();
         InfoText->AppendContent(Text);
         InfoText->SetScrollOrigin(0, 0);
@@ -309,7 +309,7 @@ void NeuroNetNavMap::RefreshObjectives()
         int FirstScroll = Count - 3;
         if (FirstScroll < 0)
             FirstScroll = 0;
-        ObjectiveScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Count - 1));
+        ObjectiveScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Count - 1));
         if (FirstScroll == 0)
             ObjectiveScroll->Disable();
         else
@@ -338,7 +338,7 @@ void NeuroNetNavMap::RefreshObjectives()
                                                  G_NnTextScratchCapacity);
                     wcscat(G_NnTextScratchB, L"\n");
                     wchar_t SystemName[0x100];
-                    GetIdsStringWWithRawFallback(static_cast<unsigned>(System->GetStridName()),
+                    GetIdsStringWWithRawFallback((unsigned)System->GetStridName(),
                                                  SystemName, 0x100);
                     _swprintf(G_NnTextScratchB + wcslen(G_NnTextScratchB), G_NnTextScratchA,
                               SystemName);
@@ -420,7 +420,7 @@ void NeuroNetNavMap::RefreshObjectives()
     int FirstScroll = Listed - 3;
     if (FirstScroll < 0)
         FirstScroll = 0;
-    ObjectiveScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Listed - 1));
+    ObjectiveScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Listed - 1));
     if (FirstScroll == 0)
         ObjectiveScroll->Disable();
     else
@@ -446,9 +446,9 @@ void NeuroNetNavMap::SetFilterMode(int Mode)
     // what it covered.
     if (G_NavMapFilterMode == kNavMapFilterInfoCard || G_NavMapFilterMode == kNavMapFilterBaseList)
     {
-        InfoCard->Flags = static_cast<unsigned char>(InfoCard->Flags & ~(kWin3DActive | kWin3DVisible));
-        CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
-        CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
+        InfoCard->Flags = (unsigned char)(InfoCard->Flags & ~(kWin3DActive | kWin3DVisible));
+        CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags & ~(kWin3DActive | kWin3DVisible));
         if (ViewMode == kNavMapViewUniverse)
         {
             for (int Index = 0; Index < 4; ++Index)
@@ -456,15 +456,15 @@ void NeuroNetNavMap::SetFilterMode(int Mode)
         }
         else
         {
-            PhysicalFilter->Flags = static_cast<unsigned char>(PhysicalFilter->Flags | kWin3DActive | kWin3DVisible);
-            PoliticalFilter->Flags = static_cast<unsigned char>(PoliticalFilter->Flags | kWin3DActive | kWin3DVisible);
-            PatrolFilter->Flags = static_cast<unsigned char>(PatrolFilter->Flags | kWin3DActive | kWin3DVisible);
-            LegendFilter->Flags = static_cast<unsigned char>(LegendFilter->Flags | kWin3DActive | kWin3DVisible);
-            BaseListFilter->Flags = static_cast<unsigned char>(BaseListFilter->Flags | kWin3DActive | kWin3DVisible);
-            MineableFilter->Flags = static_cast<unsigned char>(MineableFilter->Flags | kWin3DActive | kWin3DVisible);
-            LabelButton->Flags = static_cast<unsigned char>(LabelButton->Flags | kWin3DActive | kWin3DVisible);
+            PhysicalFilter->Flags = (unsigned char)(PhysicalFilter->Flags | kWin3DActive | kWin3DVisible);
+            PoliticalFilter->Flags = (unsigned char)(PoliticalFilter->Flags | kWin3DActive | kWin3DVisible);
+            PatrolFilter->Flags = (unsigned char)(PatrolFilter->Flags | kWin3DActive | kWin3DVisible);
+            LegendFilter->Flags = (unsigned char)(LegendFilter->Flags | kWin3DActive | kWin3DVisible);
+            BaseListFilter->Flags = (unsigned char)(BaseListFilter->Flags | kWin3DActive | kWin3DVisible);
+            MineableFilter->Flags = (unsigned char)(MineableFilter->Flags | kWin3DActive | kWin3DVisible);
+            LabelButton->Flags = (unsigned char)(LabelButton->Flags | kWin3DActive | kWin3DVisible);
             if (!MissionZoneIds.empty())
-                MissionFilter->Flags = static_cast<unsigned char>(MissionFilter->Flags | kWin3DActive | kWin3DVisible);
+                MissionFilter->Flags = (unsigned char)(MissionFilter->Flags | kWin3DActive | kWin3DVisible);
         }
     }
 
@@ -495,14 +495,14 @@ void NeuroNetNavMap::SetFilterMode(int Mode)
     // Mode 6 (the info card) hides the filter row.
     if (G_NavMapFilterMode == kNavMapFilterInfoCard)
     {
-        PhysicalFilter->Flags = static_cast<unsigned char>(PhysicalFilter->Flags & ~(kWin3DActive | kWin3DVisible));
-        PoliticalFilter->Flags = static_cast<unsigned char>(PoliticalFilter->Flags & ~(kWin3DActive | kWin3DVisible));
-        PatrolFilter->Flags = static_cast<unsigned char>(PatrolFilter->Flags & ~(kWin3DActive | kWin3DVisible));
-        MissionFilter->Flags = static_cast<unsigned char>(MissionFilter->Flags & ~(kWin3DActive | kWin3DVisible));
-        LegendFilter->Flags = static_cast<unsigned char>(LegendFilter->Flags & ~(kWin3DActive | kWin3DVisible));
-        BaseListFilter->Flags = static_cast<unsigned char>(BaseListFilter->Flags & ~(kWin3DActive | kWin3DVisible));
-        MineableFilter->Flags = static_cast<unsigned char>(MineableFilter->Flags & ~(kWin3DActive | kWin3DVisible));
-        LabelButton->Flags = static_cast<unsigned char>(LabelButton->Flags & ~(kWin3DActive | kWin3DVisible));
+        PhysicalFilter->Flags = (unsigned char)(PhysicalFilter->Flags & ~(kWin3DActive | kWin3DVisible));
+        PoliticalFilter->Flags = (unsigned char)(PoliticalFilter->Flags & ~(kWin3DActive | kWin3DVisible));
+        PatrolFilter->Flags = (unsigned char)(PatrolFilter->Flags & ~(kWin3DActive | kWin3DVisible));
+        MissionFilter->Flags = (unsigned char)(MissionFilter->Flags & ~(kWin3DActive | kWin3DVisible));
+        LegendFilter->Flags = (unsigned char)(LegendFilter->Flags & ~(kWin3DActive | kWin3DVisible));
+        BaseListFilter->Flags = (unsigned char)(BaseListFilter->Flags & ~(kWin3DActive | kWin3DVisible));
+        MineableFilter->Flags = (unsigned char)(MineableFilter->Flags & ~(kWin3DActive | kWin3DVisible));
+        LabelButton->Flags = (unsigned char)(LabelButton->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 
     // The title (the mode indexes DAT_00611c84 unchecked, as in retail).

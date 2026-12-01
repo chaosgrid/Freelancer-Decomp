@@ -246,7 +246,7 @@ namespace
         // The caption box height is the "Normal" font's line height (unsigned) times 0.002.
         IFont* const NormalFont = FindMenuFontImp("Normal");
         float const BoxHeight =
-            static_cast<float>(static_cast<unsigned>(NormalFont->GetLineHeight())) *
+            (float)(unsigned)NormalFont->GetLineHeight() *
             kFontLineScale;
 
         for (int Index = 0; Index < 5; ++Index)
@@ -256,7 +256,7 @@ namespace
             if (Created == nullptr)
                 continue;
             float const PosY =
-                kMainColumnPosY0 - static_cast<float>(Index) * kMainColumnPosYStep;
+                kMainColumnPosY0 - (float)Index * kMainColumnPosYStep;
             // The same Init flags as case 18's statics.
             Vector const Offset = {kMainColumnPosX, PosY, kMainColumnPosZ};
             Vector const ZeroVector = {0.0f, 0.0f, 0.0f};
@@ -287,15 +287,15 @@ namespace
             NnTextControl* const VersionText = static_cast<NnTextControl*>(VersionWin);
             Vector const VersionPos = {kVersionPosX, kVersionPosY, kVersionPosZ};
             VersionText->Init("Normal", &VersionPos, nullptr, kMainColumnBoxWidth, BoxHeight, 1.0f,
-                              0u, 1, 0, 0);
+                              0, 1, 0, 0);
 
             wchar_t Format[0x100];
             GetIdsStringWWithRawFallback(IDS_VERSION_FORMAT, Format, 0x100);
             // The version word is the high half of g_client.packed_version (DAT_0067ecba).
             unsigned const VersionWord =
-                (static_cast<unsigned>(g_client.packed_version) >> 16) & 0xffffu;
+                ((unsigned)g_client.packed_version >> 16) & 0xffff;
             wchar_t Text[0x100];
-            swprintf(Text, 0x100, Format, (VersionWord >> 8) & 0xffu, VersionWord & 0xffu);
+            swprintf(Text, 0x100, Format, (VersionWord >> 8) & 0xff, VersionWord & 0xff);
             VersionText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(Text), 0);
         }
 
@@ -631,8 +631,8 @@ int FMenuNavState::Update(float DeltaSeconds)
     // nothing.
     static unsigned char const kPollIndex[20] = {0, 10, 10, 10, 1, 2, 10, 10, 3, 4,
                                                  10, 10, 5, 6, 10, 10, 7, 8, 10, 9};
-    unsigned const PollSlot = static_cast<unsigned>(CurrentState - 1);
-    unsigned char const Poll = PollSlot < 20u ? kPollIndex[PollSlot] : 10;
+    unsigned const PollSlot = (unsigned)(CurrentState - 1);
+    unsigned char const Poll = PollSlot < 20 ? kPollIndex[PollSlot] : 10;
     switch (Poll)
     {
     case 0:
@@ -755,7 +755,7 @@ int FMenuNavState::Update(float DeltaSeconds)
     case 9:
         // State 20: into the game -- 3 when the player has a base (DAT_00673358), else 2.
         TransitionCode =
-            (GetPlayerBaseIdRetail() & 0x3fffffffu) != 0 ? kClientStateBase : kClientStateSpace;
+            (GetPlayerBaseIdRetail() & 0x3fffffff) != 0 ? kClientStateBase : kClientStateSpace;
         break;
     default:
         break;
@@ -774,19 +774,19 @@ int FMenuNavState::Update(float DeltaSeconds)
         return TransitionCode;
 
     // Capped at 0.2 (DAT_005cf100); unordered is kept.
-    double Dt = static_cast<double>(DeltaSeconds);
+    double Dt = (double)DeltaSeconds;
     if (Dt > 0.2)
         Dt = 0.2;
     // Whole milliseconds go to the script manager; the remainder is computed from the sum
     // rounded to float, while floor() takes the unrounded sum.
-    double const Sum = static_cast<double>(ScriptTimeRemainder) + Dt;
-    float const SumAsFloat = static_cast<float>(Sum);
+    double const Sum = (double)ScriptTimeRemainder + Dt;
+    float const SumAsFloat = (float)Sum;
     double const Milliseconds = floor(Sum * 1000.0);
     ScriptTimeRemainder =
-        static_cast<float>(static_cast<double>(SumAsFloat) - Milliseconds * 0.001);
-    G_GfScriptManager.Update(static_cast<int>(Milliseconds));
+        (float)((double)SumAsFloat - Milliseconds * 0.001);
+    G_GfScriptManager.Update((int)Milliseconds);
 
-    float const DtFloat = static_cast<float>(Dt);
+    float const DtFloat = (float)Dt;
     TickClientLocationController(DtFloat);
 
     // Room objects get the capped double.

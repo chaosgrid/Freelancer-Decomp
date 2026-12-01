@@ -25,7 +25,7 @@
 namespace
 {
     // Retail PTR_s_USER_NONE_00614dd8 -- 0xcc entries.
-    unsigned const kKeyCmdNicknameCount = 0xCCu;
+    unsigned const kKeyCmdNicknameCount = 0xCC;
 
     char const* const GKeyCmdNicknames[kKeyCmdNicknameCount] = {
 #include "Interface/keymap_nicknames.inc"
@@ -89,7 +89,7 @@ namespace
 
         if (Token[0] == '"')
         {
-            OutBinding->VirtualKey = static_cast<unsigned char>(Token[1]);
+            OutBinding->VirtualKey = (unsigned char)Token[1];
         }
         else if (Token[0] == '0')
         {
@@ -99,7 +99,7 @@ namespace
                 OutBinding->VirtualKey = 0;
                 return false;
             }
-            OutBinding->VirtualKey = static_cast<int>(Parsed);
+            OutBinding->VirtualKey = (int)Parsed;
         }
         else
         {
@@ -149,11 +149,11 @@ namespace
             else if (Reader.is_value("ids_name"))
             {
                 // Read as a float, as retail.
-                Cmd->IdsName = static_cast<unsigned>(static_cast<int>(Reader.get_value_float(0)));
+                Cmd->IdsName = (unsigned)(int)Reader.get_value_float(0);
             }
             else if (Reader.is_value("ids_info"))
             {
-                Cmd->IdsInfo = static_cast<unsigned>(static_cast<int>(Reader.get_value_float(0)));
+                Cmd->IdsInfo = (unsigned)(int)Reader.get_value_float(0);
             }
             else if (Reader.is_value("state"))
             {
@@ -472,7 +472,7 @@ bool UpdateKeyCmdBinding(unsigned NicknameId, int NewVirtualKey, unsigned NewMod
             return true;
         }
 
-        Cmd->Bindings.erase(Cmd->Bindings.begin() + static_cast<int>(BindIndex));
+        Cmd->Bindings.erase(Cmd->Bindings.begin() + (int)BindIndex);
         return true;
     }
 
@@ -584,7 +584,7 @@ bool KeyMapRouteInputMessage(unsigned Message, unsigned Wparam, unsigned Lparam)
     case WM_SYSKEYDOWN:
         // Repeat = previous state down, transition 0, no context bit.
         Record->Key = Wparam;
-        Record->bRepeat = (Lparam & 0xF0000000u) == 0x40000000u ? 1 : 0;
+        Record->bRepeat = (Lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
         Kind = USER_KEY;
         Record->bKeyDown = 1;
         break;
@@ -592,7 +592,7 @@ bool KeyMapRouteInputMessage(unsigned Message, unsigned Wparam, unsigned Lparam)
     case WM_SYSKEYUP:
         Record->Key = Wparam;
         Record->bKeyDown = 0;
-        Record->bRepeat = (Lparam & 0xF0000000u) == 0x40000000u ? 1 : 0;
+        Record->bRepeat = (Lparam & 0xF0000000) == 0x40000000 ? 1 : 0;
         Kind = USER_KEY;
         break;
     case WM_CHAR:
@@ -681,7 +681,7 @@ bool KeyMapRouteInputMessage(unsigned Message, unsigned Wparam, unsigned Lparam)
                     for (; BindIndex < Cmd->Bindings.size(); ++BindIndex)
                     {
                         FKeyBinding const* Binding = &Cmd->Bindings[BindIndex];
-                        if (static_cast<unsigned>(Binding->VirtualKey) != Record->Key)
+                        if ((unsigned)Binding->VirtualKey != Record->Key)
                             continue;
                         if (!BindingMatchesState(Cmd, Binding, Record))
                             continue;
@@ -713,7 +713,7 @@ bool KeyMapRouteMouseEvent(FHudCmdRecord const* Event)
     FHudCmdRecord* const Record = HudCommandRecord();
 
     unsigned Kind = USER_NONE;
-    switch (static_cast<int>(Event->Key))
+    switch ((int)Event->Key)
     {
     case -9:
         Kind = USER_WHEEL;
@@ -780,7 +780,7 @@ bool KeyMapRouteMouseEvent(FHudCmdRecord const* Event)
             for (; BindIndex < Cmd->Bindings.size(); ++BindIndex)
             {
                 FKeyBinding const* Binding = &Cmd->Bindings[BindIndex];
-                if (static_cast<unsigned>(Binding->VirtualKey) != Record->Key)
+                if ((unsigned)Binding->VirtualKey != Record->Key)
                     continue;
                 if (!BindingMatchesState(Cmd, Binding, Record))
                     continue;
@@ -871,14 +871,14 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
         return;
     Dest[0] = L'\0';
 
-    unsigned const Vk = static_cast<unsigned>(Binding->VirtualKey);
+    unsigned const Vk = (unsigned)Binding->VirtualKey;
     wchar_t KeyName[256];
     KeyName[0] = L'\0';
 
-    if (Vk < 0x101u)
+    if (Vk < 0x101)
     {
         UINT const Scan = MapVirtualKeyA(Vk, MAPVK_VK_TO_VSC);
-        LONG LParam = static_cast<LONG>(Scan << 16);
+        LONG LParam = (LONG)(Scan << 16);
         bool bExtended = false;
         if (Vk == VK_UP || Vk == VK_END || Vk == VK_HOME || Vk == VK_LEFT || Vk == VK_RIGHT ||
             Vk == VK_DOWN || Vk == VK_INSERT || Vk == VK_DELETE || Vk == VK_PRIOR || Vk == VK_NEXT)
@@ -899,7 +899,7 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
     else
     {
         unsigned Ids = 0x3ae;
-        switch (static_cast<int>(Binding->VirtualKey))
+        switch ((int)Binding->VirtualKey)
         {
         case -9:
             Ids = 0x4ea;
@@ -949,10 +949,10 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
     {
         size_t const Len = wcslen(Prefix);
         UINT const Scan = MapVirtualKeyA(VK_SHIFT, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
-                            static_cast<int>(256 - Len))
+        if (GetKeyNameTextW((LONG)(Scan << 16), Prefix + Len,
+                            (int)(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(IDS_SHIFT, Prefix + Len, static_cast<unsigned>(256 - Len));
+            GetIdsStringWWithRawFallback(IDS_SHIFT, Prefix + Len, (unsigned)(256 - Len));
         else
             wcscat(Prefix, L" + ");
     }
@@ -960,10 +960,10 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
     {
         size_t const Len = wcslen(Prefix);
         UINT const Scan = MapVirtualKeyA(VK_CONTROL, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
-                            static_cast<int>(256 - Len))
+        if (GetKeyNameTextW((LONG)(Scan << 16), Prefix + Len,
+                            (int)(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(IDS_CTRL, Prefix + Len, static_cast<unsigned>(256 - Len));
+            GetIdsStringWWithRawFallback(IDS_CTRL, Prefix + Len, (unsigned)(256 - Len));
         else
             wcscat(Prefix, L" + ");
     }
@@ -971,10 +971,10 @@ void KeyMapFormatBindingName(FKeyBindingLookup const* Binding, wchar_t* Dest, un
     {
         size_t const Len = wcslen(Prefix);
         UINT const Scan = MapVirtualKeyA(VK_MENU, MAPVK_VK_TO_VSC);
-        if (GetKeyNameTextW(static_cast<LONG>(Scan << 16), Prefix + Len,
-                            static_cast<int>(256 - Len))
+        if (GetKeyNameTextW((LONG)(Scan << 16), Prefix + Len,
+                            (int)(256 - Len))
             == 0)
-            GetIdsStringWWithRawFallback(IDS_ALT, Prefix + Len, static_cast<unsigned>(256 - Len));
+            GetIdsStringWWithRawFallback(IDS_ALT, Prefix + Len, (unsigned)(256 - Len));
         else
             wcscat(Prefix, L" + ");
     }

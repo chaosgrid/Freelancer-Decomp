@@ -61,16 +61,16 @@ namespace
             *OutThumb = Track;
             return;
         }
-        float const Range = static_cast<float>(static_cast<double>(RangeMax) - RangeMin);
-        double Pos = (static_cast<double>(Value) - RangeMin) * Track / Range;
-        float Thumb = static_cast<float>(static_cast<double>(Track) * Page / Range);
+        float const Range = (float)((double)RangeMax - RangeMin);
+        double Pos = ((double)Value - RangeMin) * Track / Range;
+        float Thumb = (float)((double)Track * Page / Range);
         if (Thumb < 0.01f)
             Thumb = 0.01f;
         if (bStepMode)
             Thumb = 0.0f;
         // Pos is kept when Thumb + Pos <= Track (or unordered).
-        if (static_cast<double>(Thumb) + Pos > static_cast<double>(Track))
-            Pos = static_cast<double>(Track) - Thumb;
+        if ((double)Thumb + Pos > (double)Track)
+            Pos = (double)Track - Thumb;
         *OutPos = Pos;
         *OutThumb = Thumb;
     }
@@ -179,13 +179,13 @@ void UiScroll::SetPosition(Vector const* NewPosition)
 {
     // LAB_00595f90 (RET 4): NewPosition + (offset + scroll offset), then the inverse into
     // +0x3dc. x87: the X and Y sums stay double; Z's sum is rounded to float first.
-    double const SumX = static_cast<double>(Offset.x) + ScrollOffset_.x;
-    double const SumY = static_cast<double>(Offset.y) + ScrollOffset_.y;
-    float const SumZ = static_cast<float>(static_cast<double>(Offset.z) + ScrollOffset_.z);
+    double const SumX = (double)Offset.x + ScrollOffset_.x;
+    double const SumY = (double)Offset.y + ScrollOffset_.y;
+    float const SumZ = (float)((double)Offset.z + ScrollOffset_.z);
     Vector Local;
-    Local.x = static_cast<float>(SumX + NewPosition->x);
-    Local.y = static_cast<float>(static_cast<double>(NewPosition->y) + SumY);
-    Local.z = static_cast<float>(static_cast<double>(NewPosition->z) + SumZ);
+    Local.x = (float)(SumX + NewPosition->x);
+    Local.y = (float)((double)NewPosition->y + SumY);
+    Local.z = (float)((double)NewPosition->z + SumZ);
     WinControl::SetPosition(&Local);
 
     Transform Inverse;
@@ -214,7 +214,7 @@ bool UiScroll::Create(Win3D* NewParent, void* Payload)
 
     // Height when Height <= Width (or unordered), else Width; times 0.2 in double.
     float const Shorter = (Height_ > Width_) ? Width_ : Height_;
-    ArrowSize_ = static_cast<float>(static_cast<double>(Shorter) * 0.2);
+    ArrowSize_ = (float)((double)Shorter * 0.2);
     Relayout();
     return bResult;
 }
@@ -439,11 +439,11 @@ void UiScroll::SetScrollOffset(Vector const* Offset)
     float const OldY = ScrollOffset_.y;
     float const OldZ = ScrollOffset_.z;
     ScrollOffset_ = *Offset;
-    float const DeltaZ = static_cast<float>(static_cast<double>(Position.z) - OldZ);
+    float const DeltaZ = (float)((double)Position.z - OldZ);
     Vector Moved;
-    Moved.x = static_cast<float>(static_cast<double>(Position.x) - OldX + ScrollOffset_.x);
-    Moved.y = static_cast<float>(static_cast<double>(Position.y) - OldY + ScrollOffset_.y);
-    Moved.z = static_cast<float>(static_cast<double>(DeltaZ) + ScrollOffset_.z);
+    Moved.x = (float)((double)Position.x - OldX + ScrollOffset_.x);
+    Moved.y = (float)((double)Position.y - OldY + ScrollOffset_.y);
+    Moved.z = (float)((double)DeltaZ + ScrollOffset_.z);
     WinControl::SetPosition(&Moved);
 }
 
@@ -451,11 +451,11 @@ Vector UiScroll::RayToLocal(Vector const* Ray) const
 {
     // The ray scaled onto the z = Position.z plane (the quotient stays double), then through the
     // +0x3dc inverse.
-    double const Scale = static_cast<double>(Position.z) / Ray->z;
+    double const Scale = (double)Position.z / Ray->z;
     Vector Scaled;
-    Scaled.x = static_cast<float>(Ray->x * Scale);
-    Scaled.y = static_cast<float>(Ray->y * Scale);
-    Scaled.z = static_cast<float>(Ray->z * Scale);
+    Scaled.x = (float)(Ray->x * Scale);
+    Scaled.y = (float)(Ray->y * Scale);
+    Scaled.z = (float)(Ray->z * Scale);
     Vector Local;
     UiScrollMath()->TransformXform(Local, InverseLayout_, Scaled);
     return Local;
@@ -465,11 +465,11 @@ Vector UiScroll::RayToLocalViaHud(Vector const* Ray) const
 {
     // As RayToLocal, but the transform goes through HUD_Target_Base's math engine
     // (DAT_00674b1c), not DAT_0067d9fc.
-    double const Scale = static_cast<double>(Position.z) / Ray->z;
+    double const Scale = (double)Position.z / Ray->z;
     Vector Scaled;
-    Scaled.x = static_cast<float>(Ray->x * Scale);
-    Scaled.y = static_cast<float>(Ray->y * Scale);
-    Scaled.z = static_cast<float>(Ray->z * Scale);
+    Scaled.x = (float)(Ray->x * Scale);
+    Scaled.y = (float)(Ray->y * Scale);
+    Scaled.z = (float)(Ray->z * Scale);
     Vector Local;
     HudTransformPoint(&InverseLayout_, &Local, &Scaled);
     return Local;
@@ -480,12 +480,12 @@ void UiScroll::NotifyParent()
     // Inlined at every site in retail.
     if (Parent == nullptr)
         return;
-    Parent->ProcessMessage(kWinMsgScroll, static_cast<unsigned>(reinterpret_cast<uintptr_t>(this)), 0u);
+    Parent->ProcessMessage(kWinMsgScroll, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
     WinControl* const Owner = Parent->AsWinControl();
     if (Owner == nullptr)
         return;
     Owner->SetProperty(kWinNotifyScrollValue, reinterpret_cast<uintptr_t>(this),
-                       static_cast<uintptr_t>(static_cast<int>(Value_)));
+                       (uintptr_t)static_cast<int>(Value_));
 }
 
 bool UiScroll::HitTest(Vector const* Ray)
@@ -548,7 +548,7 @@ void UiScroll::DrawArrowVertical(FScrollHitRect const* Rect, bool bDraw, bool bU
             Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ArrowHotColor_));
         }
         Win3DBegin(kWin3DTriangles);
-        float const MidX = static_cast<float>((static_cast<double>(Rect->X1) + Rect->X0) * 0.5);
+        float const MidX = (float)(((double)Rect->X1 + Rect->X0) * 0.5);
         if (bUp)
         {
             Win3DTexCoord2f(1.0f, 1.0f);
@@ -590,7 +590,7 @@ void UiScroll::DrawArrowHorizontal(FScrollHitRect const* Rect, bool bDraw, bool 
             Win3DColor4ubv(reinterpret_cast<unsigned char const*>(&ArrowHotColor_));
         }
         Win3DBegin(kWin3DTriangles);
-        float const MidY = static_cast<float>((static_cast<double>(Rect->Y0) + Rect->Y1) * 0.5);
+        float const MidY = (float)(((double)Rect->Y0 + Rect->Y1) * 0.5);
         if (bLeft)
         {
             Win3DTexCoord2f(1.0f, 1.0f);
@@ -876,12 +876,12 @@ bool UiScroll::MouseEvent(FWin3DMouseEvent const* Event)
             if (ScrollRectContains(TopArrow_, Local.x, Local.y))
             {
                 DragPart_ = 0;
-                NewValue = static_cast<double>(Value_) - Step_;
+                NewValue = (double)Value_ - Step_;
                 RepeatTimer_ = kScrollRepeatDelay;
             }
             else if (ScrollRectContains(BottomArrow_, Local.x, Local.y))
             {
-                NewValue = static_cast<double>(Step_) + Value_;
+                NewValue = (double)Step_ + Value_;
                 DragPart_ = 1;
                 RepeatTimer_ = kScrollRepeatDelay;
             }
@@ -890,34 +890,34 @@ bool UiScroll::MouseEvent(FWin3DMouseEvent const* Event)
                 if (bStepMode_)
                 {
                     // A tenth of the range down, truncated; one step when that is no change.
-                    double const Jump = static_cast<double>(static_cast<int>(
-                        static_cast<double>(Value_) -
-                        (static_cast<double>(RangeMax_) - RangeMin_) * kScrollTrackStepFraction));
-                    if (Jump != static_cast<double>(Value_))
+                    double const Jump = (double)(int)(
+                        (double)Value_ -
+                        ((double)RangeMax_ - RangeMin_) * kScrollTrackStepFraction);
+                    if (Jump != (double)Value_)
                         NewValue = Jump;
                     else
-                        NewValue = static_cast<double>(Value_) - 1.0;
+                        NewValue = (double)Value_ - 1.0;
                 }
                 else
                 {
-                    NewValue = static_cast<double>(Value_) - Page_;
+                    NewValue = (double)Value_ - Page_;
                 }
             }
             else if (ScrollRectContains(TrackAfter_, Local.x, Local.y))
             {
                 if (bStepMode_)
                 {
-                    double const Jump = static_cast<double>(static_cast<int>(
-                        (static_cast<double>(RangeMax_) - RangeMin_) * kScrollTrackStepFraction +
-                        Value_));
-                    if (Jump != static_cast<double>(Value_))
+                    double const Jump = (double)(int)(
+                        ((double)RangeMax_ - RangeMin_) * kScrollTrackStepFraction +
+                        Value_);
+                    if (Jump != (double)Value_)
                         NewValue = Jump;
                     else
-                        NewValue = static_cast<double>(Value_) + 1.0;
+                        NewValue = (double)Value_ + 1.0;
                 }
                 else
                 {
-                    NewValue = static_cast<double>(Page_) + Value_;
+                    NewValue = (double)Page_ + Value_;
                 }
             }
             else
@@ -926,7 +926,7 @@ bool UiScroll::MouseEvent(FWin3DMouseEvent const* Event)
             }
             if (bChanged)
             {
-                Value_ = static_cast<float>(NewValue);
+                Value_ = (float)NewValue;
                 ClampValues();
                 Relayout();
                 NotifyParent();
@@ -962,13 +962,13 @@ intptr_t UiScroll::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Old = ScrollOffset_;
         ScrollOffset_ = {NewOffset[0], NewOffset[1], NewOffset[2]};
         Vector Base;
-        Base.x = static_cast<float>(static_cast<double>(Position.x) - Old.x);
-        Base.y = static_cast<float>(static_cast<double>(Position.y) - Old.y);
-        Base.z = static_cast<float>(static_cast<double>(Position.z) - Old.z);
+        Base.x = (float)((double)Position.x - Old.x);
+        Base.y = (float)((double)Position.y - Old.y);
+        Base.z = (float)((double)Position.z - Old.z);
         Vector Moved;
-        Moved.x = static_cast<float>(static_cast<double>(Base.x) + ScrollOffset_.x);
-        Moved.y = static_cast<float>(static_cast<double>(Base.y) + ScrollOffset_.y);
-        Moved.z = static_cast<float>(static_cast<double>(Base.z) + ScrollOffset_.z);
+        Moved.x = (float)((double)Base.x + ScrollOffset_.x);
+        Moved.y = (float)((double)Base.y + ScrollOffset_.y);
+        Moved.z = (float)((double)Base.z + ScrollOffset_.z);
         WinControl::SetPosition(&Moved);
         Transform Inverse;
         float Scratch = 0.0f;
@@ -981,31 +981,31 @@ intptr_t UiScroll::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         // (A, B) = the integer range. The page goes back to +0x428; a range shorter than the
         // page hides the bar (flags &= 0xfc), otherwise it is shown and the top grows by one.
-        int const Min = static_cast<int>(A);
-        int Max = static_cast<int>(B);
+        int const Min = (int)A;
+        int Max = (int)B;
         Page_ = DefaultPage_;
-        if (static_cast<double>(Max - Min) < static_cast<double>(Page_))
+        if ((double)(Max - Min) < (double)Page_)
         {
-            Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+            Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         }
         else
         {
-            Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
-            Max = static_cast<int>(static_cast<double>(Max) + 1.0);
+            Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
+            Max = (int)((double)Max + 1.0);
         }
-        RangeMin_ = static_cast<float>(Min);
-        RangeMax_ = static_cast<float>(Max);
+        RangeMin_ = (float)Min;
+        RangeMax_ = (float)Max;
         ClampValues();
         Relayout();
         return 1;
     }
     case kScrollPropSetValue:
-        Value_ = static_cast<float>(static_cast<int>(A));
+        Value_ = (float)(int)A;
         ClampValues();
         Relayout();
         return 1;
     case kScrollPropGetValue:
-        return static_cast<int>(Value_);
+        return (int)Value_;
     default:
         return WinControl::SetProperty(Msg, A, B);
     }

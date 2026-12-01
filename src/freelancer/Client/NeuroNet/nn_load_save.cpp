@@ -58,12 +58,12 @@ namespace
     // Win3D +0x6c bits 0..1 (FUN_005a0c30's pair): set = shown.
     void ShowControl(Win3D* Control)
     {
-        Control->Flags = static_cast<unsigned char>(Control->Flags | kWin3DActive | kWin3DVisible);
+        Control->Flags = (unsigned char)(Control->Flags | kWin3DActive | kWin3DVisible);
     }
 
     void HideControl(Win3D* Control)
     {
-        Control->Flags = static_cast<unsigned char>(Control->Flags & ~(kWin3DActive | kWin3DVisible));
+        Control->Flags = (unsigned char)(Control->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 }
 
@@ -190,7 +190,7 @@ bool NnLoadSave::Create(Win3D* NewParent, void* Data)
                                        NnFloatBits(0x3cf5c28f), 1.0f, 0, 1, 0, 0);
 
     for (int Index = 0; Index < 5; ++Index)
-        ButtonTexts[Index]->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(0x587 + Index), 0);
+        ButtonTexts[Index]->SetProperty(kTextPropSetIds, (uintptr_t)(0x587 + Index), 0);
 
     // Each caption's +0x381 = DAT_00679bb4 and +0x385 = DAT_00679ba4 (two unaligned dwords).
     for (int Index = 0; Index < 5; ++Index)
@@ -256,8 +256,8 @@ bool NnLoadSave::Create(Win3D* NewParent, void* Data)
     // Height and text scale are computed in double (DAT_005d1f10 / DAT_005d1f08) and stored as
     // float.
     VisibleRows = Mode == kNnLoadSaveModeSave ? 0x10 : 0x14;
-    float const ListHeight = static_cast<float>(0.032538 * static_cast<double>(VisibleRows));
-    float const ListTextScale = static_cast<float>(0.01773 / static_cast<double>(VisibleRows));
+    float const ListHeight = (float)(0.032538 * (double)VisibleRows);
+    float const ListTextScale = (float)(0.01773 / (double)VisibleRows);
     float ListY = NnFloatBits(0x3de147ae);
     if (Mode != kNnLoadSaveModeSave)
         ListY = NnFloatBits(0x3e570a3d);
@@ -347,7 +347,7 @@ bool NnLoadSave::Create(Win3D* NewParent, void* Data)
               0x18e, 0x65d);
     }
     SaveNamePrefix.assign(PrefixText, wcslen(PrefixText));
-    SaveNamePrefixLength = static_cast<int>(wcslen(SaveNamePrefix.c_str()));
+    SaveNamePrefixLength = (int)wcslen(SaveNamePrefix.c_str());
     NextSaveNumber = 1;
 
     if (Mode == kNnLoadSaveModeLoad)
@@ -450,7 +450,7 @@ bool NnLoadSave::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     // LAB_00486c50 (RET 0xc): the list clicks (0xf001 / 0xf002), NN_Confirm's answer (0x3006)
     // and USER_CANCEL / USER_ENTER relays (0xf003 / 0xf004) go on to slot 42; always false.
     if (Msg == kWinMsgPress || Msg == kWinMsgDoubleClick || Msg == kWinMsgConfirmAnswer || Msg == kWinMsgEscape || Msg == kWinMsgEnter)
-        SetProperty(static_cast<int>(Msg), A, B);
+        SetProperty((int)Msg, A, B);
     return false;
 }
 
@@ -460,11 +460,11 @@ intptr_t NnLoadSave::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     wchar_t Format[0x400];
     wchar_t Text[0x400];
 
-    if (static_cast<unsigned>(Msg) > 0x3006)
+    if ((unsigned)Msg > 0x3006)
     {
         // 0xf001..0xf004 (jump table 0x00487534).
-        int const Row = static_cast<int>(B);
-        switch (static_cast<unsigned>(Msg))
+        int const Row = (int)B;
+        switch ((unsigned)Msg)
         {
         case kWinMsgPress:
         {
@@ -687,8 +687,8 @@ intptr_t NnLoadSave::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
     case kWinNotifyScrollValue:
         // The scroll bar moved: B is the first visible row of both lists.
-        NameList.FirstVisible = static_cast<int>(B);
-        TimeList.FirstVisible = static_cast<int>(B);
+        NameList.FirstVisible = (int)B;
+        TimeList.FirstVisible = (int)B;
         return 0;
     default:
         return 0;
@@ -769,8 +769,8 @@ void NnLoadSave::RefreshSaveList()
         MetaNode<CCharacterSet::CharacterInfo>* Node = nullptr;
         while (G_LoginMgr.Characters.traverse(Node, true))
             Count = Count + 1;
-        if (Entries.capacity() < static_cast<size_t>(Count))
-            Entries.reserve(static_cast<size_t>(Count));
+        if (Entries.capacity() < (size_t)Count)
+            Entries.reserve((size_t)Count);
 
         // One row per record that is not the restart save (+0x200).
         for (int Index = 0; Index < Count; ++Index)
@@ -809,7 +809,7 @@ void NnLoadSave::RefreshSaveList()
     for (size_t Index = 0; Index < Entries.size(); ++Index)
     {
         wchar_t const* const Name = Entries[Index].Name.c_str();
-        if (wcsncmp(Name, SaveNamePrefix.c_str(), static_cast<size_t>(SaveNamePrefixLength)) != 0)
+        if (wcsncmp(Name, SaveNamePrefix.c_str(), (size_t)SaveNamePrefixLength) != 0)
             continue;
         wchar_t* End = nullptr;
         long const Value = wcstol(Name + SaveNamePrefixLength, &End, 10);
@@ -819,11 +819,11 @@ void NnLoadSave::RefreshSaveList()
             continue;
         if (Value <= Largest)
             continue;
-        Largest = static_cast<int>(Value);
+        Largest = (int)Value;
     }
     NextSaveNumber = Largest + 1;
 
-    int Count = static_cast<int>(Entries.size());
+    int Count = (int)Entries.size();
     if (Count > 0x100)
         Count = 0x100;
     NameList.ItemCount = Count;
@@ -841,7 +841,7 @@ void NnLoadSave::RefreshSaveList()
     }
     else
     {
-        Scroll->SetRange(0.0f, static_cast<float>(Count));
+        Scroll->SetRange(0.0f, (float)Count);
         ShowControl(Scroll);
     }
 }
@@ -868,7 +868,7 @@ void NnLoadSave::SelectSave(int Index)
         return;
     }
 
-    int const Count = static_cast<int>(Entries.size());
+    int const Count = (int)Entries.size();
     if (Index < 0 || Index >= Count)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid index %d for savegame\n", kNnLoadSaveCpp,
@@ -895,7 +895,7 @@ void NnLoadSave::SelectSave(int Index)
     if (Info->ShipArchetype != 0)
     {
         Archetype::Ship const* const Ship = Archetype::GetShip(Info->ShipArchetype);
-        InfoValues[3]->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(Ship->IdsName), 0);
+        InfoValues[3]->SetProperty(kTextPropSetIds, (uintptr_t)Ship->IdsName, 0);
     }
     else
     {
@@ -948,7 +948,7 @@ void NnLoadSave::SelectSave(int Index)
 void NnLoadSave::LoadSave(int Index)
 {
     // FUN_004880f0 (RET 4).
-    int const Count = static_cast<int>(Entries.size());
+    int const Count = (int)Entries.size();
     if (Index < 0 || Index >= Count)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: Invalid index %d for savegame\n", kNnLoadSaveCpp,

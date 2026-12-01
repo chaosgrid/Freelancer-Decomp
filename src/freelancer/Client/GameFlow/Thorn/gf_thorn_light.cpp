@@ -221,7 +221,7 @@ void GfLightsApplyNearest(FGfLightWrapper* const* List, int Count, InstanceIndex
     float const PosCopy[3] = {Pos->x, Pos->y, Pos->z};
     GfLightsSelectNearest(List, Count, PosCopy, 10000.0f, Group, 4, Lights, Scores, &Selected);
     // FUN_004102c0.
-    EngineLightApplyList(Lights, static_cast<unsigned>(Selected), Camera, nullptr);
+    EngineLightApplyList(Lights, (unsigned)Selected, Camera, nullptr);
 }
 
 namespace
@@ -402,7 +402,7 @@ void FThornLight::Stop()
 // FUN_00450870.
 InstanceIndex FThornLight::GetEngineInstance()
 {
-    return static_cast<intptr_t>(-1);
+    return (intptr_t)(-1);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -454,7 +454,7 @@ GENRESULT ThornReferenceGetTransform(FThornComponent* Target, Transform* OutXfor
 InstanceIndex ThornReferenceGetEngineInstance(FThornComponent* Target)
 {
     if (Target == nullptr)
-        return static_cast<intptr_t>(-1);
+        return (intptr_t)(-1);
     return Target->GetEngineInstance();
 }
 

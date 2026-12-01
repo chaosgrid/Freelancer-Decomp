@@ -129,7 +129,7 @@ WireStaticControl::WireStaticControl()
     bUseColour = 0;
     // Only bit 0 of +0x35d is cleared; the other bits keep whatever the allocation held. Only
     // bit 0 is ever read.
-    WireState2 = static_cast<unsigned char>(WireState2 & ~kWire2FlushBatchers);
+    WireState2 = (unsigned char)(WireState2 & ~kWire2FlushBatchers);
     bBlink = 0;
     bBlinkPhase = 0;
     BlinkTimer = 0.0f;
@@ -199,7 +199,7 @@ bool WireStaticControl::Create(Win3D* NewParent, void* /*Data*/)
     // FUN_005a3ea0: re-placing the parent at its own position positions this control with it.
     Win3DReparent(this, NewParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     if (Parent != nullptr)
         Parent->SetPosition(&Parent->Position);
     return true;
@@ -211,8 +211,8 @@ void WireStaticControl::UpdateBlink()
     // unordered result stops.
     if (bBlink == 0)
         return;
-    double Timer = GetClientFrameTimeCapped() + static_cast<double>(BlinkTimer); // FUN_0042d680
-    BlinkTimer = static_cast<float>(Timer);
+    double Timer = GetClientFrameTimeCapped() + (double)BlinkTimer; // FUN_0042d680
+    BlinkTimer = (float)Timer;
     if (!(Timer > kOne))
         return;
     unsigned char Phase = bBlinkPhase;
@@ -221,7 +221,7 @@ void WireStaticControl::UpdateBlink()
         Timer = Timer - kOne;
         Phase = (Phase == 0) ? 1 : 0;
     } while (Timer > kOne);
-    BlinkTimer = static_cast<float>(Timer);
+    BlinkTimer = (float)Timer;
     bBlinkPhase = Phase;
 }
 
@@ -248,11 +248,11 @@ void WireStaticControl::Draw()
 
     DrawChildren(); // FUN_0059e5c0
 
-    unsigned char const SavedLit = static_cast<unsigned char>((WireState >> 4) & 1);
+    unsigned char const SavedLit = (unsigned char)((WireState >> 4) & 1);
     unsigned char Rgba[4];
     if ((Flags & kWin3DActive) == 0)
     {
-        WireState = static_cast<unsigned char>(WireState & ~(kWirePressed | kWireLit));
+        WireState = (unsigned char)(WireState & ~(kWirePressed | kWireLit));
         Rgba[0] = 0x80;
         Rgba[1] = 0x80;
         Rgba[2] = 0x80;
@@ -294,13 +294,13 @@ void WireStaticControl::Draw()
     WireCenter = {Center[0], Center[1], Center[2]};
     Vector CornerA = {-HalfExtents.x, -HalfExtents.y, -HalfExtents.z};
     Vector CornerB = {-CornerA.x, CornerA.y, CornerA.z};
-    unsigned long const Argb = (static_cast<unsigned long>(Rgba[3]) << 24) |
-                               (static_cast<unsigned long>(Rgba[0]) << 16) |
-                               (static_cast<unsigned long>(Rgba[1]) << 8) |
-                               static_cast<unsigned long>(Rgba[2]);
-    unsigned long const Rgb = (static_cast<unsigned long>(Rgba[0]) << 16) |
-                              (static_cast<unsigned long>(Rgba[1]) << 8) |
-                              static_cast<unsigned long>(Rgba[2]);
+    unsigned long const Argb = ((unsigned long)Rgba[3] << 24) |
+                               ((unsigned long)Rgba[0] << 16) |
+                               ((unsigned long)Rgba[1] << 8) |
+                               (unsigned long)Rgba[2];
+    unsigned long const Rgb = ((unsigned long)Rgba[0] << 16) |
+                              ((unsigned long)Rgba[1] << 8) |
+                              (unsigned long)Rgba[2];
 
     // Bit 2, the bottom edge, (-hx, -hy) -> (hx, -hy).
     if ((EdgeMask & kWireEdgeBottom) != 0)
@@ -347,7 +347,7 @@ void WireStaticControl::Draw()
     }
 
     // Bit 4 goes back to what it was before the inactive branch could clear it.
-    WireState = static_cast<unsigned char>((WireState & ~kWireLit) | (SavedLit << 4));
+    WireState = (unsigned char)((WireState & ~kWireLit) | (SavedLit << 4));
     PostDraw(); // vt+0x9c
 
     // FUN_005a29b0 inlined: flush both batchers (DAT_0067dd90, DAT_0067dd68).
@@ -370,22 +370,22 @@ intptr_t WireStaticControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     switch (Msg)
     {
     case kWinPropLit:
-        WireState = static_cast<unsigned char>((WireState & ~kWireLit) | ((A != 0) ? kWireLit : 0));
+        WireState = (unsigned char)((WireState & ~kWireLit) | ((A != 0) ? kWireLit : 0));
         return 0;
     case kWinNotifyHighlight:
-        WireState = static_cast<unsigned char>(WireState | kWireFocused);
+        WireState = (unsigned char)(WireState | kWireFocused);
         return 0;
     case kWinNotifyUnhighlight:
-        WireState = static_cast<unsigned char>(WireState & ~kWireFocused);
+        WireState = (unsigned char)(WireState & ~kWireFocused);
         return 0;
     case kWinPropColour:
         memcpy(Colour, reinterpret_cast<void const*>(A), sizeof(Colour));
         bUseColour = (B == 1) ? 1 : 0;
         return 0;
     case kWinPropDrawInactive:
-        WireState = static_cast<unsigned char>(WireState & ~kWireDrawInactive);
+        WireState = (unsigned char)(WireState & ~kWireDrawInactive);
         if (A != 0)
-            WireState = static_cast<unsigned char>(WireState | kWireDrawInactive);
+            WireState = (unsigned char)(WireState | kWireDrawInactive);
         return 0;
     case kWinPropBlink:
         bBlink = 0;
@@ -408,7 +408,7 @@ void WireStaticControl::Init(Vector const* NewOffset, Vector const* NewHalfExten
     WireCenter.y = Offset.y + Position.y;
     WireCenter.z = Offset.z + Position.z;
     HalfExtents = *NewHalfExtents;
-    WireState = static_cast<unsigned char>((WireState & ~kWireAlwaysWhite) | ((bAlwaysWhite << 3) & kWireAlwaysWhite));
+    WireState = (unsigned char)((WireState & ~kWireAlwaysWhite) | ((bAlwaysWhite << 3) & kWireAlwaysWhite));
     bNoZEnable = bNewNoZEnable;
     ToolTipIds = NewToolTipIds;
 }
@@ -421,7 +421,7 @@ WireButtonControl::WireButtonControl()
 {
     // Bits 1 and 3..7 keep what the allocation held (bit 1 is written by every press before it
     // is read).
-    ButtonState = static_cast<unsigned char>((ButtonState & ~kWireButtonCaptured) | kWireButtonEnabled);
+    ButtonState = (unsigned char)((ButtonState & ~kWireButtonCaptured) | kWireButtonEnabled);
     CommandId = 0;
 }
 
@@ -453,9 +453,9 @@ void WireButtonControl::Update()
     int CursorY = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, nullptr); // DAT_00616840 / DAT_00616844
     Vector Local;
-    Local.x = static_cast<float>((static_cast<double>(CursorX) - Cam->ScreenCenterX) /
+    Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
                                  Cam->XScale * Cam->ZNear);
-    Local.y = static_cast<float>((static_cast<double>(CursorY) - Cam->ScreenCenterY) /
+    Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix CamOrientation;
@@ -463,19 +463,19 @@ void WireButtonControl::Update()
     Vector World;
     Win3DTransformByMatrix(World, CamOrientation, Local); // FUN_00423b90
     double const Inv =
-        kOne / sqrt(static_cast<double>(World.x) * World.x +
-                    static_cast<double>(World.y) * World.y +
-                    static_cast<double>(World.z) * World.z);
+        kOne / sqrt((double)World.x * World.x +
+                    (double)World.y * World.y +
+                    (double)World.z * World.z);
     Vector Ray;
-    Ray.x = static_cast<float>(World.x * Inv);
-    Ray.y = static_cast<float>(World.y * Inv);
-    Ray.z = static_cast<float>(World.z * Inv);
+    Ray.x = (float)(World.x * Inv);
+    Ray.y = (float)(World.y * Inv);
+    Ray.z = (float)(World.z * Inv);
 
     if (HitTest(&Ray)) // slot 4
     {
         if ((WireState & kWirePressed) != 0)
             return;
-        WireState = static_cast<unsigned char>(WireState | kWirePressed);
+        WireState = (unsigned char)(WireState | kWirePressed);
         TellParent(this, kWinNotifyCapturedEnter);
         if (Parent == nullptr)
             return;
@@ -485,7 +485,7 @@ void WireButtonControl::Update()
     }
     if ((WireState & kWirePressed) == 0)
         return;
-    WireState = static_cast<unsigned char>(WireState & ~kWirePressed);
+    WireState = (unsigned char)(WireState & ~kWirePressed);
     TellParent(this, kWinNotifyCapturedLeave);
     TellParent(this, kWinNotifyUnhighlight);
 }
@@ -498,7 +498,7 @@ void WireButtonControl::MouseEnter(Vector const* /*Ray*/)
         NnUiPulseReset(); // FUN_0059d580
         TellParent(this, kWinNotifyHighlight);
     }
-    WireState = static_cast<unsigned char>(WireState | kWireHovered);
+    WireState = (unsigned char)(WireState | kWireHovered);
     if ((ButtonState & kWireButtonEnabled) != 0)
         PlayUiRolloverSound(); // FUN_00564700
 }
@@ -509,7 +509,7 @@ void WireButtonControl::MouseLeave(Vector const* /*Ray*/)
     if (ToolTipIds != 0)
         NnToolTipHideGlobal(); // FUN_004be390
     TellParent(this, kWinNotifyUnhighlight);
-    WireState = static_cast<unsigned char>(WireState & ~kWireHovered);
+    WireState = (unsigned char)(WireState & ~kWireHovered);
 }
 
 bool WireButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
@@ -531,8 +531,8 @@ bool WireButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
         // The release of a press this button captured.
         if (Event->Button != kWin3DMouseLeft || Event->Action != kWin3DMouseRelease)
             return false;
-        WireState = static_cast<unsigned char>(WireState & ~kWirePressed);
-        ButtonState = static_cast<unsigned char>(ButtonState & ~kWireButtonCaptured);
+        WireState = (unsigned char)(WireState & ~kWirePressed);
+        ButtonState = (unsigned char)(ButtonState & ~kWireButtonCaptured);
         Win3DRemoveCapture(this); // FUN_0059d960
 
         // The cursor ray (FUN_004bdd40); unlike Update this goes through the math engine.
@@ -541,33 +541,33 @@ bool WireButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
         int CursorY = 0;
         GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
         Vector Local;
-        Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX),
-                               static_cast<float>(CursorY));
+        Cam->ScreenToNearPlane(Local, (float)CursorX,
+                               (float)CursorY);
         Matrix CamOrientation;
         CamOrientation = Cam->World;
         Vector World;
         WireMathEngine()->TransformMatrix(World, CamOrientation, Local);
         double const Inv =
-            kOne / sqrt(static_cast<double>(World.x) * World.x +
-                        static_cast<double>(World.y) * World.y +
-                        static_cast<double>(World.z) * World.z);
+            kOne / sqrt((double)World.x * World.x +
+                        (double)World.y * World.y +
+                        (double)World.z * World.z);
         Vector Ray;
-        Ray.x = static_cast<float>(World.x * Inv);
-        Ray.y = static_cast<float>(World.y * Inv);
-        Ray.z = static_cast<float>(World.z * Inv);
+        Ray.x = (float)(World.x * Inv);
+        Ray.y = (float)(World.y * Inv);
+        Ray.z = (float)(World.z * Inv);
 
         if (!HitTest(&Ray)) // slot 4
         {
             // Released off the button.
             TellParent(this, kWinNotifyRelease);
-            WireState = static_cast<unsigned char>(WireState & ~kWireHovered);
+            WireState = (unsigned char)(WireState & ~kWireHovered);
             return true;
         }
 
         // The click sound: the UI sound slot, else the sound archetype by name.
         if (SoundSlot != -1)
         {
-            PlayOrRewindUiSoundSlot(static_cast<unsigned>(SoundSlot)); // FUN_005645c0
+            PlayOrRewindUiSoundSlot((unsigned)SoundSlot); // FUN_005645c0
         }
         else
         {
@@ -601,12 +601,12 @@ bool WireButtonControl::MouseEvent(FWin3DMouseEvent const* Event)
     if (Event->Action != kWin3DMousePress && Event->Action != kWin3DMouseDoubleClick)
         return false;
     if (Event->Action == kWin3DMouseDoubleClick)
-        ButtonState = static_cast<unsigned char>(ButtonState | kWireButtonDoubleClick);
+        ButtonState = (unsigned char)(ButtonState | kWireButtonDoubleClick);
     else
-        ButtonState = static_cast<unsigned char>(ButtonState & ~kWireButtonDoubleClick);
+        ButtonState = (unsigned char)(ButtonState & ~kWireButtonDoubleClick);
     TellParent(this, kWinNotifyPress);
-    WireState = static_cast<unsigned char>(WireState | kWirePressed);
-    ButtonState = static_cast<unsigned char>(ButtonState | kWireButtonCaptured);
+    WireState = (unsigned char)(WireState | kWirePressed);
+    ButtonState = (unsigned char)(ButtonState | kWireButtonCaptured);
     if (Parent != nullptr)
     {
         NnUiPulseReset(); // FUN_0059d580
@@ -638,7 +638,7 @@ void WireButtonControl::Activate()
     // FUN_005a3e50.
     if (CommandId != 0)
     {
-        HudPostCommand(static_cast<unsigned>(CommandId), 0); // FUN_005763b0
+        HudPostCommand((unsigned)CommandId, 0); // FUN_005763b0
         return;
     }
     TellParent(this, kWinNotifyClick);
@@ -728,7 +728,7 @@ void WireControlsJoinColumn(WinControl* const* Controls, int Count)
 
         // Highlighted (hovered or focused) with no lit (bit 4) neighbour on either side.
         unsigned char const State = Cur->WireState;
-        unsigned char const bFocused = static_cast<unsigned char>((State >> 1) & 1);
+        unsigned char const bFocused = (unsigned char)((State >> 1) & 1);
         unsigned char bAlone = 0;
         if (bFocused != 0 || (State & kWireHovered) != 0)
         {
@@ -768,7 +768,7 @@ void WireControlsJoinColumn(WinControl* const* Controls, int Count)
             (Cur->EdgeMask & kWireEdgeTop) != 0 && Prev->bUseColour == 0 && Cur->bUseColour != 0)
         {
             Prev->EdgeMask |= kWireEdgeBottom;
-            Cur->EdgeMask &= ~static_cast<unsigned>(kWireEdgeTop);
+            Cur->EdgeMask &= ~(unsigned)kWireEdgeTop;
         }
 
         Prev = Cur;

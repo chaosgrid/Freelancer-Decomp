@@ -53,14 +53,14 @@ std::vector<FFontAtlasPage*> G_AtlasFreePages;
 unsigned RoundUpPow2(unsigned Value)
 {
     // Inlined in FUN_004127d0 / FUN_00412cc0. 0 is kept as it is.
-    if ((Value & (Value - 1u)) == 0u)
+    if ((Value & (Value - 1)) == 0)
     {
         return Value;
     }
-    unsigned Result = (Value > 0x40u) ? 0x80u : 1u;
+    unsigned Result = (Value > 0x40) ? 0x80u : 1u;
     while (Result < Value)
     {
-        Result <<= 1u;
+        Result <<= 1;
     }
     return Result;
 }
@@ -103,9 +103,9 @@ FFontAtlasPage* CreateAtlasPage(unsigned NeedW, unsigned NeedH)
     Page->PageH = TexH;
     Page->Texture = nullptr;
 
-    unsigned Format32 = static_cast<unsigned>(Format);
+    unsigned Format32 = (unsigned)Format;
     GENRESULT const Gr = DALib::g_Pipeline->CreateTexture(
-        static_cast<int>(TexW), static_cast<int>(TexH), &Format32, 1u, 0u, &Page->Texture);
+        (int)TexW, (int)TexH, &Format32, 1, 0, &Page->Texture);
     if (Gr != GR_OK)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s",
@@ -114,7 +114,7 @@ FFontAtlasPage* CreateAtlasPage(unsigned NeedW, unsigned NeedH)
         delete Page;
         return nullptr;
     }
-    G_AtlasTexBytes += TexW * TexH * 2u;
+    G_AtlasTexBytes += TexW * TexH * 2;
     return Page;
 }
 
@@ -162,15 +162,15 @@ void FontAtlasEnsureScratch()
     G_AtlasMaxW = 256;
     G_AtlasMaxH = 256;
 
-    FFontAtlasScratch* Block = static_cast<FFontAtlasScratch*>(std::malloc(0x20028u));
+    FFontAtlasScratch* Block = static_cast<FFontAtlasScratch*>(std::malloc(0x20028));
     memset(&Block->Header, 0, sizeof(Block->Header));
     G_AtlasBmi = reinterpret_cast<BITMAPINFO*>(Block);
     G_AtlasBits = Block->Bits;
 
     BITMAPINFOHEADER& Hdr = G_AtlasBmi->bmiHeader;
     Hdr.biSize = sizeof(BITMAPINFOHEADER);
-    Hdr.biWidth = static_cast<LONG>(G_AtlasMaxW);
-    Hdr.biHeight = -static_cast<LONG>(G_AtlasMaxH);
+    Hdr.biWidth = (LONG)G_AtlasMaxW;
+    Hdr.biHeight = -(LONG)G_AtlasMaxH;
     Hdr.biPlanes = 1;
     Hdr.biBitCount = 16;
     Hdr.biCompression = BI_RGB;
@@ -178,8 +178,8 @@ void FontAtlasEnsureScratch()
 
     HDC Screen = GetDC(nullptr);
     G_AtlasDc = CreateCompatibleDC(Screen);
-    G_AtlasBitmap = CreateCompatibleBitmap(Screen, static_cast<int>(G_AtlasMaxW),
-                                           static_cast<int>(G_AtlasMaxH));
+    G_AtlasBitmap = CreateCompatibleBitmap(Screen, (int)G_AtlasMaxW,
+                                           (int)G_AtlasMaxH);
     GetDIBits(G_AtlasDc, G_AtlasBitmap, 0, 1, nullptr, G_AtlasBmi, DIB_RGB_COLORS);
     ReleaseDC(nullptr, Screen);
 
@@ -226,7 +226,7 @@ void FontAtlasReleasePagePool()
         if (Rp != nullptr)
         {
             Rp->DestroyTexture(Page->Texture);
-            G_AtlasTexBytes -= Page->PageH * Page->PageW * 2u;
+            G_AtlasTexBytes -= Page->PageH * Page->PageW * 2;
         }
         delete Page;
         G_AtlasFreePages.erase(G_AtlasFreePages.begin());
@@ -290,8 +290,8 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
     GetSize(Size);
     int const RawW = Size[0];
     int const RawH = Size[1];
-    unsigned CheckW = static_cast<unsigned>(RawW);
-    unsigned CheckH = static_cast<unsigned>(RawH);
+    unsigned CheckW = (unsigned)RawW;
+    unsigned CheckH = (unsigned)RawH;
 
     // With a zero argument both extents go to a power of two and must fit the scratch. On a
     // miss retail also sets the byte DAT_00616698 (0041288e), which nothing reads.
@@ -328,7 +328,7 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
         }
         if (bCovers)
         {
-            if (GlyphHead_->ContentH == static_cast<unsigned>(RawH))
+            if (GlyphHead_->ContentH == (unsigned)RawH)
             {
                 return 1;
             }
@@ -345,23 +345,23 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
     {
         FFontAtlasPage* Head = nullptr;
         FFontAtlasPage* RowTail = nullptr;
-        for (int LeftH = static_cast<int>(CheckH); LeftH > 0;
-             LeftH -= static_cast<int>(G_AtlasMaxH))
+        for (int LeftH = (int)CheckH; LeftH > 0;
+             LeftH -= (int)G_AtlasMaxH)
         {
-            unsigned TileH = static_cast<unsigned>(LeftH);
+            unsigned TileH = (unsigned)LeftH;
             if (TileH >= G_AtlasMaxH)
             {
                 TileH = G_AtlasMaxH;
             }
-            int const SrcY = static_cast<int>(CheckH) - LeftH;
+            int const SrcY = (int)CheckH - LeftH;
             FFontAtlasPage* Previous = nullptr;
-            for (int LeftW = static_cast<int>(CheckW); LeftW > 0;
-                 LeftW -= static_cast<int>(G_AtlasMaxW))
+            for (int LeftW = (int)CheckW; LeftW > 0;
+                 LeftW -= (int)G_AtlasMaxW)
             {
                 unsigned TileW = G_AtlasMaxW;
-                if (static_cast<unsigned>(LeftW) < TileW)
+                if ((unsigned)LeftW < TileW)
                 {
-                    TileW = static_cast<unsigned>(LeftW);
+                    TileW = (unsigned)LeftW;
                 }
                 FFontAtlasPage* const Page = CreateAtlasPage(TileW, TileH);
                 if (Previous != nullptr)
@@ -378,7 +378,7 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
                     RowTail->NextY = Page;
                     RowTail = Page;
                 }
-                Page->SrcX = static_cast<int>(CheckW) - LeftW;
+                Page->SrcX = (int)CheckW - LeftW;
                 Page->SrcY = SrcY;
                 Previous = Page;
             }
@@ -397,20 +397,20 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
     FAtlasFontSelection const Selection(G_AtlasDc, Font);
 
     // Row and column counts follow the raw extents alone (no null test on the page links).
-    for (int LeftH = RawH; LeftH > 0; LeftH -= static_cast<int>(G_AtlasMaxH))
+    for (int LeftH = RawH; LeftH > 0; LeftH -= (int)G_AtlasMaxH)
     {
-        unsigned TileH = static_cast<unsigned>(LeftH);
+        unsigned TileH = (unsigned)LeftH;
         if (TileH >= G_AtlasMaxH)
         {
             TileH = G_AtlasMaxH;
         }
         FFontAtlasPage* Page = Row;
-        for (int LeftW = RawW; LeftW > 0; LeftW -= static_cast<int>(G_AtlasMaxW))
+        for (int LeftW = RawW; LeftW > 0; LeftW -= (int)G_AtlasMaxW)
         {
             unsigned TileW = G_AtlasMaxW;
-            if (static_cast<unsigned>(LeftW) < TileW)
+            if ((unsigned)LeftW < TileW)
             {
-                TileW = static_cast<unsigned>(LeftW);
+                TileW = (unsigned)LeftW;
             }
             int const SrcX = Page->SrcX;
             int const SrcY = Page->SrcY;
@@ -419,12 +419,12 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
             RECT Clip;
             Clip.left = 0;
             Clip.top = 0;
-            Clip.right = static_cast<LONG>(TileW);
-            Clip.bottom = static_cast<LONG>(TileH);
+            Clip.right = (LONG)TileW;
+            Clip.bottom = (LONG)TileH;
 
             // ExtTextOutW goes through the unicows thunk FUN_005b7420 in retail.
             UINT const Length =
-                Text_ != nullptr ? static_cast<UINT>(wcslen(Text_)) : 0u;
+                Text_ != nullptr ? (UINT)wcslen(Text_) : 0;
             if (ExtTextOutW(G_AtlasDc, -SrcX, -SrcY, ETO_OPAQUE, &Clip, Text_, Length,
                             nullptr) == FALSE)
             {
@@ -444,7 +444,7 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
 
                 // Only out+0x10 is seeded, with FUN_005b7010(0). out+8 = pitch, out+0xc = bits.
                 unsigned long LockOut[5];
-                LockOut[4] = static_cast<unsigned long>(PixelFormatFromD3D(0));
+                LockOut[4] = (unsigned long)PixelFormatFromD3D(0);
                 IRenderPipeline* const Pipeline =
                     DALib::g_Pipeline;
                 if (Pipeline->LockTexture(Page->Texture, 0, LockOut) != GR_OK)
@@ -459,13 +459,13 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
                     // Bit 15 (alpha) set on every non-zero pixel.
                     unsigned long const Pitch = LockOut[2];
                     unsigned char* DestRow = reinterpret_cast<unsigned char*>(LockOut[3]);
-                    for (unsigned RowsLeft = TileH; RowsLeft != 0u; --RowsLeft)
+                    for (unsigned RowsLeft = TileH; RowsLeft != 0; --RowsLeft)
                     {
                         unsigned short* const Dest = reinterpret_cast<unsigned short*>(DestRow);
                         for (unsigned Col = 0; Col < TileW; ++Col)
                         {
                             unsigned short const Pixel = Source[Col];
-                            Dest[Col] = static_cast<unsigned short>(
+                            Dest[Col] = (unsigned short)(
                                 ((Pixel != 0) ? 0x8000u : 0u) | Pixel);
                         }
                         Source += G_AtlasMaxW;
@@ -483,7 +483,7 @@ unsigned char FontStringChild::Rasterize(unsigned char bSkipSizeCheck)
 
     if (bOk != 0)
     {
-        GlyphHead_->ContentH = static_cast<unsigned>(RawH);
+        GlyphHead_->ContentH = (unsigned)RawH;
     }
     return bOk;
 }

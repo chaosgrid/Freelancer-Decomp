@@ -118,16 +118,16 @@ namespace
         G_BaseViewPos = Cam->ViewPos;
         G_BaseScreenCenterX = Cam->ScreenCenterX;
 
-        double const S = static_cast<double>(ShiftPx) / static_cast<double>(Cam->XScale);
+        double const S = (double)ShiftPx / (double)Cam->XScale;
         for (int Column = 0; Column < 3; ++Column)
         {
-            Cam->View.E[0][Column] = static_cast<float>(static_cast<double>(Cam->View.E[0][Column]) -
-                                                        S * static_cast<double>(Cam->View.E[2][Column]));
+            Cam->View.E[0][Column] = (float)((double)Cam->View.E[0][Column] -
+                                                        S * (double)Cam->View.E[2][Column]);
         }
-        Cam->ViewPos.x = static_cast<float>(static_cast<double>(Cam->ViewPos.x) -
-                                             S * static_cast<double>(Cam->ViewPos.z));
+        Cam->ViewPos.x = (float)((double)Cam->ViewPos.x -
+                                             S * (double)Cam->ViewPos.z);
         // Project and Unproject go through the world transform and the screen centre.
-        Cam->ScreenCenterX = static_cast<float>(static_cast<double>(Cam->ScreenCenterX) + ShiftPx);
+        Cam->ScreenCenterX = (float)((double)Cam->ScreenCenterX + ShiftPx);
     }
 
     // The world-space immediate batch and the montage buttons are flushed at the end of the
@@ -157,11 +157,11 @@ float WidescreenHudShiftPixelsFor(Win3D const* Object)
     if (Share == 0.0f)
         return 0.0f;
     // Half of the width the 4:3 interface leaves free, in whole pixels.
-    double const Spare = (static_cast<double>(G_RenderSurfaceWidth) -
+    double const Spare = ((double)G_RenderSurfaceWidth -
                           WidescreenEquivalentSurfaceWidth()) * 0.5;
     if (!(Spare >= 1.0))
         return 0.0f;
-    return static_cast<float>(floor(static_cast<double>(Share) * floor(Spare) + 0.5));
+    return (float)floor((double)Share * floor(Spare) + 0.5);
 }
 
 float WidescreenHudCurrentShift()
@@ -174,15 +174,15 @@ bool WidescreenHudShearModelview(Transform const* In, Transform* Out)
     if (G_HudShift == 0.0f)
         return false;
     FSpaceCamera const* const Cam = Win3DGetCamera();
-    double const S = static_cast<double>(G_HudShift) / static_cast<double>(Cam->XScale);
+    double const S = (double)G_HudShift / (double)Cam->XScale;
     *Out = *In;
     for (int Column = 0; Column < 3; ++Column)
     {
-        Out->Rotation.E[0][Column] = static_cast<float>(static_cast<double>(In->Rotation.E[0][Column]) -
-                                                        S * static_cast<double>(In->Rotation.E[2][Column]));
+        Out->Rotation.E[0][Column] = (float)((double)In->Rotation.E[0][Column] -
+                                                        S * (double)In->Rotation.E[2][Column]);
     }
-    Out->Translation.x = static_cast<float>(static_cast<double>(In->Translation.x) -
-                                            S * static_cast<double>(In->Translation.z));
+    Out->Translation.x = (float)((double)In->Translation.x -
+                                            S * (double)In->Translation.z);
     return true;
 }
 
@@ -195,18 +195,18 @@ void WidescreenHudCursorRay(Vector* OutRay)
     GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
     FSpaceCamera* const Cam = Win3DGetCamera();
     Vector Local;
-    Cam->ScreenToNearPlane(Local, static_cast<float>(CursorX), static_cast<float>(CursorY));
+    Cam->ScreenToNearPlane(Local, (float)CursorX, (float)CursorY);
     Matrix Orientation;
     Orientation = Cam->World;
     Vector World;
     Win3DTransformByMatrix(World, Orientation, Local);
-    double const Length = sqrt(static_cast<double>(World.x) * World.x +
-                               static_cast<double>(World.y) * World.y +
-                               static_cast<double>(World.z) * World.z);
+    double const Length = sqrt((double)World.x * World.x +
+                               (double)World.y * World.y +
+                               (double)World.z * World.z);
     double const Inverse = Length > 0.0 ? 1.0 / Length : 0.0;
-    OutRay->x = static_cast<float>(World.x * Inverse);
-    OutRay->y = static_cast<float>(World.y * Inverse);
-    OutRay->z = static_cast<float>(World.z * Inverse);
+    OutRay->x = (float)(World.x * Inverse);
+    OutRay->y = (float)(World.y * Inverse);
+    OutRay->z = (float)(World.z * Inverse);
 }
 
 FWidescreenHudShiftScope::FWidescreenHudShiftScope(float ShiftPx, bool bDrawIn)

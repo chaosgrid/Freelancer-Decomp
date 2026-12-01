@@ -381,7 +381,7 @@ namespace
         }
 
         // FUN_004c4810: the player's base is set.
-        if ((GetPlayerBaseIdRetail() & 0x3fffffffu) != 0)
+        if ((GetPlayerBaseIdRetail() & 0x3fffffff) != 0)
         {
             IEnvironment* const Gameflow = GetGameflowState();
             if (!Gameflow->Init(1))

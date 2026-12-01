@@ -133,7 +133,7 @@ void RequestBestPathRetail(Vector const& From, Vector const& To, unsigned Tag, u
     G_PlayerWaypointTailTag = Tag;
     unsigned char Request[0x34];
     memset(Request, 0, sizeof(Request));
-    unsigned const ClientCookie = static_cast<unsigned>(GetPlayerRepVibeRetail()); // DAT_0061226c
+    unsigned const ClientCookie = (unsigned)GetPlayerRepVibeRetail(); // DAT_0061226c
     unsigned const Field04 = 2;
     unsigned const FromSystemId = GetPlayerStarSystemIdRetail(); // DAT_00673354
     memcpy(Request + 0x00, &ClientCookie, sizeof(ClientCookie));
@@ -249,7 +249,7 @@ unsigned char* GetPlayerLaunchAcknowledgedByte()
 bool IsPlayerShipId(unsigned Id)
 {
     // FUN_00548eb0
-    if ((Id & 0x3fffffffu) == 0)
+    if ((Id & 0x3fffffff) == 0)
     {
         return false;
     }
@@ -307,14 +307,14 @@ FClientShipGameobj* SpawnPlayerShip()
     CShip::CreateParms Parms{};
     InitCreateParmsScratchRetail(&Parms);
     Parms.DockingBaseId = 0;
-    Parms.VibeId = 0xffffffffu;
+    Parms.VibeId = 0xffffffff;
 
     Parms.Id = G_PlayerCharacterId;
     Parms.ObjDb = GetClientObjDb();
     Parms.OwnerPlayer = G_PlayerConnectionId;
 
     // FUN_004c4670: the player's reputation vibe (DAT_0061226c).
-    Parms.VibeId = static_cast<unsigned>(GetPlayerRepVibeRetail());
+    Parms.VibeId = (unsigned)GetPlayerRepVibeRetail();
 
     // The costume from FUN_004c3de0 (DAT_006728e4).
     unsigned const* const ComParts = GetPlayerComCostumePartsRetail();

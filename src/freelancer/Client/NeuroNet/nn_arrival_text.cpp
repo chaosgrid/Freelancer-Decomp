@@ -109,7 +109,7 @@ bool NnArrivalText::Create(Win3D* NewParent, void* Data)
 
     // The colour override; no null test on the control.
     Caption->SetProperty(kWinPropColour, reinterpret_cast<uintptr_t>(&G_NnPalettePaleGreen), 1);
-    Caption->Flags = static_cast<unsigned char>(Caption->Flags & ~(kWin3DActive | kWin3DVisible));
+    Caption->Flags = (unsigned char)(Caption->Flags & ~(kWin3DActive | kWin3DVisible));
 
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&Position);
@@ -141,11 +141,11 @@ void NnArrivalText::Update()
     {
         if (IsLetterboxVisible())
         {
-            Caption->Flags = static_cast<unsigned char>(Caption->Flags & ~(kWin3DActive | kWin3DVisible));
+            Caption->Flags = (unsigned char)(Caption->Flags & ~(kWin3DActive | kWin3DVisible));
             return;
         }
         if (Delay <= 0.0f)
-            Caption->Flags = static_cast<unsigned char>(Caption->Flags | kWin3DActive | kWin3DVisible);
+            Caption->Flags = (unsigned char)(Caption->Flags | kWin3DActive | kWin3DVisible);
     }
 
     // The visible bit is sampled here. A caption showing with its delay spent goes away as soon
@@ -168,15 +168,15 @@ void NnArrivalText::Update()
         // float) and a negative delay shows the caption.
         if (G_MissionObjectiveWindow == nullptr && !HudCommIsWindowOpen())
         {
-            Delay = static_cast<float>(static_cast<double>(Delay) - GetClientFrameTimeCapped());
+            Delay = (float)((double)Delay - GetClientFrameTimeCapped());
             if (Delay < 0.0f)
-                Caption->Flags = static_cast<unsigned char>(Caption->Flags | kWin3DActive | kWin3DVisible);
+                Caption->Flags = (unsigned char)(Caption->Flags | kWin3DActive | kWin3DVisible);
         }
     }
     else if (Caption->bTypewriter == 0)
     {
         // Showing and fully typed (+0x362 clear): the hold time runs down the same way.
-        HoldTime = static_cast<float>(static_cast<double>(HoldTime) - GetClientFrameTimeCapped());
+        HoldTime = (float)((double)HoldTime - GetClientFrameTimeCapped());
         if (HoldTime < 0.0f)
         {
             DestroySelf();
@@ -206,13 +206,13 @@ void NnArrivalText::ShowBaseArrival(float ArrivalTime)
     GetIdsStringWWithRawFallback(IDS_BASE_AND_SYSTEM_FORMAT, Format, kArrivalFormatChars);
     int const Half = G_NnTextScratchCapacity / 2;
     wchar_t* const SecondHalf = G_NnTextScratchA + Half;
-    GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseIds), G_NnTextScratchA, Half);
-    GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemIds), SecondHalf, Half);
+    GetIdsStringWWithRawFallback((unsigned)BaseIds, G_NnTextScratchA, Half);
+    GetIdsStringWWithRawFallback((unsigned)SystemIds, SecondHalf, Half);
     _swprintf(G_NnTextScratchB, Format, G_NnTextScratchA, SecondHalf);
     CharUpperW(G_NnTextScratchB);
 
     Caption->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
-    int const Length = static_cast<int>(wcslen(G_NnTextScratchB));
+    int const Length = (int)wcslen(G_NnTextScratchB);
 
     // Only a positive ArrivalTime (NaN not) sets the delay so typing plus the hold ends with it;
     // a negative result is clamped to 0.
@@ -232,7 +232,7 @@ void NnArrivalText::ShowSystemArrival(bool bResetDelay)
 
     // The region caption by the strid_name's place in 0x30001..0x30018 (byte table 0x0045b1a0
     // over the jump table 0x0045b190).
-    unsigned const Index = static_cast<unsigned>(SystemIds) - 0x30001u;
+    unsigned const Index = (unsigned)SystemIds - 0x30001;
     unsigned RegionIds = 0;
     if (Index <= 4)
         RegionIds = 0x4e1;
@@ -252,7 +252,7 @@ void NnArrivalText::ShowSystemArrival(bool bResetDelay)
         GetIdsStringWWithRawFallback(IDS_SYSTEM_AND_SPACE_FORMAT, Format, kArrivalFormatChars);
         int const Half = G_NnTextScratchCapacity / 2;
         wchar_t* const SecondHalf = G_NnTextScratchA + Half;
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemIds), G_NnTextScratchA, Half);
+        GetIdsStringWWithRawFallback((unsigned)SystemIds, G_NnTextScratchA, Half);
         GetIdsStringWWithRawFallback(RegionIds, SecondHalf, Half);
         _swprintf(G_NnTextScratchB, Format, G_NnTextScratchA, SecondHalf);
         CharUpperW(G_NnTextScratchB);
@@ -261,7 +261,7 @@ void NnArrivalText::ShowSystemArrival(bool bResetDelay)
     else
     {
         GetIdsStringWWithRawFallback(IDS_SYSTEM_SENTENCE_FORMAT, Format, kArrivalFormatChars);
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemIds), G_NnTextScratchA,
+        GetIdsStringWWithRawFallback((unsigned)SystemIds, G_NnTextScratchA,
                                      G_NnTextScratchCapacity / 2);
         _swprintf(G_NnTextScratchB, Format, G_NnTextScratchA);
         CharUpperW(G_NnTextScratchB);
@@ -287,7 +287,7 @@ void NnArrivalText::ShowNamedArrival(unsigned NameIds)
     int const Half = G_NnTextScratchCapacity / 2;
     wchar_t* const SecondHalf = G_NnTextScratchA + Half;
     GetIdsStringWWithRawFallback(NameIds, G_NnTextScratchA, Half);
-    GetIdsStringWWithRawFallback(static_cast<unsigned>(SystemIds), SecondHalf, Half);
+    GetIdsStringWWithRawFallback((unsigned)SystemIds, SecondHalf, Half);
     _swprintf(G_NnTextScratchB, Format, G_NnTextScratchA, SecondHalf);
     CharUpperW(G_NnTextScratchB);
     Caption->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);

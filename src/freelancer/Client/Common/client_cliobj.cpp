@@ -281,7 +281,7 @@ namespace Archetype
         {
             unsigned long SavedGroup = 0;
             bool bRestoreGroup = false;
-            int GroupOverride = static_cast<int>(Arg);
+            int GroupOverride = (int)Arg;
 
             // DAT_005c75dc = 1.0f; unordered takes the plain load.
             if (GetPerfOptionSlot(kPerfSlotHighDetailTextures) < 1.0f)
@@ -296,7 +296,7 @@ namespace Archetype
                     GroupOverride = 0x80;
 
                 DALib::g_TextureLib->GetGenericSlot(4, &SavedGroup);
-                DALib::g_TextureLib->SetGenericSlot(4, static_cast<unsigned long>(GroupOverride));
+                DALib::g_TextureLib->SetGenericSlot(4, (unsigned long)GroupOverride);
             }
 
             GENRESULT const Result = DALib::g_TextureLib->LoadTextureGroup(Filesys, &Entry->TextureId);
@@ -361,7 +361,7 @@ namespace Archetype
                 Desc.shareMode = FILE_SHARE_READ;
                 Desc.creation = OPEN_EXISTING;
                 Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-                Desc.findHandle = 0xffffffffu;
+                Desc.findHandle = 0xffffffff;
 
                 IFileSystem* FsOut = nullptr;
                 GENRESULT const OpenResult = static_cast<IFileSystem*>(DALib::g_Data)->CreateInstance(
@@ -416,7 +416,7 @@ namespace Archetype
             if (bForceApply && Entry->MaterialId != -1)
             {
                 DALib::g_MaterialLib->ApplyVerifyGroup(
-                    Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000u));
+                    Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000));
                 DALib::g_MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
             }
 
@@ -459,7 +459,7 @@ namespace Archetype
         if (Entry != nullptr && bForceApply && Entry->MaterialId != -1)
         {
             DALib::g_MaterialLib->ApplyVerifyGroup(
-                Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000u));
+                Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000));
             DALib::g_MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
         }
         return Entry;
@@ -473,8 +473,8 @@ namespace Archetype
         if (Paths == nullptr)
             return Count;
         // More pairs than Max is an error, reported once.
-        if (Paths->Begin != nullptr && static_cast<unsigned>(Paths->End - Paths->Begin) >
-                                           static_cast<unsigned>(Max))
+        if (Paths->Begin != nullptr && (unsigned)(Paths->End - Paths->Begin) >
+                                           (unsigned)Max)
         {
             FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s\n",
                   "E:\\FL\\Scratch\\Source\\Client\\cmn\\MaterialLib.cpp", 0x14a,
@@ -504,7 +504,7 @@ namespace Archetype
             if (Entry->MaterialId != -1)
             {
                 DALib::g_MaterialLib->ApplyVerifyGroup(
-                    Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000u));
+                    Entry->MaterialId, nullptr, reinterpret_cast<void*>(0x3f800000));
                 DALib::g_MaterialLib->ResolveTexturesGroup(Entry->MaterialId, 0.0f);
             }
             LeaveCriticalSection(&GMaterialCacheLock.Cs);
@@ -579,7 +579,7 @@ namespace Archetype
 
                 void* MatHook = nullptr;
                 GENRESULT const Qi = DALib::g_Engine->QueryEngineComponent(
-                    static_cast<int>(Handle),
+                    (int)Handle,
                     Iids::MatHookUp, &MatHook);
                 if (Qi >= 0)
                 {
@@ -703,8 +703,8 @@ namespace Archetype
             // the level count.
             Head->Unk28 = 1;
             Match->Unk28 = 1;
-            float PriorScaled = static_cast<float>(static_cast<double>(Raw[0]) *
-                                                   static_cast<double>(Ctx->DistanceScale) *
+            float PriorScaled = (float)((double)Raw[0] *
+                                                   (double)Ctx->DistanceScale *
                                                    kArchLodRangeScale);
             int Cap = Ctx->MinSpecCap;
             if (Cap > LodCount)
@@ -712,9 +712,9 @@ namespace Archetype
 
             // Both compares are false when unordered (x87).
             bool bFarClamp = false;
-            if (static_cast<double>(Raw[LodCount]) < static_cast<double>(kArchLodFarCutoff) &&
-                static_cast<double>(GArchLodScale) * static_cast<double>(Raw[LodCount]) >
-                    static_cast<double>(kArchLodFarCutoff))
+            if ((double)Raw[LodCount] < (double)kArchLodFarCutoff &&
+                (double)GArchLodScale * (double)Raw[LodCount] >
+                    (double)kArchLodFarCutoff)
                 bFarClamp = true;
 
             // The levels below the cap get the ranges (0, 0); an ordered negative next range
@@ -725,7 +725,7 @@ namespace Archetype
                 int Index = 0;
                 for (; Index < Cap; ++Index)
                 {
-                    if (static_cast<double>(Raw[Index + 1]) < 0.0)
+                    if ((double)Raw[Index + 1] < 0.0)
                     {
                         FDUMP(kFdumpWarning, "%s(%d) : WARNING:General:%s",
                               "E:\\FL\\Scratch\\Source\\Client\\cmn\\ArchLod.cpp", 0xa0,
@@ -741,7 +741,7 @@ namespace Archetype
                 return 1;
 
             // Unordered is not greater; the maximum is copied as a dword.
-            if (static_cast<double>(Raw[Applied]) > static_cast<double>(Ctx->MaxDistance))
+            if ((double)Raw[Applied] > (double)Ctx->MaxDistance)
                 Ctx->MaxDistance = Raw[Applied];
 
             // Every remaining level I takes the NEXT range, R = range[I + 1]; a negative or
@@ -750,19 +750,19 @@ namespace Archetype
             int Index = Applied;
             do
             {
-                double Range = static_cast<double>(Raw[Index + 1]);
+                double Range = (double)Raw[Index + 1];
                 if (!(Range >= 0.0))
                     return 1;
                 if (bFarClamp &&
-                    Range * static_cast<double>(Ctx->DistanceScale) >
-                        static_cast<double>(kArchLodFarCutoff))
-                    Range = static_cast<double>(Index) + static_cast<double>(kArchLodFarCutoff);
-                float const CurrentScaled = static_cast<float>(kArchLodRangeScale * Range);
-                if (Range > static_cast<double>(Ctx->MaxDistance))
-                    Ctx->MaxDistance = static_cast<float>(Range);
+                    Range * (double)Ctx->DistanceScale >
+                        (double)kArchLodFarCutoff)
+                    Range = (double)Index + (double)kArchLodFarCutoff;
+                float const CurrentScaled = (float)(kArchLodRangeScale * Range);
+                if (Range > (double)Ctx->MaxDistance)
+                    Ctx->MaxDistance = (float)Range;
                 DALib::g_Renderer->SetArchetypeLodRange(MeshHandle, Index, PriorScaled, CurrentScaled);
                 DALib::g_Renderer->SetArchetypeRootLodSelection(MeshHandle, reinterpret_cast<void*>(-1),
-                                        static_cast<unsigned long>(Ctx->Unused08));
+                                        (unsigned long)Ctx->Unused08);
                 PriorScaled = CurrentScaled;
                 ++Index;
             } while (Index < LodCount);
@@ -788,7 +788,7 @@ namespace Archetype
                     int I = 0;
                     while (I < 8)
                     {
-                        if (!(static_cast<double>(BlendSource[I]) >= 0.0))
+                        if (!((double)BlendSource[I] >= 0.0))
                             break;
                         Node->Ranges[I] = BlendSource[I];
                         I += 1;
@@ -830,7 +830,7 @@ namespace Archetype
                              bool bSolarOrShip)
         {
             float const* Blend = reinterpret_cast<float const*>(
-                static_cast<ptrdiff_t>(BlendSource));
+                (ptrdiff_t)BlendSource);
             return ComputeLodPickThis(LodHead, EngineIndex, Blend, bSolarOrShip);
         }
 
@@ -870,7 +870,7 @@ namespace Archetype
             if (Record->LiveBegin == nullptr)
                 return nullptr;
 
-            int Count = static_cast<int>(Record->LiveEnd - Record->LiveBegin);
+            int Count = (int)(Record->LiveEnd - Record->LiveBegin);
             if (Count == 0)
                 return nullptr;
 
@@ -903,11 +903,11 @@ namespace Archetype
 
             int IdCount = 0;
             if (Record->EffectIdBegin != nullptr && Record->EffectIdEnd != nullptr)
-                IdCount = static_cast<int>(Record->EffectIdEnd - Record->EffectIdBegin);
+                IdCount = (int)(Record->EffectIdEnd - Record->EffectIdBegin);
 
             int LiveCap = 0;
             if (Record->LiveBegin != nullptr && Record->LiveCap != nullptr)
-                LiveCap = static_cast<int>(Record->LiveCap - Record->LiveBegin);
+                LiveCap = (int)(Record->LiveCap - Record->LiveBegin);
 
             if (LiveCap < IdCount)
             {
@@ -916,7 +916,7 @@ namespace Archetype
                     NewCap = 0;
                 FEffectArch** NewBuf = nullptr;
                 if (NewCap > 0)
-                    NewBuf = new FEffectArch*[static_cast<unsigned>(NewCap)];
+                    NewBuf = new FEffectArch*[(unsigned)NewCap];
 
                 // Retail copies old live entries then OnReceive-destroys old buffer — after
                 // ClearLiveEffects the live range is empty, so just swap buffers.
@@ -1088,7 +1088,7 @@ namespace Archetype
             Dst->EffectIdCookie = Src->EffectIdCookie;
             unsigned IdCount = 0;
             if (Src->EffectIdBegin != nullptr)
-                IdCount = static_cast<unsigned>(Src->EffectIdEnd - Src->EffectIdBegin);
+                IdCount = (unsigned)(Src->EffectIdEnd - Src->EffectIdBegin);
             unsigned* Ids = new unsigned[IdCount];
             unsigned J = 0;
             while (J < IdCount)
@@ -1103,7 +1103,7 @@ namespace Archetype
             Dst->LiveCookie = Src->LiveCookie;
             unsigned LiveCount = 0;
             if (Src->LiveBegin != nullptr)
-                LiveCount = static_cast<unsigned>(Src->LiveEnd - Src->LiveBegin);
+                LiveCount = (unsigned)(Src->LiveEnd - Src->LiveBegin);
             FEffectArch** Live = new FEffectArch*[LiveCount];
             J = 0;
             while (J < LiveCount)
@@ -1142,10 +1142,10 @@ namespace Archetype
 
             unsigned SrcCount = 0;
             if (Src->Begin != nullptr)
-                SrcCount = static_cast<unsigned>(Src->End - Src->Begin);
+                SrcCount = (unsigned)(Src->End - Src->Begin);
             unsigned DstSize = 0;
             if (Dst->Begin != nullptr)
-                DstSize = static_cast<unsigned>(Dst->End - Dst->Begin);
+                DstSize = (unsigned)(Dst->End - Dst->Begin);
 
             if (SrcCount <= DstSize)
             {
@@ -1167,7 +1167,7 @@ namespace Archetype
 
             unsigned DstCap = 0;
             if (Dst->Begin != nullptr)
-                DstCap = static_cast<unsigned>(Dst->Capacity - Dst->Begin);
+                DstCap = (unsigned)(Dst->Capacity - Dst->Begin);
 
             if (SrcCount <= DstCap)
             {
@@ -1216,10 +1216,10 @@ namespace Archetype
 
             unsigned Count = 0;
             if (Vec->Begin != nullptr && Vec->End != nullptr)
-                Count = static_cast<unsigned>(Vec->End - Vec->Begin);
+                Count = (unsigned)(Vec->End - Vec->Begin);
             unsigned Cap = 0;
             if (Vec->Begin != nullptr && Vec->Capacity != nullptr)
-                Cap = static_cast<unsigned>(Vec->Capacity - Vec->Begin);
+                Cap = (unsigned)(Vec->Capacity - Vec->Begin);
 
             if (Count + 1 > Cap)
             {
@@ -1257,10 +1257,10 @@ namespace Archetype
 
             unsigned Count = 0;
             if (Vec->Begin != nullptr && Vec->End != nullptr)
-                Count = static_cast<unsigned>(Vec->End - Vec->Begin);
+                Count = (unsigned)(Vec->End - Vec->Begin);
             unsigned Cap = 0;
             if (Vec->Begin != nullptr && Vec->Capacity != nullptr)
-                Cap = static_cast<unsigned>(Vec->Capacity - Vec->Begin);
+                Cap = (unsigned)(Vec->Capacity - Vec->Begin);
 
             if (Count + 1 > Cap)
             {
@@ -1297,14 +1297,14 @@ namespace Archetype
 
             unsigned Count = 0;
             if (Record->EffectIdBegin != nullptr && Record->EffectIdEnd != nullptr)
-                Count = static_cast<unsigned>(Record->EffectIdEnd - Record->EffectIdBegin);
+                Count = (unsigned)(Record->EffectIdEnd - Record->EffectIdBegin);
             unsigned Cap = 0;
             if (Record->EffectIdBegin != nullptr && Record->EffectIdCap != nullptr)
-                Cap = static_cast<unsigned>(Record->EffectIdCap - Record->EffectIdBegin);
+                Cap = (unsigned)(Record->EffectIdCap - Record->EffectIdBegin);
 
             if (Count + 1 > Cap)
             {
-                unsigned NewCap = (Count == 0) ? 1u : (Count * 2u);
+                unsigned NewCap = (Count == 0) ? 1u : (Count * 2);
                 unsigned* NewBuf = new unsigned[NewCap];
                 unsigned Index = 0;
                 while (Index < Count)
@@ -1357,7 +1357,7 @@ namespace Archetype
             if (!Reader->is_value_empty(2))
                 LibId = Reader->get_value_int(2);
             char const* Path = StringAlloc(Reader->get_value_string(), true);
-            PushMaterialPathPair(&MaterialPaths, Path, static_cast<unsigned>(LibId));
+            PushMaterialPathPair(&MaterialPaths, Path, (unsigned)LibId);
             return true;
         }
 
@@ -1501,7 +1501,7 @@ namespace Archetype
 
         int BlendArg = 0;
         if (BlendSource != nullptr)
-            BlendArg = static_cast<int>(reinterpret_cast<ptrdiff_t>(BlendSource));
+            BlendArg = (int)reinterpret_cast<ptrdiff_t>(BlendSource);
         LodPick = ComputeLodPick(BoundRoot->EngineIndex, LodHead, BlendArg, bSolarOrShip);
     }
 
@@ -1517,7 +1517,7 @@ namespace Archetype
 
         int BlendArg = 0;
         if (BlendSource != nullptr)
-            BlendArg = static_cast<int>(reinterpret_cast<ptrdiff_t>(BlendSource));
+            BlendArg = (int)reinterpret_cast<ptrdiff_t>(BlendSource);
         LodPick = ComputeLodPick(EngineIndex, LodHead, BlendArg, bSolarOrShip);
     }
 
@@ -1527,11 +1527,11 @@ namespace Archetype
         // grow = 1 if empty or size < 2, else grow = size; new_cap = size + grow.
         unsigned Count = 0;
         if (ResolvedEntries.Begin != nullptr && ResolvedEntries.End != nullptr)
-            Count = static_cast<unsigned>(ResolvedEntries.End - ResolvedEntries.Begin);
+            Count = (unsigned)(ResolvedEntries.End - ResolvedEntries.Begin);
 
         unsigned Cap = 0;
         if (ResolvedEntries.Begin != nullptr && ResolvedEntries.Capacity != nullptr)
-            Cap = static_cast<unsigned>(ResolvedEntries.Capacity - ResolvedEntries.Begin);
+            Cap = (unsigned)(ResolvedEntries.Capacity - ResolvedEntries.Begin);
 
         if (Count + 1 > Cap)
         {
@@ -1568,7 +1568,7 @@ namespace Archetype
         if ((StateFlags & CliObjFlagCacheBuilt) != 0)
             return true;
 
-        StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagCacheBuilt);
+        StateFlags = (unsigned char)(StateFlags | CliObjFlagCacheBuilt);
 
         bool const bForceApply = bApplyNow;
 
@@ -1589,12 +1589,12 @@ namespace Archetype
         // Retail does not test BoundRoot for null.
         char const* ArchPath = BoundRoot->DaArchetype.Value;
         FCliMaterialEntry* RootEntry =
-            ResolveMaterialEntry(ArchPath, bForceApply, 0xFFFFFFFFu);
+            ResolveMaterialEntry(ArchPath, bForceApply, 0xFFFFFFFF);
         if (RootEntry != nullptr)
             PushResolvedEntry(RootEntry);
 
         if (bApplyNow)
-            StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagMaterialsRealized);
+            StateFlags = (unsigned char)(StateFlags | CliObjFlagMaterialsRealized);
 
         return true;
     }
@@ -1604,7 +1604,7 @@ namespace Archetype
         // FUN_00407320
         if ((StateFlags & CliObjFlagMaterialsRealized) == 0)
         {
-            StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagMaterialsRealized);
+            StateFlags = (unsigned char)(StateFlags | CliObjFlagMaterialsRealized);
             FCliMaterialEntry** It = ResolvedEntries.Begin;
             FCliMaterialEntry** End = ResolvedEntries.End;
             while (It != End)
@@ -1617,7 +1617,7 @@ namespace Archetype
 
         if ((StateFlags & CliObjFlagEngineSide) == 0)
         {
-            StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagEngineSide);
+            StateFlags = (unsigned char)(StateFlags | CliObjFlagEngineSide);
             // Retail does not test BoundRoot for null.
             if (BoundRoot->is_loaded())
                 UnloadEngineComponents(BoundRoot->EngineIndex);
@@ -1637,17 +1637,17 @@ namespace Archetype
                 It += 1;
             }
             ResolvedEntries.End = ResolvedEntries.Begin;
-            StateFlags = static_cast<unsigned char>(StateFlags & ~(CliObjFlagCacheBuilt | CliObjFlagMaterialsRealized));
+            StateFlags = (unsigned char)(StateFlags & ~(CliObjFlagCacheBuilt | CliObjFlagMaterialsRealized));
         }
 
         ReleaseHitEffects();
-        StateFlags = static_cast<unsigned char>(StateFlags & ~(CliObjFlagEngineSide | CliObjFlagLodPickDone));
+        StateFlags = (unsigned char)(StateFlags & ~(CliObjFlagEngineSide | CliObjFlagLodPickDone));
     }
 
     void FCliObj::LoadHitEffects(unsigned Arg)
     {
         // FUN_004074f0
-        StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagHitEffectsLoaded);
+        StateFlags = (unsigned char)(StateFlags | CliObjFlagHitEffectsLoaded);
         FCliDistanceRecord* It = DistanceRecords.Begin;
         FCliDistanceRecord* End = DistanceRecords.End;
         while (It != End)
@@ -1670,7 +1670,7 @@ namespace Archetype
             TeardownDistanceRecord(It);
             It += 1;
         }
-        StateFlags = static_cast<unsigned char>(StateFlags & ~CliObjFlagHitEffectsLoaded);
+        StateFlags = (unsigned char)(StateFlags & ~CliObjFlagHitEffectsLoaded);
     }
 
     void FCliObj::DestroyMostDerived()
@@ -1682,7 +1682,7 @@ namespace Archetype
     {
         // FUN_00406940: dtor body then optional operator delete.
         DestroyMostDerived();
-        if ((Flags & 1u) != 0)
+        if ((Flags & 1) != 0)
             ::operator delete(this);
         return this;
     }
@@ -1697,7 +1697,7 @@ namespace Archetype
             if (Records->Begin == nullptr)
                 return nullptr;
 
-            int Count = static_cast<int>(Records->End - Records->Begin);
+            int Count = (int)(Records->End - Records->Begin);
             if (Count == 0)
                 return nullptr;
 
@@ -1751,20 +1751,20 @@ namespace Archetype
         // Retail does not test BoundRoot for null.
         if (!BoundRoot->is_loaded())
         {
-            StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagLodPickDone);
+            StateFlags = (unsigned char)(StateFlags | CliObjFlagLodPickDone);
             return 1;
         }
 
         if (LodHead == nullptr)
         {
             LodPick = -1.0f;
-            StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagLodPickDone);
+            StateFlags = (unsigned char)(StateFlags | CliObjFlagLodPickDone);
             return 1;
         }
 
         if (!BoundRoot->is_loaded())
         {
-            StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagLodPickDone);
+            StateFlags = (unsigned char)(StateFlags | CliObjFlagLodPickDone);
             return 1;
         }
 
@@ -1776,12 +1776,12 @@ namespace Archetype
         if (LodHead == nullptr)
         {
             LodPick = -1.0f;
-            StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagLodPickDone);
+            StateFlags = (unsigned char)(StateFlags | CliObjFlagLodPickDone);
             return 1;
         }
 
         LodPick = ComputeLodPick(BoundRoot->EngineIndex, LodHead, 0, bSolarOrShip);
-        StateFlags = static_cast<unsigned char>(StateFlags | CliObjFlagLodPickDone);
+        StateFlags = (unsigned char)(StateFlags | CliObjFlagLodPickDone);
         return 1;
     }
 
@@ -1995,7 +1995,7 @@ namespace Archetype
 
         if (Reader->is_value("infocard_ids") || Reader->is_value("ids_info"))
         {
-            IdsInfo = static_cast<unsigned>(Reader->get_value_int(0));
+            IdsInfo = (unsigned)Reader->get_value_int(0);
             return true;
         }
 
@@ -2062,8 +2062,8 @@ namespace Archetype
             {
                 unsigned OldCount = 0;
                 if (Vec->Begin != nullptr && Vec->End != nullptr)
-                    OldCount = static_cast<unsigned>(Vec->End - Vec->Begin);
-                unsigned NewCap = (OldCount == 0) ? 1u : (OldCount * 2u);
+                    OldCount = (unsigned)(Vec->End - Vec->Begin);
+                unsigned NewCap = (OldCount == 0) ? 1u : (OldCount * 2);
                 unsigned* NewBuf = new unsigned[NewCap];
                 unsigned Index = 0;
                 while (Index < OldCount)
@@ -2275,9 +2275,9 @@ namespace Archetype
         // ftol, low byte stored.
         if (Reader->is_value("color"))
         {
-            Color[0] = static_cast<unsigned char>(static_cast<int>(Reader->get_value_float(0)));
-            Color[1] = static_cast<unsigned char>(static_cast<int>(Reader->get_value_float(1)));
-            Color[2] = static_cast<unsigned char>(static_cast<int>(Reader->get_value_float(2)));
+            Color[0] = (unsigned char)(int)Reader->get_value_float(0);
+            Color[1] = (unsigned char)(int)Reader->get_value_float(1);
+            Color[2] = (unsigned char)(int)Reader->get_value_float(2);
             return true;
         }
 
@@ -2500,10 +2500,10 @@ namespace Archetype
             // extended precision before the float store; double is the closest the port gets.
             float V0 = Reader->get_value_float(0);
             float V1 = Reader->get_value_float(1);
-            FlareConeCos[0] = static_cast<float>(
-                cos(static_cast<double>(V1) * static_cast<double>(kDegToRad)));
-            FlareConeCos[1] = static_cast<float>(
-                cos(static_cast<double>(V0) * static_cast<double>(kDegToRad)));
+            FlareConeCos[0] = (float)(
+                cos((double)V1 * (double)kDegToRad));
+            FlareConeCos[1] = (float)(
+                cos((double)V0 * (double)kDegToRad));
             return true;
         }
 
@@ -2752,14 +2752,14 @@ namespace Archetype
         // capacity is smaller.
         unsigned IdCount = 0;
         if (HitEffectIds.Begin != nullptr)
-            IdCount = static_cast<unsigned>(HitEffectIds.End - HitEffectIds.Begin);
+            IdCount = (unsigned)(HitEffectIds.End - HitEffectIds.Begin);
         unsigned LiveCap = 0;
         if (LiveEffects.Begin != nullptr)
-            LiveCap = static_cast<unsigned>(LiveEffects.Capacity - LiveEffects.Begin);
+            LiveCap = (unsigned)(LiveEffects.Capacity - LiveEffects.Begin);
         if (LiveCap < IdCount)
         {
             FEffectArch** NewBuf = new FEffectArch*[IdCount];
-            unsigned LiveCount = static_cast<unsigned>(LiveEffects.End - LiveEffects.Begin);
+            unsigned LiveCount = (unsigned)(LiveEffects.End - LiveEffects.Begin);
             unsigned Index = 0;
             while (Index < LiveCount)
             {
@@ -2792,7 +2792,7 @@ namespace Archetype
     {
         if (LiveEffects.Begin == nullptr)
             return nullptr;
-        int Count = static_cast<int>(LiveEffects.End - LiveEffects.Begin);
+        int Count = (int)(LiveEffects.End - LiveEffects.Begin);
         if (Count == 0)
             return nullptr;
 
@@ -2820,7 +2820,7 @@ namespace Archetype
         unsigned long Result = FCliObj::Load(LoadMode);
 
         if (!bSkipEffectRebuild)
-            RebuildLiveEffects(static_cast<unsigned>(LoadMode));
+            RebuildLiveEffects((unsigned)LoadMode);
 
         return Result;
     }
@@ -3056,9 +3056,9 @@ namespace Archetype
             return;
         }
 
-        unsigned Len = static_cast<unsigned>(strlen(Text));
-        if (Len >= 0x20u)
-            Len = 0x1fu;
+        unsigned Len = (unsigned)strlen(Text);
+        if (Len >= 0x20)
+            Len = 0x1f;
         memcpy(LightAnim, Text, Len);
         LightAnim[Len] = 0;
         LightAnimLength = Len;
@@ -3533,35 +3533,35 @@ namespace Archetype
         if (!(Src->SpinMax == SpinMax))
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %f: 'spin_max' changed to %f.", File,
-                  0x747, static_cast<double>(SpinMax), static_cast<double>(Src->SpinMax));
+                  0x747, (double)SpinMax, (double)Src->SpinMax);
             SpinMax = Src->SpinMax;
         }
         if (!(Src->SpinAccel == SpinAccel))
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %f: 'spin_accel' changed to %f.", File,
-                  0x748, static_cast<double>(SpinAccel), static_cast<double>(Src->SpinAccel));
+                  0x748, (double)SpinAccel, (double)Src->SpinAccel);
             SpinAccel = Src->SpinAccel;
         }
         if (!(Src->SecsBeforeEnter == SecsBeforeEnter))
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %f: 'secs_before_enter' changed to %f.",
-                  File, 0x74a, static_cast<double>(SecsBeforeEnter),
-                  static_cast<double>(Src->SecsBeforeEnter));
+                  File, 0x74a, (double)SecsBeforeEnter,
+                  (double)Src->SecsBeforeEnter);
             SecsBeforeEnter = Src->SecsBeforeEnter;
         }
         if (!(Src->SecsBeforeSplash == SecsBeforeSplash))
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %f: 'secs_before_splash' changed to %f.",
-                  File, 0x74b, static_cast<double>(SecsBeforeSplash),
-                  static_cast<double>(Src->SecsBeforeSplash));
+                  File, 0x74b, (double)SecsBeforeSplash,
+                  (double)Src->SecsBeforeSplash);
             SecsBeforeSplash = Src->SecsBeforeSplash;
         }
         if (Src->SecsBeforeExit == SecsBeforeExit)
             return;
 
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %f: 'secs_before_exit' changed to %f.",
-              File, 0x74c, static_cast<double>(SecsBeforeExit),
-              static_cast<double>(Src->SecsBeforeExit));
+              File, 0x74c, (double)SecsBeforeExit,
+              (double)Src->SecsBeforeExit);
         SecsBeforeExit = Src->SecsBeforeExit;
     }
 

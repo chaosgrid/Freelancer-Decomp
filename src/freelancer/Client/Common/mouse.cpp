@@ -234,7 +234,7 @@ namespace
             return;
         }
         // The nine-entry table on the stack: -1, -2, ... -9.
-        Event->Record.Key = static_cast<unsigned>(-1 - static_cast<int>(ButtonIndex));
+        Event->Record.Key = (unsigned)(-1 - (int)ButtonIndex);
         Event->Record.bKeyDown = bDown ? 1 : 0;
         Event->Record.bRepeat = 0;
         Event->Record.bDoubleClick = bDouble ? 1 : 0;
@@ -263,7 +263,7 @@ namespace
     {
         if (G_Mouse.Device != nullptr)
             G_Mouse.Device->Unacquire();
-        G_Mouse.Flags = static_cast<unsigned char>(G_Mouse.Flags & ~(kMouseAcquired | kMouseExclusive));
+        G_Mouse.Flags = (unsigned char)(G_Mouse.Flags & ~(kMouseAcquired | kMouseExclusive));
         G_Mouse.Events.clear();
     }
 
@@ -307,8 +307,8 @@ namespace
         G_Mouse.DirectInput->CreateDevice(GUID_SysMouse, &G_Mouse.Device, nullptr);
         G_Mouse.Device->SetDataFormat(&c_dfDIMouse2);
 
-        unsigned char const Flags = static_cast<unsigned char>(G_Mouse.Flags | kMouseNeedsPoll);
-        G_Mouse.Flags = static_cast<unsigned char>((Flags & ~kMouseBuffered) |
+        unsigned char const Flags = (unsigned char)(G_Mouse.Flags | kMouseNeedsPoll);
+        G_Mouse.Flags = (unsigned char)((Flags & ~kMouseBuffered) |
                                                    (bBuffered ? kMouseBuffered : 0));
         if ((G_Mouse.Flags & kMouseBuffered) != 0)
             SetBufferSize(kMouseBufferEntries);
@@ -329,7 +329,7 @@ namespace
     {
         if (bActive)
         {
-            G_Mouse.Flags = static_cast<unsigned char>(G_Mouse.Flags | kMouseActive);
+            G_Mouse.Flags = (unsigned char)(G_Mouse.Flags | kMouseActive);
             G_Mouse.Remainder[1] = 0.0f;
             G_Mouse.Remainder[0] = 0.0f;
 
@@ -343,8 +343,8 @@ namespace
                 G_CursorZ = 0;
             }
 
-            int const Width = static_cast<int>(G_RenderSurfaceWidth);
-            int const Height = static_cast<int>(G_RenderSurfaceHeight);
+            int const Width = (int)G_RenderSurfaceWidth;
+            int const Height = (int)G_RenderSurfaceHeight;
             if (G_CursorX < 0)
                 G_CursorX = 0;
             else if (G_CursorX >= Width)
@@ -360,13 +360,13 @@ namespace
             return;
         }
 
-        G_Mouse.Flags = static_cast<unsigned char>(G_Mouse.Flags & ~kMouseActive);
+        G_Mouse.Flags = (unsigned char)(G_Mouse.Flags & ~kMouseActive);
         UnacquireAndFlush();
         if (G_Mouse.Device != nullptr)
         {
             G_Mouse.Device->SetCooperativeLevel(g_client.window,
                                                 DISCL_NONEXCLUSIVE | DISCL_BACKGROUND);
-            G_Mouse.Flags = static_cast<unsigned char>(G_Mouse.Flags & ~kMouseExclusive);
+            G_Mouse.Flags = (unsigned char)(G_Mouse.Flags & ~kMouseExclusive);
         }
 
         CURSORINFO Info;
@@ -395,7 +395,7 @@ namespace
         UnacquireAndFlush();
         HRESULT const Result = G_Mouse.Device->SetCooperativeLevel(
             g_client.window, DISCL_EXCLUSIVE | DISCL_FOREGROUND);
-        G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseExclusive) |
+        G_Mouse.Flags = (unsigned char)((G_Mouse.Flags & ~kMouseExclusive) |
                                                    (Result >= 0 ? kMouseExclusive : 0));
         return (G_Mouse.Flags & kMouseExclusive) != 0;
     }
@@ -417,7 +417,7 @@ namespace
             ++Attempt;
         } while (Attempt < 100);
 
-        G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseAcquired) |
+        G_Mouse.Flags = (unsigned char)((G_Mouse.Flags & ~kMouseAcquired) |
                                                    (Result >= 0 ? kMouseAcquired : 0));
         if ((G_Mouse.Flags & kMouseAcquired) != 0 && (G_Mouse.Flags & kMouseAbsolute) != 0 &&
             G_Mouse.Device->GetDeviceState(0x14, &G_Mouse.State) >= 0)
@@ -432,8 +432,8 @@ namespace
     // Surface width (DAT_00610850) * 0.00125 * DAT_006107d0, kept unrounded as on the x87 stack.
     double AxisScale()
     {
-        return static_cast<double>(static_cast<int>(G_RenderSurfaceWidth)) * kAxisScale *
-               static_cast<double>(G_MouseSpeed);
+        return (double)static_cast<int>(G_RenderSurfaceWidth) * kAxisScale *
+               (double)G_MouseSpeed;
     }
 
     // One X / Y / Z step. Absolute mode: the position is (value - base) * scale, truncated.
@@ -443,12 +443,12 @@ namespace
     {
         if (bAbsolute)
         {
-            *Pos = static_cast<int>(static_cast<double>(Value - Base) * Scale);
+            *Pos = (int)((double)(Value - Base) * Scale);
             return;
         }
-        double const Moved = Scale * static_cast<double>(Value) + static_cast<double>(*Remainder);
-        int const Whole = static_cast<int>(Moved);
-        *Remainder = static_cast<float>(Moved - static_cast<double>(Whole));
+        double const Moved = Scale * (double)Value + (double)(*Remainder);
+        int const Whole = (int)Moved;
+        *Remainder = (float)(Moved - (double)Whole);
         *Pos += Whole;
     }
 
@@ -526,7 +526,7 @@ namespace
                 if ((G_Mouse.Flags & kMouseBuffered) == 0)
                 {
                     ApplyAxis(static_cast<int>(Entry->dwData), bAbsolute, G_Mouse.AbsoluteBase[2],
-                              static_cast<double>(kWheelScale), &G_Mouse.Remainder[2],
+                              (double)kWheelScale, &G_Mouse.Remainder[2],
                               &G_CursorZ);
                 }
                 break;
@@ -562,7 +562,7 @@ namespace
         ApplyAxis(G_Mouse.State.lY, (G_Mouse.Flags & kMouseAbsolute) != 0,
                   G_Mouse.AbsoluteBase[1], AxisScale(), &G_Mouse.Remainder[1], &G_CursorY);
         ApplyAxis(G_Mouse.State.lZ, (G_Mouse.Flags & kMouseAbsolute) != 0,
-                  G_Mouse.AbsoluteBase[2], static_cast<double>(kWheelScale),
+                  G_Mouse.AbsoluteBase[2], (double)kWheelScale,
                   &G_Mouse.Remainder[2], &G_CursorZ);
 
         unsigned const Timestamp = static_cast<unsigned>(GetClientFrameTimestampMs());
@@ -633,8 +633,8 @@ namespace
             if (!(Cursor->Fps == 0.0f))
             {
                 unsigned const Tick =
-                    static_cast<unsigned>(static_cast<int>(static_cast<double>(Time) *
-                                                           static_cast<double>(Cursor->Fps)));
+                    (unsigned)(int)((double)Time *
+                                                           (double)Cursor->Fps);
                 Cursor->Frame = Tick % Cursor->FrameCount;
             }
             FormatShapeName(&Cursor->ShapeName, Cursor->AnimName.Data, Cursor->Frame);
@@ -665,8 +665,8 @@ namespace
     {
         // Port-only Hor+: the cursor keeps its size relative to the height-scaled interface
         // (retail scales by the surface width itself).
-        float const SurfaceScale = static_cast<float>(
-            WidescreenEquivalentSurfaceWidth() * static_cast<double>(kCursorQuadScale));
+        float const SurfaceScale = (float)(
+            WidescreenEquivalentSurfaceWidth() * (double)kCursorQuadScale);
         if (Cursor->Shape == nullptr)
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: missing shape (%s)\n", kMouseCpp, 0x401,
@@ -674,36 +674,36 @@ namespace
             return Cursor->Shape != nullptr;
         }
 
-        double const Width = static_cast<double>(Cursor->Shape->PixelW);
-        double const Height = static_cast<double>(Cursor->Shape->PixelH);
+        double const Width = (double)Cursor->Shape->PixelW;
+        double const Height = (double)Cursor->Shape->PixelH;
         // S stays on the x87 stack; C is stored to a float first.
-        double const Sine = sin(static_cast<double>(Cursor->Angle)) *
-                            static_cast<double>(Cursor->Scale) *
-                            static_cast<double>(SurfaceScale);
-        float const Cosine = static_cast<float>(cos(static_cast<double>(Cursor->Angle)) *
-                                                static_cast<double>(Cursor->Scale) *
-                                                static_cast<double>(SurfaceScale));
+        double const Sine = sin((double)Cursor->Angle) *
+                            (double)Cursor->Scale *
+                            (double)SurfaceScale;
+        float const Cosine = (float)(cos((double)Cursor->Angle) *
+                                                (double)Cursor->Scale *
+                                                (double)SurfaceScale);
 
-        float const Ax = static_cast<float>(static_cast<double>(X) -
-                                            static_cast<double>(Cosine) * Cursor->HotspotX +
+        float const Ax = (float)((double)X -
+                                            (double)Cosine * Cursor->HotspotX +
                                             Sine * Cursor->HotspotY);
-        float const Ay = static_cast<float>(static_cast<double>(Y) - Sine * Cursor->HotspotX -
-                                            static_cast<double>(Cosine) * Cursor->HotspotY);
+        float const Ay = (float)((double)Y - Sine * Cursor->HotspotX -
+                                            (double)Cosine * Cursor->HotspotY);
 
-        double const RightX = static_cast<double>(Ax) + static_cast<double>(Cosine) * Width;
-        float const SineWidth = static_cast<float>(Sine * Width);   // [param_3]
-        float const SineHeight = static_cast<float>(Sine * Height); // [param_1]
-        double const CosineHeight = static_cast<double>(Cosine) * Height;
+        double const RightX = (double)Ax + (double)Cosine * Width;
+        float const SineWidth = (float)(Sine * Width);   // [param_3]
+        float const SineHeight = (float)(Sine * Height); // [param_1]
+        double const CosineHeight = (double)Cosine * Height;
 
         Out[0] = Ax;
         Out[1] = Ay;
-        Out[2] = static_cast<float>(RightX);
-        Out[3] = static_cast<float>(Sine * Width + static_cast<double>(Ay));
-        Out[4] = static_cast<float>(RightX - static_cast<double>(SineHeight));
-        Out[5] = static_cast<float>(static_cast<double>(SineWidth) + CosineHeight +
-                                    static_cast<double>(Ay));
-        Out[6] = static_cast<float>(static_cast<double>(Ax) - static_cast<double>(SineHeight));
-        Out[7] = static_cast<float>(CosineHeight + static_cast<double>(Ay));
+        Out[2] = (float)RightX;
+        Out[3] = (float)(Sine * Width + (double)Ay);
+        Out[4] = (float)(RightX - (double)SineHeight);
+        Out[5] = (float)((double)SineWidth + CosineHeight +
+                                    (double)Ay);
+        Out[6] = (float)((double)Ax - (double)SineHeight);
+        Out[7] = (float)(CosineHeight + (double)Ay);
         return Cursor->Shape != nullptr;
     }
 
@@ -739,7 +739,7 @@ namespace
 
         if (G_CurrentCursor != nullptr)
         {
-            float const Time = static_cast<float>(GetClientElapsedTime()); // FUN_0042d660
+            float const Time = (float)GetClientElapsedTime(); // FUN_0042d660
             CursorAnimate(G_CurrentCursor, &G_MouseShapeDB, Time);
         }
 
@@ -902,20 +902,20 @@ namespace
                 }
                 else if (Reader.is_value("blend"))
                 {
-                    Cursor->Blend = static_cast<int>(Reader.get_value_float(0));
+                    Cursor->Blend = (int)Reader.get_value_float(0);
                 }
                 else if (Reader.is_value("color"))
                 {
-                    int const Red = static_cast<int>(Reader.get_value_float(0));
-                    int const Green = static_cast<int>(Reader.get_value_float(1));
-                    int const Blue = static_cast<int>(Reader.get_value_float(2));
-                    int Alpha = static_cast<int>(Reader.get_value_float(3));
+                    int const Red = (int)Reader.get_value_float(0);
+                    int const Green = (int)Reader.get_value_float(1);
+                    int const Blue = (int)Reader.get_value_float(2);
+                    int Alpha = (int)Reader.get_value_float(3);
                     if (Alpha == 0)
                         Alpha = 0xff;
-                    Cursor->Color[0] = static_cast<unsigned char>(ClampColorByte(Red));
-                    Cursor->Color[1] = static_cast<unsigned char>(ClampColorByte(Green));
-                    Cursor->Color[2] = static_cast<unsigned char>(ClampColorByte(Blue));
-                    Cursor->Color[3] = static_cast<unsigned char>(ClampColorByte(Alpha));
+                    Cursor->Color[0] = (unsigned char)ClampColorByte(Red);
+                    Cursor->Color[1] = (unsigned char)ClampColorByte(Green);
+                    Cursor->Color[2] = (unsigned char)ClampColorByte(Blue);
+                    Cursor->Color[3] = (unsigned char)ClampColorByte(Alpha);
                 }
                 else if (Reader.is_value("anim"))
                 {
@@ -926,10 +926,10 @@ namespace
                     char const* const Text = Reader.get_value_string(0);
                     if (Text != nullptr)
                         Format.Length = CopyBoundedString(Format.Data, 0x80, Text);
-                    double const Frames = static_cast<double>(Reader.get_value_float(1));
+                    double const Frames = (double)Reader.get_value_float(1);
                     float const Fps = Reader.get_value_float(2);
                     Cursor->AnimName = Format.Data;
-                    Cursor->FrameCount = static_cast<unsigned>(static_cast<int>(Frames));
+                    Cursor->FrameCount = (unsigned)(int)Frames;
                     Cursor->Fps = Fps;
                 }
                 else if (Reader.is_value("angle"))
@@ -994,7 +994,7 @@ void MouseSetEnabled(bool bEnable, int Width, int Height, bool bFullscreen)
         return;
 
     EnsureDevice();
-    G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseClampToSurface) |
+    G_Mouse.Flags = (unsigned char)((G_Mouse.Flags & ~kMouseClampToSurface) |
                                                (bFullscreen ? kMouseClampToSurface : 0));
     // Retail repeats the object / device ensure; both are no-ops now.
     EnsureDevice();
@@ -1053,7 +1053,7 @@ void MouseFrameUpdate()
         if ((G_Mouse.Flags & kMouseBuffered) != 0)
         {
             bRead = ReadBuffered();
-            G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseAcquired) |
+            G_Mouse.Flags = (unsigned char)((G_Mouse.Flags & ~kMouseAcquired) |
                                                        (bRead ? kMouseAcquired : 0));
             bRead = ReadImmediate();
         }
@@ -1065,7 +1065,7 @@ void MouseFrameUpdate()
         {
             bRead = ReadImmediate();
         }
-        G_Mouse.Flags = static_cast<unsigned char>((G_Mouse.Flags & ~kMouseAcquired) |
+        G_Mouse.Flags = (unsigned char)((G_Mouse.Flags & ~kMouseAcquired) |
                                                    (bRead ? kMouseAcquired : 0));
 
         int const Dx = G_CursorX - StartX;
@@ -1203,7 +1203,7 @@ void ApplyMouseSpeedOption(float Value)
         Clamped = 0.0f;
     else if (Value > 1.0f)
         Clamped = 1.0f;
-    G_MouseSpeed = static_cast<float>(static_cast<double>(Clamped) * 1.75 + 0.25);
+    G_MouseSpeed = (float)((double)Clamped * 1.75 + 0.25);
 }
 
 void GetClientSoftwareCursor(int* OutX, int* OutY, int* OutZ)

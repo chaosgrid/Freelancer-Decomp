@@ -48,7 +48,7 @@ void LoadMissionCreatedSolars()
             }
             else if (Reader.is_value("ids_info"))
             {
-                IdsInfo = static_cast<int>(Reader.get_value_float(0));
+                IdsInfo = (int)Reader.get_value_float(0);
                 bHasInfo = true;
             }
             else if (Reader.is_value("pos"))
@@ -80,7 +80,7 @@ bool FindMissionCreatedSolar(unsigned BaseId, Vector* OutPos, int* OutIdsInfo)
     // FUN_00476fe0
     LoadMissionCreatedSolars();
 
-    int const Count = static_cast<int>(G_MissionCreatedSolars.size());
+    int const Count = (int)G_MissionCreatedSolars.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         FMissionCreatedSolar const& Record = G_MissionCreatedSolars[Index];

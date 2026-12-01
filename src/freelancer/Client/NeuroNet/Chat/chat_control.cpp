@@ -36,19 +36,19 @@ namespace
     float G_ChatHistoryWidth = 0.46f;                                   // DAT_0066d4d8
     float G_ChatUnused4d4 = 0.8f * -0.5f;                               // DAT_0066d4d4
     float G_ChatUnused4d0 = G_ChatUnused4d4;                            // DAT_0066d4d0
-    float G_ChatUnused4cc = static_cast<float>(static_cast<double>(0.6f) * 0.7);   // DAT_0066d4cc
+    float G_ChatUnused4cc = (float)((double)0.6f * 0.7);   // DAT_0066d4cc
     float G_ChatUnused4c8 = -0.45f;                                     // DAT_0066d4c8
-    float G_ChatUnused4c4 = static_cast<float>(static_cast<double>(0.46f) +
-                                               static_cast<double>(-0.05f) -
-                                               static_cast<double>(0.35f));        // DAT_0066d4c4
+    float G_ChatUnused4c4 = (float)((double)0.46f +
+                                               (double)(-0.05f) -
+                                               (double)0.35f);        // DAT_0066d4c4
     float G_ChatUnused4c0 = G_ChatUnused4c4;                            // DAT_0066d4c0
-    float G_ChatUnused4bc = static_cast<float>(0.2 - static_cast<double>(G_ChatUnused4cc * 0.5f)); // DAT_0066d4bc
+    float G_ChatUnused4bc = (float)(0.2 - (double)(G_ChatUnused4cc * 0.5f)); // DAT_0066d4bc
     float G_ChatBroadcastWidth = 0.35f;                                 // DAT_0066d4b8
     float G_ChatBroadcastX = -0.45f;                                    // DAT_0066d4b4
     float G_ChatPrivateWidth = 0.35f;                                   // DAT_0066d4b0
     float G_ChatPrivateX = -0.45f;                                      // DAT_0066d4ac
-    float G_ChatPrivateY = static_cast<float>(static_cast<double>(0.215f) - 0.075 -
-                                              static_cast<double>(0.03f));         // DAT_0066d4a8
+    float G_ChatPrivateY = (float)((double)0.215f - 0.075 -
+                                              (double)0.03f);         // DAT_0066d4a8
 
     // DAT_005cef38 -- the column header IDS, in column order.
     unsigned const kChatHeaderIds[4] = {0x6002eu, 0x6002du, 0x6002fu, 0x60030u};
@@ -74,7 +74,7 @@ namespace
 
     bool ChatKeyIsChannel(unsigned Key)
     {
-        return ((Key >> 16) & 0xffu) != 0;
+        return ((Key >> 16) & 0xff) != 0;
     }
 
     // The qsort comparators. Entries are FChatControlEntry.
@@ -91,7 +91,7 @@ namespace
         // LAB_004666f0
         FChatControlEntry const* const Ea = static_cast<FChatControlEntry const*>(A);
         FChatControlEntry const* const Eb = static_cast<FChatControlEntry const*>(B);
-        return static_cast<int>(Ea->Info->GroupId - Eb->Info->GroupId);
+        return (int)(Ea->Info->GroupId - Eb->Info->GroupId);
     }
 
     int __cdecl ChatCompareRankAsc(void const* A, void const* B)
@@ -99,7 +99,7 @@ namespace
         // LAB_00466710
         FChatControlEntry const* const Ea = static_cast<FChatControlEntry const*>(A);
         FChatControlEntry const* const Eb = static_cast<FChatControlEntry const*>(B);
-        return static_cast<int>(Ea->Info->Rank - Eb->Info->Rank);
+        return (int)(Ea->Info->Rank - Eb->Info->Rank);
     }
 
     int __cdecl ChatCompareSystemAsc(void const* A, void const* B)
@@ -125,7 +125,7 @@ namespace
         // LAB_00466940
         FChatControlEntry const* const Ea = static_cast<FChatControlEntry const*>(A);
         FChatControlEntry const* const Eb = static_cast<FChatControlEntry const*>(B);
-        return static_cast<int>(Eb->Info->GroupId - Ea->Info->GroupId);
+        return (int)(Eb->Info->GroupId - Ea->Info->GroupId);
     }
 
     int __cdecl ChatCompareRankDesc(void const* A, void const* B)
@@ -133,7 +133,7 @@ namespace
         // LAB_00466960
         FChatControlEntry const* const Ea = static_cast<FChatControlEntry const*>(A);
         FChatControlEntry const* const Eb = static_cast<FChatControlEntry const*>(B);
-        return static_cast<int>(Eb->Info->Rank - Ea->Info->Rank);
+        return (int)(Eb->Info->Rank - Ea->Info->Rank);
     }
 
     int __cdecl ChatCompareSystemDesc(void const* A, void const* B)
@@ -173,9 +173,9 @@ namespace
     {
         Control->RefreshCounts();
         Control->FillPrivate(Control->PrivateList->GetFirstItem(),
-                             static_cast<unsigned>(Control->PrivateList->RowEdges.size()));
+                             (unsigned)Control->PrivateList->RowEdges.size());
         Control->FillBroadcast(Control->BroadcastList->GetFirstItem(),
-                               static_cast<unsigned>(Control->BroadcastList->RowEdges.size()));
+                               (unsigned)Control->BroadcastList->RowEdges.size());
     }
 
     // Create's row payload loop, inlined twice there.
@@ -451,7 +451,7 @@ void ChatControl::FillBroadcast(int FirstItem, unsigned VisibleRows)
         unsigned const Key = It->first;
         if (!ChatKeyIsChannel(Key) || Key == G_ChatIdNone.Id)
             continue;
-        FChatControlEntry& Entry = Entries[static_cast<size_t>(Count)];
+        FChatControlEntry& Entry = Entries[(size_t)Count];
         Entry.Key = Key;
         Entry.Name = It->second;
         Entry.Info = ChatControlInfoFor(Table, Key);
@@ -470,7 +470,7 @@ void ChatControl::FillBroadcast(int FirstItem, unsigned VisibleRows)
                 return;
 
             FChatControlEntry const& Entry =
-                Entries[static_cast<size_t>(FirstItem) + static_cast<size_t>(Row)];
+                Entries[(size_t)FirstItem + (size_t)Row];
             FUiFastTableCell* Cell = nullptr;
             if (BroadcastList->GetCell(Row, 0, &Cell))
             {
@@ -541,7 +541,7 @@ void ChatControl::FillBroadcast(int FirstItem, unsigned VisibleRows)
                     TipIds = 0x1b8c;
                 FToolTipHoverInfo* const Tip = BroadcastList->GetRowTip(Row);
                 if (Tip != nullptr)
-                    Tip->IdsAlt = static_cast<int>(TipIds);
+                    Tip->IdsAlt = (int)TipIds;
 
                 if (!bEnabled)
                 {
@@ -586,7 +586,7 @@ void ChatControl::FillBroadcast(int FirstItem, unsigned VisibleRows)
                 BroadcastList->InvalidateCell(Row, 0);
             }
             ++Row;
-        } while (FirstItem + static_cast<int>(Row) < Count);
+        } while (FirstItem + (int)Row < Count);
     }
 
     // The rows past the last channel.
@@ -617,7 +617,7 @@ void ChatControl::RenderPrivateRow(unsigned Row, FChatControlEntry const* Entry,
             ChatAppendNodeClone(Text, Justify);
         }
         {
-            StyleNode Style(static_cast<unsigned short>(Entry->Key == Current.Id ? kTextStyleRowSelected : kTextStyleRow));
+            StyleNode Style((unsigned short)(Entry->Key == Current.Id ? kTextStyleRowSelected : kTextStyleRow));
             ChatAppendNodeClone(Text, Style);
         }
         if (!bEnabled)
@@ -653,7 +653,7 @@ void ChatControl::RenderPrivateRow(unsigned Row, FChatControlEntry const* Entry,
         return;
 
     unsigned short const DetailStyle =
-        static_cast<unsigned short>(Entry->Key == Current.Id ? kTextStyleRowDetailSelected
+        (unsigned short)(Entry->Key == Current.Id ? kTextStyleRowDetailSelected
                                                              : kTextStyleRowDetail);
     wchar_t Buffer[64];
 
@@ -742,8 +742,8 @@ void ChatControl::FillPrivate(int FirstItem, unsigned VisibleRows)
         return;
 
     // Retail reads the group size from DAT_0066da84 without a null test.
-    unsigned const OwnKey = GetPlayerConnectionId() & 0xffffu;
-    unsigned const GroupSize = static_cast<unsigned>(G_ChatGroupControl->GroupMembers.size());
+    unsigned const OwnKey = GetPlayerConnectionId() & 0xffff;
+    unsigned const GroupSize = (unsigned)G_ChatGroupControl->GroupMembers.size();
 
     // Retail alloca(Names.size() * 12) and places the others from index GroupSize + 1, which can
     // run past that block when the group set holds ids the name map lacks; the port sizes the
@@ -774,12 +774,12 @@ void ChatControl::FillPrivate(int FirstItem, unsigned VisibleRows)
         }
         else if (G_ChatGroupControl->GroupMembers.find(Key) != G_ChatGroupControl->GroupMembers.end())
         {
-            Entry = &Entries[1 + static_cast<size_t>(GroupCount)];
+            Entry = &Entries[1 + (size_t)GroupCount];
             ++GroupCount;
         }
         else
         {
-            Entry = &Entries[static_cast<size_t>(GroupSize) + static_cast<size_t>(OtherCount) + 1];
+            Entry = &Entries[(size_t)GroupSize + (size_t)OtherCount + 1];
             ++OtherCount;
         }
         Entry->Key = Key;
@@ -792,9 +792,9 @@ void ChatControl::FillPrivate(int FirstItem, unsigned VisibleRows)
     FChatCompareFn const Compare =
         SortAscending[SortColumn] != 0 ? kChatCompareAsc[SortColumn] : kChatCompareDesc[SortColumn];
     if (GroupCount != 0)
-        qsort(&Entries[1], static_cast<size_t>(GroupCount), sizeof(FChatControlEntry), Compare);
+        qsort(&Entries[1], (size_t)GroupCount, sizeof(FChatControlEntry), Compare);
     if (OtherCount != 0)
-        qsort(&Entries[static_cast<size_t>(GroupCount) + 1], static_cast<size_t>(OtherCount),
+        qsort(&Entries[(size_t)GroupCount + 1], (size_t)OtherCount,
               sizeof(FChatControlEntry), Compare);
 
     // The header row (no InvalidateCell in retail).
@@ -811,7 +811,7 @@ void ChatControl::FillPrivate(int FirstItem, unsigned VisibleRows)
         }
         bool const bSorted = Column == SortColumn;
         {
-            StyleNode Style(static_cast<unsigned short>(bSorted ? 0xda80 : 0x3df7));
+            StyleNode Style((unsigned short)(bSorted ? 0xda80 : 0x3df7));
             ChatAppendNodeClone(Text, Style);
         }
         {
@@ -833,9 +833,9 @@ void ChatControl::FillPrivate(int FirstItem, unsigned VisibleRows)
     PrivateList->ClearSelection();
 
     // Two table rows per entry from FirstItem / 2.
-    unsigned Index = static_cast<unsigned>(FirstItem) >> 1;
+    unsigned Index = (unsigned)FirstItem >> 1;
     unsigned Row = 1;
-    if (static_cast<int>(Index) < Total)
+    if ((int)Index < Total)
     {
         do
         {
@@ -845,7 +845,7 @@ void ChatControl::FillPrivate(int FirstItem, unsigned VisibleRows)
             RenderPrivateRow(Row, Entry, Entry->Key != OwnKey);
             ++Index;
             Row += 2;
-        } while (static_cast<int>(Index) < Total);
+        } while ((int)Index < Total);
     }
 
     // The rows left, the first of them keeping its row line.
@@ -883,33 +883,33 @@ bool ChatControl::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         if (Parent != nullptr)
             SetPosition(&Parent->Position);
         ChatControlRefreshAll(this);
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
         // Retail does not test HistoryDisplay for null.
         HistoryDisplay->Update();
         HistoryDisplay->RebuildLayoutIfDirty();
         HistoryDisplay->ScrollToEnd();
         if (G_ChatMsgWin != nullptr)
-            G_ChatMsgWin->Flags = static_cast<unsigned char>(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
+            G_ChatMsgWin->Flags = (unsigned char)(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
         return true;
     }
     if (Msg == kWinMsgHide)
     {
         if (Parent != nullptr)
             Win3DReparent(this, nullptr);
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         if (G_bChatMsgWinWanted)
         {
             if (G_ChatMsgWin != nullptr)
-                G_ChatMsgWin->Flags = static_cast<unsigned char>(G_ChatMsgWin->Flags | kWin3DActive | kWin3DVisible);
+                G_ChatMsgWin->Flags = (unsigned char)(G_ChatMsgWin->Flags | kWin3DActive | kWin3DVisible);
         }
         else if (G_ChatMsgWin != nullptr)
         {
-            G_ChatMsgWin->Flags = static_cast<unsigned char>(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
+            G_ChatMsgWin->Flags = (unsigned char)(G_ChatMsgWin->Flags & ~(kWin3DActive | kWin3DVisible));
         }
         return true;
     }
 
-    UiScrollTable* const List = reinterpret_cast<UiScrollTable*>(static_cast<uintptr_t>(A));
+    UiScrollTable* const List = reinterpret_cast<UiScrollTable*>((uintptr_t)A);
     bool const bOwnList = List == BroadcastList || List == PrivateList;
 
     if (Msg == kWinMsgSelectionChanged && bOwnList)
@@ -944,8 +944,8 @@ bool ChatControl::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         // column becomes the sort column.
         if (List != PrivateList)
             return true;
-        unsigned const Column = B & 0xffffu;
-        if ((B & 0xffff0000u) != 0 || Column >= 4)
+        unsigned const Column = B & 0xffff;
+        if ((B & 0xffff0000) != 0 || Column >= 4)
             return true;
         if (Column == SortColumn)
             SortAscending[Column] = SortAscending[Column] == 0 ? 1 : 0;

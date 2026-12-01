@@ -87,7 +87,7 @@ namespace
     // The inline narrowing every handler repeats on the gameobj's object.
     CObject* NarrowObject(CObject* Obj, unsigned Mask)
     {
-        if (Obj == nullptr || (static_cast<unsigned>(Obj->ObjectClass) & Mask) != Mask)
+        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
         {
             return nullptr;
         }
@@ -116,7 +116,7 @@ namespace
     IDirectiveInfo MakeDirectiveInfo(unsigned First, unsigned Type)
     {
         IDirectiveInfo Info;
-        Info.Kind = static_cast<int>(First);
+        Info.Kind = (int)First;
         Info.Priority = pub::AI::DirPriNone;
         Info.BehaviorId = Type;
         return Info;
@@ -213,7 +213,7 @@ void IClientImpl::SendCommonFireWeapon(unsigned int /*ClientId*/, const XFireWea
     {
         return;
     }
-    Go->fire_weapons(Info.Hardpoints.data(), static_cast<unsigned>(Info.Hardpoints.size()),
+    Go->fire_weapons(Info.Hardpoints.data(), (unsigned)Info.Hardpoints.size(),
                 &Info.TargetPos, 0);
 }
 
@@ -231,7 +231,7 @@ void IClientImpl::SendCommonActivateEquip(unsigned int /*ClientId*/, const XActi
 // FUN_0053c940 -- ch1 ACTIVATECRUISE: the ship (bucket 1), IObjAffect slot 20.
 void IClientImpl::SendCommonActivateCruise(unsigned int /*ClientId*/, const XActivateCruise& Info)
 {
-    FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, static_cast<int>(EClientGameobjKind::Ship));
+    FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, (int)EClientGameobjKind::Ship);
     if (Go == nullptr)
     {
         return;
@@ -242,7 +242,7 @@ void IClientImpl::SendCommonActivateCruise(unsigned int /*ClientId*/, const XAct
 // FUN_0053c980 -- ch1 ACTIVATETHRUSTERS: the ship (bucket 1), IObjAffect slot 21.
 void IClientImpl::SendCommonActivateThrusters(unsigned int /*ClientId*/, const XActivateThrusters& Info)
 {
-    FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, static_cast<int>(EClientGameobjKind::Ship));
+    FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, (int)EClientGameobjKind::Ship);
     if (Go == nullptr)
     {
         return;
@@ -283,7 +283,7 @@ void IClientImpl::SendCommonTractorObjects(unsigned int /*ClientId*/, const XTra
         return;
     }
     std::vector<IObjRW*> Targets;
-    unsigned int const Count = static_cast<unsigned int>(Info.TargetIds.size());
+    unsigned int const Count = (unsigned int)Info.TargetIds.size();
     for (unsigned int Index = 0; Index < Count; ++Index)
     {
         FClientGameobj* const Found = ClientObjDb_FindObject(Info.TargetIds[Index], 0);
@@ -320,11 +320,11 @@ void IClientImpl::SendCommonJettisonCargo(unsigned int /*ClientId*/, const XJett
     FClientGameobj* const Go = ClientObjDb_FindObject(Info.ObjectId, 0);
     if (Go != nullptr)
     {
-        Go->jettison_cargo(Info.ItemId, static_cast<int>(Info.Count), 0);
+        Go->jettison_cargo(Info.ItemId, (int)Info.Count, 0);
     }
     if (IsPlayerShipId(Info.ObjectId))
     {
-        RemovePlayerEquipRetail(0, Info.ItemId, static_cast<int>(Info.Count));
+        RemovePlayerEquipRetail(0, Info.ItemId, (int)Info.Count);
     }
 }
 
@@ -376,7 +376,7 @@ namespace
 
         // HitPts is an integer in the record; DockingBaseId goes into both the DockingBaseId and
         // DockWithBaseId.
-        Parms.HitPts = static_cast<float>(Info->HitPts);
+        Parms.HitPts = (float)Info->HitPts;
         Parms.Id = Info->ObjId;
         Parms.ObjDb = GetClientObjDb();
         Parms.DockingBaseId = Info->DockingBaseId;
@@ -388,7 +388,7 @@ namespace
                                            Info->Orientation);
 
         // The accessory count is not clamped.
-        Parms.VibeId = static_cast<unsigned>(Info->VibeGroupId);
+        Parms.VibeId = (unsigned)Info->VibeGroupId;
         Parms.SpaceCostume.PartIds[0] = Info->CostumeHead;
         Parms.VoiceId = Info->VoiceId;
         Parms.SpaceCostume.PartIds[1] = Info->CostumeBody;
@@ -447,7 +447,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
     Archetype::LoadMountedEquipmentCompanions(&Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(Obj->EngineInstanceId);
     Go->PostCreateInit();
-    Go->SetWatchListed(static_cast<int>(GetPlayerConnectionId()), Info.bMarkedBy);
+    Go->SetWatchListed((int)GetPlayerConnectionId(), Info.bMarkedBy);
     ClientObjDb_RegisterGameobj(Go, false);
     Obj->enable_collisions_r(true);
 
@@ -468,11 +468,11 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
 
     // The differences and the summed radius stay on the FPU; the sum is also stored as a
     // float. The squared distance adds dz*dz + dy*dy first, then dx*dx.
-    double const Dx = static_cast<double>(SolarCenter.x) - PlayerCenter.x;
-    double const Dy = static_cast<double>(SolarCenter.y) - PlayerCenter.y;
-    double const Dz = static_cast<double>(SolarCenter.z) - PlayerCenter.z;
-    double const Reach = static_cast<double>(PlayerRadius) + SolarRadius;
-    float const ReachStored = static_cast<float>(Reach);
+    double const Dx = (double)SolarCenter.x - PlayerCenter.x;
+    double const Dy = (double)SolarCenter.y - PlayerCenter.y;
+    double const Dz = (double)SolarCenter.z - PlayerCenter.z;
+    double const Reach = (double)PlayerRadius + SolarRadius;
+    float const ReachStored = (float)Reach;
     double const DistanceSq = Dz * Dz + Dy * Dy + Dx * Dx;
     if (!(Reach * Reach > DistanceSq))
     {
@@ -486,11 +486,11 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
     Clear.z = SolarCenter.z;
     if (SolarCenter.y < PlayerCenter.y)
     {
-        Clear.y = static_cast<float>(static_cast<double>(SolarCenter.y) + PlayerRadius + SolarRadius);
+        Clear.y = (float)((double)SolarCenter.y + PlayerRadius + SolarRadius);
     }
     else
     {
-        Clear.y = static_cast<float>(static_cast<double>(SolarCenter.y) - ReachStored);
+        Clear.y = (float)((double)SolarCenter.y - ReachStored);
     }
 
     // The player's CShip is beamed there with its own rotation.
@@ -529,7 +529,7 @@ namespace
         CShip::CreateParms Parms{};
         InitCreateParmsScratchRetail(&Parms);
         Parms.DockingBaseId = 0;
-        Parms.VibeId = 0xffffffffu;
+        Parms.VibeId = 0xffffffff;
         Parms.SpaceCostume.PartIds[0] = 0;
         Parms.SpaceCostume.PartIds[1] = 0;
         Parms.SpaceCostume.PartIds[2] = 0;
@@ -541,7 +541,7 @@ namespace
         Parms.Rank = 0;
         Parms.bUsingTradelane = 0;
 
-        Parms.HitPts = static_cast<float>(Info->HitPts);
+        Parms.HitPts = (float)Info->HitPts;
         Parms.Id = Info->ObjId;
         Parms.ObjDb = GetClientObjDb();
         Parms.OwnerPlayer = Info->OwnerPlayer;
@@ -553,7 +553,7 @@ namespace
         // The accessory count is not clamped.
         Parms.Velocity = Info->Velocity;
         Parms.AngularVelocity = Info->AngularVelocity;
-        Parms.VibeId = static_cast<unsigned>(Info->VibeGroupId);
+        Parms.VibeId = (unsigned)Info->VibeGroupId;
         Parms.VoiceId = Info->VoiceId;
         Parms.Rank = Info->ReputationRank;
         Parms.SpaceCostume.PartIds[0] = Info->CostumeHead;
@@ -608,7 +608,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
         }
         if (Info.bMarkedBy != 0)
         {
-            Go->SetWatchListed(static_cast<int>(GetPlayerConnectionId()), 1);
+            Go->SetWatchListed((int)GetPlayerConnectionId(), 1);
         }
     }
     else
@@ -626,7 +626,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
     Archetype::LoadMountedEquipmentCompanions(&Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(Obj->EngineInstanceId);
     Go->PostCreateInit();
-    Go->SetWatchListed(static_cast<int>(GetPlayerConnectionId()), Info.bMarkedBy);
+    Go->SetWatchListed((int)GetPlayerConnectionId(), Info.bMarkedBy);
     ClientObjDb_RegisterGameobj(Go, false);
 
     // Outside single player, the record's reputation group re-gets its names and, when the
@@ -751,11 +751,11 @@ namespace
             return;
         }
         Vector Target;
-        Target.x = static_cast<float>(static_cast<double>(Info->Velocity.x) * kIClientFarScale +
+        Target.x = (float)((double)Info->Velocity.x * kIClientFarScale +
                                       Info->Position.x);
-        Target.y = static_cast<float>(static_cast<double>(Info->Velocity.y) * kIClientFarScale +
+        Target.y = (float)((double)Info->Velocity.y * kIClientFarScale +
                                       Info->Position.y);
-        float const FarZ = static_cast<float>(static_cast<double>(Info->Velocity.z) * kIClientFarScale);
+        float const FarZ = (float)((double)Info->Velocity.z * kIClientFarScale);
         Target.z = FarZ + Info->Position.z;
         Launcher->FireDirect(&Target);
     }
@@ -814,7 +814,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
             Parms.AngularVelocity = {0.0f, 0.0f, 0.0f};
             Parms.Pad58 = 0;
             Parms.OwnerId = Info.OwnerId;
-            Parms.NameId = static_cast<int>(Desc->NameOverride);
+            Parms.NameId = (int)Desc->NameOverride;
             Parms.ContentsArch = Contents;
             Parms.Units = Desc->Units;
             Parms.ContentsHitPts = Desc->ContentsHitPts;
@@ -831,7 +831,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
         Obj->get_archetype()->Companion->Load(1);
         Archetype::HookUpInstanceTreeMaterials(Go->get_index());
         Go->PostCreateInit();
-        Go->SetWatchListed(static_cast<int>(GetPlayerConnectionId()), Desc->bMarkedBy);
+        Go->SetWatchListed((int)GetPlayerConnectionId(), Desc->bMarkedBy);
         ClientObjDb_RegisterGameobj(Go, false);
     }
 
@@ -931,12 +931,12 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
     Matrix Orient;
     IClientSMath()->QuaternionToMatrix(Orient,
                                        Info.Orientation);
-    float const FarX = static_cast<float>(-static_cast<double>(Orient.E[0][2]) * kIClientFarScale);
-    float const FarY = static_cast<float>(-static_cast<double>(Orient.E[1][2]) * kIClientFarScale);
+    float const FarX = (float)(-(double)Orient.E[0][2] * kIClientFarScale);
+    float const FarY = (float)(-(double)Orient.E[1][2] * kIClientFarScale);
     Vector Target;
     Target.x = FarX + Info.Position.x;
     Target.y = FarY + Info.Position.y;
-    Target.z = static_cast<float>(-static_cast<double>(Orient.E[2][2]) * kIClientFarScale +
+    Target.z = (float)(-(double)Orient.E[2][2] * kIClientFarScale +
                                   Info.Position.z);
     Launcher->FireDirect(&Target);
 }
@@ -961,7 +961,7 @@ void IClientImpl::SendServerCreateCounter(const unsigned int& /*ClientId*/,
 // position + offset. No null test on the narrowed object.
 void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const FMineExplosion& Info)
 {
-    FClientGameobj* const Go = ClientObjDb_FindObject(Info.MineId, static_cast<int>(EClientGameobjKind::MedAsteroid));
+    FClientGameobj* const Go = ClientObjDb_FindObject(Info.MineId, (int)EClientGameobjKind::MedAsteroid);
     if (Go == nullptr)
     {
         return;
@@ -985,14 +985,14 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const Common
         return;
     }
     CSimple* const Simple = static_cast<CSimple*>(NarrowGameobj(Go, CObject::ClassSimple));
-    PhySys::RCSet(Simple, Info.position, Info.orientation, static_cast<double>(Info.timestamp));
+    PhySys::RCSet(Simple, Info.position, Info.orientation, (double)Info.timestamp);
     CShip* const Ship = static_cast<CShip*>(NarrowGameobj(Go, CObject::ClassShip));
     if (Ship == nullptr)
     {
         return;
     }
     Ship->set_throttle(Info.throttle);
-    Ship->BehaviorIndex = static_cast<int>(Info.state);
+    Ship->BehaviorIndex = (int)Info.state;
 }
 
 // FUN_0053bc80 -- ch2 DESTROYOBJECT. The player's ship asks for a zero hull status on type 1
@@ -1024,7 +1024,7 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
         CSimple* const Simple = static_cast<CSimple*>(NarrowGameobj(Go, CObject::ClassSimple));
         Simple->connect(GetClientObjDb());
     }
-    Go->Destroy(static_cast<int>(DestroyType));
+    Go->Destroy((int)DestroyType);
     if (SinglePlayer() || DestroyType != DESTROY_VANISH)
     {
         return;
@@ -1044,7 +1044,7 @@ void IClientImpl::SendServerActivateObject(unsigned int /*ClientId*/, const Payl
 void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const ServerSystemSwitchOutInfo& Info)
 {
     FClientShipGameobj* const Ship =
-        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
+        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.shipID, (int)EClientGameobjKind::Ship));
     if (Ship == nullptr)
     {
         return;
@@ -1052,7 +1052,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
 
     // A missing gate is an ERROR. Retail goes on and reads the gate (0053d55a); the port stops
     // after the ERROR.
-    FClientGameobj* const Gate = ClientObjDb_FindObject(Info.gateID, static_cast<int>(EClientGameobjKind::Solar));
+    FClientGameobj* const Gate = ClientObjDb_FindObject(Info.gateID, (int)EClientGameobjKind::Solar);
     if (Gate == nullptr)
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s", kIClientSCpp, 0x54e,
@@ -1117,7 +1117,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
 void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const PayloadServerSystemSwitchIn& Info)
 {
     FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(
-        ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
+        ClientObjDb_FindObject(Info.shipID, (int)EClientGameobjKind::Ship));
     if (Ship == nullptr)
     {
         return;
@@ -1148,7 +1148,7 @@ void IClientImpl::SendServerSystemSwitchIn(unsigned int /*ClientId*/, const Payl
 void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo& Info)
 {
     FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(
-        ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
+        ClientObjDb_FindObject(Info.shipID, (int)EClientGameobjKind::Ship));
     if (Ship == nullptr)
     {
         return;
@@ -1165,7 +1165,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
             (Dock != nullptr)
                 ? static_cast<CEqObj*>(NarrowGameobj(Dock, CObject::ClassSolar))->DockingPointBaseId
                 : Info.baseID;
-        if ((EnterBase & 0x3fffffffu) != 0 && Universe::get_base(EnterBase) == nullptr)
+        if ((EnterBase & 0x3fffffff) != 0 && Universe::get_base(EnterBase) == nullptr)
         {
             return;
         }
@@ -1205,7 +1205,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
 void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunchInfo& Info)
 {
     FClientShipGameobj* const Ship =
-        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.shipID, static_cast<int>(EClientGameobjKind::Ship)));
+        static_cast<FClientShipGameobj*>(ClientObjDb_FindObject(Info.shipID, (int)EClientGameobjKind::Ship));
     if (Ship == nullptr)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: Launch (): launching object %d not found.",
@@ -1237,7 +1237,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
             NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.position, Orient, false);
         }
         Ship->LaunchFromDock(LaunchGo,
-                             static_cast<int>(Info.launchPosIndex));
+                             (int)Info.launchPosIndex);
     }
     else
     {
@@ -1255,7 +1255,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
 // DAT_00673378 = ShipId.
 void IClientImpl::SendServerRequestCreateShipResp(unsigned int /*ClientId*/, bool bSuccess, unsigned int ShipId)
 {
-    SetPlayerCreateShipResponse(static_cast<unsigned char>(bSuccess), ShipId);
+    SetPlayerCreateShipResponse((unsigned char)bSuccess, ShipId);
 }
 
 // LAB_0053d9d0 -- ch2 REQUEST_SPACE_SCRIPT. The first argument is never read.
@@ -1370,7 +1370,7 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const Paylo
         if (Wrapper != nullptr)
         {
             CliTractorEquipFxDropLoot(Wrapper, Info.lootID,
-                                      static_cast<int>(Info.unitsTaken));
+                                      (int)Info.unitsTaken);
         }
     }
     if (SinglePlayer())
@@ -1421,7 +1421,7 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
     {
         return;
     }
-    int const Count = static_cast<int>(Info.count);
+    int const Count = (int)Info.count;
     if (Desc->Count > Count)
     {
         RemovePlayerEquipRetail(1, Desc->Id, Count);
@@ -1471,8 +1471,8 @@ void IClientImpl::SendServerSetGroupFeelings(unsigned int /*ClientId*/, const Se
 {
     // Untested; a zero count still allocates.
     Reputation::Relation* const Copy = static_cast<Reputation::Relation*>(
-        ::operator new(static_cast<unsigned int>(Info.relationCount) * sizeof(Reputation::Relation)));
-    for (unsigned int Index = 0; Index < static_cast<unsigned int>(Info.relationCount); ++Index)
+        ::operator new((unsigned int)Info.relationCount * sizeof(Reputation::Relation)));
+    for (unsigned int Index = 0; Index < (unsigned int)Info.relationCount; ++Index)
     {
         Copy[Index] = Info.relations[Index];
     }
@@ -1489,7 +1489,7 @@ void IClientImpl::SendServerRequestReturned(const unsigned int& /*ClientId*/, un
                                             int Response, int Extra)
 {
     FClientGameobj* const Go =
-        ClientObjDb_FindObject(ShipId, static_cast<int>(EClientGameobjKind::Ship));
+        ClientObjDb_FindObject(ShipId, (int)EClientGameobjKind::Ship);
     if (Go == nullptr)
     {
         return;
@@ -1543,7 +1543,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
                 CECargo* const Cargo = CECargo::cast(Equip);
                 if (Cargo != nullptr)
                 {
-                    Cargo->SetCount(static_cast<unsigned>(Desc->Count));
+                    Cargo->SetCount((unsigned)Desc->Count);
                     Cargo->SetHitPoints(Desc->Health * Cargo->Arch->HitPts);
                 }
             }
@@ -1614,7 +1614,7 @@ void IClientImpl::SendServerRevertCamera(const unsigned int& /*ClientId*/)
 // LAB_0053c310 -- SET_WEAPON_GROUP (DAT_00674c0c, FUN_004f5e50).
 void IClientImpl::SendCommonSetWeaponGroup(unsigned int /*ClientId*/, const unsigned char* Data, unsigned int Size)
 {
-    G_WeaponGroups.ReadFromServer(reinterpret_cast<char const*>(Data), static_cast<int>(Size));
+    G_WeaponGroups.ReadFromServer(reinterpret_cast<char const*>(Data), (int)Size);
 }
 
 // FUN_0053c330 -- SET_VISITED_STATE, Data = {int count, then count records of 5 bytes
@@ -1628,7 +1628,7 @@ void IClientImpl::SendCommonSetVisitedState(unsigned int /*ClientId*/, unsigned 
     }
     int BlockCount = 0;
     memcpy(&BlockCount, Data, sizeof(BlockCount));
-    if (static_cast<unsigned int>(BlockCount) > (Size - 4) / 5)
+    if ((unsigned int)BlockCount > (Size - 4) / 5)
     {
         return;
     }
@@ -1660,7 +1660,7 @@ void IClientImpl::SendCommonRequestBestPath(unsigned int /*ClientId*/, const uns
     }
     int BlockCount = 0;
     memcpy(&BlockCount, Info + 4, sizeof(BlockCount));
-    if (BlockCount > 0 && static_cast<unsigned int>(BlockCount) > (Size - 0xc) / 0x14)
+    if (BlockCount > 0 && (unsigned int)BlockCount > (Size - 0xc) / 0x14)
     {
         return;
     }
@@ -1738,7 +1738,7 @@ void IClientImpl::SendCommonRequestGroupPositions(unsigned int /*ClientId*/, uns
 // LAB_0053c430 -- SET_MISSION_LOG: the story star's history replaced (FUN_004ba430).
 void IClientImpl::SendCommonSetMissionLog(unsigned int /*ClientId*/, unsigned char* Data, unsigned int Size)
 {
-    StoryStarLoadHistory(Data, static_cast<int>(Size));
+    StoryStarLoadHistory(Data, (int)Size);
 }
 
 // LAB_0053c450 -- SET_INTERFACE_STATE (FUN_004c8190, the first dword).
@@ -1785,14 +1785,14 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
     case DIRECTIVE_KIND_CANCEL:
     {
         pub::AI::DirectiveCancelOp Op;
-        Behavior->set_current_directive(MakeDirectiveInfo(0u, 0xffffffffu), &Op);
+        Behavior->set_current_directive(MakeDirectiveInfo(0, 0xffffffff), &Op);
         break;
     }
     case DIRECTIVE_KIND_DELAY:
     {
         pub::AI::DirectiveDelayOp Op;
         Op.DelaySeconds = Info.delaySeconds;
-        Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_DELAY), &Op);
+        Behavior->set_current_directive(MakeDirectiveInfo(1, BEHAVIOR_DELAY), &Op);
         break;
     }
     case DIRECTIVE_KIND_DOCK:
@@ -1802,10 +1802,10 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
         Op.NextRingId = Info.dockSecondaryObjectID;
         Op.bHasDockPortIndex = Info.dockApproachCleared;
         Op.DockPortIndex = Info.dockPortIndex;
-        Op.TetherObjectId = static_cast<int32_t>(Info.proxTargetID);
+        Op.TetherObjectId = (int32_t)Info.proxTargetID;
         Op.TetherNearRange = Info.proxNearDist;
         Op.TetherFarRange = Info.proxFarDist;
-        Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_DOCK), &Op);
+        Behavior->set_current_directive(MakeDirectiveInfo(1, BEHAVIOR_DOCK), &Op);
         break;
     }
     case DIRECTIVE_KIND_FOLLOW:
@@ -1817,7 +1817,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
         Op.FollowOffsetY = Info.followOffset.y;
         Op.FollowOffsetZ = Info.followOffset.z;
         Op.EngageRange = Info.followEngageRange;
-        Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_FOLLOW), &Op);
+        Behavior->set_current_directive(MakeDirectiveInfo(1, BEHAVIOR_FOLLOW), &Op);
         break;
     }
     case DIRECTIVE_KIND_GOTO:
@@ -1848,12 +1848,12 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
         Op.TetherNearRange = Info.proxNearDist;
         Op.TetherFarRange = Info.proxFarDist;
         Op.bDisableAvoidance = Info.gotoDisableAvoidance;
-        Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_GOTO), &Op);
+        Behavior->set_current_directive(MakeDirectiveInfo(1, BEHAVIOR_GOTO), &Op);
         break;
     }
     case DIRECTIVE_KIND_IDLE:
     {
-        Behavior->set_current_directive(MakeDirectiveInfo(1u, BEHAVIOR_IDLE), nullptr);
+        Behavior->set_current_directive(MakeDirectiveInfo(1, BEHAVIOR_IDLE), nullptr);
         Behavior->update_current_behavior_throttle(0.0f);
         Behavior->update_current_behavior_cruise(false);
         break;
@@ -1929,7 +1929,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*ClientId*/, 
         {
             return;
         }
-        int const Vibe = static_cast<int>(Eq->VibeId);
+        int const Vibe = (int)Eq->VibeId;
         Reputation::Vibe::SetAffiliation(Vibe, Affiliation, true);
         return;
     }
@@ -1944,11 +1944,11 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*ClientId*/, 
 // FUN_0053e200 -- MISCOBJUPDATE 0x0044.
 void IClientImpl::SendServerMiscObjUpdateRank(unsigned int ClientId, unsigned int PlayerId, int Rank)
 {
-    ChatSetPlayerRank(PlayerId, static_cast<unsigned>(Rank)); // FUN_0046add0
+    ChatSetPlayerRank(PlayerId, (unsigned)Rank); // FUN_0046add0
     if (ClientId == PlayerId)
     {
         int const PlayerVibe = GetPlayerRepVibeRetail(); // FUN_004c4670
-        Reputation::Vibe::SetRank(PlayerVibe, static_cast<unsigned>(Rank));
+        Reputation::Vibe::SetRank(PlayerVibe, (unsigned)Rank);
     }
     if (SinglePlayer())
     {

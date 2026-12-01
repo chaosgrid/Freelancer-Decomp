@@ -28,7 +28,7 @@ unsigned CopyBoundedString(char* Dest, unsigned Capacity, const char* Src)
     if (Src == nullptr)
         return 0;
 
-    unsigned Length = static_cast<unsigned>(strlen(Src));
+    unsigned Length = (unsigned)strlen(Src);
     if (Length >= Capacity)
         Length = Capacity - 1;
     memcpy(Dest, Src, Length);
@@ -178,7 +178,7 @@ void DisplaySettings::LoadStartupConfig(const FClientCommandLine* CommandLine)
         if (Token[0] == '+' || Token[0] == '-')
         {
             bPlus = Token[0] != '-';
-            Letter = static_cast<char>(toupper(Token[1]));
+            Letter = (char)toupper(Token[1]);
         }
 
         if (Letter == 'Q')
@@ -203,7 +203,7 @@ bool DisplaySettings::ApplyCmdlineOverrides(const FClientCommandLine* CommandLin
         if (Token[0] == '+' || Token[0] == '-')
         {
             bPlus = Token[0] != '-';
-            Letter = static_cast<char>(toupper(Token[1]));
+            Letter = (char)toupper(Token[1]);
             Tail = Token + 2;
         }
 

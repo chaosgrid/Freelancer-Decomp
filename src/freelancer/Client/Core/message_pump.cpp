@@ -24,14 +24,14 @@ bool PumpMessages(int* exit_code)
     {
         if (!GetMessageA(&Msg, nullptr, 0, 0))
         {
-            *exit_code = static_cast<int>(Msg.wParam);
+            *exit_code = (int)Msg.wParam;
             return false;
         }
 
         IMEFocus* const Ime = IMEFocus::GetSingleton();
         if ((Ime == nullptr || !Ime->IgnoreHotKey(&Msg)) &&
-            !KeyMapRouteInputMessage(Msg.message, static_cast<unsigned>(Msg.wParam),
-                                     static_cast<unsigned>(Msg.lParam)))
+            !KeyMapRouteInputMessage(Msg.message, (unsigned)Msg.wParam,
+                                     (unsigned)Msg.lParam))
         {
             TranslateMessage(&Msg);
             DispatchMessageA(&Msg);

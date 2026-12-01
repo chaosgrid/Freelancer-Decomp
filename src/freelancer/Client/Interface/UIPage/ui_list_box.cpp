@@ -36,7 +36,7 @@ bool UiListBox::Create(Win3D* NewParent, void* Payload)
     bSelectable = 1;
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
     if (Payload == nullptr)
         return true;

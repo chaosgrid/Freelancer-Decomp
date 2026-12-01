@@ -169,7 +169,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             if (Format >= 10 && Format <= 14)
                 bHasAlpha = 1;
             else
-                bHasAlpha = static_cast<unsigned char>(PixelFormatGetDesc(Format)->HasAlpha & 0xffu);
+                bHasAlpha = (unsigned char)(PixelFormatGetDesc(Format)->HasAlpha & 0xff);
         }
         return bHasAlpha;
     }
@@ -246,7 +246,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
             // The clamp when the sum <= 0 or unordered, otherwise the slot becomes 0 and skips
             // it.
             double const Next = StepUp + *Alpha;
-            *Alpha = static_cast<float>(Next);
+            *Alpha = (float)Next;
             if (Next > 0.0)
             {
                 *Alpha = 0.0f;
@@ -258,7 +258,7 @@ static FStarFxChild40* AllocChild40(float MinRadius, float MaxRadius)
         {
             // The clamp unless the difference < 0, which makes the slot 0 and skips it.
             double const Next = *Alpha - StepDown;
-            *Alpha = static_cast<float>(Next);
+            *Alpha = (float)Next;
             if (Next < 0.0)
             {
                 *Alpha = 0.0f;
@@ -483,8 +483,8 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
     bool SunSampleOnScreen(float Sx, float Sy, float Margin, float NegMargin, int Width,
                            int Height)
     {
-        return Sx > NegMargin && static_cast<double>(Width) + Margin > Sx && Sy > NegMargin &&
-               static_cast<double>(Height) + Margin > Sy;
+        return Sx > NegMargin && (double)Width + Margin > Sx && Sy > NegMargin &&
+               (double)Height + Margin > Sy;
     }
 
     // FUN_0050da20's per-sample ray (inlined three times): camera Unproject, the direction
@@ -496,17 +496,17 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         Vector Dir;
         Camera->Unproject(&Dir, Sx, Sy);
         double const Inv =
-            1.0 / std::sqrt(static_cast<double>(Dir.x) * Dir.x +
-                            static_cast<double>(Dir.y) * Dir.y +
-                            static_cast<double>(Dir.z) * Dir.z);
-        Dir.x = static_cast<float>(Dir.x * Inv);
-        Dir.y = static_cast<float>(Dir.y * Inv);
-        Dir.z = static_cast<float>(Dir.z * Inv);
-        float const ZReach = static_cast<float>(static_cast<double>(Dir.z) * Dist);
+            1.0 / std::sqrt((double)Dir.x * Dir.x +
+                            (double)Dir.y * Dir.y +
+                            (double)Dir.z * Dir.z);
+        Dir.x = (float)(Dir.x * Inv);
+        Dir.y = (float)(Dir.y * Inv);
+        Dir.z = (float)(Dir.z * Inv);
+        float const ZReach = (float)((double)Dir.z * Dist);
         Vector To{};
-        To.x = static_cast<float>(static_cast<double>(Dir.x) * Dist + CamPos.x);
-        To.y = static_cast<float>(static_cast<double>(Dir.y) * Dist + CamPos.y);
-        To.z = static_cast<float>(static_cast<double>(ZReach) + CamPos.z);
+        To.x = (float)((double)Dir.x * Dist + CamPos.x);
+        To.y = (float)((double)Dir.y * Dist + CamPos.y);
+        To.z = (float)((double)ZReach + CamPos.z);
         return SunRayIsOccluded(Sphere, &CamPos, &To, Camera);
     }
 
@@ -516,8 +516,8 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
     float CoronaBlendPair(float Own, float Neighbour)
     {
         if (!(Own > Neighbour))
-            return static_cast<float>(Neighbour * 0.3 + Own * 0.7);
-        return static_cast<float>(Neighbour * 0.7 + Own * 0.3);
+            return (float)(Neighbour * 0.3 + Own * 0.7);
+        return (float)(Neighbour * 0.7 + Own * 0.3);
     }
 
     // FUN_0050da20 (thiscall on the lens-glow body; its only caller the Draw): per-frame
@@ -551,15 +551,15 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // pixel scale, else 5.
         int const* const Thresholds = Body->LodPixelThresholds;
         int Lod = 5;
-        if (static_cast<double>(Thresholds[0]) > PixelScale)
+        if ((double)Thresholds[0] > PixelScale)
             Lod = 0;
-        else if (static_cast<double>(Thresholds[1]) > PixelScale)
+        else if ((double)Thresholds[1] > PixelScale)
             Lod = 1;
-        else if (static_cast<double>(Thresholds[2]) > PixelScale)
+        else if ((double)Thresholds[2] > PixelScale)
             Lod = 2;
-        else if (static_cast<double>(Thresholds[3]) > PixelScale)
+        else if ((double)Thresholds[3] > PixelScale)
             Lod = 3;
-        else if (static_cast<double>(Thresholds[4]) > PixelScale)
+        else if ((double)Thresholds[4] > PixelScale)
             Lod = 4;
         // Minus +0x2b8 (0 when below it, signed), capped at +0x2b4.
         int* const LodSlot = &Body->Lod;
@@ -571,8 +571,8 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
 
         // Margin R stored as float; the unrounded value against 50.0f (DAT_005d440c), only an
         // ordered R < 50 becomes 50.
-        double const MarginExt = static_cast<double>(PixelScale) * Body->RadiusScale;
-        float Margin = static_cast<float>(MarginExt);
+        double const MarginExt = (double)PixelScale * Body->RadiusScale;
+        float Margin = (float)MarginExt;
         if (MarginExt < 50.0)
             Margin = 50.0f;
 
@@ -581,10 +581,10 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         Vector CamPos{};
         CamPos = *CamPosPtr;
         float const* const SunPtr = OwnerGetWorldPos(Sphere->Owner);
-        double const Dx = static_cast<double>(SunPtr[0]) - CamPos.x;
-        double const Dy = static_cast<double>(SunPtr[1]) - CamPos.y;
-        double const Dz = static_cast<double>(SunPtr[2]) - CamPos.z;
-        float const Dist = static_cast<float>(std::sqrt((Dx * Dx + Dz * Dz) + Dy * Dy));
+        double const Dx = (double)SunPtr[0] - CamPos.x;
+        double const Dy = (double)SunPtr[1] - CamPos.y;
+        double const Dz = (double)SunPtr[2] - CamPos.z;
+        float const Dist = (float)std::sqrt((Dx * Dx + Dz * Dz) + Dy * Dy);
 
         // The main sample at (+0x88 * slot[0] + X, +0x88 * slot[4] + Y).
         float const NegMargin = -Margin;
@@ -592,9 +592,9 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         float* const MainAlpha = &Main->Alpha;
         {
             float const Sx =
-                static_cast<float>(static_cast<double>(PixelScale) * Main->X + ScreenX);
+                (float)((double)PixelScale * Main->X + ScreenX);
             float const Sy =
-                static_cast<float>(static_cast<double>(PixelScale) * Main->Y + ScreenY);
+                (float)((double)PixelScale * Main->Y + ScreenY);
             if (SunSampleOnScreen(Sx, Sy, Margin, NegMargin, Width, Height))
             {
                 // Target 1 - (blocked ? 1 : 0), approached with the two steps, then the [0, 1]
@@ -644,15 +644,15 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // times (1 - blocked), or times 0.0f off screen (so a non-finite factor stays NaN).
         if (LodNow > 2)
         {
-            float const Mul = static_cast<float>((static_cast<double>(*MainAlpha) + 1.0) * 0.5);
+            float const Mul = (float)(((double)(*MainAlpha) + 1.0) * 0.5);
             float const Spread = Body->InteriorRayTween;
             FSunCoronaSlot* Slot = &Body->InteriorSlots[0];
             for (int I = 0; I < 12; I += StrideOuter)
             {
-                float const Sx = static_cast<float>(
-                    static_cast<double>(PixelScale) * Slot->X * Spread + ScreenX);
-                float const Sy = static_cast<float>(
-                    static_cast<double>(PixelScale) * Slot->Y * Spread + ScreenY);
+                float const Sx = (float)(
+                    (double)PixelScale * Slot->X * Spread + ScreenX);
+                float const Sy = (float)(
+                    (double)PixelScale * Slot->Y * Spread + ScreenY);
                 float* const Alpha = &Slot->Alpha;
                 if (SunSampleOnScreen(Sx, Sy, Margin, NegMargin, Width, Height))
                 {
@@ -675,17 +675,17 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // from the rim alpha), and the replacement persists.
         if (*LodSlot > 0)
         {
-            float Mul = static_cast<float>((static_cast<double>(*MainAlpha) + 1.0) * 0.5);
+            float Mul = (float)(((double)(*MainAlpha) + 1.0) * 0.5);
             for (int I = 1; I < 13; I += StrideInner)
             {
                 FSunCoronaSlot* const Slot = &Body->Slots[I];
                 float const Sx =
-                    static_cast<float>(static_cast<double>(PixelScale) * Slot->X + ScreenX);
+                    (float)((double)PixelScale * Slot->X + ScreenX);
                 if (*LodSlot > 2)
-                    Mul = static_cast<float>(
-                        (static_cast<double>(Body->InteriorSlots[I - 1].Alpha) + 1.0) * 0.5);
+                    Mul = (float)(
+                        ((double)Body->InteriorSlots[I - 1].Alpha + 1.0) * 0.5);
                 float const Sy =
-                    static_cast<float>(static_cast<double>(PixelScale) * Slot->Y + ScreenY);
+                    (float)((double)PixelScale * Slot->Y + ScreenY);
                 float* const Alpha = &Slot->Alpha;
                 if (SunSampleOnScreen(Sx, Sy, Margin, NegMargin, Width, Height))
                 {
@@ -722,7 +722,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
             int Stride = StrideInner;
             do
             {
-                int const Half = static_cast<int>(static_cast<double>(Stride) * 0.5);
+                int const Half = (int)((double)Stride * 0.5);
                 for (int I = 1; I < 13;)
                 {
                     int const Next = I + Stride;
@@ -743,7 +743,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
             {
                 float const Rim = Body->Slots[J + 1].Alpha;
                 Body->InteriorSlots[J].Alpha =
-                    static_cast<float>((static_cast<double>(Rim) + *MainAlpha) * 0.5);
+                    (float)(((double)Rim + *MainAlpha) * 0.5);
             }
         }
 
@@ -756,7 +756,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         int Stride = StrideOuter;
         do
         {
-            int const Half = static_cast<int>(static_cast<double>(Stride) * 0.5);
+            int const Half = (int)((double)Stride * 0.5);
             for (int I = 0; I < 12;)
             {
                 int const Next = I + Stride;
@@ -786,10 +786,10 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
                           FColorRGB const* Rgb, float IntensityMul)
     {
         Win3DColor4f(Rgb->r, Rgb->g, Rgb->b,
-                     static_cast<float>(static_cast<double>(kHalf) * Slot->Alpha * IntensityMul));
+                     (float)((double)kHalf * Slot->Alpha * IntensityMul));
         Win3DTexCoord2f(Slot->U, Slot->V);
-        float const Y = static_cast<float>(static_cast<double>(Scale) * Slot->Y + Sy);
-        float const X = static_cast<float>(static_cast<double>(Scale) * Slot->X + Sx);
+        float const Y = (float)((double)Scale * Slot->Y + Sy);
+        float const X = (float)((double)Scale * Slot->X + Sx);
         Win3DVertex3f(X, Y, 0.0f);
     }
 
@@ -812,7 +812,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
 
         // The scale is rounded to a float.
         float const Scale =
-            static_cast<float>(static_cast<double>(Body->RadiusScale) * Sphere->PixelScale);
+            (float)((double)Body->RadiusScale * Sphere->PixelScale);
         float const Cx = Sphere->ScreenX;
         float const Cy = Sphere->ScreenY;
         int const Lod = Body->Lod;
@@ -947,11 +947,11 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         float const SunX = Sphere->ScreenX;
         float const SunY = Sphere->ScreenY;
         float const SunZ = Sphere->ScreenZFlat;
-        double const MidX = static_cast<double>(Rect[0] + Rect[2]) * 0.5;
-        float const MidY = static_cast<float>(static_cast<double>(Rect[3] + Rect[1]) * 0.5);
+        double const MidX = (double)(Rect[0] + Rect[2]) * 0.5;
+        float const MidY = (float)((double)(Rect[3] + Rect[1]) * 0.5);
 
         // Brightness 1 - (1 - intensity)^2 (1.0 is the double DAT_005c89b8).
-        double const OneMinusIntensity = 1.0 - static_cast<double>(Sphere->Intensity);
+        double const OneMinusIntensity = 1.0 - (double)Sphere->Intensity;
         double const Brightness = 1.0 - OneMinusIntensity * OneMinusIntensity;
 
         // The pixel scale clamped to [+0x38, +0x3c]; unordered passes both.
@@ -963,24 +963,24 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
 
         // The half-size base scale * brightness * intensity argument,
         // through a float.
-        float const HalfBase = static_cast<float>(static_cast<double>(Scale) * Brightness *
-                                                  static_cast<double>(IntensityMul));
+        float const HalfBase = (float)((double)Scale * Brightness *
+                                                  (double)IntensityMul);
 
         // Fade 1; with the squared length of (mid - sun, -z) below ((r - l) * 0.1)^2 (double
         // DAT_005c7720, the limit through a float) it is length / limit; unordered keeps 1.
-        double const Dx = MidX - static_cast<double>(SunX);
-        double const Dy = static_cast<double>(MidY) - static_cast<double>(SunY);
-        double const Dz = -static_cast<double>(SunZ);
-        double const Tenth = static_cast<double>(Rect[2] - Rect[0]) * 0.1;
-        float const Limit = static_cast<float>(Tenth * Tenth);
+        double const Dx = MidX - (double)SunX;
+        double const Dy = (double)MidY - (double)SunY;
+        double const Dz = -(double)SunZ;
+        double const Tenth = (double)(Rect[2] - Rect[0]) * 0.1;
+        float const Limit = (float)(Tenth * Tenth);
         double const DistSq = (Dz * Dz + Dy * Dy) + Dx * Dx;
         float Fade = 1.0f;
-        if (DistSq < static_cast<double>(Limit))
-            Fade = static_cast<float>(DistSq / static_cast<double>(Limit));
+        if (DistSq < (double)Limit)
+            Fade = (float)(DistSq / (double)Limit);
 
         // The flare axis (mid - sun) * 3 (DAT_005d4f28), as floats.
-        float const AxisX = static_cast<float>(Dx * static_cast<double>(3.0f));
-        float const AxisY = static_cast<float>(Dy * static_cast<double>(3.0f));
+        float const AxisX = (float)(Dx * (double)3.0f);
+        float const AxisY = (float)(Dy * (double)3.0f);
 
         // No shape -> nothing drawn.
         if (*ShapeSlot == nullptr)
@@ -1000,24 +1000,24 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         {
             float const* const Elem = *It;
             Win3DColor4f(Elem[2], Elem[3], Elem[4],
-                         static_cast<float>(static_cast<double>(Fade) * Elem[5]));
-            double const Along = static_cast<double>(Elem[0]);
-            float const AlongY = static_cast<float>(static_cast<double>(AxisY) * Along);
+                         (float)((double)Fade * Elem[5]));
+            double const Along = (double)Elem[0];
+            float const AlongY = (float)((double)AxisY * Along);
             float const Cx =
-                static_cast<float>(static_cast<double>(AxisX) * Along + static_cast<double>(SunX));
+                (float)((double)AxisX * Along + (double)SunX);
             float const Cy =
-                static_cast<float>(static_cast<double>(AlongY) + static_cast<double>(SunY));
+                (float)((double)AlongY + (double)SunY);
             float const Half =
-                static_cast<float>(static_cast<double>(HalfBase) * static_cast<double>(Elem[1]));
-            float const Y0 = static_cast<float>(static_cast<double>(Cy) - Half);
-            float const X0 = static_cast<float>(static_cast<double>(Cx) - Half);
+                (float)((double)HalfBase * (double)Elem[1]);
+            float const Y0 = (float)((double)Cy - Half);
+            float const X0 = (float)((double)Cx - Half);
             Win3DTexCoord2f(0.0f, 0.0f);
             Win3DVertex3f(X0, Y0, 0.0f);
             Win3DTexCoord2f(1.0f, 0.0f);
-            float const X1 = static_cast<float>(static_cast<double>(Cx) + Half);
+            float const X1 = (float)((double)Cx + Half);
             Win3DVertex3f(X1, Y0, 0.0f);
             Win3DTexCoord2f(1.0f, 1.0f);
-            float const Y1 = static_cast<float>(static_cast<double>(Cy) + Half);
+            float const Y1 = (float)((double)Cy + Half);
             Win3DVertex3f(X1, Y1, 0.0f);
             Win3DTexCoord2f(0.0f, 1.0f);
             Win3DVertex3f(X0, Y1, 0.0f);
@@ -1032,11 +1032,11 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
     // interior slot i (+0x148), read as floats onto the FPU.
     double CoronaSlotOuter(FSunEffectBody const* Body, int Slot)
     {
-        return static_cast<double>(Body->Slots[Slot].Alpha);
+        return (double)Body->Slots[Slot].Alpha;
     }
     double CoronaSlotInner(FSunEffectBody const* Body, int Slot)
     {
-        return static_cast<double>(Body->InteriorSlots[Slot].Alpha);
+        return (double)Body->InteriorSlots[Slot].Alpha;
     }
 
     // FUN_00510990 (the third argument is never read) -- the spine's intensity, a weighted
@@ -1067,9 +1067,9 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         {
             // The base slot ftol(idx * 2) for 6, ftol(idx * 3.0) (double DAT_005db638) for 4.
             double const Scaled = (SpineCount == 6)
-                                      ? static_cast<double>(SpineIndex) + SpineIndex
-                                      : static_cast<double>(SpineIndex) * 3.0;
-            int const Base = static_cast<int>(Scaled);
+                                      ? (double)SpineIndex + SpineIndex
+                                      : (double)SpineIndex * 3.0;
+            int const Base = (int)Scaled;
             // (2 * outer(b+1) + outer(b)) + outer(b+2), b+1 and b+2
             // wrapped only above 12.
             int Plus1 = Base + 1;
@@ -1102,7 +1102,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         case 2:
         {
             // The base slot ftol(idx * 6.0) (double DAT_005db630).
-            int const Base = static_cast<int>(static_cast<double>(SpineIndex) * 6.0);
+            int const Base = (int)((double)SpineIndex * 6.0);
             // b-1 wrapped below 1, b+1 and b+2 wrapped above 12 (the
             // unwrapped b-1 and b+1 are kept for the inner sum).
             int const Minus1Raw = Base - 1;
@@ -1193,7 +1193,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // Element count (+8 - +4) / 0x2c, 0 when +4 is null.
         int Count = 0;
         if (Spines->SpineBegin != nullptr)
-            Count = static_cast<int>(Spines->SpineEnd - Spines->SpineBegin) / 0x2c;
+            Count = (int)(Spines->SpineEnd - Spines->SpineBegin) / 0x2c;
 
         // The shape's texture (FUN_00425640, frame 0) bound, Begin(8) --
         // before the count test, so End always follows.
@@ -1490,62 +1490,62 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
                 {
                     if (Reader.is_value("radius"))
                     {
-                        this->Radius = Reader.get_value_float(0);
+                        Radius = Reader.get_value_float(0);
                     }
                     else if (bStarGlow == 0 && Reader.is_value("star_glow"))
                     {
                         // FUN_0050c950; loaded when it returns 0.
-                        bStarGlow = static_cast<unsigned char>(
-                            this->StarGlow->LoadFromIni(IniPath, Reader.get_value_string()) == 0);
+                        bStarGlow = (unsigned char)(
+                            StarGlow->LoadFromIni(IniPath, Reader.get_value_string()) == 0);
                     }
                     else if (Reader.is_value("star_center"))
                     {
                         // The old +0x0c freed when set, a new 0x50 record
                         // (the inline ctor, or 0 when new fails) into +0x0c, FUN_0050c950 on
                         // whatever +0x0c holds; a non-zero result frees it and zeroes +0x0c.
-                        if (this->StarCenter != nullptr)
-                            operator delete(this->StarCenter);
+                        if (StarCenter != nullptr)
+                            operator delete(StarCenter);
                         FStarGlowDesc* Center = static_cast<FStarGlowDesc*>(operator new(0x50));
                         if (Center != nullptr)
                             Center->InitDefaults(0);
-                        this->StarCenter = Center;
-                        if (this->StarCenter->LoadFromIni(IniPath, Reader.get_value_string()) != 0)
+                        StarCenter = Center;
+                        if (StarCenter->LoadFromIni(IniPath, Reader.get_value_string()) != 0)
                         {
-                            operator delete(this->StarCenter);
-                            this->StarCenter = nullptr;
+                            operator delete(StarCenter);
+                            StarCenter = nullptr;
                         }
                     }
                     else if (bLensFlare == 0 && Reader.is_value("lens_flare"))
                     {
                         // FUN_0050f3a0
-                        bLensFlare = static_cast<unsigned char>(
-                            this->LensFlare->LensFlareLoadFromIni(IniPath, Reader.get_value_string()) == 0);
+                        bLensFlare = (unsigned char)(
+                            LensFlare->LensFlareLoadFromIni(IniPath, Reader.get_value_string()) == 0);
                     }
                     else if (bLensGlow == 0 && Reader.is_value("lens_glow"))
                     {
                         // FUN_0050d420
-                        bLensGlow = static_cast<unsigned char>(
-                            this->SunBody->LensGlowLoadFromIni(IniPath, Reader.get_value_string()) == 0);
+                        bLensGlow = (unsigned char)(
+                            SunBody->LensGlowLoadFromIni(IniPath, Reader.get_value_string()) == 0);
                     }
                     else if (bSpines == 0 && Reader.is_value("spines"))
                     {
                         // FUN_0050fba0
-                        bSpines = static_cast<unsigned char>(
-                            this->Spines->SpinesLoadFromIni(IniPath, Reader.get_value_string()) == 0);
+                        bSpines = (unsigned char)(
+                            Spines->SpinesLoadFromIni(IniPath, Reader.get_value_string()) == 0);
                     }
                     else if (Reader.is_value("intensity_fade_in"))
                     {
                         // Exactly 0.0 (DAT_005c8ba8) -> 1e-7f.
-                        this->IntensityFadeIn = Reader.get_value_float(0);
-                        if (this->IntensityFadeIn == 0.0f)
-                            this->IntensityFadeIn = kTinyFade;
+                        IntensityFadeIn = Reader.get_value_float(0);
+                        if (IntensityFadeIn == 0.0f)
+                            IntensityFadeIn = kTinyFade;
                     }
                     else if (Reader.is_value("intensity_fade_out"))
                     {
                         // The same on +0x24.
-                        this->IntensityFadeOut = Reader.get_value_float(0);
-                        if (this->IntensityFadeOut == 0.0f)
-                            this->IntensityFadeOut = kTinyFade;
+                        IntensityFadeOut = Reader.get_value_float(0);
+                        if (IntensityFadeOut == 0.0f)
+                            IntensityFadeOut = kTinyFade;
                     }
                     else if (Reader.is_value("zone_occlusion_fade_in"))
                     {
@@ -1559,9 +1559,9 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
 #else
                         // Retail quirk: the value goes into +0x20 (the intensity fade-in), then
                         // +0x28 is tested for 0 and only then gets 1e-7f.
-                        this->IntensityFadeIn = Reader.get_value_float(0);
-                        if (this->ZoneOcclusionFadeIn == 0.0f)
-                            this->ZoneOcclusionFadeIn = kTinyFade;
+                        IntensityFadeIn = Reader.get_value_float(0);
+                        if (ZoneOcclusionFadeIn == 0.0f)
+                            ZoneOcclusionFadeIn = kTinyFade;
 #endif
                     }
                     else if (Reader.is_value("zone_occlusion_fade_out"))
@@ -1573,9 +1573,9 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
                             this->ZoneOcclusionFadeOut = kTinyFade;
 #else
                         // Likewise into +0x24, testing +0x2c.
-                        this->IntensityFadeOut = Reader.get_value_float(0);
-                        if (this->ZoneOcclusionFadeOut == 0.0f)
-                            this->ZoneOcclusionFadeOut = kTinyFade;
+                        IntensityFadeOut = Reader.get_value_float(0);
+                        if (ZoneOcclusionFadeOut == 0.0f)
+                            ZoneOcclusionFadeOut = kTinyFade;
 #endif
                     }
                 }
@@ -1583,7 +1583,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         }
 
         // FUN_0050d930 on every path.
-        this->SunBody->BakeCorona();
+        SunBody->BakeCorona();
         return Result;
     }
 
@@ -1591,15 +1591,15 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
     {
         // LAB_00511690 — Dt is stored at +0x60. No `this` test.
         this->Dt = Dt;
-        float const Target = 1.0f - this->CoronaOcclusion;
-        this->Intensity = ApproachFloat(this->Intensity, Target, Dt / this->IntensityFadeIn,
-                                        Dt / this->IntensityFadeOut);
+        float const Target = 1.0f - CoronaOcclusion;
+        Intensity = ApproachFloat(Intensity, Target, Dt / IntensityFadeIn,
+                                        Dt / IntensityFadeOut);
         // StarGlow, read without a null test (FUN_00512660).
-        ResolveGlowDescShape(this->StarGlow);
+        ResolveGlowDescShape(StarGlow);
         // Then StarCenter, only when it exists (the inlined FUN_00420690 / FUN_004206c0 find on
         // the same DB).
-        if (this->StarCenter != nullptr)
-            ResolveGlowDescShape(this->StarCenter);
+        if (StarCenter != nullptr)
+            ResolveGlowDescShape(StarCenter);
     }
 
     void FStarSphere::DrawBillboard(FSpaceCamera* Cam, float A, float B)
@@ -1624,22 +1624,22 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         Win3DApplyCamera(Camera);
 
         // The owner's position.
-        float const* const OwnerPos = (float const*)&this->Owner->get_position();
+        float const* const OwnerPos = (float const*)&Owner->get_position();
         Vector Pos = {OwnerPos[0], OwnerPos[1], OwnerPos[2]};
 
         // The unit direction from the camera. The z difference is stored as a float and squared
         // against its stored copy; the others
         // stay on the FPU.
         const Vector* const CamPos = Camera->GetPosition();
-        double const Dx = static_cast<double>(Pos.x) - CamPos->x;
-        double const Dy = static_cast<double>(Pos.y) - CamPos->y;
-        double const DzExt = static_cast<double>(Pos.z) - CamPos->z;
-        float const DzF = static_cast<float>(DzExt);
+        double const Dx = (double)Pos.x - CamPos->x;
+        double const Dy = (double)Pos.y - CamPos->y;
+        double const DzExt = (double)Pos.z - CamPos->z;
+        float const DzF = (float)DzExt;
         double const SumSq = DzExt * DzF + Dy * Dy + Dx * Dx;
-        float const InvLen = static_cast<float>(1.0 / sqrt(SumSq));
-        float const DirX = static_cast<float>(Dx * InvLen);
-        float const DirY = static_cast<float>(Dy * InvLen);
-        float const DirZ = static_cast<float>(static_cast<double>(DzF) * InvLen);
+        float const InvLen = (float)(1.0 / sqrt(SumSq));
+        float const DirX = (float)(Dx * InvLen);
+        float const DirY = (float)(Dy * InvLen);
+        float const DirZ = (float)((double)DzF * InvLen);
 
         // R = Dir x (m[1], m[4], m[7]) of the camera orientation,
         // normalised; the z term stays on the FPU through the length.
@@ -1647,37 +1647,37 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         double const M1 = M->E[0][1];
         double const M4 = M->E[1][1];
         double const M7 = M->E[2][1];
-        float const RxRaw = static_cast<float>(DirY * M7 - M4 * DirZ);
-        float const RyRaw = static_cast<float>(DirZ * M1 - M7 * DirX);
+        float const RxRaw = (float)(DirY * M7 - M4 * DirZ);
+        float const RyRaw = (float)(DirZ * M1 - M7 * DirX);
         double const RzExt = M4 * DirX - DirY * M1;
-        double const SumR = RzExt * RzExt + static_cast<double>(RyRaw) * RyRaw +
-                            static_cast<double>(RxRaw) * RxRaw;
+        double const SumR = RzExt * RzExt + (double)RyRaw * RyRaw +
+                            (double)RxRaw * RxRaw;
         double const InvR = 1.0 / sqrt(SumR);
         Vector Right;
-        Right.x = static_cast<float>(RxRaw * InvR);
-        Right.y = static_cast<float>(RyRaw * InvR);
-        Right.z = static_cast<float>(RzExt * InvR);
+        Right.x = (float)(RxRaw * InvR);
+        Right.y = (float)(RyRaw * InvR);
+        Right.z = (float)(RzExt * InvR);
 
         // U = R x Dir.
         Vector Up;
-        Up.x = static_cast<float>(static_cast<double>(Right.y) * DirZ -
-                                   static_cast<double>(Right.z) * DirY);
-        Up.y = static_cast<float>(static_cast<double>(Right.z) * DirX -
-                                   static_cast<double>(DirZ) * Right.x);
-        Up.z = static_cast<float>(static_cast<double>(DirY) * Right.x -
-                                   static_cast<double>(Right.y) * DirX);
+        Up.x = (float)((double)Right.y * DirZ -
+                                   (double)Right.z * DirY);
+        Up.y = (float)((double)Right.z * DirX -
+                                   (double)DirZ * Right.x);
+        Up.z = (float)((double)DirY * Right.x -
+                                   (double)Right.y * DirX);
 
         // The quad scale is Radius * B.
-        float const Scale = static_cast<float>(static_cast<double>(this->Radius) * B);
+        float const Scale = (float)((double)Radius * B);
 
         // FUN_0050cd50 on the star_glow -- U is its 2nd vector argument, R its 3rd, which is the
         // port's (Right = R, Up = U) naming. No null test on the star_glow.
-        StarGlowDrawBillboard(this->StarGlow, &Pos, Scale, &Right, &Up, A);
+        StarGlowDrawBillboard(StarGlow, &Pos, Scale, &Right, &Up, A);
         // The star_center when present, with A * A.
-        if (this->StarCenter != nullptr)
+        if (StarCenter != nullptr)
         {
-            float const AlphaSq = static_cast<float>(static_cast<double>(A) * A);
-            StarGlowDrawBillboard(this->StarCenter, &Pos, Scale, &Right, &Up, AlphaSq);
+            float const AlphaSq = (float)((double)A * A);
+            StarGlowDrawBillboard(StarCenter, &Pos, Scale, &Right, &Up, AlphaSq);
         }
 
         // Near / far back, the camera applied, then the states back.
@@ -1720,28 +1720,28 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // steps Dt/+0x28 and clamps when the difference < target. The sum is compared
         // unrounded.
         double const ZoneTarget = ZoneOcclusionFactor(Cam);
-        if (ZoneTarget > this->ZoneOcclusion)
+        if (ZoneTarget > ZoneOcclusion)
         {
             double const Next =
-                static_cast<double>(this->Dt) / this->ZoneOcclusionFadeOut + this->ZoneOcclusion;
-            this->ZoneOcclusion = static_cast<float>(Next);
+                (double)this->Dt / ZoneOcclusionFadeOut + ZoneOcclusion;
+            ZoneOcclusion = (float)Next;
             if (Next > ZoneTarget)
-                this->ZoneOcclusion = static_cast<float>(ZoneTarget);
+                ZoneOcclusion = (float)ZoneTarget;
         }
-        else if (ZoneTarget < this->ZoneOcclusion)
+        else if (ZoneTarget < ZoneOcclusion)
         {
             double const Next =
-                this->ZoneOcclusion - static_cast<double>(this->Dt) / this->ZoneOcclusionFadeIn;
-            this->ZoneOcclusion = static_cast<float>(Next);
+                ZoneOcclusion - (double)this->Dt / ZoneOcclusionFadeIn;
+            ZoneOcclusion = (float)Next;
             if (Next < ZoneTarget)
-                this->ZoneOcclusion = static_cast<float>(ZoneTarget);
+                ZoneOcclusion = (float)ZoneTarget;
         }
         // Only an ordered +0x34 < 1 goes on.
-        if (!(this->ZoneOcclusion < 1.0f))
+        if (!(ZoneOcclusion < 1.0f))
             return;
 
         // DAT_00675198 = 0.
-        float const* const OwnerPos = OwnerGetWorldPos(this->Owner);
+        float const* const OwnerPos = OwnerGetWorldPos(Owner);
         Vector LocalPos;
         LocalPos = {OwnerPos[0], OwnerPos[1], OwnerPos[2]};
         float const Radius = this->Radius;
@@ -1755,21 +1755,21 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
             G_SunRayMath = Acquire3DMathEngine();
         Vector ViewPos;
         G_SunRayMath->TransformXform(ViewPos, *View, LocalPos);
-        this->WorldPos = ViewPos;
+        WorldPos = ViewPos;
 
         // 1.0 is the double DAT_005c89b8.
-        this->CoronaOcclusion =
-            static_cast<float>(1.0 - static_cast<double>(SunBodyComputeCoronaFactor(this->SunBody)));
+        CoronaOcclusion =
+            (float)(1.0 - (double)SunBodyComputeCoronaFactor(SunBody));
 
         // Project takes the untransformed position, not +0x68.
-        FSunEffectBody* const Body = this->SunBody;
-        if (static_cast<unsigned char>(Camera->Project(&this->ScreenX, &this->ScreenY,
-                                                       &this->ScreenDepth, &LocalPos)) == 0)
+        FSunEffectBody* const Body = SunBody;
+        if ((unsigned char)Camera->Project(&this->ScreenX, &this->ScreenY,
+                                                       &ScreenDepth, &LocalPos) == 0)
         {
             // Off screen. Only an ordered +0x38 < 1 goes on; then every
             // corona slot goes through FUN_00512460(1.0, Dt/+0x2e8, Dt/+0x2ec, 1.0), both steps
             // spilled to float, and the Draw returns.
-            if (!(this->CoronaOcclusion < 1.0f))
+            if (!(CoronaOcclusion < 1.0f))
                 return;
             float const StepUp = this->Dt / Body->GlowFadeIn;
             float const StepDown = this->Dt / Body->GlowFadeOut;
@@ -1781,25 +1781,25 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         }
 
         // Depth < 0.1f (DAT_005d3ee0; ordered) becomes 0.1f.
-        this->ScreenZFlat = 0.0f;
-        if (this->ScreenDepth < 0.1f)
-            this->ScreenDepth = 0.1f;
+        ScreenZFlat = 0.0f;
+        if (ScreenDepth < 0.1f)
+            ScreenDepth = 0.1f;
 
         // XScaleOverNear is called first and rounded to a float.
-        float const XScale = static_cast<float>(Camera->GetXScaleOverNear());
+        float const XScale = (float)Camera->GetXScaleOverNear();
         double const ZNear = Camera->GetZNear();
-        this->PixelScale = static_cast<float>(
-            (ZNear * XScale) * (static_cast<double>(Radius) / this->ScreenDepth));
+        PixelScale = (float)(
+            (ZNear * XScale) * ((double)Radius / ScreenDepth));
 
         // Viewport W = r - l + 1, H = b - t + 1; FUN_004221f0(l, r, b, t, -1.0f, 0.0f).
         int const* const Vp = Camera->GetViewport();
         int const Width = Vp[2] - Vp[0] + 1;
         int const Height = Vp[3] - Vp[1] + 1;
-        Win3DSetProjection(static_cast<float>(Vp[0]), static_cast<float>(Vp[2]),
-                           static_cast<float>(Vp[3]), static_cast<float>(Vp[1]), -1.0f, 0.0f);
+        Win3DSetProjection((float)Vp[0], (float)Vp[2],
+                           (float)Vp[3], (float)Vp[1], -1.0f, 0.0f);
 
         // View z >= 0 returns; less or unordered go on.
-        if (this->WorldPos.z >= 0.0f)
+        if (WorldPos.z >= 0.0f)
             return;
 
         float const ScreenX = this->ScreenX;
@@ -1809,15 +1809,15 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // the unrounded value, and only an ordered R < 50 becomes 50. On screen = X > -R,
         // W + R > X, Y > -R, H + R > Y, each an ordered "greater".
         double const BodyExtent =
-            static_cast<double>(Body->RadiusScale) * this->PixelScale * 2.0;
-        float BodyR = static_cast<float>(BodyExtent);
+            (double)Body->RadiusScale * PixelScale * 2.0;
+        float BodyR = (float)BodyExtent;
         if (BodyExtent < 50.0)
             BodyR = 50.0f;
         float const BodyNegR = -BodyR;
         bool const bBodyOnScreen = ScreenX > BodyNegR &&
-                                   static_cast<double>(Width) + BodyR > ScreenX &&
+                                   (double)Width + BodyR > ScreenX &&
                                    ScreenY > BodyNegR &&
-                                   static_cast<double>(Height) + BodyR > ScreenY;
+                                   (double)Height + BodyR > ScreenY;
 
         // The largest Length over the Spines (+0x1c) element array
         // (begin +0x04, end +0x08, stride 0x2c), walked while begin is non-null and the index
@@ -1827,12 +1827,12 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
  = 0.0;
         for (unsigned Index = 0;; ++Index)
         {
-            unsigned char* const Begin = this->Spines->SpineBegin;
+            unsigned char* const Begin = Spines->SpineBegin;
             if (Begin == nullptr)
                 break;
-            unsigned char* const End = this->Spines->SpineEnd;
-            int const Count = static_cast<int>((End - Begin) / 0x2c);
-            if (Index >= static_cast<unsigned>(Count))
+            unsigned char* const End = Spines->SpineEnd;
+            int const Count = (int)((End - Begin) / 0x2c);
+            if (Index >= (unsigned)Count)
                 break;
             double const Value = reinterpret_cast<FStarSpine*>(Begin + Index * 0x2c)->Length;
             if (!(SpinesMax > Value))
@@ -1840,12 +1840,12 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         }
 
         // The same four tests with R2 = float(max * +0x88).
-        float const SpinesR = static_cast<float>(SpinesMax * this->PixelScale);
+        float const SpinesR = (float)(SpinesMax * PixelScale);
         float const SpinesNegR = -SpinesR;
         bool const bSpinesOnScreen = ScreenX > SpinesNegR &&
-                                     static_cast<double>(Width) + SpinesR > ScreenX &&
+                                     (double)Width + SpinesR > ScreenX &&
                                      ScreenY > SpinesNegR &&
-                                     static_cast<double>(Height) + SpinesR > ScreenY;
+                                     (double)Height + SpinesR > ScreenY;
 
         if (bBodyOnScreen)
         {
@@ -1857,7 +1857,7 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
             // Neither on screen. Only an ordered +0x38 < 1 goes on;
             // the corona slots fade toward 0 with 5.0f (DAT_005d8464) / +0x2e8 up and
             // 5.0f / +0x2ec down, both kept on the FPU, and the Draw returns without drawing.
-            if (!(this->CoronaOcclusion < 1.0f))
+            if (!(CoronaOcclusion < 1.0f))
                 return;
             double const StepUp = 5.0 / Body->GlowFadeIn;
             double const StepDown = 5.0 / Body->GlowFadeOut;
@@ -1869,11 +1869,11 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
             // Only the spines on screen. When +0x38 < 1 (ordered) the same fade with Dt/+0x2e8
             // (spilled to float) up and Dt/+0x2ec
             // (kept on the FPU) down; then the draw.
-            if (this->CoronaOcclusion < 1.0f)
+            if (CoronaOcclusion < 1.0f)
             {
                 float const StepUp = this->Dt / Body->GlowFadeIn;
                 double const StepDown =
-                    static_cast<double>(this->Dt) / Body->GlowFadeOut;
+                    (double)this->Dt / Body->GlowFadeOut;
                 FadeCoronaSlotsToZero(Body, StepUp, StepDown);
             }
         }
@@ -1886,11 +1886,11 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // Spines on screen and DAT_00613471 -> FUN_00510160(Cam, this,
         // 1 - +0x34).
         if (bSpinesOnScreen && G_StarSpinesEnabled != 0)
-            SpinesDraw(this->Spines, Cam, this, 1.0f - this->ZoneOcclusion);
+            SpinesDraw(Spines, Cam, this, 1.0f - ZoneOcclusion);
         // Body on screen and DAT_00613472 -> FUN_0050e6f0(Cam, this,
         // 1 - +0x34). The port's SunBodyDrawCorona takes no camera argument.
         if (bBodyOnScreen && G_StarCoronaDrawEnabled != 0)
-            SunBodyDrawCorona(Body, this, 1.0f - this->ZoneOcclusion);
+            SunBodyDrawCorona(Body, this, 1.0f - ZoneOcclusion);
 
         // FUN_00421dd0(0xb71), FUN_00421dd0(0xb44),
         // FUN_00421ed0(0xbe2), FUN_00422950(Cam).
@@ -1910,12 +1910,12 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // The dt argument becomes float((1.0 - +0x34) * dt); only a product with +0x64 strictly
         // above 0 goes on. The stored value
         // (without +0x64) is what the flare receives.
-        double const FadedExt = (1.0 - this->ZoneOcclusion) * Dt;
-        float const Faded = static_cast<float>(FadedExt);
-        if (!(FadedExt * this->Intensity > 0.0))
+        double const FadedExt = (1.0 - ZoneOcclusion) * Dt;
+        float const Faded = (float)FadedExt;
+        if (!(FadedExt * Intensity > 0.0))
             return;
         // Only an ordered +0x70 < 0 goes on.
-        if (!(this->WorldPos.z < 0.0f))
+        if (!(WorldPos.z < 0.0f))
             return;
 
         // Enable 0xbe2, blend (5, 2), Disable 0xb44, Disable 0xb71.
@@ -1928,12 +1928,12 @@ float FStarSphere::ZoneOcclusionFactor(void* Cam)
         // right, bottom, top, -1.0f, 0).
         ICamera* const Camera = Cam;
         int const* const Vp = Camera->GetViewport();
-        Win3DSetProjection(static_cast<float>(Vp[0]), static_cast<float>(Vp[2]),
-                           static_cast<float>(Vp[3]), static_cast<float>(Vp[1]), -1.0f, 0.0f);
+        Win3DSetProjection((float)Vp[0], (float)Vp[2],
+                           (float)Vp[3], (float)Vp[1], -1.0f, 0.0f);
 
         // DAT_00613473 -> FUN_0050f850 on the lens flare.
         if (G_StarLensFlareEnabled != 0)
-            LensFlareDraw(this->LensFlare, Camera, this, Faded);
+            LensFlareDraw(LensFlare, Camera, this, Faded);
 
         // Enable 0xb71, Enable 0xb44, Disable 0xbe2, FUN_00422950(camera).
         Win3DEnable(kWin3DDepthTest);
@@ -2237,7 +2237,7 @@ int FSunEffectBody::LensGlowLoadFromIni(char const* IniPath, char const* Nicknam
             else if (Reader.is_value("max_LOD"))
             {
                 MaxLod =
-                    static_cast<unsigned>(Reader.get_value_float(0));
+                    (unsigned)Reader.get_value_float(0);
             }
         }
         break;
@@ -2307,7 +2307,7 @@ static void FlarePushBead(FStarFxChild40* Flare, float const Values[6])
     float** Cap = Flare->BeadCapacity;
     if (End == Cap)
     {
-        int const OldCount = (Begin != nullptr) ? static_cast<int>(End - Begin) : 0;
+        int const OldCount = (Begin != nullptr) ? (int)(End - Begin) : 0;
         int const NewCap = OldCount > 0 ? OldCount * 2 : 4;
         float** NewBegin = static_cast<float**>(operator new(sizeof(float*) * NewCap));
         if (NewBegin == nullptr)
@@ -2341,15 +2341,15 @@ static void SpinesPushElem(FStarFxChild40* Spines, float const Elem[11])
     int const Stride = 0x2c;
     if (End == Cap)
     {
-        int const OldBytes = (Begin != nullptr) ? static_cast<int>(End - Begin) : 0;
+        int const OldBytes = (Begin != nullptr) ? (int)(End - Begin) : 0;
         int const OldCount = OldBytes / Stride;
         int const NewCap = OldCount > 0 ? OldCount * 2 : 4;
         unsigned char* NewBegin =
-            static_cast<unsigned char*>(operator new(static_cast<size_t>(NewCap * Stride)));
+            static_cast<unsigned char*>(operator new((size_t)(NewCap * Stride)));
         if (NewBegin == nullptr)
             return;
         if (Begin != nullptr && OldBytes > 0)
-            memcpy(NewBegin, Begin, static_cast<size_t>(OldBytes));
+            memcpy(NewBegin, Begin, (size_t)OldBytes);
         if (Begin != nullptr)
             operator delete(Begin);
         Begin = NewBegin;
@@ -2438,7 +2438,7 @@ int FStarFxChild40::LensFlareLoadFromIni(char const* IniPath, char const* Nickna
         float** End = BeadEnd;
         if (Begin != nullptr && End != nullptr && End > Begin)
         {
-            int const Count = static_cast<int>(End - Begin);
+            int const Count = (int)(End - Begin);
             if (Count > 1)
             {
                 std::sort(Begin, End, [](float* A, float* B) -> bool {
@@ -2530,10 +2530,10 @@ int FStarFxChild40::SpinesLoadFromIni(char const* IniPath, char const* Nickname)
     unsigned char* End = SpineEnd;
     int Count = 0;
     if (Begin != nullptr)
-        Count = static_cast<int>(End - Begin) / 0x2c;
+        Count = (int)(End - Begin) / 0x2c;
     if (Count > 0)
     {
-        float const Step = (kPi * 2.0f) / static_cast<float>(Count);
+        float const Step = (kPi * 2.0f) / (float)Count;
         float Angle = 0.0f;
         for (int I = 0; I < Count; ++I)
         {
@@ -2565,7 +2565,7 @@ int FSunEffectBody::BakeCorona()
     Centre->Y = 0.0f;
     for (int I = 1; I < 13; ++I)
     {
-        float const Angle = static_cast<float>(I - 1) * 0.5235987901687622f; // pi/6
+        float const Angle = (float)(I - 1) * 0.5235987901687622f; // pi/6
         float const C = cosf(Angle);
         float const S = sinf(Angle);
         FSunCoronaSlot* const Rim = &Slots[I];
@@ -2663,8 +2663,8 @@ FStarSphere::FStarSphere(IObjInspect* InOwner)
     {
         int const MaxLod = SunBody->MaxLod;
         double const Scaled =
-            (1.0 - static_cast<double>(G_SunEffectQuality)) * static_cast<double>(MaxLod) + 0.5;
-        SunBody->LodReduction = static_cast<int>(Scaled);
+            (1.0 - (double)G_SunEffectQuality) * (double)MaxLod + 0.5;
+        SunBody->LodReduction = (int)Scaled;
     }
 }
 

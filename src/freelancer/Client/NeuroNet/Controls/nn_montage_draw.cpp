@@ -75,7 +75,7 @@ void LoadButtonMontage()
                 int TilesPerRow = 4;
                 if (Size > 0)
                     TilesPerRow = 0x100 / Size;
-                Step = static_cast<float>(1.0 / static_cast<double>(TilesPerRow));
+                Step = (float)(1.0 / (double)TilesPerRow);
                 U = 0.0f;
                 V = 0.0f;
             }
@@ -123,14 +123,14 @@ void LoadButtonMontage()
 
                 // The rounded sum is stored, the unrounded one tested against 0.99f
                 // (DAT_005e1518); only an ordered > moves to the next row.
-                double const NextU = static_cast<double>(Step) + static_cast<double>(U);
-                U = static_cast<float>(NextU);
-                if (NextU > static_cast<double>(0.99f))
+                double const NextU = (double)Step + (double)U;
+                U = (float)NextU;
+                if (NextU > (double)0.99f)
                 {
                     U = 0.0f;
-                    double const NextV = static_cast<double>(Step) + static_cast<double>(V);
-                    V = static_cast<float>(NextV);
-                    if (NextV > static_cast<double>(0.99f))
+                    double const NextV = (double)Step + (double)V;
+                    V = (float)NextV;
+                    if (NextV > (double)0.99f)
                         V = 0.0f;
                 }
             }
@@ -144,7 +144,7 @@ FButtonMontageTile* FindButtonMontageTile(std::string Name)
     if (!G_bButtonMontageLoaded)
         LoadButtonMontage();
 
-    int const Count = static_cast<int>(G_ButtonMontageTiles.size());
+    int const Count = (int)G_ButtonMontageTiles.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         // DACOM stricmp(entry, Name); a null string buffer reads as "".
@@ -174,13 +174,13 @@ bool NnMontageDrawTileAt(FButtonMontageTile const* Tile, float const* Position,
     unsigned long Frame[5];
     DALib::g_TextureLib->GetTextureFrame(Tile->Shape->Texture, 0, Frame);
 
-    double const Inset = static_cast<double>(0.00390625f);   // DAT_005d748c
-    float const Low0 = static_cast<float>(static_cast<double>(Tile->U) + Inset);
-    float const Low1 = static_cast<float>(static_cast<double>(Tile->V) + Inset);
-    float const High0 = static_cast<float>(
-        static_cast<double>(Tile->Step) + static_cast<double>(Tile->U) - Inset);
-    float const High1 = static_cast<float>(
-        static_cast<double>(Tile->Step) + static_cast<double>(Tile->V) - Inset);
+    double const Inset = (double)0.00390625f;   // DAT_005d748c
+    float const Low0 = (float)((double)Tile->U + Inset);
+    float const Low1 = (float)((double)Tile->V + Inset);
+    float const High0 = (float)(
+        (double)Tile->Step + (double)Tile->U - Inset);
+    float const High1 = (float)(
+        (double)Tile->Step + (double)Tile->V - Inset);
     float Rect[4];
     bool bRect = true;
     switch (Mode)

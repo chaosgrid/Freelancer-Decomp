@@ -53,7 +53,7 @@ namespace
         Desc->shareMode = FILE_SHARE_READ;
         Desc->creation = OPEN_EXISTING;
         Desc->flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        Desc->findHandle = 0xffffffffu;
+        Desc->findHandle = 0xffffffff;
     }
 
     // DAT_0067dcf4 -- the Win3D model cache. Constructed empty by the static initializer
@@ -158,16 +158,16 @@ bool FMeshHolder::Load(char const* Path, char const* AuxPath)
     Desc.shareMode = FILE_SHARE_READ;
     Desc.creation = OPEN_EXISTING;
     Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.findHandle = 0xffffffffu;
+    Desc.findHandle = 0xffffffff;
 
     IFileSystem* FsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)
             ->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), reinterpret_cast<void**>(&FsOut)) == 0)
     {
         if (Path != nullptr)
-            MaterialEntry = Archetype::ResolveMaterialEntry(Path, true, 0xffffffffu);
+            MaterialEntry = Archetype::ResolveMaterialEntry(Path, true, 0xffffffff);
         if (AuxPath != nullptr)
-            AuxMaterialEntry = Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffffu);
+            AuxMaterialEntry = Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffff);
 
         long Handle = -1;
         bOk = Archetype::Load(FsOut, &Handle, nullptr);
@@ -197,9 +197,9 @@ void FMeshHolder::SetMaterials(char const* Path, char const* AuxPath)
 {
     // FUN_00420f30.
     if (Path != nullptr)
-        MaterialEntry = Archetype::ResolveMaterialEntry(Path, true, 0xffffffffu);
+        MaterialEntry = Archetype::ResolveMaterialEntry(Path, true, 0xffffffff);
     if (AuxPath != nullptr)
-        AuxMaterialEntry = Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffffu);
+        AuxMaterialEntry = Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffff);
 }
 
 bool FMeshHolder::BindInstance(ArchetypeIndex ArchHandle)
@@ -391,9 +391,9 @@ bool Win3DModelCachePreload(char const* Path, char const* AuxPath)
         // FUN_0041ade0 reads the mesh's own materials from the file system already open;
         // FUN_0041aa50 takes AuxPath as is.
         Archetype::FCliMaterialEntry* const Material =
-            Archetype::ResolveMaterialEntryFromFs(Filesys, Path, true, 0xffffffffu);
+            Archetype::ResolveMaterialEntryFromFs(Filesys, Path, true, 0xffffffff);
         Archetype::FCliMaterialEntry* const AuxMaterial =
-            Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffffu);
+            Archetype::ResolveMaterialEntry(AuxPath, true, 0xffffffff);
 
         long LoadedHandle = -1;
         int AnimIndex = -1;

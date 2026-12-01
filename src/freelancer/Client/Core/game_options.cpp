@@ -117,7 +117,7 @@ const FGameOptionDesc GGameOptionDescs[] =
     {0x45, "COPY_TO_DYN_VB",                    1, 1},
 };
 
-const int GGameOptionDescCount = static_cast<int>(sizeof(GGameOptionDescs) / sizeof(GGameOptionDescs[0]));
+const int GGameOptionDescCount = (int)(sizeof(GGameOptionDescs) / sizeof(GGameOptionDescs[0]));
 
 // Retail's loop bound is a byte count: 0x470 over 0x10-byte records, so exactly 71 rows.
 static_assert(sizeof(GGameOptionDescs) / sizeof(GGameOptionDescs[0]) == 0x470 / 0x10,

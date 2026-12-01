@@ -83,8 +83,8 @@ namespace
         {
             unsigned char Flags = 0;
             GetPlayerVisitFlagsRetail(Item->Id, &Flags, 0, 0); // FUN_004c4da0
-            Item->Visit = static_cast<unsigned char>(Item->Visit | Flags);
-            Item->bShown = static_cast<unsigned char>(Item->Visit & kVisitShown);
+            Item->Visit = (unsigned char)(Item->Visit | Flags);
+            Item->bShown = (unsigned char)(Item->Visit & kVisitShown);
             if (Map.bDebugShowAll != 0)
                 Item->bShown = 1;
         }
@@ -92,7 +92,7 @@ namespace
         int const IdsInfo = Item->IdsInfo;
         unsigned char Visit = 0;
         GetPlayerVisitFlagsRetail(Item->Id, &Visit, 0, 0);
-        Visit = static_cast<unsigned char>(Visit | Item->Visit);
+        Visit = (unsigned char)(Visit | Item->Visit);
         Map.ShowInfoCard(IdsName, IdsInfo, Visit, Map.ObjectBaseId(Item->Id)); // FUN_004978c0
     }
 
@@ -100,18 +100,18 @@ namespace
     // the named-info zone at the last click (ClickMapPos, unscaled), its card; false when none.
     bool ShowZoneInfoCard(NeuroNetNavMap& Map)
     {
-        double const InvScale = 1.0 / static_cast<double>(Map.SystemScale);
+        double const InvScale = 1.0 / (double)Map.SystemScale;
         Vector Pos;
-        Pos.x = static_cast<float>(InvScale * static_cast<double>(Map.ClickMapPos.x));
-        Pos.y = static_cast<float>(InvScale * static_cast<double>(Map.ClickMapPos.y));
-        Pos.z = static_cast<float>(InvScale * static_cast<double>(Map.ClickMapPos.z));
+        Pos.x = (float)(InvScale * (double)Map.ClickMapPos.x);
+        Pos.y = (float)(InvScale * (double)Map.ClickMapPos.y);
+        Pos.z = (float)(InvScale * (double)Map.ClickMapPos.z);
         Universe::IZone const* const Zone =
             NavMapZoneAt(Map.CurrentSystem, &Pos.x, 0, 1, Map.bDebugShowAll); // FUN_004a1b50
         if (Zone == nullptr)
             return false;
         unsigned char Visit = 0;
         GetPlayerVisitFlagsRetail(Zone->GetId(), &Visit, 1, 0);
-        Visit = static_cast<unsigned char>(Visit | Zone->GetVisit());
+        Visit = (unsigned char)(Visit | Zone->GetVisit());
         // The arguments are built right to left: 0, the visit bits, slot 0x88 (ids_info), then
         // slot 0x84 (ids_name).
         int const IdsInfo = Zone->GetIdsInfo();
@@ -149,13 +149,13 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // The two scroll bars; any other sender is a click.
         if (A == reinterpret_cast<uintptr_t>(ObjectiveScroll))
         {
-            ObjectiveFirstRow = static_cast<int>(B);
+            ObjectiveFirstRow = (int)B;
             RefreshObjectives(); // FUN_0049f7a0
             return 1;
         }
         if (A == reinterpret_cast<uintptr_t>(BaseListScroll))
         {
-            BaseListFirstRow = static_cast<int>(B);
+            BaseListFirstRow = (int)B;
             RefreshBaseList(); // FUN_004a2930
             return 1;
         }
@@ -236,11 +236,11 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         {
             ClickMapPos = Item->Position;
         }
-        double const InvScale = 1.0 / static_cast<double>(SystemScale);
+        double const InvScale = 1.0 / (double)SystemScale;
         Vector Pos;
-        Pos.x = static_cast<float>(static_cast<double>(ClickMapPos.x) * InvScale);
-        Pos.y = static_cast<float>(static_cast<double>(ClickMapPos.y) * InvScale);
-        Pos.z = static_cast<float>(static_cast<double>(ClickMapPos.z) * InvScale);
+        Pos.x = (float)((double)ClickMapPos.x * InvScale);
+        Pos.y = (float)((double)ClickMapPos.y * InvScale);
+        Pos.z = (float)((double)ClickMapPos.z * InvScale);
         AddPlayerWaypointRetail(Pos, CurrentSystem->GetId(), 0); // FUN_004c4780
         PlayOrRewindUiSoundSlot(kUiSoundHudWaypoint);
         HideObjectTools(); // FUN_0049f0e0
@@ -273,17 +273,17 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         Vector PlayerPos;
         float PlayerHeading = 0.0f;
         PlayerMapPosition(&PlayerPos, &PlayerHeading); // FUN_00491be0
-        double const InvSaved = 1.0 / static_cast<double>(SavedScale);
+        double const InvSaved = 1.0 / (double)SavedScale;
         SystemScale = SavedScale;
         Vector To;
-        To.x = static_cast<float>(InvSaved * static_cast<double>(ClickMapPos.x));
-        To.y = static_cast<float>(InvSaved * static_cast<double>(ClickMapPos.y));
-        To.z = static_cast<float>(InvSaved * static_cast<double>(ClickMapPos.z));
-        double const InvPlayer = 1.0 / static_cast<double>(PlayerScale);
+        To.x = (float)(InvSaved * (double)ClickMapPos.x);
+        To.y = (float)(InvSaved * (double)ClickMapPos.y);
+        To.z = (float)(InvSaved * (double)ClickMapPos.z);
+        double const InvPlayer = 1.0 / (double)PlayerScale;
         Vector From;
-        From.x = static_cast<float>(static_cast<double>(PlayerPos.x) * InvPlayer);
-        From.y = static_cast<float>(static_cast<double>(PlayerPos.y) * InvPlayer);
-        From.z = static_cast<float>(static_cast<double>(PlayerPos.z) * InvPlayer);
+        From.x = (float)((double)PlayerPos.x * InvPlayer);
+        From.y = (float)((double)PlayerPos.y * InvPlayer);
+        From.z = (float)((double)PlayerPos.z * InvPlayer);
         RequestBestPathRetail(From, To, TargetId, CurrentSystem->GetId()); // FUN_004c4eb0
         PlayOrRewindUiSoundSlot(kUiSoundHudWaypoint);
         HideObjectTools();
@@ -504,14 +504,14 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         // Zoomed in -- back out to the whole system over 1.5 s. Retail first stores
         // TransitionDelta z as -PanOffset z and then overwrites it.
         HideObjectTools();
-        double const Distance = static_cast<double>(MapExtentX) / static_cast<double>(ZoomScale);
+        double const Distance = (double)MapExtentX / (double)ZoomScale;
         TransitionStart = PanOffset;
-        ZoomDistance = static_cast<float>(Distance);
+        ZoomDistance = (float)Distance;
         TransitionDelta.x = -PanOffset.x;
         TransitionDelta.y = -PanOffset.y;
         TransitionDelta.z = -PanOffset.z;
         bTransition = 1;
-        TransitionDelta.z = static_cast<float>(static_cast<double>(MapExtentX) - Distance);
+        TransitionDelta.z = (float)((double)MapExtentX - Distance);
         TransitionView = kNavMapViewSystem;
         TransitionTime = 0.0f;
         TransitionDuration = kNavMapZoomOutSeconds;
@@ -559,7 +559,7 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (CurrentSystem != nullptr && !IsSkippedSystem(CurrentSystem))
         {
             // Retail tests CurrentSystem again here.
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(CurrentSystem->GetStridName()),
+            GetIdsStringWWithRawFallback((unsigned)CurrentSystem->GetStridName(),
                                          G_NnTextScratchB, G_NnTextScratchCapacity);
             CharUpperW(G_NnTextScratchB);
             SystemNameText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
@@ -575,15 +575,15 @@ intptr_t NeuroNetNavMap::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 
         // The base in map-frame fractions of the new system (x kept in
         // the FPU, z * scale stored as a float first).
-        double const Scale = static_cast<double>(SystemScale);
-        double const X = static_cast<double>(Entry->Pos.x) * Scale;
-        float const Z = static_cast<float>(static_cast<double>(Entry->Pos.z) * Scale);
-        ClickU = static_cast<float>((X + static_cast<double>(MapExtentX)) /
-                                    (static_cast<double>(MapExtentX) +
-                                     static_cast<double>(MapExtentX)));
-        ClickV = static_cast<float>((static_cast<double>(Z) + static_cast<double>(MapExtentZ)) /
-                                    (static_cast<double>(MapExtentZ) +
-                                     static_cast<double>(MapExtentZ)));
+        double const Scale = (double)SystemScale;
+        double const X = (double)Entry->Pos.x * Scale;
+        float const Z = (float)((double)Entry->Pos.z * Scale);
+        ClickU = (float)((X + (double)MapExtentX) /
+                                    ((double)MapExtentX +
+                                     (double)MapExtentX));
+        ClickV = (float)(((double)Z + (double)MapExtentZ) /
+                                    ((double)MapExtentZ +
+                                     (double)MapExtentZ));
         ZoomToClick();
         return 1;
     }
@@ -610,12 +610,12 @@ bool NeuroNetNavMap::MouseEvent(FWin3DMouseEvent const* Event)
     int MouseX = 0;
     int MouseY = 0;
     GetClientSoftwareCursor(&MouseX, &MouseY, nullptr); // DAT_00616840 / DAT_00616844
-    double const Dx = static_cast<double>(MouseX) - static_cast<double>(ScreenRectMin.x);
-    float const Dy = static_cast<float>(static_cast<double>(MouseY) -
-                                        static_cast<double>(ScreenRectMin.y));
+    double const Dx = (double)MouseX - (double)ScreenRectMin.x;
+    float const Dy = (float)((double)MouseY -
+                                        (double)ScreenRectMin.y);
     if (!(Dx >= 0.0) || !(Dy >= 0.0f))
         return true;
-    if (!(Dx < static_cast<double>(ScreenRectSize.x)) || !(Dy < ScreenRectSize.y))
+    if (!(Dx < (double)ScreenRectSize.x) || !(Dy < ScreenRectSize.y))
         return true;
 
     // A press while zoomed in arms a drag (Update moves the pan).
@@ -668,11 +668,11 @@ bool NeuroNetNavMap::MouseEvent(FWin3DMouseEvent const* Event)
     IObjRW* const Player = GetPlayerObjRW(); // FUN_0054baf0
     if (Player == nullptr)
         return true;
-    double const InvScale = 1.0 / static_cast<double>(SystemScale);
+    double const InvScale = 1.0 / (double)SystemScale;
     Vector Pos;
-    Pos.x = static_cast<float>(static_cast<double>(MapPos.x) * InvScale);
-    Pos.y = static_cast<float>(static_cast<double>(MapPos.y) * InvScale);
-    Pos.z = static_cast<float>(static_cast<double>(MapPos.z) * InvScale);
+    Pos.x = (float)((double)MapPos.x * InvScale);
+    Pos.y = (float)((double)MapPos.y * InvScale);
+    Pos.z = (float)((double)MapPos.z * InvScale);
     // The IObjInspectImpl's CBase (+0xc) and its object, when that
     // object's class has bit 0; retail calls through it untested.
     CObject* Object = nullptr;
@@ -699,14 +699,14 @@ bool NeuroNetNavMap::CursorMapFraction(float* OutU, float* OutV)
     int MouseX = 0;
     int MouseY = 0;
     GetClientSoftwareCursor(&MouseX, &MouseY, nullptr);
-    float const ScreenX = static_cast<float>(MouseX);
-    float const ScreenY = static_cast<float>(MouseY);
-    double const Dx = static_cast<double>(MouseX) - static_cast<double>(ScreenRectMin.x);
-    float const Dy = static_cast<float>(static_cast<double>(MouseY) -
-                                        static_cast<double>(ScreenRectMin.y));
+    float const ScreenX = (float)MouseX;
+    float const ScreenY = (float)MouseY;
+    double const Dx = (double)MouseX - (double)ScreenRectMin.x;
+    float const Dy = (float)((double)MouseY -
+                                        (double)ScreenRectMin.y);
     if (!(Dx >= 0.0) || !(Dy >= 0.0f))
         return false;
-    if (!(Dx < static_cast<double>(ScreenRectSize.x)) || !(Dy < ScreenRectSize.y))
+    if (!(Dx < (double)ScreenRectSize.x) || !(Dy < ScreenRectSize.y))
         return false;
 
     // The camera ray (slot 0x38) scaled to the map plane, as
@@ -714,14 +714,14 @@ bool NeuroNetNavMap::CursorMapFraction(float* OutU, float* OutV)
     // then * 0.5 + 0.5.
     Vector Ray;
     AsCamera(&Camera)->Unproject(&Ray, ScreenX, ScreenY);
-    double const K = kNavMapPlaneDepth / static_cast<double>(Ray.z);
-    double const RayX = static_cast<double>(Ray.x) * K;
-    float const RayY = static_cast<float>(static_cast<double>(Ray.y) * K);
-    *OutU = static_cast<float>(RayX / (static_cast<double>(MapSize.x) * 0.5));
-    *OutV = static_cast<float>(-(static_cast<double>(RayY) /
-                                 (static_cast<double>(MapSize.y) * 0.5)));
-    *OutU = static_cast<float>(static_cast<double>(*OutU) * 0.5 + 0.5);
-    *OutV = static_cast<float>(static_cast<double>(*OutV) * 0.5 + 0.5);
+    double const K = kNavMapPlaneDepth / (double)Ray.z;
+    double const RayX = (double)Ray.x * K;
+    float const RayY = (float)((double)Ray.y * K);
+    *OutU = (float)(RayX / ((double)MapSize.x * 0.5));
+    *OutV = (float)(-((double)RayY /
+                                 ((double)MapSize.y * 0.5)));
+    *OutU = (float)((double)(*OutU) * 0.5 + 0.5);
+    *OutV = (float)((double)(*OutV) * 0.5 + 0.5);
     return true;
 }
 
@@ -751,27 +751,27 @@ void NeuroNetNavMap::ShowObjectTools()
     // The tools around the ray point -- zoom / jump left, waypoint /
     // select right, info above, clear / best path below (property 6 = position).
     Vector Pos;
-    Pos.x = static_cast<float>(static_cast<double>(RayPos.x) -
-                                static_cast<double>(kNavMapToolSpacing));
+    Pos.x = (float)((double)RayPos.x -
+                                (double)kNavMapToolSpacing);
     Pos.y = RayPos.y;
     Pos.z = RayPos.z;
     InZoomButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     OutZoomButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     JumpGateButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
-    Pos.x = static_cast<float>(static_cast<double>(RayPos.x) +
-                                static_cast<double>(kNavMapToolSpacing));
+    Pos.x = (float)((double)RayPos.x +
+                                (double)kNavMapToolSpacing);
     Pos.y = RayPos.y;
     Pos.z = RayPos.z;
     SetWaypointButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     SelectObjectButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     Pos.x = RayPos.x;
-    Pos.y = static_cast<float>(static_cast<double>(RayPos.y) +
-                                static_cast<double>(kNavMapToolSpacing));
+    Pos.y = (float)((double)RayPos.y +
+                                (double)kNavMapToolSpacing);
     Pos.z = RayPos.z;
     InfoButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     Pos.x = RayPos.x;
-    Pos.y = static_cast<float>(static_cast<double>(RayPos.y) -
-                                static_cast<double>(kNavMapToolSpacing));
+    Pos.y = (float)((double)RayPos.y -
+                                (double)kNavMapToolSpacing);
     Pos.z = RayPos.z;
     ClearWaypointButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
     BestPathButton->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Pos), 0);
@@ -850,11 +850,11 @@ void NeuroNetNavMap::ShowObjectTools()
     unsigned char bZoneHit = 0;
     if (bInfo == 0)
     {
-        double const InvScale = 1.0 / static_cast<double>(SystemScale);
+        double const InvScale = 1.0 / (double)SystemScale;
         Vector Scaled;
-        Scaled.x = static_cast<float>(static_cast<double>(MapPos.x) * InvScale);
-        Scaled.y = static_cast<float>(static_cast<double>(MapPos.y) * InvScale);
-        Scaled.z = static_cast<float>(InvScale * static_cast<double>(MapPos.z));
+        Scaled.x = (float)((double)MapPos.x * InvScale);
+        Scaled.y = (float)((double)MapPos.y * InvScale);
+        Scaled.z = (float)(InvScale * (double)MapPos.z);
         if (NavMapZoneAt(CurrentSystem, &Scaled.x, 0, 1, bDebugShowAll) != nullptr) // FUN_004a1b50
         {
             bInfo = 1;
@@ -870,12 +870,12 @@ void NeuroNetNavMap::ShowObjectTools()
     ClickU = U;
     bObjectToolsShown = 1;
     OptionBridge->Show();
-    RayPos.x = static_cast<float>(static_cast<double>(RayPos.x) +
-                                   static_cast<double>(OptionBridge->AttachPosition.x));
-    RayPos.y = static_cast<float>(static_cast<double>(RayPos.y) +
-                                   static_cast<double>(OptionBridge->AttachPosition.y));
-    RayPos.z = static_cast<float>(static_cast<double>(RayPos.z) +
-                                   static_cast<double>(OptionBridge->AttachPosition.z));
+    RayPos.x = (float)((double)RayPos.x +
+                                   (double)OptionBridge->AttachPosition.x);
+    RayPos.y = (float)((double)RayPos.y +
+                                   (double)OptionBridge->AttachPosition.y);
+    RayPos.z = (float)((double)RayPos.z +
+                                   (double)OptionBridge->AttachPosition.z);
     OptionBridge->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&RayPos), 0);
 
     // The zoom button of the view, hidden when the jump applies.
@@ -908,8 +908,8 @@ void NeuroNetNavMap::ShowObjectTools()
         else if (ViewMode == kNavMapViewSystem && Item != nullptr)
         {
             // x87: kept on not-less (or unordered).
-            if (static_cast<double>(SystemScale) * static_cast<double>(Item->Size) <
-                static_cast<double>(kNavMapSelectMinSize))
+            if ((double)SystemScale * (double)Item->Size <
+                (double)kNavMapSelectMinSize)
                 bSelect = 0;
         }
     }
@@ -955,7 +955,7 @@ unsigned NeuroNetNavMap::ObjectBaseId(unsigned ObjectId)
 {
     // FUN_004978c0 (RET 4). CurrentSystem is used untested, as in retail.
     Universe::FSystemObject Object;
-    unsigned const Count = static_cast<unsigned>(CurrentSystem->GetObjectCount());
+    unsigned const Count = (unsigned)CurrentSystem->GetObjectCount();
     for (unsigned Index = 0; Index < Count; ++Index)
     {
         if (CurrentSystem->GetSystemObject(Index, &Object) && CreateID(Object.Nickname.Data) == ObjectId)
@@ -979,11 +979,11 @@ void NeuroNetNavMap::ShowInfoCard(int IdsName, int IdsInfo, unsigned char Visit,
     }
     if (IdsName != 0)
     {
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(IdsName), G_NnTextScratchB,
+        GetIdsStringWWithRawFallback((unsigned)IdsName, G_NnTextScratchB,
                                      G_NnTextScratchCapacity);
         CharUpperW(G_NnTextScratchB);
         wcscat(G_NnTextScratchB, L"\n"); // DAT_005d0a08
-        AppendTextMaybeXmlRdl(G_NnTextScratchB, static_cast<unsigned>(wcslen(G_NnTextScratchB)),
+        AppendTextMaybeXmlRdl(G_NnTextScratchB, (unsigned)wcslen(G_NnTextScratchB),
                               Card, false);
     }
     {
@@ -996,9 +996,9 @@ void NeuroNetNavMap::ShowInfoCard(int IdsName, int IdsInfo, unsigned char Visit,
     // base) and the extra ids (visit bit 1).
     if (IdsInfo != 0)
     {
-        LoadIdsIntoRdl(static_cast<unsigned>(IdsInfo), Card); // FUN_0057da40
+        LoadIdsIntoRdl((unsigned)IdsInfo, Card); // FUN_0057da40
         FInfocardMapEntry const* Entry = nullptr;
-        if (InfocardMapFind(static_cast<unsigned>(IdsInfo), &Entry)) // FUN_00458890
+        if (InfocardMapFind((unsigned)IdsInfo, &Entry)) // FUN_00458890
         {
             if (BaseId != 0)
             {
@@ -1016,18 +1016,18 @@ void NeuroNetNavMap::ShowInfoCard(int IdsName, int IdsInfo, unsigned char Visit,
             {
                 wcscpy(G_NnTextScratchB, L"<RDL><TEXT><PARA/></TEXT></RDL>");
                 AppendTextMaybeXmlRdl(G_NnTextScratchB,
-                                      static_cast<unsigned>(wcslen(G_NnTextScratchB)), Card,
+                                      (unsigned)wcslen(G_NnTextScratchB), Card,
                                       false);
-                LoadIdsIntoRdl(static_cast<unsigned>(Entry->ExtraIds), Card);
+                LoadIdsIntoRdl((unsigned)Entry->ExtraIds, Card);
             }
         }
     }
 
     // Show the card and its close button, filter mode 6 (the mode
     // before it kept), the faction labels and the object tools hidden.
-    InfoCard->Flags = static_cast<unsigned char>(InfoCard->Flags | kWin3DActive | kWin3DVisible);
-    CloseInfocardButton->Flags = static_cast<unsigned char>(CloseInfocardButton->Flags | kWin3DActive | kWin3DVisible);
-    CloseInfocardText->Flags = static_cast<unsigned char>(CloseInfocardText->Flags | kWin3DActive | kWin3DVisible);
+    InfoCard->Flags = (unsigned char)(InfoCard->Flags | kWin3DActive | kWin3DVisible);
+    CloseInfocardButton->Flags = (unsigned char)(CloseInfocardButton->Flags | kWin3DActive | kWin3DVisible);
+    CloseInfocardText->Flags = (unsigned char)(CloseInfocardText->Flags | kWin3DActive | kWin3DVisible);
     InfoCard->ClearContent();       // FUN_0057b370
     InfoCard->AppendContent(Card);  // FUN_0057b3e0
     InfoCard->SetScrollOrigin(0, 0); // FUN_005798b0
@@ -1052,14 +1052,14 @@ void NeuroNetNavMap::AskAbortMission()
     GetIdsStringWWithRawFallback(SinglePlayer() ? 0x4db : 0x689, G_NnTextScratchA,
                                  G_NnTextScratchCapacity);
     wcscat(G_NnTextScratchB, G_NnTextScratchA);
-    InfoText->Flags = static_cast<unsigned char>(InfoText->Flags | kWin3DVisible);
+    InfoText->Flags = (unsigned char)(InfoText->Flags | kWin3DVisible);
 
     RenderDisplayList Text;
     {
         StyleNode Style(kTextStyleBody);
         RdlAppendNode(Text, Style.Clone());
     }
-    AppendTextMaybeXmlRdl(G_NnTextScratchB, static_cast<unsigned>(wcslen(G_NnTextScratchB)),
+    AppendTextMaybeXmlRdl(G_NnTextScratchB, (unsigned)wcslen(G_NnTextScratchB),
                           Text, false);
     InfoText->ClearContent();
     InfoText->AppendContent(Text);
@@ -1086,12 +1086,12 @@ void NeuroNetNavMap::ConfirmAbortMission()
         StyleNode Style(kTextStyleBody);
         RdlAppendNode(Text, Style.Clone());
     }
-    AppendTextMaybeXmlRdl(G_NnTextScratchB, static_cast<unsigned>(wcslen(G_NnTextScratchB)),
+    AppendTextMaybeXmlRdl(G_NnTextScratchB, (unsigned)wcslen(G_NnTextScratchB),
                           Text, false);
     InfoText->ClearContent();
     InfoText->AppendContent(Text);
     InfoText->SetScrollOrigin(0, 0);
-    InfoText->Flags = static_cast<unsigned char>(InfoText->Flags & ~kWin3DVisible);
+    InfoText->Flags = (unsigned char)(InfoText->Flags & ~kWin3DVisible);
     for (int Row = 0; Row < 3; ++Row)
         ObjectiveText[Row]->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
     ObjectiveScroll->Disable();
@@ -1136,26 +1136,26 @@ void NeuroNetNavMap::BuildBaseList()
         // Visited systems only (the visit map | the system's own).
         unsigned char SystemVisit = 0;
         GetPlayerVisitFlagsRetail(System->GetId(), &SystemVisit, 0, 0); // FUN_004c4da0
-        SystemVisit = static_cast<unsigned char>(SystemVisit | System->GetVisit());
+        SystemVisit = (unsigned char)(SystemVisit | System->GetVisit());
         if ((SystemVisit & kVisitShown) == 0)
             continue;
 
         // The system's name, whether or not it has a listed base.
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(System->GetStridName()), G_NnTextScratchB,
+        GetIdsStringWWithRawFallback((unsigned)System->GetStridName(), G_NnTextScratchB,
                                      G_NnTextScratchCapacity);
         SystemNames.push_back(std::wstring(G_NnTextScratchB)); // FUN_00413df0 + FUN_004a3360
         ++SystemIndex;
 
         // Every visited [Object] with a base and a listed name.
         Universe::FSystemObject Object;
-        unsigned const Count = static_cast<unsigned>(System->GetObjectCount());
+        unsigned const Count = (unsigned)System->GetObjectCount();
         for (unsigned Index = 0; Index < Count; ++Index)
         {
             if (!System->GetSystemObject(Index, &Object) || Object.BaseId == 0)
                 continue;
             unsigned char ObjectVisit = 0;
             GetPlayerVisitFlagsRetail(CreateID(Object.Nickname.Data), &ObjectVisit, 0, 0);
-            ObjectVisit = static_cast<unsigned char>(ObjectVisit | Object.Visit);
+            ObjectVisit = (unsigned char)(ObjectVisit | Object.Visit);
             if ((ObjectVisit & kVisitShown) == 0)
                 continue;
             // FUN_004a2310's eleven ids_name compares, inlined here in
@@ -1172,7 +1172,7 @@ void NeuroNetNavMap::BuildBaseList()
             BaseEntries.push_back(Entry); // FUN_004a3680
 
             // The base's name (FUN_004142a0 + wcsncpy + NUL).
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(Object.IdsName), G_NnTextScratchB,
+            GetIdsStringWWithRawFallback((unsigned)Object.IdsName, G_NnTextScratchB,
                                          G_NnTextScratchCapacity);
             BaseNames.push_back(std::wstring(G_NnTextScratchB));
         }
@@ -1186,7 +1186,7 @@ void NeuroNetNavMap::SortBaseList(unsigned char bByBase)
     // nothing; _wcsicmp > 0 swaps. By base: the base names; else the system names, the base
     // names on a tie.
     bBaseListByBase = bByBase;
-    int const Last = static_cast<int>(BaseEntries.size()) - 1;
+    int const Last = (int)BaseEntries.size() - 1;
     bool bSorted = false;
     do
     {
@@ -1228,7 +1228,7 @@ void NeuroNetNavMap::RefreshBaseList()
 {
     // FUN_004a2930. The fifteen rows from BaseListFirstRow (signed
     // test, as retail), shown with their base and system names or hidden past the end.
-    int const Count = static_cast<int>(BaseEntries.size());
+    int const Count = (int)BaseEntries.size();
     for (int Row = 0; Row < 15; ++Row)
     {
         int const Index = BaseListFirstRow + Row;
@@ -1236,12 +1236,12 @@ void NeuroNetNavMap::RefreshBaseList()
         WinControl* const SystemText = BaseSystemTexts[Row];
         if (Index >= Count)
         {
-            BaseText->Flags = static_cast<unsigned char>(BaseText->Flags & ~(kWin3DActive | kWin3DVisible));
-            SystemText->Flags = static_cast<unsigned char>(SystemText->Flags & ~(kWin3DActive | kWin3DVisible));
+            BaseText->Flags = (unsigned char)(BaseText->Flags & ~(kWin3DActive | kWin3DVisible));
+            SystemText->Flags = (unsigned char)(SystemText->Flags & ~(kWin3DActive | kWin3DVisible));
             continue;
         }
-        BaseText->Flags = static_cast<unsigned char>(BaseText->Flags | kWin3DActive | kWin3DVisible);
-        SystemText->Flags = static_cast<unsigned char>(SystemText->Flags | kWin3DActive | kWin3DVisible);
+        BaseText->Flags = (unsigned char)(BaseText->Flags | kWin3DActive | kWin3DVisible);
+        SystemText->Flags = (unsigned char)(SystemText->Flags | kWin3DActive | kWin3DVisible);
         FNavMapBaseEntry const* const Entry = BaseEntries.data() + Index;
         BaseText->SetProperty(kTextPropSetText,
                               reinterpret_cast<uintptr_t>(BaseNames[Entry->BaseIndex].c_str()), 0);
@@ -1255,10 +1255,10 @@ void NeuroNetNavMap::RefreshBaseList()
     if (Extra <= 0)
     {
         Scroll->Disable();
-        Scroll->Flags = static_cast<unsigned char>(Scroll->Flags & ~kWin3DVisible);
+        Scroll->Flags = (unsigned char)(Scroll->Flags & ~kWin3DVisible);
         return;
     }
     Scroll->Enable();
-    Scroll->Flags = static_cast<unsigned char>(Scroll->Flags | kWin3DVisible);
-    Scroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Extra + 2));
+    Scroll->Flags = (unsigned char)(Scroll->Flags | kWin3DVisible);
+    Scroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Extra + 2));
 }

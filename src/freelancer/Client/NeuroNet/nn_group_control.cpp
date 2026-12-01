@@ -58,7 +58,7 @@ namespace
     // The clock()/1000*1000 stamp (0x10624dd3 multiply, SAR 6, sign fix, IMUL 0x3e8).
     int GroupNowMsRounded()
     {
-        int const Ticks = static_cast<int>(clock());
+        int const Ticks = (int)clock();
         return (Ticks / 1000) * 1000;
     }
 
@@ -103,7 +103,7 @@ namespace
     // without a null test at each of these sites.
     RenderDisplayList* FindChatNameForWord(unsigned Word)
     {
-        return G_ChatChannelTable->FindName(ChatIdForPlayer(Word & 0xffffu));
+        return G_ChatChannelTable->FindName(ChatIdForPlayer(Word & 0xffff));
     }
 }
 
@@ -115,8 +115,8 @@ void NnGroupSendWireMessage(unsigned Opcode, CHAT_ID Player)
         return;
     FNnGroupWireMessage Message;
     Message.Opcode = Opcode;
-    Message.Payload = Player.Id & 0xffffu;
-    ChatServer->SubmitChat(CHAT_ID(GetPlayerConnectionId() & 0xffffu), sizeof(Message), &Message,
+    Message.Payload = Player.Id & 0xffff;
+    ChatServer->SubmitChat(CHAT_ID(GetPlayerConnectionId() & 0xffff), sizeof(Message), &Message,
                            G_ChatIdGroupInvite, -1);
 }
 
@@ -158,7 +158,7 @@ void NnGroupControl::SetChannelTable(FChatChannelTable* Table)
 void NnGroupControl::ShowControl(Win3D* Control)
 {
     // FUN_00462a30: OR byte [ECX+0x6c],3.
-    Control->Flags = static_cast<unsigned char>(Control->Flags | kWin3DActive | kWin3DVisible);
+    Control->Flags = (unsigned char)(Control->Flags | kWin3DActive | kWin3DVisible);
 }
 
 bool NnGroupControl::Create(Win3D* NewParent, void* Data)
@@ -282,8 +282,8 @@ bool NnGroupControl::Create(Win3D* NewParent, void* Data)
         AttentionTitle->AppendNode(Ref);
     }
 
-    BtnLeave->Flags = static_cast<unsigned char>(BtnLeave->Flags | kWin3DActive | kWin3DVisible);
-    BtnAccept->Flags = static_cast<unsigned char>(BtnAccept->Flags | kWin3DActive | kWin3DVisible);
+    BtnLeave->Flags = (unsigned char)(BtnLeave->Flags | kWin3DActive | kWin3DVisible);
+    BtnAccept->Flags = (unsigned char)(BtnAccept->Flags | kWin3DActive | kWin3DVisible);
     ShowControl(BtnDecline);
 
     if (G_ChatChannelTable != nullptr)
@@ -310,7 +310,7 @@ bool NnGroupControl::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
     {
         if (Parent != nullptr)
             Win3DReparent(this, nullptr);
-        Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+        Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
         RefreshRequestDisplay();
         return true;
     }
@@ -328,10 +328,10 @@ void NnGroupControl::UpdateInactive()
         while (It != Requests.end())
         {
             // An unsigned age above 20000 ms expires the request.
-            if (static_cast<unsigned>(NowMs - It->TimestampMs) <= 0x4e20u)
+            if ((unsigned)(NowMs - It->TimestampMs) <= 0x4e20)
                 break;
             if (It->From.Id != G_ChatIdNone.Id && It->ShipId != 0)
-                G_Server->StopTradeRequest(It->From.Id & 0xffffu);    // IServer +0x158
+                G_Server->StopTradeRequest(It->From.Id & 0xffff);    // IServer +0x158
             It = Requests.erase(It);
             bChanged = true;
         }
@@ -373,8 +373,8 @@ intptr_t NnGroupControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             {
                 FNnGroupWireMessage Message;
                 Message.Opcode = kGroupOpAccept;
-                Message.Payload = ShownFrom.Id & 0xffffu;
-                ChatServer->SubmitChat(CHAT_ID(GetPlayerConnectionId() & 0xffffu),
+                Message.Payload = ShownFrom.Id & 0xffff;
+                ChatServer->SubmitChat(CHAT_ID(GetPlayerConnectionId() & 0xffff),
                                        sizeof(Message), &Message, G_ChatIdGroupInvite, -1);
             }
         }
@@ -391,7 +391,7 @@ intptr_t NnGroupControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 CObject* const Obj = const_cast<CObject*>(ShipGo->cobject());
                 CShip* const Ship = ObjectCast<CShip>(Obj, CObject::ClassShip);
                 Ship->set_target(static_cast<IObjRW*>(Trader));
-                G_Server->RequestTrade(GetPlayerConnectionId(), ShownFrom.Id & 0xffffu);
+                G_Server->RequestTrade(GetPlayerConnectionId(), ShownFrom.Id & 0xffff);
             }
         }
         Requests.erase(Requests.begin());
@@ -406,7 +406,7 @@ intptr_t NnGroupControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (ShownFrom.Id == G_ChatIdNone.Id)
             return WinControl::SetProperty(Msg, A, B);
         if (ShownShipId != 0)
-            G_Server->StopTradeRequest(ShownFrom.Id & 0xffffu);
+            G_Server->StopTradeRequest(ShownFrom.Id & 0xffff);
         Requests.erase(Requests.begin());
         RefreshRequestDisplay();
         if (Requests.empty())
@@ -421,7 +421,7 @@ intptr_t NnGroupControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (ChatServer == nullptr)
             return 0;
 
-        unsigned const ConnWord = GetPlayerConnectionId() & 0xffffu;
+        unsigned const ConnWord = GetPlayerConnectionId() & 0xffff;
         FNnGroupWireMessage Message;
         Message.Opcode = kGroupOpLeave;
         Message.Payload = ConnWord;
@@ -448,8 +448,8 @@ void NnGroupControl::RefreshRequestDisplay()
 
     if (ShownFrom.Id == G_ChatIdNone.Id)
     {
-        BtnAccept->Flags = static_cast<unsigned char>(BtnAccept->Flags & ~kWin3DActive);
-        BtnDecline->Flags = static_cast<unsigned char>(BtnDecline->Flags & ~kWin3DActive);
+        BtnAccept->Flags = (unsigned char)(BtnAccept->Flags & ~kWin3DActive);
+        BtnDecline->Flags = (unsigned char)(BtnDecline->Flags & ~kWin3DActive);
         RequestDisplay->ClearContent();
         JustifyNode Justify(TextJustifyCenter);    // JustifyNode(1)
         RequestDisplay->AppendNode(Justify);
@@ -468,8 +468,8 @@ void NnGroupControl::RefreshRequestDisplay()
     }
     else
     {
-        BtnAccept->Flags = static_cast<unsigned char>(BtnAccept->Flags | kWin3DActive);
-        BtnDecline->Flags = static_cast<unsigned char>(BtnDecline->Flags | kWin3DActive);
+        BtnAccept->Flags = (unsigned char)(BtnAccept->Flags | kWin3DActive);
+        BtnDecline->Flags = (unsigned char)(BtnDecline->Flags | kWin3DActive);
         RequestDisplay->ClearContent();
         {
             JustifyNode Justify(TextJustifyCenter);    // JustifyNode(1)
@@ -533,9 +533,9 @@ void NnGroupControl::RefreshRequestDisplay()
 
     // BtnLeave shows while the group has members.
     if (!GroupMembers.empty())
-        BtnLeave->Flags = static_cast<unsigned char>(BtnLeave->Flags | kWin3DActive);
+        BtnLeave->Flags = (unsigned char)(BtnLeave->Flags | kWin3DActive);
     else
-        BtnLeave->Flags = static_cast<unsigned char>(BtnLeave->Flags & ~kWin3DActive);
+        BtnLeave->Flags = (unsigned char)(BtnLeave->Flags & ~kWin3DActive);
 }
 
 void NnGroupControl::AddTradeRequest(unsigned ShipId)
@@ -562,7 +562,7 @@ void NnGroupControl::AddTradeRequest(unsigned ShipId)
             Owner = static_cast<CSimple*>(Obj)->OwnerPlayer;
         else
             Owner = GetPlayerConnectionId();
-        Request.From = ChatIdForPlayer(Owner & 0xffffu);
+        Request.From = ChatIdForPlayer(Owner & 0xffff);
     }
 
     Request.TimestampMs = GroupNowMsRounded();
@@ -595,7 +595,7 @@ void NnGroupControl::HandleInviteMessage(void const* Buffer, unsigned SizeBytes)
     FChatMessageEntry* const Entry = ChatAcquireEntry();
     FNnGroupWireMessage const* const Message = static_cast<FNnGroupWireMessage const*>(Buffer);
     unsigned const Payload = Message->Payload;
-    CHAT_ID const Key = ChatIdForPlayer(Payload & 0xffffu);
+    CHAT_ID const Key = ChatIdForPlayer(Payload & 0xffff);
 
     // Each case either appends to Entry and commits (LAB_00464b5b: FUN_004686e0 inlined, then
     // FUN_004684e0) or discards it (caseD_11 / caseD_13).

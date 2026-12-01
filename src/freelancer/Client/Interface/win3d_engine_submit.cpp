@@ -163,7 +163,7 @@ void SubmitWin3DTintedEngineInstance(void* ArchAnchor, InstanceIndex EngineInsta
     if (DALib::g_Engine->QueryInterface(Iids::FLAppearance, reinterpret_cast<void**>(&Ifl)) >= 0)
     {
         void* OutMat = nullptr;
-        Ifl->GetOverrideMaterial(static_cast<unsigned long>(MaterialSelector), &OutMat);
+        Ifl->GetOverrideMaterial((unsigned long)MaterialSelector, &OutMat);
         Material = reinterpret_cast<IMaterial*>(OutMat);
         Ifl->Release();
     }
@@ -174,13 +174,13 @@ void SubmitWin3DTintedEngineInstance(void* ArchAnchor, InstanceIndex EngineInsta
 
     // Parameter 0 = the colour (value type 4, each byte times the double 1/255, as floats).
     alignas(4) unsigned char ValueBlob[4 + 16];
-    *reinterpret_cast<unsigned long*>(ValueBlob) = 4u;
+    *reinterpret_cast<unsigned long*>(ValueBlob) = 4;
     float* const Floats = reinterpret_cast<float*>(ValueBlob + 4);
     double const ByteToUnit = 0.00392156862745098; // DAT_005c89c8
-    Floats[0] = static_cast<float>(static_cast<double>(ColorRgba[0]) * ByteToUnit);
-    Floats[1] = static_cast<float>(static_cast<double>(ColorRgba[1]) * ByteToUnit);
-    Floats[2] = static_cast<float>(static_cast<double>(ColorRgba[2]) * ByteToUnit);
-    Floats[3] = static_cast<float>(static_cast<double>(ColorRgba[3]) * ByteToUnit);
+    Floats[0] = (float)((double)ColorRgba[0] * ByteToUnit);
+    Floats[1] = (float)((double)ColorRgba[1] * ByteToUnit);
+    Floats[2] = (float)((double)ColorRgba[2] * ByteToUnit);
+    Floats[3] = (float)((double)ColorRgba[3] * ByteToUnit);
     Material->SetParameterValue(0, ValueBlob);
 
     Transform const* Xform = nullptr;
@@ -206,7 +206,7 @@ void SubmitWin3DTintedEngineInstanceWrapped(void* ArchAnchor, InstanceIndex Engi
                                             unsigned long Flags)
 {
     // FUN_00434630.
-    unsigned long OrFlags = Flags | 0x8200u;
+    unsigned long OrFlags = Flags | 0x8200;
     if (bFrontCull == 0)
         OrFlags |= kDrawNoChildren;
     // The material selector is the constant 1, not the depth byte.
@@ -247,17 +247,17 @@ int SubmitWin3DMaterialEngineInstance(void* Camera, InstanceIndex EngineInstance
 
     // Parameter 0 = the colour (type 4), parameter 0xa = bParam10 (type 1).
     alignas(4) unsigned char ColourValue[4 + 16];
-    *reinterpret_cast<unsigned long*>(ColourValue) = 4u;
+    *reinterpret_cast<unsigned long*>(ColourValue) = 4;
     float* const Colour = reinterpret_cast<float*>(ColourValue + 4);
     double const ByteToUnit = 0.00392156862745098; // DAT_005c89c8
-    Colour[0] = static_cast<float>(static_cast<double>(ColorRgba[0]) * ByteToUnit);
-    Colour[1] = static_cast<float>(static_cast<double>(ColorRgba[1]) * ByteToUnit);
-    Colour[2] = static_cast<float>(static_cast<double>(ColorRgba[2]) * ByteToUnit);
-    Colour[3] = static_cast<float>(static_cast<double>(ColorRgba[3]) * ByteToUnit);
+    Colour[0] = (float)((double)ColorRgba[0] * ByteToUnit);
+    Colour[1] = (float)((double)ColorRgba[1] * ByteToUnit);
+    Colour[2] = (float)((double)ColorRgba[2] * ByteToUnit);
+    Colour[3] = (float)((double)ColorRgba[3] * ByteToUnit);
     Material->SetParameterValue(0, ColourValue);
     alignas(4) unsigned char FlagValue[4 + 16];
     memset(FlagValue, 0, sizeof(FlagValue));
-    *reinterpret_cast<unsigned long*>(FlagValue) = 1u;
+    *reinterpret_cast<unsigned long*>(FlagValue) = 1;
     *reinterpret_cast<unsigned long*>(FlagValue + 4) = (bParam10 != 0) ? 1u : 0u;
     Material->SetParameterValue(0xa, FlagValue);
 
@@ -289,7 +289,7 @@ void SubmitWin3DOutlinedEngineInstance(void* Camera, InstanceIndex EngineInstanc
     unsigned char const Black[4] = {0, 0, 0, 0};
     SubmitWin3DMaterialEngineInstance(Camera, EngineInstance, bFrontCull, Black, 0, Scale, 0,
                                       Flags);
-    unsigned long OrFlags = Flags | 0x8100u;
+    unsigned long OrFlags = Flags | 0x8100;
     if (bFrontCull == 0)
         OrFlags |= kDrawNoChildren;
     SubmitWin3DTintedEngineInstance(Camera, EngineInstance, 1, OrFlags, ColorRgba, 1, Scale);

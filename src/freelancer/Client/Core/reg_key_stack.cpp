@@ -95,5 +95,5 @@ HKEY FRegKeyStack::Top() const
 LONG FRegKeyStack::SetString(char const* Name, char const* Value)
 {
     return RegSetValueExA(Top(), Name, 0, REG_SZ, reinterpret_cast<BYTE const*>(Value),
-                          static_cast<DWORD>(strlen(Value) + 1));
+                          (DWORD)(strlen(Value) + 1));
 }

@@ -107,7 +107,7 @@ namespace
     {
         if (FormatId >= 10 && FormatId <= 14)
             return 1;
-        return static_cast<unsigned char>(PixelFormatGetDesc(FormatId)->HasAlpha & 0xffu);
+        return (unsigned char)(PixelFormatGetDesc(FormatId)->HasAlpha & 0xff);
     }
 
     // FUN_00552440 — XYZ/XYZRHW size from FVF low byte.
@@ -128,7 +128,7 @@ namespace
         int Bytes = 0;
         if ((FvfLow & D3DFVF_DIFFUSE) != 0)
             Bytes = 4;
-        if (static_cast<char>(FvfLow) < 0)
+        if ((char)FvfLow < 0)
             Bytes += 4;
         return Bytes;
     }
@@ -243,9 +243,9 @@ namespace
     {
         ~FPanelBatcherAtExit()
         {
-            if ((G_PanelBatcherDtorOnce & 1u) != 0u)
+            if ((G_PanelBatcherDtorOnce & 1) != 0)
                 return;
-            G_PanelBatcherDtorOnce = static_cast<unsigned char>(G_PanelBatcherDtorOnce | 1u);
+            G_PanelBatcherDtorOnce = (unsigned char)(G_PanelBatcherDtorOnce | 1u);
             (reinterpret_cast<FEffectVertexBatch*>(&G_PanelBatcher))->Destroy();
         }
     };
@@ -255,10 +255,10 @@ namespace
     // FUN_0050c120 — grow vertex buffer when VertCount >= VertCap.
     void PanelBatcherGrowVerts(FPanelVertexBatcher* B)
     {
-        if (B->VertCap > static_cast<unsigned>(B->VertCount))
+        if (B->VertCap > (unsigned)B->VertCount)
             return;
         int const Grow = B->VertGrow;
-        unsigned const NewCap = B->VertCap + static_cast<unsigned>(Grow);
+        unsigned const NewCap = B->VertCap + (unsigned)Grow;
         FPanelVert20* const Neu =
             static_cast<FPanelVert20*>(operator new(NewCap * sizeof(FPanelVert20)));
         if (Neu == nullptr)
@@ -281,11 +281,11 @@ namespace
         B->QuadCounter = 0;
         B->IndexCount = 0;
         PanelBatcherGrowVerts(B);
-        if (B->IndexCap >= static_cast<unsigned>(B->IndexCount) + 1u)
+        if (B->IndexCap >= (unsigned)B->IndexCount + 1)
             return;
 
         int const Grow = B->VertGrow * 3;
-        unsigned const NewCap = B->IndexCap + static_cast<unsigned>(Grow);
+        unsigned const NewCap = B->IndexCap + (unsigned)Grow;
         unsigned short* const Neu =
             static_cast<unsigned short*>(operator new(NewCap * sizeof(unsigned short)));
         if (Neu == nullptr)
@@ -339,8 +339,8 @@ namespace
         unsigned long State = Cursor[0];
         while (State != 0)
         {
-            Pipe->SetTextureStageState(static_cast<int>(Stage), static_cast<int>(State),
-                                       static_cast<int>(Cursor[1]));
+            Pipe->SetTextureStageState((int)Stage, (int)State,
+                                       (int)Cursor[1]);
             State = Cursor[2];
             Cursor += 2;
         }
@@ -646,7 +646,7 @@ double FTexturePanels::GetZonePos(float* Out3)
     Out3[0] = Pos.x;
     Out3[1] = Pos.y;
     Out3[2] = Pos.z;
-    return static_cast<double>(Zone->GetRadius());
+    return (double)Zone->GetRadius();
 }
 
 // -------------------------------------------------------------------- slot12 LAB_0050bf70
@@ -688,12 +688,12 @@ double FTexturePanels::GetImmersion(Vector const& Point) const
     float const InnerRadius = Zone->GetSize().y;
     float const HalfHeight = Zone->GetSize().z;
     // The squares are stored as floats.
-    float const OuterSq = static_cast<float>(static_cast<double>(OuterRadius) * OuterRadius);
-    float const InnerSq = static_cast<float>(static_cast<double>(InnerRadius) * InnerRadius);
-    double const OuterPlus = static_cast<double>(OuterRadius) + TransitionDist;
-    float const SoftOuterSq = static_cast<float>(OuterPlus * OuterPlus);
-    double const InnerMinus = static_cast<double>(InnerRadius) - TransitionDist;
-    float const SoftInnerSq = static_cast<float>(InnerMinus * InnerMinus);
+    float const OuterSq = (float)((double)OuterRadius * OuterRadius);
+    float const InnerSq = (float)((double)InnerRadius * InnerRadius);
+    double const OuterPlus = (double)OuterRadius + TransitionDist;
+    float const SoftOuterSq = (float)(OuterPlus * OuterPlus);
+    double const InnerMinus = (double)InnerRadius - TransitionDist;
+    float const SoftInnerSq = (float)(InnerMinus * InnerMinus);
 
     Transform ZoneXf;
     ZoneToTransform(*Zone, ZoneXf);
@@ -703,36 +703,36 @@ double FTexturePanels::GetImmersion(Vector const& Point) const
 
     // The height factor (double 1.0 DAT_005c89b8); unordered compares take the ramp and the
     // early 0.
-    double const AbsY = std::fabs(static_cast<double>(Local.y));
+    double const AbsY = std::fabs((double)Local.y);
     float Factor = 1.0f;
-    if (!(AbsY < static_cast<double>(HalfHeight)))
+    if (!(AbsY < (double)HalfHeight))
     {
         // FST keeps the unrounded value on the FPU; FCOMP tests that one.
         double const FactorExt =
-            1.0 - (AbsY - HalfHeight) / static_cast<double>(TransitionDist);
-        Factor = static_cast<float>(FactorExt);
+            1.0 - (AbsY - HalfHeight) / (double)TransitionDist;
+        Factor = (float)FactorExt;
         if (!(FactorExt > 0.0))
-            return 0.0 * static_cast<double>(Factor);
+            return 0.0 * (double)Factor;
     }
 
     // r^2 is compared unrounded against the soft outer square, then as the stored float.
-    double const RadialSq = static_cast<double>(Local.x) * Local.x +
-                            static_cast<double>(Local.z) * Local.z;
-    double const RadialSqF = static_cast<double>(static_cast<float>(RadialSq));
-    if (RadialSq > static_cast<double>(SoftOuterSq))
-        return 0.0 * static_cast<double>(Factor);
+    double const RadialSq = (double)Local.x * Local.x +
+                            (double)Local.z * Local.z;
+    double const RadialSqF = (double)(float)RadialSq;
+    if (RadialSq > (double)SoftOuterSq)
+        return 0.0 * (double)Factor;
 
-    if (RadialSqF > static_cast<double>(OuterSq))
-        return (static_cast<double>(SoftOuterSq) - RadialSqF) /
-               (static_cast<double>(SoftOuterSq) - OuterSq) * Factor;
+    if (RadialSqF > (double)OuterSq)
+        return ((double)SoftOuterSq - RadialSqF) /
+               ((double)SoftOuterSq - OuterSq) * Factor;
 
-    if (RadialSqF > static_cast<double>(InnerSq))
-        return 1.0 * static_cast<double>(Factor);
+    if (RadialSqF > (double)InnerSq)
+        return 1.0 * (double)Factor;
 
-    if (RadialSqF > static_cast<double>(SoftInnerSq))
+    if (RadialSqF > (double)SoftInnerSq)
         return (RadialSqF - SoftInnerSq) /
-               (static_cast<double>(InnerSq) - SoftInnerSq) * Factor;
-    return 0.0 * static_cast<double>(Factor);
+               ((double)InnerSq - SoftInnerSq) * Factor;
+    return 0.0 * (double)Factor;
 }
 
 // -------------------------------------------------------------------- slot3 LAB_0050b210
@@ -760,7 +760,7 @@ void FTexturePanels::Update(ICamera* Camera, float Dt)
         }
     }
 
-    Visibility = static_cast<float>(GetImmersion(CamPos));
+    Visibility = (float)GetImmersion(CamPos);
 
     // FUN_00550d40 per clouds object.
     FTexturePanelsListNode* const Sentinel = ListSentinel;
@@ -835,10 +835,10 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
     G_PanelBatcher.bStripMode = 0;
     // Double 255.0 (.rdata 0x005c89c0), truncated, low byte kept. No clamp.
     double const K255 = 255.0;
-    G_PanelBatcher.ColorR = static_cast<unsigned char>(static_cast<int>(ColorR * K255));
-    G_PanelBatcher.ColorG = static_cast<unsigned char>(static_cast<int>(ColorG * K255));
-    G_PanelBatcher.ColorB = static_cast<unsigned char>(static_cast<int>(ColorB * K255));
-    G_PanelBatcher.ColorA = static_cast<unsigned char>(static_cast<int>(Opacity * K255));
+    G_PanelBatcher.ColorR = (unsigned char)(int)(ColorR * K255);
+    G_PanelBatcher.ColorG = (unsigned char)(int)(ColorG * K255);
+    G_PanelBatcher.ColorB = (unsigned char)(int)(ColorB * K255);
+    G_PanelBatcher.ColorA = (unsigned char)(int)(Opacity * K255);
 
     // 2*I indexes the ring mesh, wrapped by ONE subtraction each.
     int Twice = First * 2;
@@ -866,7 +866,7 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
         FTexShape const* const Shape = this->Shape;
         float const U = ((I & 1) != 0) ? Shape->U1 : Shape->U0;
         int const DetailUInt = ((I & 1) != 0) ? DetailTileV : 0;
-        float const DetailU = static_cast<float>(DetailUInt);
+        float const DetailU = (float)DetailUInt;
 
         // Vertex a (FUN_0050bb60 inlined here).
         G_PanelBatcher.StageV = Shape->V0;
@@ -899,9 +899,9 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
         if (G_PanelBatcher.Pipeline != nullptr)
         {
             G_PanelBatcher.Pipeline->DrawPrimitive(G_PanelBatcher.PrimitiveType,
-                                                   static_cast<unsigned int>(G_PanelBatcher.Fvf),
+                                                   (unsigned int)G_PanelBatcher.Fvf,
                                                    G_PanelBatcher.Verts,
-                                                   static_cast<unsigned int>(Count), nullptr);
+                                                   (unsigned int)Count, nullptr);
         }
     }
     if (G_PanelBatcher.Pipeline != nullptr)
@@ -1005,7 +1005,7 @@ void FTexturePanels::Load(char const* IniPath,
                     else if (Reader.is_value("detail_tile"))
                     {
                         DetailTileU = Reader.get_value_float(0);
-                        DetailTileV = static_cast<int>(Reader.get_value_float(1)); // ftol
+                        DetailTileV = (int)Reader.get_value_float(1); // ftol
                     }
                     else if (Reader.is_value("opacity"))
                         Opacity = Reader.get_value_float(0);
@@ -1016,7 +1016,7 @@ void FTexturePanels::Load(char const* IniPath,
                     else if (Reader.is_value("outer_edge"))
                         OuterEdge = Reader.get_value_float(0);
                     else if (Reader.is_value("num_segments"))
-                        NumSegments = static_cast<int>(Reader.get_value_float(0)); // ftol
+                        NumSegments = (int)Reader.get_value_float(0); // ftol
                     else if (Reader.is_value("transition_dist"))
                         TransitionDist = Reader.get_value_float(0);
                 }
@@ -1053,9 +1053,9 @@ void FTexturePanels::Load(char const* IniPath,
 
     // DAT_005c97f8 is the double of the float 2pi. Neither buffer is cleared.
     double const kTwoPi = 6.2831854820251465; // DAT_005c97f8
-    float const AngleStep = static_cast<float>(kTwoPi / static_cast<double>(NumSegments));
+    float const AngleStep = (float)(kTwoPi / (double)NumSegments);
     MeshVertexCount = NumSegments * 2;
-    MeshBuffer = operator new(static_cast<size_t>(NumSegments * 2 * 3) * 4u);
+    MeshBuffer = operator new((size_t)(NumSegments * 2 * 3) * 4);
     PieceCount = 8;
     Pieces = static_cast<FTexturePanelPiece*>(operator new(0xc0));
 
@@ -1070,8 +1070,8 @@ void FTexturePanels::Load(char const* IniPath,
     int Twice = 0;
     for (int Segment = 0; Segment < NumSegments; ++Segment)
     {
-        double const Sin = sin(static_cast<double>(Angle));
-        double const Cos = cos(static_cast<double>(Angle));
+        double const Sin = sin((double)Angle);
+        double const Cos = cos((double)Angle);
         int OuterIndex = Twice;
         if (OuterIndex >= MeshVertexCount)
             OuterIndex -= MeshVertexCount;
@@ -1081,13 +1081,13 @@ void FTexturePanels::Load(char const* IniPath,
 
         // Retail's operand order.
         Vector LocalY;
-        LocalY.x = static_cast<float>(Sin * SizeY);
+        LocalY.x = (float)(Sin * SizeY);
         LocalY.y = 0.0f;
-        LocalY.z = static_cast<float>(SizeY * Cos);
+        LocalY.z = (float)(SizeY * Cos);
         Vector LocalX;
-        LocalX.x = static_cast<float>(Sin * SizeX);
+        LocalX.x = (float)(Sin * SizeX);
         LocalX.y = 0.0f;
-        LocalX.z = static_cast<float>(Cos * SizeX);
+        LocalX.z = (float)(Cos * SizeX);
 
         Vector World;
         AcquirePanelsMath()->TransformXform(World, ZoneXf, LocalX);
@@ -1099,14 +1099,14 @@ void FTexturePanels::Load(char const* IniPath,
         Mesh[InnerIndex * 3 + 1] = World.y;
         Mesh[InnerIndex * 3 + 2] = World.z;
 
-        Angle = static_cast<float>(static_cast<double>(Angle) + AngleStep);
+        Angle = (float)((double)Angle + AngleStep);
         Twice += 2;
     }
 
     // The pieces: the running end stays on the FPU. Each piece gets the bounding box of mesh
     // vertices 2*First .. 2*Last+1.
-    float const Span = static_cast<float>(static_cast<double>(NumSegments) /
-                                          static_cast<double>(PieceCount));
+    float const Span = (float)((double)NumSegments /
+                                          (double)PieceCount);
     float const kLastBias = 9.99999975e-05f; // DAT_005db098 (float 1e-4)
     double End = 0.0;                         // DAT_005c7474
     int PrevLast = 0;
@@ -1122,7 +1122,7 @@ void FTexturePanels::Load(char const* IniPath,
         FTexturePanelPiece* const Piece = &Pieces[PieceIndex];
         End += Span;
         Piece->FirstSegment = PrevLast;
-        Piece->LastSegment = static_cast<int>(static_cast<double>(kLastBias) + End); // ftol
+        Piece->LastSegment = (int)((double)kLastBias + End); // ftol
         PrevLast = Piece->LastSegment;
 
         int const FirstVertex = Piece->FirstSegment * 2;
@@ -1160,13 +1160,13 @@ void FTexturePanels::Load(char const* IniPath,
         }
 
         // DAT_005c75e8 is the double 0.5.
-        Piece->Center.x = static_cast<float>((static_cast<double>(MaxX) + MinX) * 0.5);
-        Piece->Center.y = static_cast<float>((static_cast<double>(MaxY) + MinY) * 0.5);
-        Piece->Center.z = static_cast<float>((static_cast<double>(MaxZ) + MinZ) * 0.5);
-        double const Dx = static_cast<double>(MaxX) - Piece->Center.x;
-        double const Dy = static_cast<double>(MaxY) - Piece->Center.y;
-        double const Dz = static_cast<double>(MaxZ) - Piece->Center.z;
-        Piece->Radius = static_cast<float>(sqrt(Dx * Dx + Dy * Dy + Dz * Dz));
+        Piece->Center.x = (float)(((double)MaxX + MinX) * 0.5);
+        Piece->Center.y = (float)(((double)MaxY + MinY) * 0.5);
+        Piece->Center.z = (float)(((double)MaxZ + MinZ) * 0.5);
+        double const Dx = (double)MaxX - Piece->Center.x;
+        double const Dy = (double)MaxY - Piece->Center.y;
+        double const Dz = (double)MaxZ - Piece->Center.z;
+        Piece->Radius = (float)sqrt(Dx * Dx + Dy * Dy + Dz * Dz);
     }
 
     // The perf option with IDS 0x658 (high_detail_textures, FUN_005b3770) drops the detail
@@ -1197,7 +1197,7 @@ void FTexturePanels::Load(char const* IniPath,
             Shape = nullptr;
     }
     if (DetailShape == nullptr)
-        Opacity = static_cast<float>(static_cast<double>(Opacity) * 0.5);
+        Opacity = (float)((double)Opacity * 0.5);
 }
 
 // -------------------------------------------------------------------- FUN_00551500
@@ -1228,7 +1228,7 @@ namespace
     // MSVCRT _ftol (FUN_005b7ec0): truncation toward zero into EDX:EAX; the callers here keep EAX.
     unsigned CloudsFtol(double X)
     {
-        return static_cast<unsigned>(static_cast<long long>(X));
+        return (unsigned)static_cast<long long>(X);
     }
 }
 
@@ -1307,15 +1307,15 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
     {
         int Fmt = PixelFormatFromD3D(0);
         DALib::g_TextureLib->GetGroupPixelFormat(Shape0->Texture, nullptr, &Fmt);
-        Shape0->AlphaCache = static_cast<int>(TextureFormatHasAlpha(Fmt));
+        Shape0->AlphaCache = (int)TextureFormatHasAlpha(Fmt);
     }
-    unsigned char const bAlpha = static_cast<unsigned char>(Shape0->AlphaCache != 0);
+    unsigned char const bAlpha = (unsigned char)(Shape0->AlphaCache != 0);
 
     IRenderPipeline* const Pipe = DALib::g_Pipeline;
 
     // DAT_005e09c8.
     for (unsigned long const* Pair = kRsCloudsDraw; Pair[0] != 0; Pair += 2)
-        Pipe->SetRenderState((D3DRENDERSTATETYPE)Pair[0], static_cast<int>(Pair[1]));
+        Pipe->SetRenderState((D3DRENDERSTATETYPE)Pair[0], (int)Pair[1]);
 
     int Saved89 = 0;
     Pipe->GetRenderState(D3DRS_LIGHTING, &Saved89);
@@ -1351,9 +1351,9 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
 
     // DAT_005e09f0 on stage 0, DAT_005e0a28 on stage 1.
     for (unsigned long const* Pair = kTssClouds0; Pair[0] != 0; Pair += 2)
-        Pipe->SetTextureStageState(0, static_cast<int>(Pair[0]), static_cast<int>(Pair[1]));
+        Pipe->SetTextureStageState(0, (int)Pair[0], (int)Pair[1]);
     for (unsigned long const* Pair = kTssClouds1; Pair[0] != 0; Pair += 2)
-        Pipe->SetTextureStageState(1, static_cast<int>(Pair[0]), static_cast<int>(Pair[1]));
+        Pipe->SetTextureStageState(1, (int)Pair[0], (int)Pair[1]);
 
     int Saved18 = 0;
     Pipe->GetRenderState(D3DRS_ALPHAREF, &Saved18);
@@ -1482,20 +1482,20 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
         {
             unsigned const R = CloudsFtol(static_cast<double>(Col[0]) * 255.0f);
             unsigned const A = CloudsFtol(static_cast<double>(Alpha2) * 255.0f);
-            unsigned Word = ((R & 0xffu) | (A << 8)) << 8;
+            unsigned Word = ((R & 0xff) | (A << 8)) << 8;
             unsigned const G = CloudsFtol(static_cast<double>(Col[1]) * 255.0f);
-            Word = (Word | (G & 0xffu)) << 8;
+            Word = (Word | (G & 0xff)) << 8;
             unsigned const Bl = CloudsFtol(static_cast<double>(Col[2]) * 255.0f);
-            Diffuse = Word | (Bl & 0xffu);
+            Diffuse = Word | (Bl & 0xff);
         }
         else
         {
             unsigned const R = CloudsFtol((static_cast<double>(Col[0]) * Alpha2) * 255.0f);
-            unsigned Word = (R | 0xffffff00u) << 8;
+            unsigned Word = (R | 0xffffff00) << 8;
             unsigned const G = CloudsFtol((static_cast<double>(Col[1]) * Alpha2) * 255.0f);
-            Word = (Word | (G & 0xffu)) << 8;
+            Word = (Word | (G & 0xff)) << 8;
             unsigned const Bl = CloudsFtol((static_cast<double>(Col[2]) * Alpha2) * 255.0f);
-            Diffuse = Word | (Bl & 0xffu);
+            Diffuse = Word | (Bl & 0xff);
         }
 
         // The first puff that gets here locks the vertex buffer. The flag is set before the
@@ -1504,21 +1504,21 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
         if (bLocked == 0)
         {
             bLocked = 1;
-            if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, static_cast<unsigned int>(VertTotal),
+            if (DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE | D3DFVF_TEX1, (unsigned int)VertTotal,
                                                        &Desc) == GR_OK)
             {
-                unsigned const Fvf = static_cast<unsigned>(Desc.Listing.Fvf);
+                unsigned const Fvf = (unsigned)Desc.Listing.Fvf;
                 unsigned char* const Base = (unsigned char*)Desc.Vertices;
                 int const NormalBytes = (Fvf & D3DFVF_NORMAL) != 0 ? 0xc : 0;
-                int const DiffBytes = FvfDiffuseNormalBytes(static_cast<unsigned char>(Fvf));
-                int const PosBytes = FvfPositionBytes(static_cast<unsigned char>(Fvf)) + NormalBytes;
+                int const DiffBytes = FvfDiffuseNormalBytes((unsigned char)Fvf);
+                int const PosBytes = FvfPositionBytes((unsigned char)Fvf) + NormalBytes;
                 int const Stride = FvfTexcoordBlockBytes(Fvf) + (PosBytes + DiffBytes);
                 PosCursor.Ptr = Base;
                 PosCursor.Stride = Stride;
-                DiffCursor.Ptr = Base + (FvfPositionBytes(static_cast<unsigned char>(Fvf)) + NormalBytes);
+                DiffCursor.Ptr = Base + (FvfPositionBytes((unsigned char)Fvf) + NormalBytes);
                 DiffCursor.Stride = Stride;
-                UvCursor.Ptr = Base + (FvfPositionBytes(static_cast<unsigned char>(Fvf)) +
-                                       (NormalBytes + FvfDiffuseNormalBytes(static_cast<unsigned char>(Fvf))));
+                UvCursor.Ptr = Base + (FvfPositionBytes((unsigned char)Fvf) +
+                                       (NormalBytes + FvfDiffuseNormalBytes((unsigned char)Fvf)));
                 UvCursor.Stride = Stride;
             }
         }
@@ -1573,8 +1573,8 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
     if (bLocked != 0)
     {
         DALib::g_VertexBuffer->UnlockVertexMemory(&Desc);
-        Pipe->DrawPrimitiveVb(4, Desc.Listing.VertexBuffer, static_cast<unsigned int>(Desc.Listing.BaseVertex),
-                              static_cast<unsigned int>(VertCount), nullptr);
+        Pipe->DrawPrimitiveVb(4, Desc.Listing.VertexBuffer, (unsigned int)Desc.Listing.BaseVertex,
+                              (unsigned int)VertCount, nullptr);
     }
 
     Pipe->SetRenderState(D3DRS_ALPHAFUNC, D3DCMP_GREATER);
@@ -1582,7 +1582,7 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
     Pipe->SetRenderState(D3DRS_LIGHTING, Saved89);
     Pipe->SetRenderState(D3DRS_CULLMODE, Saved16);
     for (unsigned long const* Pair = kRsCloudsRestore; Pair[0] != 0; Pair += 2)
-        Pipe->SetRenderState((D3DRENDERSTATETYPE)Pair[0], static_cast<int>(Pair[1]));
+        Pipe->SetRenderState((D3DRENDERSTATETYPE)Pair[0], (int)Pair[1]);
     Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, 0);
 }
@@ -1607,12 +1607,12 @@ void FNebulaEffect::DrawCloudsPanels(FSpaceCamera* Camera)
         return;
 
     // FUN_004101e0 turns every registered light off; FUN_00422190(0).
-    DALib::g_MaterialBatcher->SetBinOrder(1u, -1);
+    DALib::g_MaterialBatcher->SetBinOrder(1, -1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 0);
     EngineLightClearRegisteredList();
     unsigned long Saved8b = 0;
     PipelineGetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, &Saved8b);
-    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, static_cast<unsigned long>(-1));
+    PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, (unsigned long)(-1));
     Win3DSetDepthWrite(0);
 
     // FUN_00422440.
@@ -1625,7 +1625,7 @@ void FNebulaEffect::DrawCloudsPanels(FSpaceCamera* Camera)
         N->Clouds->DrawClouds(Camera, ExclusionMgr);
 
     // FUN_00422190(1); FUN_00421ed0(0xb60).
-    DALib::g_MaterialBatcher->SetBinOrder(1u, 1);
+    DALib::g_MaterialBatcher->SetBinOrder(1, 1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_CULLMODE, 2);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_LIGHTING, 1);
     PipelineSetRenderState(DALib::g_Pipeline, D3DRS_AMBIENT, Saved8b);
@@ -1637,7 +1637,7 @@ void FNebulaEffect::DrawCloudsPanels(FSpaceCamera* Camera)
         return;
 
     unsigned long LockDesc[5];
-    LockDesc[4] = static_cast<unsigned long>(PixelFormatFromD3D(0));
+    LockDesc[4] = (unsigned long)PixelFormatFromD3D(0);
     DALib::g_Pipeline->LockBuffer(LockDesc);
     DALib::g_Pipeline->UnlockBuffer();
 }

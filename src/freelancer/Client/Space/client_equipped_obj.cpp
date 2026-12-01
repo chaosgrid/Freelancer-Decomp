@@ -148,13 +148,13 @@ FEquipFxList::~FEquipFxList()
 FClientEquippedObj::FClientEquippedObj(EClientGameobjKind Kind)
     : FClientSimpleGameobj(Kind)
     // EH state 0 -> 1 (unwind FUN_004a2d30).
-    , EquipFx(static_cast<unsigned char>(static_cast<int>(Kind)))
+    , EquipFx((unsigned char)(int)Kind)
     // EH state 1 -> 2 (unwind FUN_005359c0).
-    , Fuses(static_cast<unsigned char>(static_cast<int>(Kind)))
+    , Fuses((unsigned char)(int)Kind)
 {
     // FUN_00532bc0. Retail's flag store sits before the two list builds; nobody reads the
     // byte while they run.
-    EquipFlags = static_cast<unsigned char>(EquipFlags & 0xfeu);
+    EquipFlags = (unsigned char)(EquipFlags & 0xfe);
 
     // The sub-target map at +0xcc is SubTargets' own constructor in the port.
     bCloakOverrideActive = 0;
@@ -214,7 +214,7 @@ FClientEquippedObj::~FClientEquippedObj()
 void FClientEquippedObj::notify(Event Code, void* Param)
 {
     // FUN_00534730 (INotify slot 0 on the +0xac sub-object).
-    switch (static_cast<int>(Code))
+    switch ((int)Code)
     {
     case INotify::EquipSeparated:
     {
@@ -340,7 +340,7 @@ unsigned* FClientEquippedObj::PickLod(unsigned* OutLod, FSpaceCamera* Camera, un
     CEqObj const* const EqObj = static_cast<CEqObj const*>(NarrowObject(this, CObject::ClassEqObj));
     if (EqObj->CloakPercent >= 1.0f)
     {
-        *OutLod = 0xffff0001u;
+        *OutLod = 0xffff0001;
         return OutLod;
     }
     return FClientGameobj::PickLod(OutLod, Camera, CachedLod);
@@ -377,7 +377,7 @@ void FClientEquippedObj::ApplyDamageList(DamageList const& Damage)
                 CEquip* const Equip = EqObj->EquipManager.FindByID(Entry.SubObjId);
                 if (Equip == nullptr)
                     continue;
-                if (static_cast<int>(Damage.Cause) == 0x13)
+                if ((int)Damage.Cause == 0x13)
                 {
                     // Cause 0x13 (shield battery). Retail casts to CEShield with no type test
                     // (00533af1); the port skips an entry that names no shield.
@@ -387,10 +387,10 @@ void FClientEquippedObj::ApplyDamageList(DamageList const& Damage)
                     Shield->ShieldBatteryBoost(Entry.HitPts);
                 }
                 else if (Equip->Type == EquipTypeCargo &&
-                         static_cast<CECargo*>(Equip)->Count > 1u && Entry.HitPts == 0.0f)
+                         static_cast<CECargo*>(Equip)->Count > 1 && Entry.HitPts == 0.0f)
                 {
                     // Stacked cargo whose entry is exactly 0 loses one unit.
-                    static_cast<CECargo*>(Equip)->RemoveFromStack(1u);
+                    static_cast<CECargo*>(Equip)->RemoveFromStack(1);
                 }
                 else
                 {
@@ -415,7 +415,7 @@ void FClientEquippedObj::OnSurfaceCollisionHit(FClientCollisionRecord const* Con
                                  void const* D)
 {
     // FUN_005340b0. B is the hit sub-object id (its low word).
-    unsigned short const SubObj = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(B));
+    unsigned short const SubObj = (unsigned short)reinterpret_cast<uintptr_t>(B);
     if (SubObjectID::IsShieldEquipID(SubObj))
     {
         // FUN_00533100 inlined.
@@ -437,7 +437,7 @@ void FClientEquippedObj::OnSurfaceCollisionHit(FClientCollisionRecord const* Con
 void FClientEquippedObj::OnMunitionHit(FClientCollisionRecord const* A, void const* B, FClientGameobj* Munition)
 {
     // FUN_00534190. B is the hit sub-object id (its low word).
-    unsigned short const SubObj = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(B));
+    unsigned short const SubObj = (unsigned short)reinterpret_cast<uintptr_t>(B);
     if (SubObjectID::IsShieldEquipID(SubObj))
     {
         // FUN_00533100 inlined, as in slot 104.
@@ -602,8 +602,8 @@ int FClientEquippedObj::fire_weapons(unsigned short const* EquipIds, unsigned Co
 {
     // FUN_00534870 -- ported as CliShipFireWeapons (cli_launcher.cpp), which takes the
     // IObjAffect sub-object (this + 4) as retail's adjustor this.
-    return static_cast<int>(CliShipFireWeapons(this, EquipIds, Count,
-                                               TargetPos, SourceClient));
+    return (int)CliShipFireWeapons(this, EquipIds, Count,
+                                               TargetPos, SourceClient);
 }
 
 namespace
@@ -623,7 +623,7 @@ namespace
     bool IsLocalRequest(int SourceClient)
     {
         return SourceClient == -1 ||
-               static_cast<unsigned>(SourceClient) == GetPlayerConnectionId();
+               (unsigned)SourceClient == GetPlayerConnectionId();
     }
 }
 
@@ -714,7 +714,7 @@ int FClientEquippedObj::toggle_item(unsigned short const* EquipId, bool bActivat
 {
     // LAB_00535330 -- ported as CliShipActivateEquip (cli_launcher.cpp); 0 on every path.
     return CliShipActivateEquip(this, EquipId,
-                                static_cast<unsigned char>(bActivate), SourceClient);
+                                (unsigned char)bActivate, SourceClient);
 }
 
 int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int SourceClient)
@@ -749,7 +749,7 @@ int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int Sou
     {
         // A shield battery only while some shield is below full and has hit points at all.
         // The object is re-narrowed on every step, as retail does.
-        CEquipTraverser Walk(static_cast<int>(EquipTypeShield));
+        CEquipTraverser Walk((int)EquipTypeShield);
         for (;;)
         {
             CEqObj* const Owner = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
@@ -771,7 +771,7 @@ int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int Sou
     SSPUseItem Info;
     Info.ObjectId = get_id();
     Info.ItemId = EquipId;
-    Info.Count = static_cast<unsigned short>(UseCount);
+    Info.Count = (unsigned short)UseCount;
     LocalServer()->SPRequestUseItem(Info, GetPlayerConnectionId());
     return 0;
 }
@@ -878,7 +878,7 @@ float FClientSolarGameobj::GetPhysicalRadius(Vector& Center)
     {
         float Radius = 0.0f;
         long const Inst = get_index();
-        DALib::g_Engine->GetInstanceExtent(Inst, 0u,
+        DALib::g_Engine->GetInstanceExtent(Inst, 0,
                                          &Radius, &Center);
         Transform const& Xform = reinterpret_cast<Transform const&>(get_orientation());
         if (G_SolarMath == nullptr)
@@ -896,7 +896,7 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
                                        Transform const* Xform, void* Extra)
 {
     // LAB_00548220 -- the solar draw. Every path that draws nothing returns LOD {0, 0xffff}.
-    unsigned Lod = 0xffff0000u;
+    unsigned Lod = 0xffff0000;
     CSimple* const Simple = static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar));
 
     // A star is drawn only with option 0x24 on, and gives {4, 0xffff}.
@@ -908,7 +908,7 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
             return OutLod;
         }
         StarSphere->DrawSimple(Camera);
-        *OutLod = 0xffff0004u;
+        *OutLod = 0xffff0004;
         return OutLod;
     }
 
@@ -929,7 +929,7 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
         *OutLod = Lod;
         return OutLod;
     }
-    else if (((TypeBits >> 9) & 1u) == 0)
+    else if (((TypeBits >> 9) & 1) == 0)
     {
         // Not a waypoint solar (bit 9) -> the ordinary draw.
         bSubmit = true;
@@ -975,14 +975,14 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
     {
         Vector const& PlayerPos = Player->get_position();
         Vector const& Pos = get_position();
-        double const Dx = static_cast<double>(Pos.x) - PlayerPos.x;
-        double const Dy = static_cast<double>(Pos.y) - PlayerPos.y;
-        double const Dz = static_cast<double>(Pos.z) - PlayerPos.z;
+        double const Dx = (double)Pos.x - PlayerPos.x;
+        double const Dy = (double)Pos.y - PlayerPos.y;
+        double const Dz = (double)Pos.z - PlayerPos.z;
         double const Distance = std::sqrt((Dy * Dy + Dx * Dx) + Dz * Dz);
         if (Distance > 2500.0)
         {
-            double const Scaled = Distance * static_cast<double>(0.0005f);
-            Size = static_cast<float>(Scaled);
+            double const Scaled = Distance * (double)0.0005f;
+            Size = (float)Scaled;
             if (Scaled > 99.0)
                 Size = 99.0f;
         }
@@ -991,17 +991,17 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
     // FUN_00433f40's answer is the new LOD {answer, 0xffff}.
     unsigned char ColorBytes[4];
     std::memcpy(ColorBytes, &Color, sizeof(ColorBytes));
-    ColorBytes[3] = static_cast<unsigned char>(
-        static_cast<long>(static_cast<double>(ColorBytes[3]) * Fade));
+    ColorBytes[3] = (unsigned char)(
+        (long)((double)ColorBytes[3] * Fade));
     long const Inst = get_index();
     int const Answer = SubmitWin3DMaterialEngineInstance(
-        Camera, static_cast<intptr_t>(Inst), 1, ColorBytes, 0, Size, 0,
-        0u);
-    Lod = 0xffff0000u | static_cast<unsigned short>(Answer);
+        Camera, (intptr_t)Inst, 1, ColorBytes, 0, Size, 0,
+        0);
+    Lod = 0xffff0000 | (unsigned short)Answer;
 
     // Bit 9 is re-read.
-    if (static_cast<unsigned short>(Answer) < 3 ||
-        ((static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar))->TypeBits >> 9) & 1u) == 0)
+    if ((unsigned short)Answer < 3 ||
+        ((static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar))->TypeBits >> 9) & 1) == 0)
     {
         *OutLod = Lod;
         return OutLod;
@@ -1012,11 +1012,11 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
     Outline[0] = 0xff;
     Outline[1] = 0x80;
     Outline[2] = 0xff;
-    Outline[3] = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Fade) * 255.0f));
+    Outline[3] = (unsigned char)(long)((double)Fade * 255.0f);
     long const OutlineInst = get_index();
     SubmitWin3DTintedEngineInstanceWrapped(
-        Camera, static_cast<intptr_t>(OutlineInst), 1, Outline, 0, Size,
-        0u);
+        Camera, (intptr_t)OutlineInst, 1, Outline, 0, Size,
+        0);
     *OutLod = Lod;
     return OutLod;
 }

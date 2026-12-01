@@ -77,8 +77,8 @@ namespace
     // stores 1.0.
     void AddFlash(float& Flash, float Amount)
     {
-        double const Sum = static_cast<double>(Amount) + static_cast<double>(Flash);
-        Flash = Sum < static_cast<double>(kFlashMax) ? static_cast<float>(Sum) : kFlashMax;
+        double const Sum = (double)Amount + (double)Flash;
+        Flash = Sum < (double)kFlashMax ? (float)Sum : kFlashMax;
     }
 
     // The fade step of FUN_004d6af0 / FUN_004d6be0: above zero it loses the frame time,
@@ -87,7 +87,7 @@ namespace
     {
         if (Flash > 0.0f)
         {
-            Flash = static_cast<float>(static_cast<double>(Flash) - FrameTime);
+            Flash = (float)((double)Flash - FrameTime);
         }
         else
         {
@@ -99,8 +99,8 @@ namespace
     // the stack.
     Matrix QuadrantMatrix()
     {
-        float const Cos = static_cast<float>(cos(kQuadrantTurn));
-        float const Sin = static_cast<float>(sin(kQuadrantTurn));
+        float const Cos = (float)cos(kQuadrantTurn);
+        float const Sin = (float)sin(kQuadrantTurn);
         Matrix M;
         M.E[0][0] = Cos;
         M.E[0][1] = -Sin;
@@ -118,12 +118,12 @@ namespace
     // arrow is not drawn (zero, negative or NaN).
     bool FlashAlpha(float Flash, float* OutAlpha)
     {
-        double const Ratio = static_cast<double>(Flash) / static_cast<double>(kFlashSeconds);
+        double const Ratio = (double)Flash / (double)kFlashSeconds;
         if (!(Ratio > 0.0))
         {
             return false;
         }
-        *OutAlpha = Ratio < static_cast<double>(kAlphaMax) ? static_cast<float>(Ratio) : kAlphaMax;
+        *OutAlpha = Ratio < (double)kAlphaMax ? (float)Ratio : kAlphaMax;
         return true;
     }
 
@@ -143,37 +143,37 @@ namespace
     void InlineColour(float Alpha, unsigned char* OutColour)
     {
         unsigned long const Palette = G_NnPaletteRed;
-        int const Byte0 = static_cast<int>(Palette & 0xffu);
-        int const Byte1 = static_cast<int>((Palette >> 8) & 0xffu);
-        int const Byte2 = static_cast<int>((Palette >> 16) & 0xffu);
-        float const Byte1F = static_cast<float>(static_cast<double>(Byte1) * kInv255);
-        float const Byte2F = static_cast<float>(static_cast<double>(Byte2) * kInv255);
+        int const Byte0 = (int)(Palette & 0xff);
+        int const Byte1 = (int)((Palette >> 8) & 0xff);
+        int const Byte2 = (int)((Palette >> 16) & 0xff);
+        float const Byte1F = (float)((double)Byte1 * kInv255);
+        float const Byte2F = (float)((double)Byte2 * kInv255);
         OutColour[0] = 0;
         OutColour[1] = 0;
         OutColour[2] = 0;
         OutColour[3] = 0;
-        OutColour[0] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(Byte0) * kInv255 * kByteScale)));
-        OutColour[1] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(Byte2F) * kByteScale)));
-        OutColour[2] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(Byte1F) * kByteScale)));
-        OutColour[3] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(Alpha) * kByteScale)));
+        OutColour[0] = (unsigned char)(
+            ClampByte((int)((double)Byte0 * kInv255 * kByteScale)));
+        OutColour[1] = (unsigned char)(
+            ClampByte((int)((double)Byte2F * kByteScale)));
+        OutColour[2] = (unsigned char)(
+            ClampByte((int)((double)Byte1F * kByteScale)));
+        OutColour[3] = (unsigned char)(
+            ClampByte((int)((double)Alpha * kByteScale)));
     }
 
     // FUN_004d6a40 (thiscall on a byte quad) -- each float x255.0, ftol, clamped to 0..255
     // (inline, not through FUN_004104c0), into bytes 0..3.
     void ColourFromFloats(unsigned char* OutColour, float R, float G, float B, float A)
     {
-        OutColour[0] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(R) * kByteScale)));
-        OutColour[1] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(G) * kByteScale)));
-        OutColour[2] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(B) * kByteScale)));
-        OutColour[3] = static_cast<unsigned char>(
-            ClampByte(static_cast<int>(static_cast<double>(A) * kByteScale)));
+        OutColour[0] = (unsigned char)(
+            ClampByte((int)((double)R * kByteScale)));
+        OutColour[1] = (unsigned char)(
+            ClampByte((int)((double)G * kByteScale)));
+        OutColour[2] = (unsigned char)(
+            ClampByte((int)((double)B * kByteScale)));
+        OutColour[3] = (unsigned char)(
+            ClampByte((int)((double)A * kByteScale)));
     }
 
     // The colour the last two arrows build through FUN_004d6a40: the same bytes 0, 2, 1, each
@@ -181,12 +181,12 @@ namespace
     void CalledColour(float Alpha, unsigned char* OutColour)
     {
         unsigned long const Palette = G_NnPaletteRed;
-        int const Byte0 = static_cast<int>(Palette & 0xffu);
-        int const Byte1 = static_cast<int>((Palette >> 8) & 0xffu);
-        int const Byte2 = static_cast<int>((Palette >> 16) & 0xffu);
-        ColourFromFloats(OutColour, static_cast<float>(static_cast<double>(Byte0) * kInv255),
-                         static_cast<float>(static_cast<double>(Byte2) * kInv255),
-                         static_cast<float>(static_cast<double>(Byte1) * kInv255), Alpha);
+        int const Byte0 = (int)(Palette & 0xff);
+        int const Byte1 = (int)((Palette >> 8) & 0xff);
+        int const Byte2 = (int)((Palette >> 16) & 0xff);
+        ColourFromFloats(OutColour, (float)((double)Byte0 * kInv255),
+                         (float)((double)Byte2 * kInv255),
+                         (float)((double)Byte1 * kInv255), Alpha);
     }
 }
 
@@ -218,10 +218,10 @@ FHudDamageIndicatorPart::FHudDamageIndicatorPart(char const* Path, float Degrees
     }
 
     // The sine takes the angle rounded to float; the cosine takes the unrounded product.
-    double const Angle = static_cast<double>(Degrees) * static_cast<double>(0.017453292f);
-    float const AngleF = static_cast<float>(Angle);
-    float const Cos = static_cast<float>(cos(Angle));
-    float const Sin = static_cast<float>(sin(static_cast<double>(AngleF)));
+    double const Angle = (double)Degrees * (double)0.017453292f;
+    float const AngleF = (float)Angle;
+    float const Cos = (float)cos(Angle);
+    float const Sin = (float)sin((double)AngleF);
     Transform Xform;
     Xform.Rotation.E[0][0] = Cos;
     Xform.Rotation.E[0][1] = -Sin;
@@ -289,7 +289,7 @@ void HUD_DamageIndicator::Update()
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive);
+        Flags = (unsigned char)(Flags | kWin3DActive);
     }
     else
     {
@@ -409,11 +409,11 @@ void HUD_DamageIndicator::FlashAlongRay(Vector const* Origin, Vector const* Dire
     // FUN_004d6cd0: each Direction component x -1000.0f (DAT_005d8154), plus Origin's. The z
     // product is rounded to a float local before its add; x and y stay on the FPU.
     float const K = -1000.0f;
-    float const ZScaled = static_cast<float>(static_cast<double>(Direction->z) * K);
+    float const ZScaled = (float)((double)Direction->z * K);
     Vector Point;
-    Point.x = static_cast<float>(static_cast<double>(Direction->x) * K + Origin->x);
-    Point.y = static_cast<float>(static_cast<double>(Direction->y) * K + Origin->y);
-    Point.z = static_cast<float>(static_cast<double>(ZScaled) + Origin->z);
+    Point.x = (float)((double)Direction->x * K + Origin->x);
+    Point.y = (float)((double)Direction->y * K + Origin->y);
+    Point.z = (float)((double)ZScaled + Origin->z);
     FlashTowards(&Point);
 }
 

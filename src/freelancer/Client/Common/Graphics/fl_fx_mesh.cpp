@@ -66,7 +66,7 @@ namespace
             Length = 0x1f;
         memcpy(Out->Text, Buffer, Length);
         Out->Text[Length] = '\0';
-        Out->Length = static_cast<unsigned>(Length);
+        Out->Length = (unsigned)Length;
     }
 
     // The two render-state guards FUN_004f6970 keeps on its stack (EH states 0 and 1).
@@ -186,7 +186,7 @@ namespace
         FFxMeshRenderState ZFunc(0x17);
         ZFunc.Pipe->SetRenderState((D3DRENDERSTATETYPE)ZFunc.State, 4);
 
-        FMeshHolder::Render(Camera, 0x100u);
+        FMeshHolder::Render(Camera, 0x100);
 
         // The guards restore ZFUNC, then ZWRITEENABLE.
         return GR_OK;

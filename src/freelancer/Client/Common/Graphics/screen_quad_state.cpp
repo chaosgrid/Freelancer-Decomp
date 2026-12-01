@@ -307,8 +307,8 @@ namespace
                                               bool bFind)
     {
         for (int Index = 0; Index < 5; ++Index)
-            C->MatKey[Index] = static_cast<unsigned>(Frame[Index]);
-        void* const Texture = reinterpret_cast<void*>(static_cast<uintptr_t>(C->MatKey[0]));
+            C->MatKey[Index] = (unsigned)Frame[Index];
+        void* const Texture = reinterpret_cast<void*>((uintptr_t)C->MatKey[0]);
         if (C->Current != nullptr && C->Current->TextureHandle != Texture)
         {
             if (!bFind)
@@ -351,8 +351,8 @@ namespace
 
         // A new entry takes the default frame as its key.
         for (int Index = 0; Index < 5; ++Index)
-            C->MatKey[Index] = static_cast<unsigned>(G_ScreenQuadDefaultFrame[Index]);
-        void* const Texture = reinterpret_cast<void*>(static_cast<uintptr_t>(C->MatKey[0]));
+            C->MatKey[Index] = (unsigned)G_ScreenQuadDefaultFrame[Index];
+        void* const Texture = reinterpret_cast<void*>((uintptr_t)C->MatKey[0]);
 
         // FUN_004045d0's search inlined (a new entry has no nodes).
         if (C->Current != nullptr && C->Current->TextureHandle != Texture)
@@ -404,9 +404,9 @@ namespace
         {
             Node->RecordCapacity = Count + 1 + 0x20;
             FScreenQuadRecord* const Grown = static_cast<FScreenQuadRecord*>(
-                operator new(static_cast<size_t>(Node->RecordCapacity) * 0x2cu));
+                operator new((size_t)Node->RecordCapacity * 0x2c));
             if (Node->Records != nullptr)
-                memcpy(Grown, Node->Records, static_cast<size_t>(Count) * 0x2cu);
+                memcpy(Grown, Node->Records, (size_t)Count * 0x2c);
             operator delete(Node->Records);
             Node->Records = Grown;
         }
@@ -450,7 +450,7 @@ namespace
         Pipe->SetRenderState(D3DRS_ALPHABLENDENABLE, (BlendMode != 0) ? 1 : 0);
 
         unsigned int const VertexCount =
-            static_cast<unsigned int>(Node->RotVertCount + Node->RecordCount * 4);
+            (unsigned int)(Node->RotVertCount + Node->RecordCount * 4);
         if (VertexCount != 0)
         {
             FVertexMemoryLock Lock;
@@ -471,14 +471,14 @@ namespace
 
                 // The rotated vertices follow the records.
                 memcpy(Dst, Node->RotatedVerts,
-                       static_cast<size_t>(Node->RotVertCount) * sizeof(FScreenQuadGpuVert));
+                       (size_t)Node->RotVertCount * sizeof(FScreenQuadGpuVert));
 
                 Vbm->UnlockVertexMemory(&Lock);
 
                 // Six indices per quad from the index buffer's scratch (-1).
                 unsigned int const QuadCount = VertexCount >> 2;
-                unsigned int const IndexCount = QuadCount * 6u;
-                void* const ScratchIb = reinterpret_cast<void*>(static_cast<intptr_t>(-1));
+                unsigned int const IndexCount = QuadCount * 6;
+                void* const ScratchIb = reinterpret_cast<void*>((intptr_t)(-1));
                 unsigned int IndexOffset = 0;
                 void* Indices = nullptr;
                 if (Ib->LockIb(ScratchIb, &IndexOffset, &Indices, IndexCount) >= 0)
@@ -487,18 +487,18 @@ namespace
                     unsigned int Base = 0;
                     for (unsigned int Quad = 0; Quad < QuadCount; ++Quad)
                     {
-                        Out[0] = static_cast<unsigned short>(Base);
-                        Out[1] = static_cast<unsigned short>(Base + 1u);
-                        Out[2] = static_cast<unsigned short>(Base + 2u);
-                        Out[3] = static_cast<unsigned short>(Base);
-                        Out[4] = static_cast<unsigned short>(Base + 2u);
-                        Out[5] = static_cast<unsigned short>(Base + 3u);
+                        Out[0] = (unsigned short)Base;
+                        Out[1] = (unsigned short)(Base + 1);
+                        Out[2] = (unsigned short)(Base + 2);
+                        Out[3] = (unsigned short)Base;
+                        Out[4] = (unsigned short)(Base + 2);
+                        Out[5] = (unsigned short)(Base + 3);
                         Out += 6;
-                        Base += 4u;
+                        Base += 4;
                     }
 
                     Ib->UnlockIb(ScratchIb);
-                    if (Ib->SelectIb(ScratchIb, static_cast<unsigned int>(Lock.Listing.BaseVertex), 0, 0) >= 0)
+                    if (Ib->SelectIb(ScratchIb, (unsigned int)Lock.Listing.BaseVertex, 0, 0) >= 0)
                         Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0, VertexCount, IndexOffset, IndexCount);
                 }
             }
@@ -550,29 +550,29 @@ int ScreenQuadClip1D(float* Edge0, float* Edge1, float* Attr0, float* Attr1, flo
     // unordered outcome is retail's (NaN edges pass both rejection tests).
     if (*Edge1 < Lo)
         return 0;
-    if (static_cast<double>(*Edge0) >= static_cast<double>(Hi))
+    if ((double)(*Edge0) >= (double)Hi)
         return 0;
     int Result = 1;
     // The delta stays on the FPU.
-    double const DeltaLo = static_cast<double>(Lo) - static_cast<double>(*Edge0);
+    double const DeltaLo = (double)Lo - (double)(*Edge0);
     if (DeltaLo > 0.0)
     {
         Result = -1;
-        *Edge0 = static_cast<float>(DeltaLo + static_cast<double>(*Edge0));
-        *Attr0 = static_cast<float>(
-            (static_cast<double>(*Attr1) - static_cast<double>(*Attr0)) *
-                (DeltaLo / static_cast<double>(Span)) +
-            static_cast<double>(*Attr0));
+        *Edge0 = (float)(DeltaLo + (double)(*Edge0));
+        *Attr0 = (float)(
+            ((double)(*Attr1) - (double)(*Attr0)) *
+                (DeltaLo / (double)Span) +
+            (double)(*Attr0));
     }
-    double const DeltaHi = static_cast<double>(Hi) - static_cast<double>(*Edge1);
+    double const DeltaHi = (double)Hi - (double)(*Edge1);
     if (!(DeltaHi < 0.0))
         return Result;
     // Uses the Attr0 written above.
-    *Edge1 = static_cast<float>(DeltaHi + static_cast<double>(*Edge1));
-    *Attr1 = static_cast<float>(
-        (static_cast<double>(*Attr1) - static_cast<double>(*Attr0)) *
-            (DeltaHi / static_cast<double>(Span)) +
-        static_cast<double>(*Attr1));
+    *Edge1 = (float)(DeltaHi + (double)(*Edge1));
+    *Attr1 = (float)(
+        ((double)(*Attr1) - (double)(*Attr0)) *
+            (DeltaHi / (double)Span) +
+        (double)(*Attr1));
     return -1;
 }
 
@@ -610,29 +610,29 @@ namespace
     {
         if (!(RadiusX > 1.0f))
             return;
-        unsigned int const R = static_cast<unsigned int>(
-            static_cast<int>(static_cast<double>(Color[0]) * static_cast<double>(255.0f)));
-        unsigned int const G = static_cast<unsigned int>(
-            static_cast<int>(static_cast<double>(Color[1]) * static_cast<double>(255.0f)));
-        unsigned int const B = static_cast<unsigned int>(
-            static_cast<int>(static_cast<double>(Color[2]) * static_cast<double>(255.0f)));
-        if (B + G + R <= 1u)
+        unsigned int const R = (unsigned int)(
+            (int)((double)Color[0] * (double)255.0f));
+        unsigned int const G = (unsigned int)(
+            (int)((double)Color[1] * (double)255.0f));
+        unsigned int const B = (unsigned int)(
+            (int)((double)Color[2] * (double)255.0f));
+        if (B + G + R <= 1)
             return;
-        unsigned int const Packed = (((R | 0xffffff00u) << 8 | (G & 0xffu)) << 8) | (B & 0xffu);
+        unsigned int const Packed = (((R | 0xffffff00) << 8 | (G & 0xff)) << 8) | (B & 0xff);
 
-        float X0 = static_cast<float>(static_cast<double>(ScreenX) - RadiusX);
-        float X1 = static_cast<float>(static_cast<double>(ScreenX) + RadiusX);
-        float Y0 = static_cast<float>(static_cast<double>(ScreenY) - RadiusY);
-        float Y1 = static_cast<float>(static_cast<double>(ScreenY) + RadiusY);
+        float X0 = (float)((double)ScreenX - RadiusX);
+        float X1 = (float)((double)ScreenX + RadiusX);
+        float Y0 = (float)((double)ScreenY - RadiusY);
+        float Y1 = (float)((double)ScreenY + RadiusY);
         float U0 = BatchU0(C);
         float V0 = BatchV0(C);
         float U1 = BatchU1(C);
         float V1 = BatchV1(C);
-        if (ScreenQuadClip1D(&X0, &X1, &U0, &U1, static_cast<float>(Rect[0]),
-                             static_cast<float>(Rect[2]), RadiusX + RadiusX) == 0)
+        if (ScreenQuadClip1D(&X0, &X1, &U0, &U1, (float)Rect[0],
+                             (float)Rect[2], RadiusX + RadiusX) == 0)
             return;
-        if (ScreenQuadClip1D(&Y0, &Y1, &V0, &V1, static_cast<float>(Rect[1]),
-                             static_cast<float>(Rect[3]), RadiusY + RadiusY) == 0)
+        if (ScreenQuadClip1D(&Y0, &Y1, &V0, &V1, (float)Rect[1],
+                             (float)Rect[3], RadiusY + RadiusY) == 0)
             return;
 
         FScreenQuadRecord Rec;
@@ -663,50 +663,50 @@ unsigned char ScreenQuadEnqueueFlare(ICamera* Cam, float const* Position, FColor
 
     // Depth z - z * 0.001 (double DAT_005c75f8), stored as a float; only in front of the near
     // plane (unordered continues).
-    float const Depth = static_cast<float>(static_cast<double>(CamSpace.z) -
-                                           static_cast<double>(CamSpace.z) * 0.001);
-    if (static_cast<double>(Depth) - static_cast<double>(Cam->GetZNear()) >= 0.0)
+    float const Depth = (float)((double)CamSpace.z -
+                                           (double)CamSpace.z * 0.001);
+    if ((double)Depth - (double)Cam->GetZNear() >= 0.0)
         return 0;
 
     // DAT_005c7500 = -1. Each screen scale goes through a float temporary, in retail's call
     // order (slot 11, 8, 12, 8).
-    float const InvDepth = static_cast<float>(-1.0 / static_cast<double>(Depth));
-    float const XScaleOverNear = static_cast<float>(Cam->GetXScaleOverNear());
+    float const InvDepth = (float)(-1.0 / (double)Depth);
+    float const XScaleOverNear = (float)Cam->GetXScaleOverNear();
     float const ScaleX =
-        static_cast<float>(static_cast<double>(Cam->GetZNear()) * XScaleOverNear);
-    float const YScaleOverNear = static_cast<float>(Cam->GetYScaleOverNear());
+        (float)((double)Cam->GetZNear() * XScaleOverNear);
+    float const YScaleOverNear = (float)Cam->GetYScaleOverNear();
     float const ScaleY =
-        static_cast<float>(static_cast<double>(Cam->GetZNear()) * YScaleOverNear);
+        (float)((double)Cam->GetZNear() * YScaleOverNear);
 
     // Horizontal radii keep their sign, vertical ones are made positive.
-    double const PerDepthX = static_cast<double>(ScaleX) * static_cast<double>(InvDepth);
-    double const PerDepthY = static_cast<double>(ScaleY) * static_cast<double>(InvDepth);
-    double const BulbRadiusXOnFpu = static_cast<double>(BulbSize) * PerDepthX;
-    float const BulbRadiusX = static_cast<float>(BulbRadiusXOnFpu);
+    double const PerDepthX = (double)ScaleX * (double)InvDepth;
+    double const PerDepthY = (double)ScaleY * (double)InvDepth;
+    double const BulbRadiusXOnFpu = (double)BulbSize * PerDepthX;
+    float const BulbRadiusX = (float)BulbRadiusXOnFpu;
     float const BulbRadiusY =
-        static_cast<float>(std::fabs(static_cast<double>(BulbSize) * PerDepthY));
-    float const GlowRadiusX = static_cast<float>(PerDepthX * static_cast<double>(GlowSize));
+        (float)std::fabs((double)BulbSize * PerDepthY);
+    float const GlowRadiusX = (float)(PerDepthX * (double)GlowSize);
     float const GlowRadiusY =
-        static_cast<float>(std::fabs(PerDepthY * static_cast<double>(GlowSize)));
+        (float)std::fabs(PerDepthY * (double)GlowSize);
 
     // Culled when both horizontal radii are below 1 (DAT_005c75dc; unordered continues). The
     // bulb one is compared unrounded, off the FPU.
-    if (BulbRadiusXOnFpu < 1.0 && static_cast<double>(GlowRadiusX) < 1.0)
+    if (BulbRadiusXOnFpu < 1.0 && (double)GlowRadiusX < 1.0)
         return 0;
 
     // DAT_005c75e0 = 0.5f.
     int const* const Rect = Cam->GetViewport();
-    double const HalfSpanX = static_cast<double>(Rect[2] - Rect[0]) * static_cast<double>(0.5f);
-    float const ScreenX = static_cast<float>(
-        (HalfSpanX + static_cast<double>(CamSpace.x) * ScaleX * InvDepth) +
-        static_cast<double>(Rect[0]));
-    double const HalfSpanY = static_cast<double>(Rect[3] - Rect[1]) * static_cast<double>(0.5f);
-    float const ScreenY = static_cast<float>(
-        (HalfSpanY + static_cast<double>(CamSpace.y) * ScaleY * InvDepth) +
-        static_cast<double>(Rect[1]));
+    double const HalfSpanX = (double)(Rect[2] - Rect[0]) * (double)0.5f;
+    float const ScreenX = (float)(
+        (HalfSpanX + (double)CamSpace.x * ScaleX * InvDepth) +
+        (double)Rect[0]);
+    double const HalfSpanY = (double)(Rect[3] - Rect[1]) * (double)0.5f;
+    float const ScreenY = (float)(
+        (HalfSpanY + (double)CamSpace.y * ScaleY * InvDepth) +
+        (double)Rect[1]);
 
-    float const DepthA = static_cast<float>(
-        1.0 - static_cast<double>(Cam->GetZNear()) * static_cast<double>(InvDepth));
+    float const DepthA = (float)(
+        1.0 - (double)Cam->GetZNear() * (double)InvDepth);
 
     // FUN_00402f40, once for both quads.
     FScreenQuadBatchContainer* const C = EnsureBatchContainer();
@@ -781,9 +781,9 @@ void ScreenQuadEnqueueIcon(ICamera* Cam, float const* Position, unsigned long Ar
         {
             Node->RecordCapacity = Count + 1 + 0x20;
             FScreenQuadRecord* const Grown = static_cast<FScreenQuadRecord*>(
-                operator new(static_cast<size_t>(Node->RecordCapacity) * 0x2cu));
+                operator new((size_t)Node->RecordCapacity * 0x2c));
             if (Node->Records != nullptr)
-                memcpy(Grown, Node->Records, static_cast<size_t>(Count) * 0x2cu);
+                memcpy(Grown, Node->Records, (size_t)Count * 0x2c);
             operator delete(Node->Records);
             Node->Records = Grown;
         }
@@ -849,9 +849,9 @@ void ScreenQuadEnqueueIcon(ICamera* Cam, float const* Position, unsigned long Ar
     {
         Node->RotVertCapacity = Count + 4 + 0x20;
         FScreenQuadGpuVert* const Grown = static_cast<FScreenQuadGpuVert*>(
-            operator new(static_cast<size_t>(Node->RotVertCapacity) * 0x20u));
+            operator new((size_t)Node->RotVertCapacity * 0x20));
         if (Node->RotatedVerts != nullptr)
-            memcpy(Grown, Node->RotatedVerts, static_cast<size_t>(Count) * 0x20u);
+            memcpy(Grown, Node->RotatedVerts, (size_t)Count * 0x20);
         operator delete(Node->RotatedVerts);
         Node->RotatedVerts = Grown;
     }
@@ -864,7 +864,7 @@ void ScreenQuadEnqueueIcon(ICamera* Cam, float const* Position, unsigned long Ar
         Vert.Y = CornerY[Index];
         Vert.Z = DepthA;
         Vert.Rhw = InvDepth;
-        Vert.Color = static_cast<unsigned>(Argb);
+        Vert.Color = (unsigned)Argb;
         Vert.Specular = 0;
         Vert.U = VertU[Index];
         Vert.V = VertV[Index];
@@ -872,7 +872,7 @@ void ScreenQuadEnqueueIcon(ICamera* Cam, float const* Position, unsigned long Ar
 }
 
 // DAT_0061648c -- the static initializer LAB_00402c00 stores -1; never written again.
-unsigned long G_ScreenQuadCurrentListKey = 0xffffffffu;
+unsigned long G_ScreenQuadCurrentListKey = 0xffffffff;
 
 // FUN_00403ea0 (cdecl: pipeline, list key).
 void ScreenQuadFlush(IRenderPipeline* Pipe, unsigned long Key)
@@ -1008,7 +1008,7 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
 
     // The UV quad's corners 0, 7, 6, 1 give (u0, v0, u1, v1), copied as dwords.
     unsigned long Frame[5];
-    Frame[0] = static_cast<unsigned long>(reinterpret_cast<uintptr_t>(TextureHandle));
+    Frame[0] = (unsigned long)reinterpret_cast<uintptr_t>(TextureHandle);
     Frame[1] = BitCast<unsigned long>(UvQuad[0]);
     Frame[2] = BitCast<unsigned long>(UvQuad[7]);
     Frame[3] = BitCast<unsigned long>(UvQuad[6]);
@@ -1031,12 +1031,12 @@ void __cdecl ScreenQuadDrawBigImageTile(void* TextureHandle, unsigned long Packe
     BitCopy(V1, Frame[4]);
 
     // Clipped to the surface; the spans are stored as floats.
-    float const SpanX = static_cast<float>(static_cast<double>(X1) - static_cast<double>(X0));
-    float const HiX = static_cast<float>(static_cast<int>(G_RenderSurfaceWidth - 1u));
+    float const SpanX = (float)((double)X1 - (double)X0);
+    float const HiX = (float)(int)(G_RenderSurfaceWidth - 1);
     if (ScreenQuadClip1D(&X0, &X1, &U0, &U1, 0.0f, HiX, SpanX) != 0)
     {
-        float const SpanY = static_cast<float>(static_cast<double>(Y1) - static_cast<double>(Y0));
-        float const HiY = static_cast<float>(static_cast<int>(G_RenderSurfaceHeight - 1u));
+        float const SpanY = (float)((double)Y1 - (double)Y0);
+        float const HiY = (float)(int)(G_RenderSurfaceHeight - 1);
         if (ScreenQuadClip1D(&Y0, &Y1, &V0, &V1, 0.0f, HiY, SpanY) != 0)
         {
             // FUN_00404ce0(node + 8, 1).
@@ -1082,37 +1082,37 @@ unsigned char ScreenQuadProjectObjectExtent(ICamera* Cam, float const* Position,
                          *reinterpret_cast<Vector const*>(Position));
 
     // Only in front of the near plane (unordered continues).
-    if (static_cast<double>(CamSpace.z) - static_cast<double>(Cam->GetZNear()) >= 0.0)
+    if ((double)CamSpace.z - (double)Cam->GetZNear() >= 0.0)
         return 0;
 
     // DAT_005c7500 = -1; each value stored as a float.
-    float const InvDepth = static_cast<float>(-1.0 / static_cast<double>(CamSpace.z));
+    float const InvDepth = (float)(-1.0 / (double)CamSpace.z);
     *OutInvDepth = InvDepth;
-    float const XScaleOverNear = static_cast<float>(Cam->GetXScaleOverNear());
-    float const ScaleX = static_cast<float>(static_cast<double>(Cam->GetZNear()) * XScaleOverNear);
-    float const YScaleOverNear = static_cast<float>(Cam->GetYScaleOverNear());
-    float const ScaleY = static_cast<float>(static_cast<double>(Cam->GetZNear()) * YScaleOverNear);
+    float const XScaleOverNear = (float)Cam->GetXScaleOverNear();
+    float const ScaleX = (float)((double)Cam->GetZNear() * XScaleOverNear);
+    float const YScaleOverNear = (float)Cam->GetYScaleOverNear();
+    float const ScaleY = (float)((double)Cam->GetZNear() * YScaleOverNear);
 
     // DAT_005c75e0 = 0.5f. Culled when the horizontal extent (unrounded) is below 1.
-    double const HalfW = static_cast<double>(ScaleX) * static_cast<double>(InvDepth) *
-                         static_cast<double>(Size) * static_cast<double>(0.5f);
-    *OutHalfW = static_cast<float>(HalfW);
-    *OutHalfH = static_cast<float>(std::fabs(static_cast<double>(ScaleY) *
-                                             static_cast<double>(InvDepth) *
-                                             static_cast<double>(Size) *
-                                             static_cast<double>(0.5f)));
+    double const HalfW = (double)ScaleX * (double)InvDepth *
+                         (double)Size * (double)0.5f;
+    *OutHalfW = (float)HalfW;
+    *OutHalfH = (float)std::fabs((double)ScaleY *
+                                             (double)InvDepth *
+                                             (double)Size *
+                                             (double)0.5f);
     if (HalfW < 1.0)
         return 0;
 
     // Retail's operand order differs between x and y.
     int const* const Rect = Cam->GetViewport();
-    double const HalfSpanY = static_cast<double>(Rect[3] - Rect[1]) * static_cast<double>(0.5f);
-    double const HalfSpanX = static_cast<double>(Rect[2] - Rect[0]) * static_cast<double>(0.5f);
-    *OutScreenX = static_cast<float>(
-        (HalfSpanX + static_cast<double>(CamSpace.x) * ScaleX * InvDepth) +
-        static_cast<double>(Rect[0]));
-    *OutScreenY = static_cast<float>(
-        (static_cast<double>(CamSpace.y) * ScaleY * InvDepth + static_cast<double>(Rect[1])) +
+    double const HalfSpanY = (double)(Rect[3] - Rect[1]) * (double)0.5f;
+    double const HalfSpanX = (double)(Rect[2] - Rect[0]) * (double)0.5f;
+    *OutScreenX = (float)(
+        (HalfSpanX + (double)CamSpace.x * ScaleX * InvDepth) +
+        (double)Rect[0]);
+    *OutScreenY = (float)(
+        ((double)CamSpace.y * ScaleY * InvDepth + (double)Rect[1]) +
         HalfSpanY);
     return 1;
 }

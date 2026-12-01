@@ -122,7 +122,7 @@ namespace
 
     bool IsClass(CObject const* Object, unsigned Mask)
     {
-        return (static_cast<unsigned>(Object->ObjectClass) & Mask) == Mask;
+        return ((unsigned)Object->ObjectClass & Mask) == Mask;
     }
 
     // FClientGameobj +0x44 bit 0 -- the value of the client gameobj's slot +0x158 (a one-byte
@@ -157,7 +157,7 @@ namespace
     void ClearTargetOf(IObjRW* Rw)
     {
         static_cast<IObjAffect*>(Rw)->set_target(nullptr, SUBOBJ_ID_NONE,
-                                                 static_cast<int>(GetPlayerConnectionId()));
+                                                 (int)GetPlayerConnectionId());
     }
 
     // The withdrawn trade, inlined by retail in UpdateTradeButton and OnEvent.
@@ -335,13 +335,13 @@ void FHudSubTargetFlash::Draw(FSpaceCamera* Camera, float* ScreenPos) const
     Win3DSetBlendFunc(kWin3DBlendOne, D3DBLEND_INVSRCCOLOR);
 
     // The point rounded in place: ftol(v + 0.5) (DAT_005c75e8, double), back to float.
-    ScreenPos[0] = static_cast<float>(static_cast<int>(static_cast<double>(ScreenPos[0]) + 0.5));
-    ScreenPos[1] = static_cast<float>(static_cast<int>(static_cast<double>(ScreenPos[1]) + 0.5));
+    ScreenPos[0] = (float)(int)((double)ScreenPos[0] + 0.5);
+    ScreenPos[1] = (float)(int)((double)ScreenPos[1] + 0.5);
 
     // Size = 2 ^ ((7 / Duration) * Timer) * BaseSize (_CIpow, DAT_005ca228 = 2.0).
-    float const Size = static_cast<float>(
-        pow(2.0, static_cast<double>((kFlashExponent / Duration) * Timer)) *
-        static_cast<double>(BaseSize));
+    float const Size = (float)(
+        pow(2.0, (double)((kFlashExponent / Duration) * Timer)) *
+        (double)BaseSize);
 
     // The two wide brackets only while flashing.
     if (Timer > 0.0f)
@@ -351,7 +351,7 @@ void FHudSubTargetFlash::Draw(FSpaceCamera* Camera, float* ScreenPos) const
         unsigned char Dim[3];
         for (int Index = 0; Index < 3; ++Index)
         {
-            int Value = static_cast<int>(static_cast<double>(Color[Index]) * 0.25);
+            int Value = (int)((double)Color[Index] * 0.25);
             if (Value < 0)
             {
                 Value = 0;
@@ -360,15 +360,15 @@ void FHudSubTargetFlash::Draw(FSpaceCamera* Camera, float* ScreenPos) const
             {
                 Value = 0xff;
             }
-            Dim[Index] = static_cast<unsigned char>(Value);
+            Dim[Index] = (unsigned char)Value;
         }
         Win3DColor3ub(Dim[0], Dim[1], Dim[2]);
-        DrawBracket(ScreenPos, static_cast<float>(static_cast<double>(Size) * 1.4)); // DAT_005d8848
+        DrawBracket(ScreenPos, (float)((double)Size * 1.4)); // DAT_005d8848
 
         // Colour * 0.5 (DAT_005c75e0).
         for (int Index = 0; Index < 3; ++Index)
         {
-            int Value = static_cast<int>(static_cast<double>(Color[Index]) * 0.5);
+            int Value = (int)((double)Color[Index] * 0.5);
             if (Value < 0)
             {
                 Value = 0;
@@ -377,10 +377,10 @@ void FHudSubTargetFlash::Draw(FSpaceCamera* Camera, float* ScreenPos) const
             {
                 Value = 0xff;
             }
-            Dim[Index] = static_cast<unsigned char>(Value);
+            Dim[Index] = (unsigned char)Value;
         }
         Win3DColor3ub(Dim[0], Dim[1], Dim[2]);
-        DrawBracket(ScreenPos, static_cast<float>(static_cast<double>(Size) * 1.2)); // DAT_005d3ed0
+        DrawBracket(ScreenPos, (float)((double)Size * 1.2)); // DAT_005d3ed0
     }
 
     // The full colour (FUN_00421aa0: three bytes, alpha 0xff).
@@ -735,8 +735,8 @@ void HudTarget::DrawViewObject()
             unsigned char Colour[4];
             for (int Byte = 0; Byte < 4; ++Byte)
             {
-                int const Scaled = static_cast<int>(static_cast<double>(Chrome[Byte]) *
-                                                    static_cast<double>(0.8f));
+                int const Scaled = (int)((double)Chrome[Byte] *
+                                                    (double)0.8f);
                 int Clamped = Scaled;
                 if (Clamped < 0)
                 {
@@ -746,7 +746,7 @@ void HudTarget::DrawViewObject()
                 {
                     Clamped = 0xff;
                 }
-                Colour[Byte] = static_cast<unsigned char>(Clamped);
+                Colour[Byte] = (unsigned char)Clamped;
             }
             Win3DColor4ubv(Colour);
             Vector Center;
@@ -787,7 +787,7 @@ void HudTarget::DrawViewObject()
         Where = WatchedObjRw(ViewObject)->get_position();
     }
     Vector Screen;
-    if (static_cast<unsigned char>(AsCamera(&ViewCamera)->ProjectVec(&Screen, &Where)) == 0)
+    if ((unsigned char)AsCamera(&ViewCamera)->ProjectVec(&Screen, &Where) == 0)
     {
         return;
     }
@@ -851,7 +851,7 @@ void HudTarget::UpdateLabels()
         Label->Offset = Label->HomeOffset;
         if (bPlayerShip)
         {
-            Label->Offset.y = static_cast<float>(static_cast<double>(Label->Offset.y) - 0.004);
+            Label->Offset.y = (float)((double)Label->Offset.y - 0.004);
         }
         Label->SetProperty(kWinPropOffset, reinterpret_cast<uintptr_t>(&Label->Offset), 0);
     }
@@ -1013,7 +1013,7 @@ void HudTarget::OnViewObjectChanged()
             DALib::g_Engine->ReleaseHandle(Arch);
             DALib::g_Hardpoint->EnumerateHardpoints(&CollectHardpointName, Arch, this);
         }
-        HardpointCount = static_cast<int>(HardpointNames.size());
+        HardpointCount = (int)HardpointNames.size();
         HardpointCursor = 0;
 
         bClearPlayerTarget = 0;
@@ -1080,7 +1080,7 @@ intptr_t HudTarget::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                     static_cast<CSimple*>(Object)->OwnerPlayer != 0)
                 {
                     // Only the low byte of the result is returned.
-                    return static_cast<unsigned char>(HudPostCommand(USER_GROUP_INVITE, 0));
+                    return (unsigned char)HudPostCommand(USER_GROUP_INVITE, 0);
                 }
                 return 1;
             }
@@ -1099,7 +1099,7 @@ intptr_t HudTarget::SetProperty(int Msg, uintptr_t A, uintptr_t B)
             }
             if (A == reinterpret_cast<uintptr_t>(TradeButton))
             {
-                return static_cast<unsigned char>(HudPostCommand(USER_TRADE_REQUEST, 0));
+                return (unsigned char)HudPostCommand(USER_TRADE_REQUEST, 0);
             }
         }
     }
@@ -1215,7 +1215,7 @@ void HudTarget::Update()
             }
             else
             {
-                int const Members = static_cast<int>(RetailU32QueueSize());
+                int const Members = (int)RetailU32QueueSize();
                 // Retail tests the watched pointer (+0x1b8) and the IObjRW 8 below it for null.
                 uintptr_t const RawLeader =
                     reinterpret_cast<uintptr_t>(Ship->FormationLeader.target());
@@ -1230,7 +1230,7 @@ void HudTarget::Update()
                     bool bFoundPlayer = false;
                     for (int Index = 0; Index < Members; ++Index)
                     {
-                        unsigned const MemberId = RetailU32QueueAt(static_cast<unsigned>(Index));
+                        unsigned const MemberId = RetailU32QueueAt((unsigned)Index);
                         if (MemberId != 0 && ClientObjDb_FindObject(MemberId, 1) != nullptr)
                         {
                             if (MemberId == Player->get_id())
@@ -1333,7 +1333,7 @@ void HudTarget::Update()
     {
         unsigned short const Sub = PlayerShip->get_sub_target();
         bool const bChanged = Sub != SubTargetFlash.SubId;
-        SubTargetFlash.Update(static_cast<float>(GetClientFrameTimeCapped()), Sub);
+        SubTargetFlash.Update((float)GetClientFrameTimeCapped(), Sub);
         if (bExpanded != 0 && bChanged)
         {
             UpdateLabels();
@@ -1529,7 +1529,7 @@ bool HudTarget::OnEvent(unsigned MsgId)
     {
     case USER_FIRE_FORWARD:
         static_cast<IObjAffect*>(Player)->fire_weapons(nullptr, 0, nullptr,
-                                                  static_cast<int>(GetPlayerConnectionId()));
+                                                  (int)GetPlayerConnectionId());
         return true;
 
     case USER_PREV_ENEMY:
@@ -1547,7 +1547,7 @@ bool HudTarget::OnEvent(unsigned MsgId)
     case USER_CLOSEST_ENEMY:
     {
         IObjRW* const Next =
-            PlayerShip->PickNextTarget(static_cast<int>(GetPlayerConnectionId()));
+            PlayerShip->PickNextTarget((int)GetPlayerConnectionId());
         if (Next != nullptr)
         {
             PlayerShip->SetTargetWithGuns(Next, SUBOBJ_ID_NONE);
@@ -1651,8 +1651,8 @@ bool HudTarget::OnEvent(unsigned MsgId)
         {
             // The group invite (opcode 0) to the target's owner.
             unsigned const Owner =
-                static_cast<unsigned>(static_cast<CSimple const*>(TargetObject)->OwnerPlayer);
-            NnGroupSendWireMessage(0, CHAT_ID(Owner & 0xffffu));
+                (unsigned)static_cast<CSimple const*>(TargetObject)->OwnerPlayer;
+            NnGroupSendWireMessage(0, CHAT_ID(Owner & 0xffff));
         }
         return true;
     }
@@ -1677,7 +1677,7 @@ bool HudTarget::OnEvent(unsigned MsgId)
         G_bTradeRequested = 1;
         // The target owner's name RDL in the chat table.
         RenderDisplayList* const OwnerName =
-            ChatFindPlayerName(Simple->GetOwnerPlayer() & 0xffffu);
+            ChatFindPlayerName(Simple->GetOwnerPlayer() & 0xffff);
         if (OwnerName == nullptr)
         {
             return true;
@@ -1760,7 +1760,7 @@ void HudTarget::OpenScanner()
     }
     unsigned ArchId = 0;
     CObject const* const TargetObject = ScanTarget->cobject();
-    if (TargetObject != nullptr && (static_cast<unsigned>(TargetObject->ObjectClass) & CObject::ClassObject) != 0)
+    if (TargetObject != nullptr && ((unsigned)TargetObject->ObjectClass & CObject::ClassObject) != 0)
     {
         ArchId = TargetObject->get_archetype()->Nickname.Id;
     }
@@ -1776,8 +1776,8 @@ void HudTarget::OpenScanner()
 void HudTarget::UpdateButtons(bool bFull)
 {
     // FUN_004e22b0: once per second of capped frame time.
-    LabelRefreshTimer = static_cast<float>(GetClientFrameTimeCapped() +
-                                           static_cast<double>(LabelRefreshTimer));
+    LabelRefreshTimer = (float)(GetClientFrameTimeCapped() +
+                                           (double)LabelRefreshTimer);
     if (!(LabelRefreshTimer > kOne))
     {
         return;
@@ -1833,7 +1833,7 @@ void HudTarget::UpdateButtons(bool bFull)
         if (bExpanded != 0 && !ButtonMover::IsActive())
         {
             SetFlagBits(RankText);
-            Rank = static_cast<float>(WatchedObjRw(ViewObject)->get_toughness());
+            Rank = (float)WatchedObjRw(ViewObject)->get_toughness();
             // Out of range keeps the rank shown.
             if (Rank < 0.0f || Rank > kRankMax)
             {
@@ -1843,7 +1843,7 @@ void HudTarget::UpdateButtons(bool bFull)
             {
                 ShownRank = Rank;
                 GetIdsStringWWithRawFallback(IDS_TARGET_LEVEL, G_RankLine, G_NnTextScratchCapacity);
-                swprintf(G_RankSuffix, 0x1000, L" %d", static_cast<int>(Rank));
+                swprintf(G_RankSuffix, 0x1000, L" %d", (int)Rank);
                 wcscat(G_RankLine, G_RankSuffix);
                 RankText->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_RankLine), 0);
             }
@@ -2102,7 +2102,7 @@ int HudTarget::RebuildSubTargets(std::map<unsigned short, long>* Map)
             Equip = EqObj->EquipManager.Traverse(EquipWalk);
         }
     }
-    return static_cast<int>(Map->size());
+    return (int)Map->size();
 }
 
 void HudTarget::GetSubTargetName(wchar_t* Out)
@@ -2136,7 +2136,7 @@ void HudTarget::GetSubTargetName(wchar_t* Out)
             return;
         }
         Length = GetIdsStringWWithRawFallback(
-            static_cast<unsigned>(Attached->Arch->IdsName), Name, 0x80);
+            (unsigned)Attached->Arch->IdsName, Name, 0x80);
     }
     if (Length == 0)
     {
@@ -2158,7 +2158,7 @@ void HudTarget::NextHardpointScreenPos(Vector* OutScreen)
     {
         HardpointCursor = 0;
     }
-    char const* const Name = HardpointNames[static_cast<size_t>(Index)].c_str();
+    char const* const Name = HardpointNames[(size_t)Index].c_str();
 
     IObjRW* const View = WatchedObjRw(ViewObject);
     long Instance = -1;
@@ -2191,8 +2191,8 @@ void HudTarget::NextHardpointScreenPos(Vector* OutScreen)
         return;
     }
     int const* const Viewport = Camera->GetViewport();
-    OutScreen->x = OutScreen->x - static_cast<float>(Viewport[0]);
-    OutScreen->y = OutScreen->y - static_cast<float>(Viewport[1]);
+    OutScreen->x = OutScreen->x - (float)Viewport[0];
+    OutScreen->y = OutScreen->y - (float)Viewport[1];
 }
 
 void HudTarget::DrawScanSweep()
@@ -2213,7 +2213,7 @@ void HudTarget::DrawScanSweep()
         SweepTrailCount = 0;
     }
 
-    SweepTime = static_cast<float>(GetClientFrameTimeCapped() + static_cast<double>(SweepTime));
+    SweepTime = (float)(GetClientFrameTimeCapped() + (double)SweepTime);
     // Retail (0x004e5146 `FCOMP`, 0x004e5157 `JNP`) loops while !(SweepTime < 0.3), which never
     // ends for a NaN time; the port loops while SweepTime >= 0.3, the same for every other value.
     while (SweepTime >= kSweepStep)
@@ -2228,8 +2228,8 @@ void HudTarget::DrawScanSweep()
     float const DeltaY = SweepTo.y - SweepFrom.y;
     float const PointX = DeltaX * T + SweepFrom.x;
     float const PointY = DeltaY * T + SweepFrom.y;
-    float const X = static_cast<float>(floor(static_cast<double>(PointX) + kSweepRound));
-    float const Y = static_cast<float>(floor(static_cast<double>(PointY) + kSweepRound));
+    float const X = (float)floor((double)PointX + kSweepRound);
+    float const Y = (float)floor((double)PointY + kSweepRound);
 
     Win3DDisable(kWin3DTexture2D);
     Win3DDisable(kWin3DDepthTest);
@@ -2241,8 +2241,8 @@ void HudTarget::DrawScanSweep()
     Win3DBegin(kWin3DLines);
 
     int const* const Viewport = ViewCamera.Viewport;
-    float const Height = static_cast<float>(Viewport[3] - Viewport[1] + 1);
-    float const Width = static_cast<float>(Viewport[2] - Viewport[0] + 1);
+    float const Height = (float)(Viewport[3] - Viewport[1] + 1);
+    float const Width = (float)(Viewport[2] - Viewport[0] + 1);
     Win3DVertex3f(X, 0.0f, 0.0f);
     Win3DVertex3f(X, Height, 0.0f);
     Win3DVertex3f(0.0f, Y, 0.0f);
@@ -2250,12 +2250,12 @@ void HudTarget::DrawScanSweep()
 
     // The trail, newest first, alpha 128 - step, 128 - 2 step, ... (step = 128 / (count + 1)).
     int const Step = 0x80 / (SweepTrailCount + 1);
-    float const StepF = static_cast<float>(Step);
+    float const StepF = (float)Step;
     float Alpha = 128.0f;
     for (int Index = SweepTrailCount - 1; Index >= 0; --Index)
     {
         Alpha = Alpha - StepF;
-        unsigned char const Fade[4] = {0xff, 0, 0, static_cast<unsigned char>(static_cast<int>(Alpha))};
+        unsigned char const Fade[4] = {0xff, 0, 0, (unsigned char)(int)Alpha};
         Win3DColor4ubv(Fade);
         if (Index >= 10)
             continue;

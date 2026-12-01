@@ -66,7 +66,7 @@ void FLImeInputBox::DrawString(int X, int Y, unsigned Color, const wchar_t* Text
 {
     // FUN_005643f0 (RET 0x10).
     unsigned PreviousKey = 0;
-    ClientImeSwapFontMaterialKey(&PreviousKey, static_cast<unsigned>(ClientImeTextKey()));
+    ClientImeSwapFontMaterialKey(&PreviousKey, (unsigned)ClientImeTextKey());
 
     // The composed text's width comes off X.
     int Size[2];
@@ -75,26 +75,26 @@ void FLImeInputBox::DrawString(int X, int Y, unsigned Color, const wchar_t* Text
 
     // 0xAARRGGBB -> R, G, B, A in memory.
     unsigned char Rgba[4];
-    Rgba[0] = static_cast<unsigned char>((Color >> 16) & 0xffu);
-    Rgba[1] = static_cast<unsigned char>((Color >> 8) & 0xffu);
-    Rgba[2] = static_cast<unsigned char>(Color & 0xffu);
-    Rgba[3] = static_cast<unsigned char>((Color >> 24) & 0xffu);
+    Rgba[0] = (unsigned char)((Color >> 16) & 0xff);
+    Rgba[1] = (unsigned char)((Color >> 8) & 0xff);
+    Rgba[2] = (unsigned char)(Color & 0xff);
+    Rgba[3] = (unsigned char)((Color >> 24) & 0xff);
     unsigned Packed = 0;
-    Packed |= static_cast<unsigned>(Rgba[0]);
-    Packed |= static_cast<unsigned>(Rgba[1]) << 8;
-    Packed |= static_cast<unsigned>(Rgba[2]) << 16;
-    Packed |= static_cast<unsigned>(Rgba[3]) << 24;
+    Packed |= (unsigned)Rgba[0];
+    Packed |= (unsigned)Rgba[1] << 8;
+    Packed |= (unsigned)Rgba[2] << 16;
+    Packed |= (unsigned)Rgba[3] << 24;
     FontAtlasSetDrawColor(Packed);
 
     TextString->SetText(Text);
 
     // The sums convert as unsigned 32-bit values. Retail's origin record tail is stack residue;
     // the port's Paint reads X and Y only, so the rest is zero.
-    unsigned const SumX = static_cast<unsigned>(m_dwMarginX) + static_cast<unsigned>(Left);
-    unsigned const SumY = static_cast<unsigned>(m_dwMarginY) + static_cast<unsigned>(Y);
+    unsigned const SumX = (unsigned)m_dwMarginX + (unsigned)Left;
+    unsigned const SumY = (unsigned)m_dwMarginY + (unsigned)Y;
     FFontStringDrawOrigin Origin;
-    Origin.X = static_cast<float>(static_cast<double>(SumX));
-    Origin.Y = static_cast<float>(static_cast<double>(SumY));
+    Origin.X = (float)(double)SumX;
+    Origin.Y = (float)(double)SumY;
     Origin.Scale = 0.0f;
     Origin.Height = 0.0f;
     Origin.HAlign = 0;

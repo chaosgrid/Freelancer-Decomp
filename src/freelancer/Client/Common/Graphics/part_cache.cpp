@@ -64,17 +64,17 @@ namespace
 
     void FillUshortOnes(unsigned short* Dest, unsigned Count)
     {
-        unsigned ByteCount = Count * 2U;
-        unsigned DwordCount = ByteCount / 4U;
+        unsigned ByteCount = Count * 2;
+        unsigned DwordCount = ByteCount / 4;
         unsigned* Dwords = reinterpret_cast<unsigned*>(Dest);
         unsigned Index = 0;
         for (; Index < DwordCount; ++Index)
-            Dwords[Index] = 0xFFFFFFFFu;
+            Dwords[Index] = 0xFFFFFFFF;
         unsigned char* Bytes = reinterpret_cast<unsigned char*>(Dwords + DwordCount);
-        unsigned Rem = ByteCount & 3U;
+        unsigned Rem = ByteCount & 3;
         unsigned ByteIndex = 0;
         for (; ByteIndex < Rem; ++ByteIndex)
-            Bytes[ByteIndex] = 0xFFu;
+            Bytes[ByteIndex] = 0xFF;
     }
 
     void MakeIdentityTransform(Transform* Out)
@@ -90,7 +90,7 @@ namespace
 int FvfTexcoordBlockBytes(unsigned Fvf)
 {
     int Total = 0;
-    unsigned SetCount = (Fvf >> 8) & 0xFu;
+    unsigned SetCount = (Fvf >> 8) & 0xF;
     if (SetCount == 0)
         return Total;
 
@@ -98,7 +98,7 @@ int FvfTexcoordBlockBytes(unsigned Fvf)
     unsigned Remaining = SetCount;
     do
     {
-        unsigned Code = (Fvf >> (Shift & 0x1Fu)) & 3U;
+        unsigned Code = (Fvf >> (Shift & 0x1F)) & 3;
         if (Code == D3DFVF_TEXTUREFORMAT2)
             Total += 8;
         else if (Code == D3DFVF_TEXTUREFORMAT3)
@@ -144,7 +144,7 @@ void PartCacheEntryConstruct(FPartCacheEntry* Entry)
     Entry->IndexCount = 0;
     Entry->Indices = nullptr;
     Entry->InstanceId = InvalidInstanceIndex;
-    Entry->Tag = 0xFFFFFFFFu;
+    Entry->Tag = 0xFFFFFFFF;
     Entry->bHidden = 0;
     Entry->bActive = 1;
     Entry->Field1A = 0;
@@ -191,15 +191,15 @@ void FPartCacheEntry::BuildFromWire(IVMeshWire* Wire, Transform const* Xform)
     unsigned Fvf = MeshHeader->Fvf;
     unsigned ExtraPos = 0;
     if ((Fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
-        ExtraPos = 0x1Cu;
+        ExtraPos = 0x1C;
     else if ((Fvf & D3DFVF_XYZRHW) == D3DFVF_XYZRHW)
-        ExtraPos = 0x10U;
+        ExtraPos = 0x10;
     else if ((Fvf & D3DFVF_XYZ) == D3DFVF_XYZ)
-        ExtraPos = 0xCu;
+        ExtraPos = 0xC;
 
     unsigned ExtraUv2 = 0;
     if ((Fvf & D3DFVF_NORMAL) != 0)
-        ExtraUv2 = 0xCu;
+        ExtraUv2 = 0xC;
 
     unsigned ExtraTail = 0;
     if ((Fvf & D3DFVF_DIFFUSE) != 0)
@@ -208,24 +208,24 @@ void FPartCacheEntry::BuildFromWire(IVMeshWire* Wire, Transform const* Xform)
         ExtraTail += 4;
 
     int TexBytes = FvfTexcoordBlockBytes(Fvf);
-    unsigned Stride = static_cast<unsigned>(TexBytes) + ExtraTail + ExtraUv2 + ExtraPos;
+    unsigned Stride = (unsigned)TexBytes + ExtraTail + ExtraUv2 + ExtraPos;
 
     Vertices = static_cast<FPartCacheVertex*>(
-        operator new(static_cast<std::size_t>(VertexCount) << 4));
+        operator new((std::size_t)VertexCount << 4));
     IndexCount = PartHeader->Count;
     Indices = static_cast<unsigned short*>(
-        operator new(static_cast<std::size_t>(IndexCount) * 2U));
+        operator new((std::size_t)IndexCount * 2));
 
     unsigned short const HeaderVerts = MeshHeader->Vertices;
     unsigned short* Remap = static_cast<unsigned short*>(
-        operator new(static_cast<std::size_t>(HeaderVerts) * 2U));
+        operator new((std::size_t)HeaderVerts * 2));
     FillUshortOnes(Remap, HeaderVerts);
 
     unsigned short FaceGroups = MeshHeader->FaceGroups;
     unsigned short MeshIndices = MeshHeader->Indices;
     unsigned char const* VertexPool =
         HeaderBytes + 0x10
-        + (static_cast<unsigned>(MeshIndices) + static_cast<unsigned>(FaceGroups) * 6U) * 2U;
+        + ((unsigned)MeshIndices + (unsigned)FaceGroups * 6) * 2U;
 
     unsigned short Compacted = 0;
     unsigned IndexIter = 0;
@@ -240,12 +240,12 @@ void FPartCacheEntry::BuildFromWire(IVMeshWire* Wire, Transform const* Xform)
             unsigned short IbBias = PartHeader->IbBias;
             unsigned short* RemapSlot = Remap + RawIndex;
             unsigned short Mapped = *RemapSlot;
-            if (Mapped == 0xFFFFu)
+            if (Mapped == 0xFFFF)
             {
                 *RemapSlot = Compacted;
                 Vector const* Source = reinterpret_cast<Vector const*>(
                     VertexPool
-                    + static_cast<unsigned>(static_cast<unsigned short>(IbBias + RawIndex))
+                    + (unsigned)(unsigned short)(IbBias + RawIndex)
                           * Stride);
                 Vector Transformed;
                 PartCacheMath()->TransformXform(Transformed, *Xform, *Source);
@@ -255,7 +255,7 @@ void FPartCacheEntry::BuildFromWire(IVMeshWire* Wire, Transform const* Xform)
                 OutVert->Z = Transformed.z;
                 OutVert->Tag = Tag;
                 Mapped = Compacted;
-                Compacted = static_cast<unsigned short>(Compacted + 1);
+                Compacted = (unsigned short)(Compacted + 1);
             }
             Indices[IndexIter] = Mapped;
             IndexIter += 1;
@@ -280,7 +280,7 @@ unsigned FPartCacheEntry::BuildFromMesh(IMesh* Mesh, Transform const* Xform)
     if (this->IndexCount != 0 && Indices == nullptr)
     {
         Indices = static_cast<unsigned short*>(
-            operator new(static_cast<std::size_t>(this->IndexCount) * 2U));
+            operator new((std::size_t)this->IndexCount * 2));
         Mesh->OpenFaceGroup(0, kMeshOpenRead);
         Mesh->OpenFaceGroupChannels(kMeshChannelEdgeIndices);
 
@@ -291,22 +291,22 @@ unsigned FPartCacheEntry::BuildFromMesh(IMesh* Mesh, Transform const* Xform)
                      reinterpret_cast<void**>(&VertCap));
 
         Vertices = static_cast<FPartCacheVertex*>(
-            operator new(static_cast<std::size_t>(VertCap) << 4));
+            operator new((std::size_t)VertCap << 4));
         Mesh->CloseFaceGroup();
         Remap = static_cast<unsigned short*>(
-            operator new(static_cast<std::size_t>(VertCap) * 2U));
+            operator new((std::size_t)VertCap * 2));
         FillUshortOnes(Remap, VertCap);
     }
 
     // Both count tests are unsigned.
     int GroupCountCell = 0;
     Mesh->GetFaceGroupCount(&GroupCountCell);
-    unsigned const GroupCount = static_cast<unsigned>(GroupCountCell);
+    unsigned const GroupCount = (unsigned)GroupCountCell;
 
     for (unsigned GroupIndex = 0; GroupIndex < GroupCount; ++GroupIndex)
     {
         // A negative select result skips the group (no close).
-        if (Mesh->OpenFaceGroup(static_cast<int>(GroupIndex), kMeshOpenRead) < 0)
+        if (Mesh->OpenFaceGroup((int)GroupIndex, kMeshOpenRead) < 0)
             continue;
 
         // -8 closes and returns 0 at once. Retail neither frees the remap table nor stores
@@ -316,7 +316,7 @@ unsigned FPartCacheEntry::BuildFromMesh(IMesh* Mesh, Transform const* Xform)
             Mesh->CloseFaceGroup();
             return 0;
         }
-        Mesh->LockFaceGroupChannels(0x180U);
+        Mesh->LockFaceGroupChannels(0x180);
 
         float* Weights = nullptr;
         void* CellB58 = nullptr;
@@ -334,7 +334,7 @@ unsigned FPartCacheEntry::BuildFromMesh(IMesh* Mesh, Transform const* Xform)
                      reinterpret_cast<void**>(&IndexCount));
 
         // Fewer than two indices, no pairs.
-        if ((IndexCount & 0xFFFFFFFEu) != 0)
+        if ((IndexCount & 0xFFFFFFFE) != 0)
         {
             unsigned Pair = 0;
             do
@@ -343,7 +343,7 @@ unsigned FPartCacheEntry::BuildFromMesh(IMesh* Mesh, Transform const* Xform)
                 // (DAT_005c7720) leaves the group; greater and unordered go on.
                 if (bSkipWeightTest == 0)
                 {
-                    double const Weight = static_cast<double>(Weights[WeightIndex[Pair]]);
+                    double const Weight = (double)Weights[WeightIndex[Pair]];
                     if (Weight <= 0.1)
                         break;
                 }
@@ -351,20 +351,20 @@ unsigned FPartCacheEntry::BuildFromMesh(IMesh* Mesh, Transform const* Xform)
                 // The counting pass only moves the cursor.
                 if (Indices != nullptr)
                 {
-                    unsigned PairOffset = Pair * 4U;
+                    unsigned PairOffset = Pair * 4;
                     for (int PairLeft = 2; PairLeft != 0; --PairLeft)
                     {
                         unsigned const RawIndex = *reinterpret_cast<unsigned short const*>(
                             reinterpret_cast<unsigned char const*>(RawIndices) + PairOffset);
                         unsigned short Mapped = Remap[RawIndex];
-                        if (Mapped == 0xFFFFu)
+                        if (Mapped == 0xFFFF)
                         {
-                            Mapped = static_cast<unsigned short>(Compacted);
+                            Mapped = (unsigned short)Compacted;
                             Compacted += 1;
                             Remap[RawIndex] = Mapped;
 
                             Vector const* Source =
-                                reinterpret_cast<Vector const*>(Positions + RawIndex * 3U);
+                                reinterpret_cast<Vector const*>(Positions + RawIndex * 3);
                             Vector Transformed;
                             PartCacheMath()->TransformXform(Transformed, *Xform, *Source);
 
@@ -411,7 +411,7 @@ namespace
     // child: PartCount compared SIGNED and re-read per pass.
     FPartCacheEntry* PartCacheFindRecord(FPartCache* Cache, InstanceIndex Instance)
     {
-        int const PartCount = static_cast<int>(Cache->PartCount);
+        int const PartCount = (int)Cache->PartCount;
         for (int PartIndex = 0; PartIndex < PartCount; ++PartIndex)
         {
             FPartCacheEntry* Entry = Cache->Entries + PartIndex;
@@ -429,7 +429,7 @@ namespace
         if (Tag == Entry->Tag)
             return;
         Entry->Tag = Tag;
-        for (int VertIndex = 0; VertIndex < static_cast<int>(Entry->VertexCount); ++VertIndex)
+        for (int VertIndex = 0; VertIndex < (int)Entry->VertexCount; ++VertIndex)
             Entry->Vertices[VertIndex].Tag = Tag;
     }
 }
@@ -461,7 +461,7 @@ void FPartCache::MarkHidden(InstanceIndex Instance, bool bRecurseChildren)
 // PartCount (re-read each pass) compared signed.
 void FPartCache::ClearHiddenActive()
 {
-    for (int PartIndex = 1; PartIndex < static_cast<int>(PartCount); ++PartIndex)
+    for (int PartIndex = 1; PartIndex < (int)PartCount; ++PartIndex)
     {
         FPartCacheEntry* Entry = Entries + PartIndex;
         if (Entry->bHidden != 0)
@@ -548,7 +548,7 @@ bool FPartCache::Build(InstanceIndex Instance, unsigned Tag)
 
     unsigned PartCount = this->PartCount;
     unsigned* Prefix = static_cast<unsigned*>(
-        operator new(static_cast<std::size_t>(PartCount) * sizeof(FPartCacheEntry) + 4U));
+        operator new((std::size_t)PartCount * sizeof(FPartCacheEntry) + 4));
     FPartCacheEntry* Entries = nullptr;
     if (Prefix != nullptr)
     {
@@ -634,7 +634,7 @@ bool FPartCache::Build(InstanceIndex Instance, unsigned Tag)
     Engine->UpdateInstance(Instance, 0, nullptr);
 
     // A SIGNED compare against 16000 indices.
-    if (static_cast<int>(TotalIndices) > 0x3E80)
+    if ((int)TotalIndices > 0x3E80)
     {
         FDUMP(kFdumpTrace1,
               "%s(%d) : TRACE_1:General:%s",
@@ -646,7 +646,7 @@ bool FPartCache::Build(InstanceIndex Instance, unsigned Tag)
     }
 
     MergedIndices = static_cast<unsigned short*>(
-        operator new(static_cast<std::size_t>(TotalIndices) * 2U));
+        operator new((std::size_t)TotalIndices * 2));
     return true;
 }
 
@@ -674,7 +674,7 @@ namespace
         unsigned long const* Cursor = Table;
         while (State != 0)
         {
-            Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, static_cast<int>(Cursor[1]));
+            Pipeline->SetRenderState((D3DRENDERSTATETYPE)State, (int)Cursor[1]);
             State = Cursor[2];
             Cursor += 2;
         }
@@ -708,7 +708,7 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
     DALib::g_VertexBuffer->LockVertexMemory(D3DFVF_XYZ | D3DFVF_DIFFUSE, TotalVertices, &LockOut);
 
     // The stride of the locked FVF.
-    unsigned const Fvf = static_cast<unsigned>(LockOut.Listing.Fvf);
+    unsigned const Fvf = (unsigned)LockOut.Listing.Fvf;
     int PositionBytes = 0;
     if ((Fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4)
     {
@@ -741,17 +741,17 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
     // Every active part's indices rebased by the vertices already placed (a 16-bit add).
     unsigned VertexTotal = 0;
     FPartCacheEntry* Entry = Entries;
-    for (int PartIndex = 0; PartIndex < static_cast<int>(PartCount); ++PartIndex, ++Entry)
+    for (int PartIndex = 0; PartIndex < (int)PartCount; ++PartIndex, ++Entry)
     {
         if (Entry->bActive == 0)
         {
             continue;
         }
         unsigned short* Merged = MergedIndices + IndexTotal;
-        for (int Index = 0; Index < static_cast<int>(Entry->IndexCount); ++Index)
+        for (int Index = 0; Index < (int)Entry->IndexCount; ++Index)
         {
-            Merged[Index] = static_cast<unsigned short>(
-                Entry->Indices[Index] + static_cast<unsigned short>(VertexTotal));
+            Merged[Index] = (unsigned short)(
+                Entry->Indices[Index] + (unsigned short)VertexTotal);
         }
         IndexTotal += Entry->IndexCount;
 
@@ -761,7 +761,7 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
         Source.Diffuse.Count = Entry->VertexCount;
         Source.SrcCount = Entry->VertexCount;
         unsigned char* const Dest =
-            (unsigned char*)LockOut.Vertices + Stride * static_cast<int>(VertexTotal);
+            (unsigned char*)LockOut.Vertices + Stride * (int)VertexTotal;
         DALib::g_VertexBuffer->CopyVertexData(
             Dest, LockOut.Listing.Fvf, &Source, 0, Entry->VertexCount);
         VertexTotal += Entry->VertexCount;
@@ -772,7 +772,7 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
     unsigned long Type = Stage[0];
     while (Type != 0)
     {
-        DALib::g_Pipeline->SetTextureStageState(0, static_cast<int>(Type), static_cast<int>(Stage[1]));
+        DALib::g_Pipeline->SetTextureStageState(0, (int)Type, (int)Stage[1]);
         Type = Stage[2];
         Stage += 2;
     }
@@ -798,7 +798,7 @@ void FPartCache::Draw(ICamera* Camera, Transform const* Xform)
 
     // D3DPT_LINELIST over everything placed above.
     DALib::g_Pipeline->DrawIndexedPrimitiveVb(2, LockOut.Listing.VertexBuffer,
-                                            static_cast<unsigned>(LockOut.Listing.BaseVertex), VertexTotal,
+                                            (unsigned)LockOut.Listing.BaseVertex, VertexTotal,
                                             MergedIndices, IndexTotal, 0);
     PartDrawApplyStates(DALib::g_Pipeline, kPartDrawColourVertexOff);
 }

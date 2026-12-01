@@ -137,18 +137,18 @@ void NnScanner::Update()
     {
         SelectedIndex = -1;
         if (InventoryScroll != nullptr)
-            InventoryScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Counter - 1));
+            InventoryScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Counter - 1));
 
         // Pull the first row back so the page ends at the list's end (unsigned compares).
         if (FirstRow != 0
-            && static_cast<unsigned>(FirstRow + kNnInventoryRows) > static_cast<unsigned>(Counter))
+            && (unsigned)(FirstRow + kNnInventoryRows) > (unsigned)Counter)
         {
-            if (static_cast<unsigned>(Counter) > static_cast<unsigned>(kNnInventoryRows))
+            if ((unsigned)Counter > (unsigned)kNnInventoryRows)
                 FirstRow = Counter - kNnInventoryRows;
             else
                 FirstRow = 0;
             if (InventoryScroll != nullptr)
-                InventoryScroll->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(FirstRow * 10), 0);
+                InventoryScroll->SetProperty(kScrollPropSetValue, (uintptr_t)(FirstRow * 10), 0);
         }
 
         LastRowCount = Counter;
@@ -157,7 +157,7 @@ void NnScanner::Update()
 
     // The damage bars hidden (no null test).
     for (int Row = 0; Row < kNnInventoryRows; ++Row)
-        ItemDamage[Row]->Flags = static_cast<unsigned char>(ItemDamage[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
+        ItemDamage[Row]->Flags = (unsigned char)(ItemDamage[Row]->Flags & ~(kWin3DActive | kWin3DVisible));
 
     if (SelectedIndex == -1)
         bShowShipInfoCard = 1;
@@ -189,7 +189,7 @@ intptr_t NnScanner::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     else if (Msg == kScannerPropSetCargo)
     {
         // The clear runs first, so A == &ScannedCargo leaves the list empty, as in retail.
-        Ship.ShipArchId = static_cast<unsigned>(B);
+        Ship.ShipArchId = (unsigned)B;
         ScannedCargo.Items.clear();
         EquipDescList const* const Source = reinterpret_cast<EquipDescList const*>(A);
         if (Source != &ScannedCargo)
@@ -198,7 +198,7 @@ intptr_t NnScanner::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
     else if (Msg == 0x4a)
     {
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
     }
 
     return NnInventory::SetProperty(Msg, A, B);

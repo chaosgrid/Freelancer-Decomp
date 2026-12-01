@@ -29,8 +29,8 @@ namespace
     char const* const GScriptCompoundFile =
         "E:\\FL\\Scratch\\Source\\Client\\Gf\\ScriptCompound.cpp";
 
-    void* const kCompoundNoAnimScript = reinterpret_cast<void*>(static_cast<intptr_t>(-1));
-    unsigned long const kCompoundNoPlayback = 0xFFFFFFFFu;
+    void* const kCompoundNoAnimScript = reinterpret_cast<void*>((intptr_t)(-1));
+    unsigned long const kCompoundNoPlayback = 0xFFFFFFFF;
 
     // DAT_0066d11c -- this file's 3DMathEngine, acquired (FUN_005b73e0) on first use by each of
     // the eight bodies that read it.
@@ -179,7 +179,7 @@ GENRESULT DACOM_API FThornCompound::StartMotion(void* DescArg)
     if (PlaybackId == kCompoundNoPlayback)
         return GR_OK;
 
-    DALib::g_Anim->EvalPlayback(PlaybackId, static_cast<unsigned long>(Desc->Common.EventFlags),
+    DALib::g_Anim->EvalPlayback(PlaybackId, (unsigned long)Desc->Common.EventFlags,
                               Desc->StartTime, Desc->TimeScale,
                               AsOpaqueDword(Desc->TransTime), AsOpaqueDword(Desc->Weight),
                               AsOpaqueDword(Desc->TransScale), nullptr);
@@ -213,7 +213,7 @@ GENRESULT DACOM_API FThornCompound::StopMotion(void* DescArg)
         return GR_OK;
 
     DALib::g_Anim->StopPlayback(Playback[Slot]);
-    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(static_cast<uintptr_t>(Playback[Slot])));
+    DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)Playback[Slot]));
     Playback[Slot] = kCompoundNoPlayback;
     EventId[Slot] = -1;
     bPlaying[Slot] = 0;
@@ -388,7 +388,7 @@ void FThornCompound::Stop()
         if (bPlaying[Slot] == 0)
             continue;
         DALib::g_Anim->StopPlayback(Playback[Slot]);
-        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>(static_cast<uintptr_t>(Playback[Slot])));
+        DALib::g_Anim->DestroyScript(reinterpret_cast<void*>((uintptr_t)Playback[Slot]));
         Playback[Slot] = kCompoundNoPlayback;
         EventId[Slot] = -1;
         bPlaying[Slot] = 0;

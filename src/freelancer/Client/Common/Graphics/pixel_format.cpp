@@ -78,7 +78,7 @@ bool PixelFormatFind(unsigned long* OutId, unsigned long Bpp, unsigned long RedB
         if (Desc->Bpp != Bpp)
             continue;
         // Only the low byte of +0x48 is compared.
-        unsigned long const HasAlpha = static_cast<unsigned char>(Desc->HasAlpha);
+        unsigned long const HasAlpha = (unsigned char)Desc->HasAlpha;
         if ((AlphaBits != 0 ? 1u : 0u) != HasAlpha)
             continue;
         if (Desc->Red.Bits != RedBits)
@@ -93,6 +93,6 @@ bool PixelFormatFind(unsigned long* OutId, unsigned long Bpp, unsigned long RedB
         *OutId = Desc->Id;
         return true;
     }
-    *OutId = static_cast<unsigned long>(PixelFormatFromD3D(0));
+    *OutId = (unsigned long)PixelFormatFromD3D(0);
     return false;
 }

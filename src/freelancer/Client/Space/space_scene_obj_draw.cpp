@@ -175,8 +175,8 @@ namespace
     };
 
     // DAT_00675350 / DAT_00675340 (static initializers LAB_0051ec20 / LAB_0051ec50).
-    Heap G_DrawNodeHeap(0x10u, -1);
-    Heap G_DrawNodeHeap12(0xcu, -1);
+    Heap G_DrawNodeHeap(0x10, -1);
+    Heap G_DrawNodeHeap12(0xc, -1);
     // DAT_006752f0..0x0067533f -- five 0x10-byte vectors (LAB_0051ecb0 constructs them).
     FDrawBucket G_Buckets[kDrawBucketCount];
 
@@ -259,7 +259,7 @@ namespace
         const void* Watched = Gc->Watched.target();
         if (Watched == nullptr)
             return false;
-        if (reinterpret_cast<uintptr_t>(Watched) == 8u)
+        if (reinterpret_cast<uintptr_t>(Watched) == 8)
             return false;
         return true;
     }
@@ -308,7 +308,7 @@ namespace
     void SelectFieldControllers(FSpaceCamera* Cam)
     {
         // Best score = DAT_006164d0 squared (stored float).
-        G_FieldBestScore = static_cast<float>(static_cast<double>(G_SpaceDrawRange) *
+        G_FieldBestScore = (float)((double)G_SpaceDrawRange *
                                               G_SpaceDrawRange);
         G_FieldController = nullptr;
         G_FieldEnclosure = kFieldEnclosureNone;
@@ -332,27 +332,27 @@ namespace
             Universe::IZone* const Zone = Field->GetZone();
             const Vector* const CamPos = Camera->GetPosition();
             float const* const ZonePos = &Zone->GetPos().x;
-            const double Dz = static_cast<double>(ZonePos[2]) - CamPos->z;
-            const double Dy = static_cast<double>(ZonePos[1]) - CamPos->y;
-            const double Dx = static_cast<double>(ZonePos[0]) - CamPos->x;
+            const double Dz = (double)ZonePos[2] - CamPos->z;
+            const double Dy = (double)ZonePos[1] - CamPos->y;
+            const double Dx = (double)ZonePos[0] - CamPos->x;
 
             // |d| by one Newton step of the 0x5f3759df estimate; the sum and Dist are stored as
             // floats.
             const double SumSq = Dx * Dx + Dy * Dy + Dz * Dz;
-            const float SumSqF = static_cast<float>(SumSq);
+            const float SumSqF = (float)SumSq;
             int SumBits = BitCast<int>(SumSqF);
             const int EstimateBits = 0x5f3759df - (SumBits >> 1);
             float Estimate = BitCast<float>(EstimateBits);
             const double Newton =
-                (1.5f - static_cast<double>(Estimate) * Estimate * SumSq * 0.5f) * Estimate;
-            const float Dist = static_cast<float>(Newton * SumSq);
+                (1.5f - (double)Estimate * Estimate * SumSq * 0.5f) * Estimate;
+            const float Dist = (float)(Newton * SumSq);
 
             // Each intermediate is stored as a float.
-            const float InvDist = static_cast<float>(1.0 / Dist);
+            const float InvDist = (float)(1.0 / Dist);
             Vector Dir;
-            Dir.x = static_cast<float>(InvDist * Dx);
-            Dir.y = static_cast<float>(InvDist * Dy);
-            Dir.z = static_cast<float>(InvDist * Dz);
+            Dir.x = (float)(InvDist * Dx);
+            Dir.y = (float)(InvDist * Dy);
+            Dir.z = (float)(InvDist * Dz);
 
             // Dist beyond the zone's extent along that direction (greater or unordered) scores
             // (Dist - hit)^2, otherwise 0.
@@ -360,8 +360,8 @@ namespace
             float Score = 0.0f;
             if (!(Dist <= ZoneHit))
             {
-                const double Beyond = static_cast<double>(Dist) - ZoneHit;
-                Score = static_cast<float>(Beyond * Beyond);
+                const double Beyond = (double)Dist - ZoneHit;
+                Score = (float)(Beyond * Beyond);
             }
 
             // Once a controller level is set, every further nebula is deferred with its score.
@@ -379,7 +379,7 @@ namespace
                 G_FieldEnclosure = kFieldEnclosureInside;
                 G_FieldController = Field;
                 const double Radius = Field->GetFogEnd();
-                G_FieldRadiusSq = static_cast<float>(Radius * Radius);
+                G_FieldRadiusSq = (float)(Radius * Radius);
                 ClearBuckets();
                 return;
             }
@@ -393,7 +393,7 @@ namespace
                 G_FieldEnclosure = kFieldEnclosurePartial;
                 G_FieldController = Field;
                 const double Radius = Field->GetFogEnd();
-                G_FieldRadiusSq = static_cast<float>(Radius * Radius);
+                G_FieldRadiusSq = (float)(Radius * Radius);
                 continue;
             }
 
@@ -429,7 +429,7 @@ namespace
                 Ifl->Release();
             return false;
         }
-        bool const bOk = Ifl->SetInstanceValue(static_cast<int>(InstId), ArchPath) >= 0;
+        bool const bOk = Ifl->SetInstanceValue((int)InstId, ArchPath) >= 0;
         if (Ifl != nullptr)
             Ifl->Release();
         return bOk;
@@ -461,7 +461,7 @@ namespace
     // FUN_004f70c0 — 1.0 - DAT_006129c8, returned on the FPU, never rounded to a float.
     double EffectPerfOneMinus()
     {
-        return 1.0 - static_cast<double>(GetPerfGenericEffectPerf());
+        return 1.0 - (double)GetPerfGenericEffectPerf();
     }
 
     // The body shared by LAB_00537ba0, FUN_00537c30 and FUN_005382f0: the root's first seven
@@ -625,8 +625,8 @@ namespace
         if (Payload == nullptr)
             return;
         Payload->Next = Cur->Payload;
-        Payload->Light = reinterpret_cast<FEngineLight*>(static_cast<uintptr_t>(
-            static_cast<unsigned>(Record5[1])));
+        Payload->Light = reinterpret_cast<FEngineLight*>((uintptr_t)(
+            (unsigned)Record5[1]));
         Payload->Ix = Record5[2];
         Payload->Iz = Record5[3];
         Payload->Range = Record5[4];
@@ -646,10 +646,10 @@ namespace
                 continue;
             int Record[5];
             Record[0] = 0;
-            Record[1] = static_cast<int>(reinterpret_cast<uintptr_t>(Light));
-            Record[2] = static_cast<int>(Light->Position.x);
-            Record[3] = static_cast<int>(Light->Position.z);
-            Record[4] = static_cast<int>(Light->D3d.Range);
+            Record[1] = (int)reinterpret_cast<uintptr_t>(Light);
+            Record[2] = (int)Light->Position.x;
+            Record[3] = (int)Light->Position.z;
+            Record[4] = (int)Light->D3d.Range;
             LightGridInsert(&G_LightGridRoot, Record);
         }
     }
@@ -672,7 +672,7 @@ namespace
     // DAT_00674f3c -- the screen-quad list key the effects pass flushes; its static initializer
     // LAB_004f6ed0 sets it to -1 and nothing else writes it. -1 is FUN_00403ea0's "current
     // list" key DAT_0061648c: the container of the current material key is flushed.
-    unsigned long G_EffectsListKey = 0xffffffffu;
+    unsigned long G_EffectsListKey = 0xffffffff;
 
     // FUN_00538200 (thiscall on the pool DAT_00675578). `this` is only handed on to the
     // recursion, so the port drops it. A null node returns 0; nothing else is tested. The node
@@ -713,9 +713,9 @@ namespace
                             unsigned char Flag)
     {
         // The query's first two dwords are never written or read.
-        int const Ix = static_cast<int>(Pos3[0]);
-        int const Iz = static_cast<int>(Pos3[2]);
-        int const Ir = static_cast<int>(Radius);
+        int const Ix = (int)Pos3[0];
+        int const Iz = (int)Pos3[2];
+        int const Ir = (int)Radius;
         int Query[5] = {};
         Query[2] = Ix;
         Query[3] = Iz;
@@ -802,9 +802,9 @@ namespace
             FLightGridPayload* const Pay = Sorted[I];
             if (Flag == 0 && (Pay->Light->Flags & kLightFlagDynamic) != 0)
                 continue;
-            double const Dx = static_cast<double>(Pos3[0]) - static_cast<double>(Pay->Ix);
-            double const Dz = static_cast<double>(Pos3[2]) - static_cast<double>(Pay->Iz);
-            double const Reach = static_cast<double>(Pay->Range) + static_cast<double>(Radius);
+            double const Dx = (double)Pos3[0] - (double)Pay->Ix;
+            double const Dz = (double)Pos3[2] - (double)Pay->Iz;
+            double const Reach = (double)Pay->Range + (double)Radius;
             if (Reach * Reach > Dz * Dz + Dx * Dx)
             {
                 OutSlots[FilterCount] = Pay->Light;
@@ -829,10 +829,10 @@ namespace
     // FUN_00422440 is FogApplyColorAndRange (nebula.cpp) and FUN_004102c0 is
     // EngineLightApplyList (engine_light.cpp).
 
-    // FUN_005554d0: NebulaBits is the containing nebula (Gameobj +0x38), FogFactorBits the float
+    // FUN_005554d0: NebulaBits is the containing nebula (Gameobj +0x38), fogFactor the float
     // lerp factor (Gameobj +0x3c); Camera is handed on to FUN_004104e0.
     void StarSysApplyObjectLighting(float const* Pos3, float Radius, ICamera* Camera,
-                                    unsigned NebulaBits, float FogFactorBits,
+                                    unsigned NebulaBits, float fogFactor,
                                     unsigned char Flag)
     {
         Win3DDisable(kWin3DFog); // FUN_00421ed0(0xb60)
@@ -848,15 +848,15 @@ namespace
         int const AmbientOpt = GetGameOption(kGameOptAmbient);
         for (int C = 0; C < 3; ++C)
         {
-            int Sum = static_cast<int>(G_AmbientBaseRgb[C]) + AmbientOpt;
+            int Sum = (int)G_AmbientBaseRgb[C] + AmbientOpt;
             if (Sum > 0xff)
                 Sum = 0xff;
-            G_AmbientWorkRgb[C] = static_cast<unsigned char>(Sum);
+            G_AmbientWorkRgb[C] = (unsigned char)Sum;
         }
 
         // No nebula -> straight to the tail.
         unsigned char const* AmbientPtr = G_AmbientWorkRgb;
-        FNebulaEffect* const Nebula = reinterpret_cast<FNebulaEffect*>(static_cast<uintptr_t>(NebulaBits));
+        FNebulaEffect* const Nebula = reinterpret_cast<FNebulaEffect*>((uintptr_t)NebulaBits);
         if (Nebula != nullptr)
         {
 
@@ -867,14 +867,14 @@ namespace
                 // Per channel: (src - work) * T + work + 0.5, truncated. No clamp: the low byte
                 // of the truncated int is kept. The product of a 9-bit int and a float is exact
                 // in double, as in the x87 register.
-                float const T = FogFactorBits;
+                float const T = fogFactor;
                 for (int C = 0; C < 3; ++C)
                 {
-                    int const Work = static_cast<int>(G_AmbientWorkRgb[C]);
-                    int const Diff = static_cast<int>(Src[C]) - Work;
-                    double const V = static_cast<double>(Diff) * static_cast<double>(T) +
-                                     static_cast<double>(Work) + 0.5;
-                    G_AmbientLerpRgb[C] = static_cast<unsigned char>(static_cast<int>(V));
+                    int const Work = (int)G_AmbientWorkRgb[C];
+                    int const Diff = (int)Src[C] - Work;
+                    double const V = (double)Diff * (double)T +
+                                     (double)Work + 0.5;
+                    G_AmbientLerpRgb[C] = (unsigned char)(int)V;
                 }
                 AmbientPtr = G_AmbientLerpRgb; // DAT_00679868
             }
@@ -895,7 +895,7 @@ namespace
         FEngineLight* LightSlots[4] = {};
         int const Count = CollectNearbyLights(LightSlots, 4, Pos3, Radius, Flag);
         EngineLightApplyList(LightSlots,
-                             static_cast<unsigned>(Count), Camera, Pos3);
+                             (unsigned)Count, Camera, Pos3);
     }
 
     // FUN_004fd040 (thiscall on GameObject+0x28) -- walk from the sentinel's next until the
@@ -910,7 +910,7 @@ namespace
         while (Node != List->Head)
         {
             FEffectCompanion* const Companion = &Node->Companion;
-            bool bKeep = Companion->Effect != nullptr && (Companion->Effect->EffectFlags & 2u) == 0;
+            bool bKeep = Companion->Effect != nullptr && (Companion->Effect->EffectFlags & 2) == 0;
             if (!bKeep && Companion->Sound != nullptr && Companion->Sound->IsActive() != 0)
                 bKeep = true;
             if (!bKeep && Companion->Light != nullptr && Companion->Light->Anim.Keys == nullptr)
@@ -930,7 +930,7 @@ namespace
 
             if (Companion->Effect != nullptr)
             {
-                Companion->Effect->EffectFlags = static_cast<unsigned char>(Companion->Effect->EffectFlags | 1u);
+                Companion->Effect->EffectFlags = (unsigned char)(Companion->Effect->EffectFlags | 1u);
                 Companion->Effect->LinkToTypeList();
             }
             Node = Node->Next;
@@ -946,13 +946,13 @@ namespace
 
         unsigned Type;
         Self->get_type(Type);
-        unsigned char Flag = static_cast<unsigned char>(((Type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
+        unsigned char Flag = (unsigned char)(((Type & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_JUMP_HOLE)) == 0) ? 1 : 0);
         if (EffectPerfOneMinus() < 0.999)
             Flag = 0;
 
         Vector const& Pos = Self->get_position();
         StarSysApplyObjectLighting(&Pos.x, Radius, Camera,
-                                   static_cast<unsigned>(reinterpret_cast<uintptr_t>(Self->CurrentNebula)),
+                                   (unsigned)reinterpret_cast<uintptr_t>(Self->CurrentNebula),
                                    Self->NebulaFogFactor, Flag);
     }
 
@@ -1022,16 +1022,16 @@ namespace
         const float CamY = CamPosPtr->y;
         const float CamZ = CamPosPtr->z;
         Vector const& ObjPos = Go->get_position();
-        const float Dz = static_cast<float>(static_cast<double>(ObjPos.z) - CamZ);
-        const float Dy = static_cast<float>(static_cast<double>(ObjPos.y) - CamY);
-        const float Dx = static_cast<float>(static_cast<double>(ObjPos.x) - CamX);
+        const float Dz = (float)((double)ObjPos.z - CamZ);
+        const float Dy = (float)((double)ObjPos.y - CamY);
+        const float Dx = (float)((double)ObjPos.x - CamX);
 
         // x87: the unrounded sum is compared with DAT_006164d0 squared; below (or unordered)
         // is near.
-        const double DistSqRaw = static_cast<double>(Dy) * Dy + static_cast<double>(Dz) * Dz +
-                                 static_cast<double>(Dx) * Dx;
-        float DistSq = static_cast<float>(DistSqRaw);
-        const double RangeSq = static_cast<double>(G_SpaceDrawRange) * G_SpaceDrawRange;
+        const double DistSqRaw = (double)Dy * Dy + (double)Dz * Dz +
+                                 (double)Dx * Dx;
+        float DistSq = (float)DistSqRaw;
+        const double RangeSq = (double)G_SpaceDrawRange * G_SpaceDrawRange;
 
         if (DistSqRaw >= RangeSq)
         {
@@ -1054,8 +1054,8 @@ namespace
                 return;
 
             // vt+0x18c (the nebula) must be 0.
-            float FogFactorBits = 0.0f;
-            if (Go->GetNebula(&FogFactorBits) != 0)
+            float fogFactor = 0.0f;
+            if (Go->GetNebula(&fogFactor) != 0)
                 return;
 
             PushNode(2, Go, DistSq, Lod); // DAT_00675310, bucket 2
@@ -1070,12 +1070,12 @@ namespace
             CSolar* Solar = nullptr;
             if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
                 Solar = static_cast<CSolar*>(Obj);
-            if ((static_cast<unsigned char>(Solar->TypeBits) & 7u) != 0 &&
+            if ((static_cast<unsigned char>(Solar->TypeBits) & 7) != 0 &&
                 static_cast<FClientSolarGameobj*>(Go)->StarSphere == 0)
             {
                 Vector Center;
                 const double Radius = Go->GetPhysicalRadius(Center);
-                DistSq = static_cast<float>(static_cast<double>(DistSq) - Radius * Radius);
+                DistSq = (float)((double)DistSq - Radius * Radius);
             }
         }
 
@@ -1091,7 +1091,7 @@ namespace
             if (reinterpret_cast<void*>(static_cast<uintptr_t>(NebulaBits)) != G_FieldController)
             {
                 // Another nebula -- above 0.25 (double 0x005cbf58) is dropped.
-                if (static_cast<double>(Enclose) > 0.25)
+                if ((double)Enclose > 0.25)
                     return;
                 E = 0.0f;
             }
@@ -1151,7 +1151,7 @@ namespace
     // down the +0x14 chain to FUN_0051f2c0. No other test.
     void EnqueueByManagerKind(EClientGameobjKind ManagerKind, FSpaceCamera* Cam)
     {
-        int Kind = static_cast<int>(ManagerKind);
+        int Kind = (int)ManagerKind;
         FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind);
         for (; Go != nullptr; Go = Go->ListNext)
             EnqueueObject(Go, Cam);
@@ -1274,7 +1274,7 @@ namespace
     {
         for (;;)
         {
-            int const Count = static_cast<int>(Last - First);
+            int const Count = (int)(Last - First);
             if (Count < kSortInsertThreshold)
                 return;
 
@@ -1319,8 +1319,8 @@ namespace
     void SortBucketNodes(std::vector<FZItem*>& Nodes)
     {
         FZItem** First = Nodes.empty() ? nullptr : &Nodes[0];
-        FZItem** Last = First + static_cast<int>(Nodes.size());
-        int const Count = static_cast<int>(Nodes.size());
+        FZItem** Last = First + (int)Nodes.size();
+        int const Count = (int)Nodes.size();
         if (Count < 2)
             return;
 
@@ -1334,7 +1334,7 @@ namespace
         FZItem** Hi = Last;
         while ((Hi - Lo) > 16)
         {
-            int const Span = static_cast<int>(Hi - Lo);
+            int const Span = (int)(Hi - Lo);
             FZItem* Pivot = MedianOfThree(*Lo, *(Lo + Span / 2), *(Hi - 1));
             FZItem** Mid = PartitionDescending(Lo, Hi, Pivot);
             if ((Mid - Lo) < (Hi - Mid))
@@ -1389,7 +1389,7 @@ namespace
 
             // No null test on the node's effect or on anything read through it.
             FEffectBase* const E = static_cast<FEffectBase*>(Effect);
-            if ((E->EffectFlags & 2u) != 0)
+            if ((E->EffectFlags & 2) != 0)
             {
                 // LAB_004f7910 — already dead: unlink + release (signed DEC, slot +0x20 at <= 0).
                 EffectTypeListUnlinkAndRelease(Effect);
@@ -1403,8 +1403,8 @@ namespace
                 Vector* const Pos = &E->LocalXform.Translation;
                 Vector const* const Vel = &E->FrozenVelocity;
                 float const StepZ = Dt * Vel->z;
-                Pos->x = static_cast<float>(static_cast<double>(Dt) * Vel->x + Pos->x);
-                Pos->y = static_cast<float>(static_cast<double>(Dt) * Vel->y + Pos->y);
+                Pos->x = (float)((double)Dt * Vel->x + Pos->x);
+                Pos->y = (float)((double)Dt * Vel->y + Pos->y);
                 Pos->z = StepZ + Pos->z;
             }
 
@@ -1420,7 +1420,7 @@ namespace
                 // The inlined FUN_004f7af0 link.
                 E->LinkToTypeList();
                 static_cast<FEffectBase*>(Effect)->FreezeToWorld();
-                E->EffectFlags = static_cast<unsigned char>(E->EffectFlags | 2u);
+                E->EffectFlags = (unsigned char)(E->EffectFlags | 2u);
             }
             else
             {
@@ -1436,7 +1436,7 @@ namespace
 
             // A dead effect goes straight to the unlink; a live one asks slot +0x10 (IsAlive)
             // and is unlinked only when that returns 0.
-            if ((E->EffectFlags & 2u) == 0)
+            if ((E->EffectFlags & 2) == 0)
             {
                 if (TypedEffect->IsAlive() != 0)
                     continue;
@@ -1470,17 +1470,17 @@ namespace
         if (Alchemy != nullptr)
         {
             unsigned char const UseBatcher =
-                static_cast<unsigned char>(GetGameOption(kGameOptBatchParticles) != 0 ? 1 : 0);
+                (unsigned char)(GetGameOption(kGameOptBatchParticles) != 0 ? 1 : 0);
             Alchemy->SetUseMaterialBatcher(UseBatcher);
 
             unsigned char Flags[2];
-            Flags[0] = static_cast<unsigned char>(GetGameOption(kGameOptUseDynVb) == 1 ? 1 : 0);
-            Flags[1] = static_cast<unsigned char>(GetGameOption(kGameOptCopyToDynVb) == 1 ? 1 : 0);
+            Flags[0] = (unsigned char)(GetGameOption(kGameOptUseDynVb) == 1 ? 1 : 0);
+            Flags[1] = (unsigned char)(GetGameOption(kGameOptCopyToDynVb) == 1 ? 1 : 0);
             Alchemy->SetDrawFlags(Flags);
         }
 
         // No null check on the batcher.
-        DALib::g_MaterialBatcher->SetBinOrder(1u, -1);
+        DALib::g_MaterialBatcher->SetBinOrder(1, -1);
 
         float ClampedDt = Dt;
         if (ClampedDt > 0.1f)
@@ -1491,7 +1491,7 @@ namespace
         if (TypeIndex < EFT_CUSTOM_EFFECTS && GetGameOption(kGameOptParticles) != 0 && Alchemy != nullptr)
         {
             GENRESULT const BeginHr = Alchemy->BeginDraw();
-            if (static_cast<long>(BeginHr) >= 0)
+            if ((long)BeginHr >= 0)
             {
                 if (TypeIndex >= 0)
                 {
@@ -1546,7 +1546,7 @@ namespace
 
         // The sort kind is a literal, not the beam flag. No null check.
         DALib::g_MaterialBatcher->SetBinSortKind(
-            1u, reinterpret_cast<void*>(static_cast<uintptr_t>(kBatchSortAscending)));
+            1, reinterpret_cast<void*>((uintptr_t)kBatchSortAscending));
 
         Pipe->SetRenderState(D3DRS_DITHERENABLE, SavedRs1a);
         Pipe->SetRenderState(D3DRS_ZFUNC, SavedRs17);
@@ -1578,7 +1578,7 @@ namespace
 
     void FZItemAsteroidField::Draw(FSpaceCamera* Cam)
     {
-        (static_cast<FCliAsteroid*>(Object))->DrawFarPiece(Cam, static_cast<int>(LodWord));
+        (static_cast<FCliAsteroid*>(Object))->DrawFarPiece(Cam, (int)LodWord);
     }
 
     void FZItemPlanetRing::Draw(FSpaceCamera* Cam)
@@ -1602,7 +1602,7 @@ namespace
                 DALib::g_Pipeline->SetRenderState(D3DRS_ZWRITEENABLE, 0);
             }
             Nodes[I]->Draw(Cam);
-            DALib::g_MaterialBatcher->FlushAll(1u);
+            DALib::g_MaterialBatcher->FlushAll(1);
         }
         if (bToggleDepthRs)
         {
@@ -1681,7 +1681,7 @@ namespace
             float const B = G_FieldController->GetSunBurnthroughScaler();
             float const Scale28 = G_FieldController->GetSunBurnthroughIntensity();
             float const Factor24 = G_FieldController->GetInsideFade();
-            float const A = static_cast<float>(static_cast<double>(Factor24) * Scale28);
+            float const A = (float)((double)Factor24 * Scale28);
             Star->DrawBillboard(Cam, A, B);
         }
 
@@ -1710,10 +1710,10 @@ namespace
     void EnqueueAsteroidFarHelpers(FSpaceCamera* Cam)
     {
         // 0.25 is the double DAT_005cbf58; both are computed before the option tests.
-        float const RangeSq = static_cast<float>(static_cast<double>(G_SpaceDrawRange) *
+        float const RangeSq = (float)((double)G_SpaceDrawRange *
                                                  G_SpaceDrawRange);
-        double const NearRange = static_cast<double>(G_SpaceDrawRange) * 0.25;
-        float const NearThresh = static_cast<float>(NearRange * NearRange);
+        double const NearRange = (double)G_SpaceDrawRange * 0.25;
+        float const NearThresh = (float)(NearRange * NearRange);
 
         if (GetGameOption(kGameOptEffectsGroup) == 0)
             return;
@@ -1752,31 +1752,31 @@ namespace
 
                     // The sum stays unrounded (stored as a float only for the bits); one Newton
                     // step of the 0x5f3759df estimate times the sum gives the length.
-                    double const SumSq = (static_cast<double>(Dy) * Dy +
-                                          static_cast<double>(Dz) * Dz) +
-                                         static_cast<double>(Dx) * Dx;
-                    float const SumSqF = static_cast<float>(SumSq);
+                    double const SumSq = ((double)Dy * Dy +
+                                          (double)Dz * Dz) +
+                                         (double)Dx * Dx;
+                    float const SumSqF = (float)SumSq;
                     int Bits = BitCast<int>(SumSqF);
                     Bits = 0x5f3759df - (Bits >> 1);
                     float Estimate = BitCast<float>(Bits);
-                    float const Length = static_cast<float>(
-                        (1.5 - static_cast<double>(Estimate) * Estimate * SumSq * 0.5) *
+                    float const Length = (float)(
+                        (1.5 - (double)Estimate * Estimate * SumSq * 0.5) *
                         Estimate * SumSq);
 
                     // 1 / Length stays unrounded; each component is stored as a float.
-                    double const InvLength = 1.0 / static_cast<double>(Length);
+                    double const InvLength = 1.0 / (double)Length;
                     Vector Dir;
-                    Dir.x = static_cast<float>(Dx * InvLength);
-                    Dir.y = static_cast<float>(Dy * InvLength);
-                    Dir.z = static_cast<float>(Dz * InvLength);
+                    Dir.x = (float)(Dx * InvLength);
+                    Dir.y = (float)(Dy * InvLength);
+                    Dir.z = (float)(Dz * InvLength);
 
                     // Greater or unordered -> (Length - hit)^2; otherwise NearThresh.
                     float const Surface = Zone->GetRadiusAlong(Dir);
                     float Score = C->NearThresh;
                     if (!(Length <= Surface))
                     {
-                        double const Over = static_cast<double>(Length) - Surface;
-                        Score = static_cast<float>(Over * Over);
+                        double const Over = (double)Length - Surface;
+                        Score = (float)(Over * Over);
                     }
 
                     if (Score < C->NearThresh)
@@ -1811,32 +1811,32 @@ namespace
                     // FUN_005247f0 radius; a sphere class below 3 skips the piece.
                     float const Radius = Field->GetPieceRadius(Piece);
                     unsigned short const Class =
-                        static_cast<unsigned short>(LocalCam->ClassifySphere((const Vector*)&ViewPoint3, Radius));
+                        (unsigned short)LocalCam->ClassifySphere((const Vector*)&ViewPoint3, Radius);
                     if (Class < 3)
                         continue;
 
                     // Kept as a double.
-                    double const Px = static_cast<double>(World.x) - CamPos[0];
-                    double const Py = static_cast<double>(World.y) - CamPos[1];
-                    double const Pz = static_cast<double>(World.z) - CamPos[2];
+                    double const Px = (double)World.x - CamPos[0];
+                    double const Py = (double)World.y - CamPos[1];
+                    double const Pz = (double)World.z - CamPos[2];
                     double DistSq = (Pz * Pz + Px * Px) + Py * Py;
 
                     // RangeSq strictly below DistSq -> bucket 2.
-                    if (static_cast<double>(C->RangeSq) < DistSq)
+                    if ((double)C->RangeSq < DistSq)
                     {
-                        PushTypedNode(2, kDrawNodeAsteroidFar, Field, static_cast<float>(DistSq),
-                                      static_cast<unsigned>(Piece));
+                        PushTypedNode(2, kDrawNodeAsteroidFar, Field, (float)DistSq,
+                                      (unsigned)Piece);
                         continue;
                     }
 
                     // Only NearThresh strictly above DistSq rescales. DAT_005dc028 is 0.05f
                     // widened to a double, not 0.05. Then bucket 0.
-                    if (static_cast<double>(C->NearThresh) > DistSq)
-                        DistSq = (static_cast<double>(C->NearThresh) - DistSq) *
-                                     static_cast<double>(0.05f) +
+                    if ((double)C->NearThresh > DistSq)
+                        DistSq = ((double)C->NearThresh - DistSq) *
+                                     (double)0.05f +
                                  C->NearThresh;
-                    PushTypedNode(0, kDrawNodeAsteroidFar, Field, static_cast<float>(DistSq),
-                                  static_cast<unsigned>(Piece));
+                    PushTypedNode(0, kDrawNodeAsteroidFar, Field, (float)DistSq,
+                                  (unsigned)Piece);
                 }
             },
             &Ctx);
@@ -1853,8 +1853,8 @@ namespace
     void EnqueueTexturePanelPieces(FSpaceCamera* Cam)
     {
         // 5000.0f is DAT_005d3d24. The difference of two floats squared is exact in a double.
-        double const RangeDiff = static_cast<double>(G_SpaceDrawRange) - 5000.0;
-        float const Thresh = static_cast<float>(RangeDiff * RangeDiff);
+        double const RangeDiff = (double)G_SpaceDrawRange - 5000.0;
+        float const Thresh = (float)(RangeDiff * RangeDiff);
 
         if (GetGameOption(kGameOptEffectsGroup) == 0)
             return;
@@ -1879,20 +1879,20 @@ namespace
 
                 // The sum stays unrounded (stored as a float only for the bits); one Newton
                 // step of the 0x5f3759df estimate times the sum gives the length.
-                double const SumSq = static_cast<double>(Dz) * Dz + static_cast<double>(Dy) * Dy +
-                                     static_cast<double>(Dx) * Dx;
-                float const SumSqF = static_cast<float>(SumSq);
+                double const SumSq = (double)Dz * Dz + (double)Dy * Dy +
+                                     (double)Dx * Dx;
+                float const SumSqF = (float)SumSq;
                 int Bits = BitCast<int>(SumSqF);
                 Bits = 0x5f3759df - (Bits >> 1);
                 float Estimate = BitCast<float>(Bits);
-                float const Length = static_cast<float>(
-                    (1.5 - static_cast<double>(Estimate) * Estimate * SumSq * 0.5) * Estimate *
+                float const Length = (float)(
+                    (1.5 - (double)Estimate * Estimate * SumSq * 0.5) * Estimate *
                     SumSq);
-                double const InvLength = 1.0 / static_cast<double>(Length);
+                double const InvLength = 1.0 / (double)Length;
                 Vector Dir;
-                Dir.x = static_cast<float>(Dx * InvLength);
-                Dir.y = static_cast<float>(Dy * InvLength);
-                Dir.z = static_cast<float>(Dz * InvLength);
+                Dir.x = (float)(Dx * InvLength);
+                Dir.y = (float)(Dy * InvLength);
+                Dir.z = (float)(Dz * InvLength);
 
                 // Past the zone surface (or unordered) the
                 // score is the squared overshoot, floored at 1.0f; otherwise 1.0f.
@@ -1900,8 +1900,8 @@ namespace
                 float Score = 1.0f;
                 if (!(Length <= Surface))
                 {
-                    double const Over = static_cast<double>(Length) - Surface;
-                    Score = static_cast<float>(Over * Over);
+                    double const Over = (double)Length - Surface;
+                    Score = (float)(Over * Over);
                     if (Score < 1.0f)
                         Score = 1.0f;
                 }
@@ -1935,32 +1935,32 @@ namespace
                                                  *reinterpret_cast<Vector const*>(Center));
                 Vector ViewCenter3 = {ViewCenter.x, ViewCenter.y, ViewCenter.z};
                 unsigned short const Class =
-                    static_cast<unsigned short>(Cam->ClassifySphere(&ViewCenter3, Radius));
+                    (unsigned short)Cam->ClassifySphere(&ViewCenter3, Radius);
                 if (Class < kSphereStraddling)
                     continue;
 
                 // Kept as a double.
-                double const Px = static_cast<double>(Center[0]) - CamPos->x;
-                double const Py = static_cast<double>(Center[1]) - CamPos->y;
-                double const Pz = static_cast<double>(Center[2]) - CamPos->z;
+                double const Px = (double)Center[0] - CamPos->x;
+                double const Py = (double)Center[1] - CamPos->y;
+                double const Pz = (double)Center[2] - CamPos->z;
                 double const DistSq = Px * Px + Pz * Pz + Py * Py;
 
                 // Strictly past the threshold -> bucket 2.
-                if (DistSq > static_cast<double>(Thresh))
+                if (DistSq > (double)Thresh)
                 {
-                    PushTypedNode(2, kDrawNodeTexturePanelPiece, Panels, static_cast<float>(DistSq),
-                                  static_cast<unsigned>(Piece));
+                    PushTypedNode(2, kDrawNodeTexturePanelPiece, Panels, (float)DistSq,
+                                  (unsigned)Piece);
                     continue;
                 }
 
                 // Otherwise bucket 0 with the distance past the piece
                 // radius (radius^2 subtracted), 0 when inside it.
-                double const RadiusSq = static_cast<double>(Radius) * Radius;
+                double const RadiusSq = (double)Radius * Radius;
                 double Near = 0.0;
                 if (!(DistSq < RadiusSq))
                     Near = DistSq - RadiusSq;
-                PushTypedNode(0, kDrawNodeTexturePanelPiece, Panels, static_cast<float>(Near),
-                              static_cast<unsigned>(Piece));
+                PushTypedNode(0, kDrawNodeTexturePanelPiece, Panels, (float)Near,
+                              (unsigned)Piece);
             }
         }
     }
@@ -1993,10 +1993,10 @@ double SpaceEffectPerfOneMinus()
 }
 
 void SpaceApplyObjectLighting(Vector const* Pos3, float Radius, ICamera* Camera, unsigned NebulaBits,
-                              float FogFactorBits, unsigned char Flag)
+                              float fogFactor, unsigned char Flag)
 {
     // FUN_005554d0 -- the body is StarSysApplyObjectLighting above.
-    StarSysApplyObjectLighting(&Pos3->x, Radius, Camera, NebulaBits, FogFactorBits, Flag);
+    StarSysApplyObjectLighting(&Pos3->x, Radius, Camera, NebulaBits, fogFactor, Flag);
 }
 
 void FSpaceCamera::SetNearFar(float ZNear, float ZFar)
@@ -2029,14 +2029,14 @@ unsigned* FClientGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera, unsign
     // 3.
     const int Classify = Camera->ClassifySphere(&ViewPoint, Radius);
     unsigned short LodLow = static_cast<unsigned short>(Classify);
-    unsigned short LodHigh = 0xffffu;
+    unsigned short LodHigh = 0xffff;
     if (LodLow >= kSphereStraddling)
     {
         LodHigh = 0;
-        const float DistSq = static_cast<float>(
-            static_cast<double>(ViewPoint.y) * ViewPoint.y +
-            static_cast<double>(ViewPoint.z) * ViewPoint.z +
-            static_cast<double>(ViewPoint.x) * ViewPoint.x);
+        const float DistSq = (float)(
+            (double)ViewPoint.y * ViewPoint.y +
+            (double)ViewPoint.z * ViewPoint.z +
+            (double)ViewPoint.x * ViewPoint.x);
 
         // The archetype's companion, or 0 without an object or an archetype; its +0x08 / +0x0c
         // are read with no further test.
@@ -2052,7 +2052,7 @@ unsigned* FClientGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera, unsign
         bool bDone = false;
         if (DistRender > 0.0f)
         {
-            const double RenderSq = static_cast<double>(DistRender) * DistRender;
+            const double RenderSq = (double)DistRender * DistRender;
             if (DistSq < RenderSq)
                 bDone = true;
             else
@@ -2061,7 +2061,7 @@ unsigned* FClientGameobj::PickLod(unsigned* OutLod, FSpaceCamera* Camera, unsign
         // +0x0c > 0 and DistSq strictly above its square -> high = 2.
         if (!bDone && DistLod > 0.0f)
         {
-            const double LodSq = static_cast<double>(DistLod) * DistLod;
+            const double LodSq = (double)DistLod * DistLod;
             if (DistSq > LodSq)
                 LodHigh = 2;
         }
@@ -2081,8 +2081,8 @@ unsigned* FClientGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, uns
     // The pick is written back over the CachedLod argument, which every later read uses.
     unsigned PickedLod = 0;
     CachedLod = *PickLod(&PickedLod, Camera, &CachedLod);
-    unsigned short const Lo = static_cast<unsigned short>(CachedLod);
-    short const Hi = static_cast<short>(CachedLod >> 16);
+    unsigned short const Lo = (unsigned short)CachedLod;
+    short const Hi = (short)(CachedLod >> 16);
 
     // Low word unsigned, high word signed.
     if (Lo < 3 || Hi >= 2)
@@ -2101,32 +2101,32 @@ unsigned* FClientGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, uns
     unsigned long Flags = 0;
     if (static_cast<IObjRW*>(this) != GetPlayerObjRW())
     {
-        Flags = 8u;
+        Flags = 8;
     }
     else
     {
         float Scale = 0.0f;
         Archetype::CliObjGetArchLodGlobals(&Scale);
-        if (!(static_cast<double>(Scale) <= 0.75))
+        if (!((double)Scale <= 0.75))
         {
-            Flags = 0u;
+            Flags = 0;
         }
         else
         {
-            BindRendererLods(static_cast<intptr_t>(get_index()), 1,
+            BindRendererLods((intptr_t)get_index(), 1,
                              nullptr);
-            Flags = 0x80u;
+            Flags = 0x80;
         }
     }
 
     if (Lo == 4 && Hi <= 0)
-        Flags |= 0x100u;
+        Flags |= 0x100;
 
     Transform const* SubmitXform = nullptr;
     if (Xform != nullptr)
     {
         SubmitXform = Xform;
-        Flags |= 0x120u;
+        Flags |= 0x120;
     }
 
     long const Inst = get_index();
@@ -2146,21 +2146,21 @@ unsigned* FClientGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera, uns
                 NameCompanion = Object->get_archetype()->Companion;
             char const* const Envmap = Archetype::CliObjEnvmapMaterial(NameCompanion);
 
-            if (GetAppearanceOverrideMaterial(4u, &Extra))
-                SetAppearanceInstanceValue(static_cast<intptr_t>(Inst),
+            if (GetAppearanceOverrideMaterial(4, &Extra))
+                SetAppearanceInstanceValue((intptr_t)Inst,
                                    const_cast<char*>(Envmap));
         }
     }
 
     // Renderer Slot7; no test of the renderer.
-    int const Result = DALib::g_Renderer->RenderInstance(Camera, static_cast<intptr_t>(Inst),
+    int const Result = DALib::g_Renderer->RenderInstance(Camera, (intptr_t)Inst,
                                               1.0f, Flags, SubmitXform, Extra);
 
     // Signed compare.
     if (Result >= 3)
-        DALib::g_MaterialBatcher->FlushAll(1u);
+        DALib::g_MaterialBatcher->FlushAll(1);
 
-    *OutLod = static_cast<unsigned>(static_cast<unsigned short>(Result)) | 0xffff0000u;
+    *OutLod = (unsigned)(unsigned short)Result | 0xffff0000;
     return OutLod;
 }
 
@@ -2188,10 +2188,10 @@ unsigned* FClientEquippedObj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera,
     if (Fade > 0.0f)
     {
         // FUN_00533880 with the float's bits.
-        float const Opacity = static_cast<float>(1.0 - static_cast<double>(Fade));
+        float const Opacity = (float)(1.0 - (double)Fade);
         bCloakOverrideActive = 1;
         long const Inst = get_index();
-        SetAppearanceInstanceValue(static_cast<intptr_t>(Inst), AsOpaqueDword(Opacity));
+        SetAppearanceInstanceValue((intptr_t)Inst, AsOpaqueDword(Opacity));
 
         // A non-nomad archetype -> FUN_00533930(3, &Extra), the result ignored.
         CEqObj* const Again = EquippedObjEqObj(this);
@@ -2199,7 +2199,7 @@ unsigned* FClientEquippedObj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera,
         {
             Archetype::EqObj* const Arch = Again->eqobjarch();
             if (Arch != nullptr && !Arch->bNomad)
-                GetAppearanceOverrideMaterial(3u, &Extra);
+                GetAppearanceOverrideMaterial(3, &Extra);
         }
     }
     else if (bCloakOverrideActive != 0)
@@ -2207,7 +2207,7 @@ unsigned* FClientEquippedObj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera,
         bCloakOverrideActive = 0;
         long const Inst = get_index();
         if (Inst != -1)
-            RemoveAppearanceInstanceValue(static_cast<int>(Inst));
+            RemoveAppearanceInstanceValue((int)Inst);
     }
 
     // FUN_00539980 called directly (not through the vtable), Extra as possibly rewritten above.
@@ -2264,14 +2264,14 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
             JumpShipEffectDrawTunnel(Ship->JumpEffect, Cam);
 
             // The player's own draw -- the Ship's override FUN_00546050.
-            unsigned Lod = 0xffff0000u;
+            unsigned Lod = 0xffff0000;
             Ship->SubmitDraw(&Lod, Cam, Lod, nullptr, nullptr);
 
             // FUN_0042d680 is read afresh for each call.
             if (GetGameOption(kGameOptEffectsGroup) != 0)
             {
-                SpaceEffectsDrawFrame(Cam, static_cast<float>(GetClientFrameTimeCapped()), EFT_JUMP_EFFECTS);
-                SpaceEffectsDrawFrame(Cam, static_cast<float>(GetClientFrameTimeCapped()), EFT_ENGINE_FIRE);
+                SpaceEffectsDrawFrame(Cam, (float)GetClientFrameTimeCapped(), EFT_JUMP_EFFECTS);
+                SpaceEffectsDrawFrame(Cam, (float)GetClientFrameTimeCapped(), EFT_ENGINE_FIRE);
             }
 
             // FUN_00504880's colour, when there is one, becomes the clear colour; +0xbc = 0 on
@@ -2282,7 +2282,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
                 const unsigned char B2 = Rgb[2];
                 const unsigned char B1 = Rgb[1];
                 const unsigned char B0 = Rgb[0];
-                Gc->Flags = static_cast<unsigned char>(Gc->Flags | kGameCameraClearColour);
+                Gc->Flags = (unsigned char)(Gc->Flags | kGameCameraClearColour);
                 Gc->ClearColor[0] = B0;
                 Gc->ClearColor[1] = B1;
                 Gc->ClearColor[2] = B2;
@@ -2386,7 +2386,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
                 CSolar* Solar = nullptr;
                 if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
                     Solar = static_cast<CSolar*>(Obj);
-                if ((static_cast<unsigned char>(Solar->TypeBits) & 7u) != 0)
+                if (((unsigned char)Solar->TypeBits & 7) != 0)
                     continue;
             }
             EnqueueObject(Go, Cam);
@@ -2452,7 +2452,7 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
             }
             // Back to the pass's far plane.
             CameraSetNearFar(Cam, Camera->GetZNear(), Far);
-            SpaceEffectsDrawFrame(Cam, static_cast<float>(GetClientFrameTimeCapped()), -1);
+            SpaceEffectsDrawFrame(Cam, (float)GetClientFrameTimeCapped(), -1);
             Win3DDisable(kWin3DFog);
         }
         // GameCamera slot 0x50 -- FUN_0051c8b0, or the empty 0x00401e90 on FirstPerson.
@@ -2471,11 +2471,11 @@ void FGameCamera::DrawScene(unsigned LayerFlags, unsigned Param2)
     {
         FColorRGB Col;
         G_FieldController->FillFogRgb(&Col);
-        ClearR = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.r) * 255.0f));
-        ClearG = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.g) * 255.0f));
-        ClearB = static_cast<unsigned char>(static_cast<long>(static_cast<double>(Col.b) * 255.0f));
+        ClearR = (unsigned char)(long)((double)Col.r * 255.0f);
+        ClearG = (unsigned char)(long)((double)Col.g * 255.0f);
+        ClearB = (unsigned char)(long)((double)Col.b * 255.0f);
     }
-    Gc->Flags = static_cast<unsigned char>(Gc->Flags | kGameCameraClearColour);
+    Gc->Flags = (unsigned char)(Gc->Flags | kGameCameraClearColour);
     Gc->ClearColor[0] = ClearR;
     Gc->ClearColor[1] = ClearG;
     Gc->ClearColor[2] = ClearB;

@@ -38,8 +38,8 @@ void ClearWin3DBuffersToColor(unsigned char const* Rgba)
 {
     // FUN_00564f90. Each byte times the double 1/255, rounded to float.
     double const Scale = 1.0 / 255.0;
-    Win3DSetPipelineClearColor(static_cast<float>(Rgba[0] * Scale), static_cast<float>(Rgba[1] * Scale),
-                               static_cast<float>(Rgba[2] * Scale), static_cast<float>(Rgba[3] * Scale));
+    Win3DSetPipelineClearColor((float)(Rgba[0] * Scale), (float)(Rgba[1] * Scale),
+                               (float)(Rgba[2] * Scale), (float)(Rgba[3] * Scale));
     ClearWin3DBuffers(kWin3DClearColour | kWin3DClearDepth);
 }
 

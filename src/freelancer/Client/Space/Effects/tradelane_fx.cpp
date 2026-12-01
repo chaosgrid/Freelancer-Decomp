@@ -314,9 +314,9 @@ namespace
     // distance), the speed stays wide -- hence double here.
     double TlVecLength(Vector const* V)
     {
-        double const Sqr = static_cast<double>(V->x) * V->x + static_cast<double>(V->y) * V->y +
-                           static_cast<double>(V->z) * V->z;
-        float const SqrFloat = static_cast<float>(Sqr);
+        double const Sqr = (double)V->x * V->x + (double)V->y * V->y +
+                           (double)V->z * V->z;
+        float const SqrFloat = (float)Sqr;
         int Bits = BitCast<int>(SqrFloat);
         int const Guess = 0x5f3759df - (Bits >> 1);
         float Y = BitCast<float>(Guess);
@@ -381,12 +381,12 @@ namespace
         float const DistSqr = Dx * Dx + Dy * Dy + Dz * Dz;
         // The squared radii and the ramp target (1.0 at DAT_005c89b8) stay unrounded: double here.
         double const MaxR = Block[0];
-        if (static_cast<double>(DistSqr) < MaxR * MaxR)
+        if ((double)DistSqr < MaxR * MaxR)
         {
             double const MinR = Block[1];
-            if (static_cast<double>(DistSqr) > MinR * MinR)
+            if ((double)DistSqr > MinR * MinR)
             {
-                double const Dist = std::sqrt(static_cast<double>(DistSqr));
+                double const Dist = std::sqrt((double)DistSqr);
                 double const Target = 1.0 - (Dist - MinR) / (MaxR - MinR);
                 if (Target <= Block[2])
                 {
@@ -395,7 +395,7 @@ namespace
                         float const Next = Block[2] - Dt * Block[3];
                         Block[2] = Next;
                         if (Next < Target)
-                            Block[2] = static_cast<float>(Target);
+                            Block[2] = (float)Target;
                     }
                 }
                 else
@@ -403,7 +403,7 @@ namespace
                     float const Next = Dt * Block[3] + Block[2];
                     Block[2] = Next;
                     if (Target < Next)
-                        Block[2] = static_cast<float>(Target);
+                        Block[2] = (float)Target;
                 }
             }
             else if (Block[2] >= 1.0f)
@@ -466,7 +466,7 @@ namespace
         TlWatchedGameobj(Ring)->get_status(Health);
         if (Health == 0.0f)
             return nullptr;
-        return ClientObjDb_FindObject(NextId, static_cast<int>(EClientGameobjKind::Solar));
+        return ClientObjDb_FindObject(NextId, (int)EClientGameobjKind::Solar);
     }
 
     // FUN_005139d0 (the node is never read): the player's tunnel companion
@@ -477,7 +477,7 @@ namespace
         if (Ship == TlPlayerGameobj())
         {
             TlCompanionStopAndClear(TlShipTunnelCompanion(Ship));
-            TlShipFlags184(Ship) = static_cast<unsigned char>(TlShipFlags184(Ship) & ~kTradeLaneFlagTunnelFx);
+            TlShipFlags184(Ship) = (unsigned char)(TlShipFlags184(Ship) & ~kTradeLaneFlagTunnelFx);
         }
         FEffectCompanion* const Lane = TlShipLaneCompanion(Ship);
         if (CreateEffectCompanionAlive(Lane) != 0)
@@ -493,9 +493,9 @@ namespace
     {
         bool const bPlayer = Ship == TlPlayerGameobj();
         Archetype::FCliTradeLane* const Companion = TlTradeLaneCompanion(TlWatchedGameobj(Ring));
-        if ((TlShipFlags185(Ship) & 2u) != 0)
+        if ((TlShipFlags185(Ship) & 2) != 0)
             return;
-        TlShipFlags185(Ship) = static_cast<unsigned char>(TlShipFlags185(Ship) | 3u);
+        TlShipFlags185(Ship) = (unsigned char)(TlShipFlags185(Ship) | 3u);
         ID_String const* Id = &Companion->ShipEnter;
         if (bPlayer && !Companion->PlayerEnter.IsEmpty())
             Id = &Companion->PlayerEnter;
@@ -505,7 +505,7 @@ namespace
         if (Id->IsEmpty())
             return;
         G_CliEffectFactoryC60.CreateEffectOneShotOn(FindEffectArch(&Id->Id), Ship,
-                                                    static_cast<int>(Index), &Xform, nullptr);
+                                                    (int)Index, &Xform, nullptr);
     }
 
     // FUN_00514750 -- the travel effect, once (+0x184 bit 0x20).
@@ -520,7 +520,7 @@ namespace
         Archetype::ICliObj* const Companion = TlTradeLaneCompanion(TlWatchedGameobj(Ring));
         if ((TlShipFlags184(Ship) & kTradeLaneFlagTravelFx) != 0)
             return;
-        TlShipFlags184(Ship) = static_cast<unsigned char>(TlShipFlags184(Ship) | kTradeLaneFlagTravelFx);
+        TlShipFlags184(Ship) = (unsigned char)(TlShipFlags184(Ship) | kTradeLaneFlagTravelFx);
         if (bPlayer)
         {
             Transform const& RingXform = TlWatchedGameobj(Ring)->get_transform();
@@ -542,7 +542,7 @@ namespace
         TlIdentityXform(&Xform);
         long const Index = Ship->get_index();
         TlCreateEffectFromId(&G_CliEffectFactoryC60, TlCompanionId(Companion, kTlShipTravel), Ship,
-                             static_cast<int>(Index), &Xform,
+                             (int)Index, &Xform,
                              TlShipLaneCompanion(Ship));
     }
 
@@ -553,9 +553,9 @@ namespace
     // DAT_00674c60 through FUN_00503f40, no companion out.
     void TlOneshot14960(FTradeLaneRingRuntime* Ring, FClientGameobj* Ship)
     {
-        if ((TlShipFlags185(Ship) & 1u) != 0)
+        if ((TlShipFlags185(Ship) & 1) != 0)
             return;
-        TlShipFlags185(Ship) = static_cast<unsigned char>(TlShipFlags185(Ship) | 1u);
+        TlShipFlags185(Ship) = (unsigned char)(TlShipFlags185(Ship) | 1u);
         bool const bPlayer = Ship == TlPlayerGameobj();
         Archetype::FCliTradeLane* const Companion = TlTradeLaneCompanion(TlWatchedGameobj(Ring));
         if (bPlayer && !Companion->PlayerSplash.IsEmpty())
@@ -566,7 +566,7 @@ namespace
         FClientGameobj* const RingGo = TlWatchedGameobj(Ring);
         Vector HpLocal;
         TradeLaneRingLaneHardpoint(&HpLocal, RingGo,
-                                   static_cast<unsigned char>(TlShipFlags184(Ship) & kTradeLaneFlagSideKey));
+                                   (unsigned char)(TlShipFlags184(Ship) & kTradeLaneFlagSideKey));
         Transform const* const RingXform = &RingGo->get_transform();
         Vector HpWorld;
         TlMath()->TransformXform(HpWorld, *RingXform, HpLocal);
@@ -588,9 +588,9 @@ namespace
     // space for the player when it names one, else tl_ship_exit at the ship on DAT_00674c60.
     void TlOneshot14bf0(FTradeLaneRingRuntime* Ring, FClientGameobj* Ship, bool bAnnounce)
     {
-        if ((TlShipFlags185(Ship) & 4u) != 0)
+        if ((TlShipFlags185(Ship) & 4) != 0)
             return;
-        TlShipFlags185(Ship) = static_cast<unsigned char>(TlShipFlags185(Ship) | 5u);
+        TlShipFlags185(Ship) = (unsigned char)(TlShipFlags185(Ship) | 5u);
         bool const bPlayer = Ship == TlPlayerGameobj();
         Archetype::FCliTradeLane* const Companion = TlTradeLaneCompanion(TlWatchedGameobj(Ring));
         if (bPlayer)
@@ -606,7 +606,7 @@ namespace
                 }
             }
             TlCompanionStopAndClear(TlShipTunnelCompanion(Ship));
-            TlShipFlags184(Ship) = static_cast<unsigned char>(TlShipFlags184(Ship) & ~kTradeLaneFlagTunnelFx);
+            TlShipFlags184(Ship) = (unsigned char)(TlShipFlags184(Ship) & ~kTradeLaneFlagTunnelFx);
         }
         FEffectCompanion* const Lane = TlShipLaneCompanion(Ship);
         if (CreateEffectCompanionAlive(Lane) != 0)
@@ -623,7 +623,7 @@ namespace
         if (Id->IsEmpty())
             return;
         G_CliEffectFactoryC60.CreateEffectOneShotOn(FindEffectArch(&Id->Id), Ship,
-                                                    static_cast<int>(Index), &Xform, nullptr);
+                                                    (int)Index, &Xform, nullptr);
     }
 
     // FUN_00514f20 -- leaving a lane early, unless the exit already
@@ -634,7 +634,7 @@ namespace
     // player when it names one, else tl_ship_disrupt at the ship. +0x185 |= 5 either way.
     void TlLeaveOneshot14f20(FTradeLaneRingRuntime* Ring, FClientGameobj* Ship)
     {
-        if ((TlShipFlags185(Ship) & 4u) != 0)
+        if ((TlShipFlags185(Ship) & 4) != 0)
             return;
         // Retail reads the TradeLane equipment of the node's ring through a null narrow when the
         // ring's gameobj is gone (00514f41..00514f80: a DESTROYOBJECT before the next detach
@@ -646,7 +646,7 @@ namespace
         Archetype::FCliTradeLane* const Companion = TlTradeLaneCompanion(TlWatchedGameobj(Ring));
         if (bPlayer)
         {
-            TlShipFlags184(Ship) = static_cast<unsigned char>(TlShipFlags184(Ship) & ~kTradeLaneFlagTunnelFx);
+            TlShipFlags184(Ship) = (unsigned char)(TlShipFlags184(Ship) & ~kTradeLaneFlagTunnelFx);
             TlCompanionStopAndClear(TlShipTunnelCompanion(Ship));
         }
         FEffectCompanion* const Lane = TlShipLaneCompanion(Ship);
@@ -671,9 +671,9 @@ namespace
             ID_String const* const Id = &Companion->ShipDisrupt;
             if (!Id->IsEmpty())
                 G_CliEffectFactoryC60.CreateEffectOneShotOn(FindEffectArch(&Id->Id), Ship,
-                                                            static_cast<int>(Index), &Xform, nullptr);
+                                                            (int)Index, &Xform, nullptr);
         }
-        TlShipFlags185(Ship) = static_cast<unsigned char>(TlShipFlags185(Ship) | 5u);
+        TlShipFlags185(Ship) = (unsigned char)(TlShipFlags185(Ship) | 5u);
     }
 
     void TlBadThings()
@@ -711,7 +711,7 @@ namespace
             }
         }
         TlShipRingPtr(Ship) = Ring;
-        TlShipFlags185(Ship) = static_cast<unsigned char>(TlShipFlags185(Ship) & 0xfau);
+        TlShipFlags185(Ship) = (unsigned char)(TlShipFlags185(Ship) & 0xfa);
         if ((TlShipFlags184(Ship) & kTradeLaneFlagRiding) != 0)
             TlOneshot14750(Ring, Ship);
         TlShipListPushBack(Ring, Ship->get_id());
@@ -735,7 +735,7 @@ namespace
         while (Node != Head)
         {
             FTlShipListNode* const Next = Node->Next;
-            FClientGameobj* const Ship = ClientObjDb_FindObject(Node->ShipId, static_cast<int>(EClientGameobjKind::Ship));
+            FClientGameobj* const Ship = ClientObjDb_FindObject(Node->ShipId, (int)EClientGameobjKind::Ship);
             if (Ship == nullptr)
             {
                 TlShipListErase(Ring, Node);
@@ -756,7 +756,7 @@ namespace
             Delta.x = ShipPos.x - RingPos.x;
             Delta.y = ShipPos.y - RingPos.y;
             Delta.z = ShipPos.z - RingPos.z;
-            float const Dist = static_cast<float>(TlVecLength(&Delta));
+            float const Dist = (float)TlVecLength(&Delta);
 
             double Speed = 2500.0; // DAT_005db7d8
             if ((TlShipFlags184(Ship) & kTradeLaneFlagRiding) == 0)
@@ -769,7 +769,7 @@ namespace
             // Only a speed strictly above 1 divides.
             float Ratio = 100.0f;
             if (Speed > 1.0)
-                Ratio = static_cast<float>(Dist / Speed);
+                Ratio = (float)(Dist / Speed);
 
             if (Ratio < Companion->SecsBeforeEnter)
             {
@@ -804,8 +804,8 @@ namespace
             FClientGameobj* const RingGo = TlWatchedGameobj(Ring);
             RingGo->get_ring_side(Ship->get_transform(), &bSide);
             unsigned char const WasSide =
-                static_cast<unsigned char>((TlShipFlags184(Ship) >> 1) & 1u);
-            if (WasSide != static_cast<unsigned char>(bSide ? 1u : 0u))
+                (unsigned char)((TlShipFlags184(Ship) >> 1) & 1);
+            if (WasSide != (unsigned char)(bSide ? 1u : 0u))
             {
                 TlShipListErase(Ring, Node);
                 TlShipRingPtr(Ship) = nullptr;
@@ -818,7 +818,7 @@ namespace
                 if (NewRing != nullptr)
                 {
                     if ((TlShipFlags184(Ship) & kTradeLaneFlagTravelFx) != 0 && Ship == TlPlayerGameobj())
-                        TlShipFlags184(Ship) = static_cast<unsigned char>(TlShipFlags184(Ship) | kTradeLaneFlagTunnelFx);
+                        TlShipFlags184(Ship) = (unsigned char)(TlShipFlags184(Ship) | kTradeLaneFlagTunnelFx);
                     TlAssignShipToRing(NewRing, Ship);
                 }
                 else if (NextRing != nullptr)
@@ -870,12 +870,12 @@ namespace
                 FClientGameobj* const Owner = TlWatchedGameobj(Ring);
                 long const Index = TlWatchedGameobj(Ring)->get_index();
                 TlCreateEffectFromId(&G_CliEffectFactoryC60, &Companion->RingActive,
-                                     Owner, static_cast<int>(Index), &Xform, &Ring->EffectCompanion);
+                                     Owner, (int)Index, &Xform, &Ring->EffectCompanion);
             }
         }
 
         float const Glow = TlGlowUpdate(Ring, Dt, &Probe.Translation, ProbeShip);
-        if (Ring->ShipListCount == 0 && !(static_cast<double>(Glow) > 0.001))
+        if (Ring->ShipListCount == 0 && !((double)Glow > 0.001))
             return false;
         TlNotifyGlowScale(Ring, Glow);
         return true;
@@ -902,7 +902,7 @@ namespace
             FTlShipListNode* Node = Head->Next;
             while (Node != Head)
             {
-                FClientGameobj* const Ship = ClientObjDb_FindObject(Node->ShipId, static_cast<int>(EClientGameobjKind::Ship));
+                FClientGameobj* const Ship = ClientObjDb_FindObject(Node->ShipId, (int)EClientGameobjKind::Ship);
                 if (Ship != nullptr)
                     TlShipLeaveRingEffects(Ring, Ship);
                 TlShipListErase(Ring, Node);
@@ -923,7 +923,7 @@ namespace
             FTlShipListNode* Node = Head->Next;
             while (Node != Head)
             {
-                FClientGameobj* const Ship = ClientObjDb_FindObject(Node->ShipId, static_cast<int>(EClientGameobjKind::Ship));
+                FClientGameobj* const Ship = ClientObjDb_FindObject(Node->ShipId, (int)EClientGameobjKind::Ship);
                 if (Ship != nullptr)
                     TlShipLeaveRingEffects(Ring, Ship);
                 TlShipListErase(Ring, Node);
@@ -960,7 +960,7 @@ namespace
             TlBadThings();
             return;
         }
-        if ((TlShipFlags184(Ship) & kTradeLaneFlagRiding) != 0 && (TlShipFlags185(Ship) & 4u) == 0)
+        if ((TlShipFlags184(Ship) & kTradeLaneFlagRiding) != 0 && (TlShipFlags185(Ship) & 4) == 0)
             TlLeaveOneshot14f20(Ring, Ship);
         TlShipLeaveRingEffects(Ring, Ship);
         TlShipListErase(Ring, Node);
@@ -1147,12 +1147,12 @@ bool TradeLaneStartCommand(FClientGameobj* EntranceRing, FClientGameobj* ExitRin
     bool bRingSide = false;
     ExitRing->get_ring_side(Ship->get_transform(), &bRingSide);
     unsigned char Flags = TlShipFlags184(Ship);
-    unsigned char const SideBit = static_cast<unsigned char>((bRingSide ? 1u : 0u) << 1);
-    Flags = static_cast<unsigned char>((((SideBit ^ Flags) & kTradeLaneFlagRingSide) ^ Flags) | kTradeLaneFlagRiding);
-    Flags = static_cast<unsigned char>(((NewRing->SideKey ^ Flags) & kTradeLaneFlagSideKey) ^ Flags);
+    unsigned char const SideBit = (unsigned char)((bRingSide ? 1u : 0u) << 1);
+    Flags = (unsigned char)((((SideBit ^ Flags) & kTradeLaneFlagRingSide) ^ Flags) | kTradeLaneFlagRiding);
+    Flags = (unsigned char)(((NewRing->SideKey ^ Flags) & kTradeLaneFlagSideKey) ^ Flags);
     TlShipFlags184(Ship) = Flags;
     if (SideByte != 0)
-        TlShipFlags185(Ship) = static_cast<unsigned char>(TlShipFlags185(Ship) | 2u);
+        TlShipFlags185(Ship) = (unsigned char)(TlShipFlags185(Ship) | 2u);
 
     FTradeLaneRingRuntime* const Current = TlShipRingPtr(Ship);
     if (Current != nullptr)
@@ -1167,7 +1167,7 @@ bool TradeLaneStartCommand(FClientGameobj* EntranceRing, FClientGameobj* ExitRin
     }
 
     TlShipRingPtr(Ship) = NewRing;
-    TlShipFlags185(Ship) = static_cast<unsigned char>(TlShipFlags185(Ship) & 0xfau);
+    TlShipFlags185(Ship) = (unsigned char)(TlShipFlags185(Ship) & 0xfa);
     if ((TlShipFlags184(Ship) & kTradeLaneFlagRiding) != 0)
         TlOneshot14750(NewRing, Ship);
     TlShipListPushBack(NewRing, Ship->get_id());
@@ -1262,7 +1262,7 @@ void TradeLaneShutdown()
             FTlShipListNode* Entry = Head->Next;
             while (Entry != Head)
             {
-                FClientGameobj* const Ship = ClientObjDb_FindObject(Entry->ShipId, static_cast<int>(EClientGameobjKind::Ship));
+                FClientGameobj* const Ship = ClientObjDb_FindObject(Entry->ShipId, (int)EClientGameobjKind::Ship);
                 if (Ship != nullptr)
                     TlShipLeaveRingEffects(Node, Ship);
                 TlShipListErase(Node, Entry);
@@ -1289,7 +1289,7 @@ void TradeLaneShutdown()
 void TradeLaneRingSideCommand(FClientGameobj* RingGameobj, unsigned ShipId, bool bActivate)
 {
     // FUN_00516060.
-    FClientGameobj* const Ship = ClientObjDb_FindObject(ShipId, static_cast<int>(EClientGameobjKind::Ship));
+    FClientGameobj* const Ship = ClientObjDb_FindObject(ShipId, (int)EClientGameobjKind::Ship);
     if (Ship == nullptr)
         return;
 
@@ -1346,7 +1346,7 @@ void TradeLaneRingSideCommand(FClientGameobj* RingGameobj, unsigned ShipId, bool
         return;
     }
     FTradeLaneRingRuntime* const NewRing =
-        TradeLaneRingFindOrCreate(RingGameobj, static_cast<unsigned char>(bDirection ? 1u : 0u),
+        TradeLaneRingFindOrCreate(RingGameobj, (unsigned char)(bDirection ? 1u : 0u),
                                   true);
     if (NewRing != nullptr)
         TlAssignShipToRing(NewRing, Ship);
@@ -1448,7 +1448,7 @@ void TradeLaneIClientGoTradelane(XGoTradelane const* Info)
     FBehaviorTradelaneEvent Block;
     Block.bEnteringLane = 1;
     Block.bExitRequested = 0;
-    Block.bFastExit = static_cast<unsigned char>(Info->bMidLane);
+    Block.bFastExit = (unsigned char)Info->bMidLane;
     Block.Pad03 = 0;
     Block.Speed = 0.0f;
     Block.Field_0x08 = 0;
@@ -1457,17 +1457,17 @@ void TradeLaneIClientGoTradelane(XGoTradelane const* Info)
     Block.ExitId = Info->TradelaneRing2;
     TlNotifyPlayerBehavior(&Block);
 
-    FClientGameobj* const Ship = ClientObjDb_FindObject(Info->ObjectId, static_cast<int>(EClientGameobjKind::Ship));
+    FClientGameobj* const Ship = ClientObjDb_FindObject(Info->ObjectId, (int)EClientGameobjKind::Ship);
     if (Ship != nullptr)
     {
         CShip* const ShipObj = TlNarrowShip(Ship);
         if (ShipObj != nullptr)
             ShipObj->use_tradelane(true);
     }
-    FClientGameobj* const Ring1 = ClientObjDb_FindObject(Info->TradelaneRing1, static_cast<int>(EClientGameobjKind::Solar));
-    FClientGameobj* const Ring2 = ClientObjDb_FindObject(Info->TradelaneRing2, static_cast<int>(EClientGameobjKind::Solar));
+    FClientGameobj* const Ring1 = ClientObjDb_FindObject(Info->TradelaneRing1, (int)EClientGameobjKind::Solar);
+    FClientGameobj* const Ring2 = ClientObjDb_FindObject(Info->TradelaneRing2, (int)EClientGameobjKind::Solar);
     if (Ship != nullptr && Ring1 != nullptr && Ring2 != nullptr)
-        TradeLaneStartCommand(Ring1, Ring2, Ship, static_cast<unsigned char>(Info->bMidLane));
+        TradeLaneStartCommand(Ring1, Ring2, Ship, (unsigned char)Info->bMidLane);
 }
 
 void TradeLaneIClientStopTradelane(unsigned ShipId, unsigned EntranceId)
@@ -1485,7 +1485,7 @@ void TradeLaneIClientStopTradelane(unsigned ShipId, unsigned EntranceId)
     Block.ExitId = 0;
     TlNotifyPlayerBehavior(&Block);
 
-    FClientGameobj* const Ship = ClientObjDb_FindObject(ShipId, static_cast<int>(EClientGameobjKind::Ship));
+    FClientGameobj* const Ship = ClientObjDb_FindObject(ShipId, (int)EClientGameobjKind::Ship);
     if (Ship == nullptr)
         return;
     CShip* const ShipObj = TlNarrowShip(Ship);

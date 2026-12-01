@@ -162,7 +162,7 @@ namespace
             }
             CObject* const Obj = const_cast<CObject*>(Go->cobject());
             CSimple* const Simple = ObjectCast<CSimple>(Obj, CObject::ClassSimple);
-            if ((Simple->TypeBits & Mask) == 0u)
+            if ((Simple->TypeBits & Mask) == 0)
                 continue;
             Iter->Cursor = CursorScratch;
             Iter->ListHead = List;
@@ -178,23 +178,23 @@ namespace
         FObjDbIterState* const Iter = static_cast<FObjDbIterState*>(IterStateRaw);
         FClientGameobj* Hit = nullptr;
 
-        if ((Iter->Mask & OBJ_SHIP_MASK) != 0u)
+        if ((Iter->Mask & OBJ_SHIP_MASK) != 0)
             Hit = WalkListArm(Iter, &Lists[1], Iter->Mask);
-        if ((Iter->Mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[2], Iter->Mask);
-        if ((Iter->Mask & OBJ_LOOT) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_LOOT) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[7], Iter->Mask);
-        if ((Iter->Mask & OBJ_ASTEROID) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_ASTEROID) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[8], Iter->Mask);
-        if ((Iter->Mask & OBJ_DYNAMIC_ASTEROID) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_DYNAMIC_ASTEROID) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[9], Iter->Mask);
-        if ((Iter->Mask & OBJ_GUIDED) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_GUIDED) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[4], Iter->Mask);
-        if ((Iter->Mask & OBJ_MINE) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_MINE) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[5], Iter->Mask);
-        if ((Iter->Mask & OBJ_COUNTERMEASURE) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_COUNTERMEASURE) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[6], Iter->Mask);
-        if ((Iter->Mask & OBJ_BULLET) != 0u && Hit == nullptr)
+        if ((Iter->Mask & OBJ_BULLET) != 0 && Hit == nullptr)
             Hit = WalkListArm(Iter, &Lists[3], Iter->Mask);
 
         return Hit;
@@ -217,7 +217,7 @@ namespace
     {
         // LAB_005422d0: (TypeMask & 0xfdff) ? DAT_00678ae0 : nullptr. The partition is only
         // created by FUN_00540eb0 (ClientObjDb_RebuildSpatial) at the end of a system load.
-        if ((TypeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0u)
+        if ((TypeMask & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             return nullptr;
         return Spatial;
     }
@@ -281,7 +281,7 @@ namespace
     // 3 a90, 4 a9c, 5 a84, 6 a78, 7 a60, 8 a48, 9 a3c, 10 a6c.
     FGameobjList* KindList(int Kind)
     {
-        if (static_cast<unsigned>(Kind - 1) > 9u)
+        if ((unsigned)(Kind - 1) > 9)
             return nullptr;
         return &G_ClientObjDb.Lists[Kind];
     }
@@ -364,7 +364,7 @@ void ClientObjDb_RegisterGameobj(FClientGameobj* Go, bool bRemotePhysics)
         {
             uint Type = 0;
             Go->get_type(Type);
-            if ((Type & OBJ_TRADELANE_RING) == 0u)
+            if ((Type & OBJ_TRADELANE_RING) == 0)
                 G_LargeSolars.push_back(Go);
         }
 
@@ -373,7 +373,7 @@ void ClientObjDb_RegisterGameobj(FClientGameobj* Go, bool bRemotePhysics)
         // Nothing is created here: during a system load the partition was freed by
         // FUN_00540e90 and FUN_00540eb0 bulk-adds every solar afterwards. Simple is not
         // null-tested.
-        if (G_ClientObjDb.Spatial != nullptr && (Simple->TypeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0u)
+        if (G_ClientObjDb.Spatial != nullptr && (Simple->TypeBits & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             FSpatialEntry Entry;
             Entry.Object = static_cast<IObjRW*>(Go);
@@ -384,7 +384,7 @@ void ClientObjDb_RegisterGameobj(FClientGameobj* Go, bool bRemotePhysics)
     }
     else
     {
-        FGameobjList* const List = KindList(static_cast<int>(Kind));
+        FGameobjList* const List = KindList((int)Kind);
         if (List != nullptr)
             LinkGameobj(List, Go);
     }
@@ -431,14 +431,14 @@ void ClientObjDb_Unregister(FClientGameobj* Go)
 
         // Retail does not test the partition (DAT_00678ae0) for null here.
         uint Type = 0;
-        if (Go->get_type(Type) == 0 && (Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0u)
+        if (Go->get_type(Type) == 0 && (Type & OBJ_SOLAR_NO_WAYPOINT_MASK) != 0)
         {
             G_ClientObjDb.Spatial->Remove(static_cast<IObjRW*>(Go));
         }
         return;
     }
 
-    FGameobjList* const List = KindList(static_cast<int>(Kind));
+    FGameobjList* const List = KindList((int)Kind);
     if (List != nullptr)
         UnlinkGameobj(List, Go);
 }
@@ -476,7 +476,7 @@ void ClientObjDb_UpdateAll(float Dt)
             {
                 uint Type = 0;
                 Item->get_type(Type);
-                if ((Type & OBJ_TRADELANE_RING) == 0u)
+                if ((Type & OBJ_TRADELANE_RING) == 0)
                     continue;
             }
             // Retail's __RTDynamicCast IObjRW -> GameObject.
@@ -518,18 +518,18 @@ FClientGameobj* ClientObjDb_FindByCObject(CObject const* Obj)
     // FUN_005419a0. ObjectClass picks the bucket (retail: a byte table for classes 1..0xa7,
     // compares above it). Any other class is no Gameobj.
     int Kind = 0;
-    switch (static_cast<int>(Obj->ObjectClass))
+    switch ((int)Obj->ObjectClass)
     {
-    case CObject::ClassShip: Kind = static_cast<int>(EClientGameobjKind::Ship); break;
-    case CObject::ClassSolar: Kind = static_cast<int>(EClientGameobjKind::Solar); break;
-    case CObject::ClassBeam: Kind = static_cast<int>(EClientGameobjKind::Beam); break;
-    case CObject::ClassGuided: Kind = static_cast<int>(EClientGameobjKind::Guided); break;
-    case CObject::ClassMine: Kind = static_cast<int>(EClientGameobjKind::Mine); break;
-    case CObject::ClassCounterMeasure: Kind = static_cast<int>(EClientGameobjKind::CounterMeasure); break;
-    case CObject::ClassLoot: Kind = static_cast<int>(EClientGameobjKind::Loot); break;
-    case CObject::ClassAsteroid: Kind = static_cast<int>(EClientGameobjKind::MedAsteroid); break;
-    case CObject::ClassDynamicAsteroid: Kind = static_cast<int>(EClientGameobjKind::DynamicAsteroid); break;
-    case CObject::ClassObject: Kind = static_cast<int>(EClientGameobjKind::Debris); break;
+    case CObject::ClassShip: Kind = (int)EClientGameobjKind::Ship; break;
+    case CObject::ClassSolar: Kind = (int)EClientGameobjKind::Solar; break;
+    case CObject::ClassBeam: Kind = (int)EClientGameobjKind::Beam; break;
+    case CObject::ClassGuided: Kind = (int)EClientGameobjKind::Guided; break;
+    case CObject::ClassMine: Kind = (int)EClientGameobjKind::Mine; break;
+    case CObject::ClassCounterMeasure: Kind = (int)EClientGameobjKind::CounterMeasure; break;
+    case CObject::ClassLoot: Kind = (int)EClientGameobjKind::Loot; break;
+    case CObject::ClassAsteroid: Kind = (int)EClientGameobjKind::MedAsteroid; break;
+    case CObject::ClassDynamicAsteroid: Kind = (int)EClientGameobjKind::DynamicAsteroid; break;
+    case CObject::ClassObject: Kind = (int)EClientGameobjKind::Debris; break;
     default: return nullptr;
     }
 
@@ -587,7 +587,7 @@ bool ClientObjDb_IsLargeSolar(FClientGameobj const* Go)
 void ClientObjDb_MoveBeams(float Dt)
 {
     // FUN_00540bd0 (called from the space frame): no null test on the narrowed CBeam.
-    int Kind = static_cast<int>(EClientGameobjKind::Beam);
+    int Kind = (int)EClientGameobjKind::Beam;
     for (FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind); Go != nullptr; Go = Go->ListNext)
     {
         CObject* const Obj = Go->Object;
@@ -656,7 +656,7 @@ namespace
     void const* SubObjArg(unsigned short SubObjId)
     {
         // Slot 101 takes the sub-object ids as dwords.
-        return reinterpret_cast<void const*>(static_cast<uintptr_t>(SubObjId));
+        return reinterpret_cast<void const*>((uintptr_t)SubObjId);
     }
 }
 
@@ -665,7 +665,7 @@ void ClientObjDb_ProcessCollisions()
     // FUN_0052fc20 (called from the space frame). Each beam's life is read with no null test
     // on the narrowed CBeam; a life below 0 or NaN skips (0.0 is DAT_005c7474).
     int Count = 0;
-    int Kind = static_cast<int>(EClientGameobjKind::Beam);
+    int Kind = (int)EClientGameobjKind::Beam;
     for (FClientGameobj* Go = ClientObjDb_GetKindHead(&Kind); Go != nullptr; Go = Go->ListNext)
     {
         CObject* const Obj = Go->Object;
@@ -680,7 +680,7 @@ void ClientObjDb_ProcessCollisions()
         PhySys::GenerateCollisions(Beam);
     }
 
-    LogStream::LogEvent("Timing_cu.collide.num_bullets", static_cast<float>(Count), 4);
+    LogStream::LogEvent("Timing_cu.collide.num_bullets", (float)Count, 4);
 
     PhySys::CollisionEvent const* Begin = nullptr;
     PhySys::CollisionEvent const* End = nullptr;
@@ -736,9 +736,9 @@ void ClientObjDb_UpdateRemotePhysics(float Dt)
     {
         FRemotePhysBlock* const Block = *It;
         // The sum is formed in double.
-        Block->ElapsedTime = static_cast<double>(Dt) + Block->ElapsedTime;
+        Block->ElapsedTime = (double)Dt + Block->ElapsedTime;
         CShip* const Ship = Block->Ship;
-        Block->Simulation.Doit(static_cast<double>(Dt));
+        Block->Simulation.Doit((double)Dt);
 
         // No null test on the ship anywhere below.
         if (G_RemotePhysMathEngine == nullptr)
@@ -760,7 +760,7 @@ void ClientObjDb_UpdateRemotePhysics(float Dt)
         Info.Position = Ship->WorldPosition;
         Info.Timestamp = Block->ElapsedTime;
         Info.ThrottleBits = 0;
-        Info.State = static_cast<unsigned char>(Ship->BehaviorIndex);
+        Info.State = (unsigned char)Ship->BehaviorIndex;
         Info.Pad_0x2d[0] = 0;
         Info.Pad_0x2d[1] = 0;
         Info.Pad_0x2d[2] = 0;
@@ -807,14 +807,14 @@ namespace
 FClientGameobj* ClientObjDb_FindObject(unsigned ObjectId, int Kind)
 {
     // FUN_005416c0
-    if ((ObjectId & 0x3fffffffu) == 0u)
+    if ((ObjectId & 0x3fffffff) == 0)
         return nullptr;
     if (Kind != 0)
         return FindObjectInKind(Kind, ObjectId);
 
-    int const kOrder[6] = {static_cast<int>(EClientGameobjKind::Ship), static_cast<int>(EClientGameobjKind::Guided),
-                           static_cast<int>(EClientGameobjKind::Mine), static_cast<int>(EClientGameobjKind::CounterMeasure),
-                           static_cast<int>(EClientGameobjKind::Loot), static_cast<int>(EClientGameobjKind::Solar)};
+    int const kOrder[6] = {(int)EClientGameobjKind::Ship, (int)EClientGameobjKind::Guided,
+                           (int)EClientGameobjKind::Mine, (int)EClientGameobjKind::CounterMeasure,
+                           (int)EClientGameobjKind::Loot, (int)EClientGameobjKind::Solar};
     for (int OrderIndex = 0; OrderIndex < 6; ++OrderIndex)
     {
         FClientGameobj* const Found = FindObjectInKind(kOrder[OrderIndex], ObjectId);
@@ -827,15 +827,15 @@ FClientGameobj* ClientObjDb_FindObject(unsigned ObjectId, int Kind)
 FClientGameobj* ClientObjDb_FindEqObjByVibeId(unsigned VibeId, int Kind)
 {
     // FUN_00541890. Kind != 0 walks that bucket by get_id -- not by the vibe field.
-    if ((VibeId & 0x3fffffffu) == 0u)
+    if ((VibeId & 0x3fffffff) == 0)
         return nullptr;
     if (Kind != 0)
         return FindObjectInKind(Kind, VibeId);
 
-    FClientGameobj* const Ship = FindEqObjInKind(static_cast<int>(EClientGameobjKind::Ship), VibeId);
+    FClientGameobj* const Ship = FindEqObjInKind((int)EClientGameobjKind::Ship, VibeId);
     if (Ship != nullptr)
         return Ship;
-    return FindEqObjInKind(static_cast<int>(EClientGameobjKind::Solar), VibeId);
+    return FindEqObjInKind((int)EClientGameobjKind::Solar, VibeId);
 }
 
 void ClientObjDb_ClearExcept(std::list<FClientGameobj*> const* Keep)
@@ -907,8 +907,8 @@ void ClientObjDb_RebuildSpatial()
         G_ClientObjDb.Spatial->Clear();
 
     // The count compares unsigned.
-    unsigned const SolarCount = static_cast<unsigned>(G_ClientObjDb.Lists[2].Count);
-    if (SolarCount == 0u)
+    unsigned const SolarCount = (unsigned)G_ClientObjDb.Lists[2].Count;
+    if (SolarCount == 0)
         return;
 
     ++G_ClientSpatialRebuildCount;
@@ -928,7 +928,7 @@ void ClientObjDb_RebuildSpatial()
         uint Type = 0;
         if (Cursor->get_type(Type) != 0)
             continue;
-        if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0u)
+        if ((Type & OBJ_SOLAR_NO_WAYPOINT_MASK) == 0)
             continue;
         Entries[Added].Object = static_cast<IObjRW*>(Cursor);
         Entries[Added].Position = Cursor->cobject()->WorldPosition;

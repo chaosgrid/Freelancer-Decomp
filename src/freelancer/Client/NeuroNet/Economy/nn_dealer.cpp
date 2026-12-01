@@ -154,9 +154,9 @@ void NnDealer::CreateControls()
         // "ItemButton%d". The product is exact in double; x87 subtracts the
         // double 0.131 (DAT_005d1538) from it before the float stores.
         sprintf(Name, "ItemButton%d", Number);
-        double const RowOffset = static_cast<double>(Row) * static_cast<double>(-0.068f); // DAT_005d1540
-        float const RowY = static_cast<float>(RowOffset);
-        float const ButtonY = static_cast<float>(RowOffset - 0.131); // [ESP+0x3c] / [ESP+0x70]
+        double const RowOffset = (double)Row * (double)(-0.068f); // DAT_005d1540
+        float const RowY = (float)RowOffset;
+        float const ButtonY = (float)(RowOffset - 0.131); // [ESP+0x3c] / [ESP+0x70]
         {
             Vector const ButtonPosition = {0.903f, ButtonY, 0.0f};
             Vector const ButtonHalfExtents = {0.035f, 0.0335f, 0.0f};
@@ -177,7 +177,7 @@ void NnDealer::CreateControls()
         {
             Vector const MeshPosition = {
                 0.903f,
-                static_cast<float>(static_cast<double>(RowY) - static_cast<double>(0.131f)),                 
+                (float)((double)RowY - (double)0.131f),                 
                 0.0f};
             Vector const MeshHalfExtents = {0.036f, 0.041f, 0.0f};
             Vector const MeshVector338 = {0.0f, 0.0f, 0.0f};
@@ -190,7 +190,7 @@ void NnDealer::CreateControls()
         {
             Vector const NamePosition = {
                 1.092f,
-                static_cast<float>(static_cast<double>(RowY) - static_cast<double>(0.118f)),                 
+                (float)((double)RowY - (double)0.118f),                 
                 0.0f};
             CreateTextControl(Name, "ItemName", &NamePosition, nullptr, 0.27f, 0.04f, 1.5f, 0, 0, 0,
                               0); // FUN_005a0e30
@@ -200,7 +200,7 @@ void NnDealer::CreateControls()
         // ([ESP+0x3c]).
         sprintf(Name, "ItemQuantity0%d", Number);
         float const QuantityY =
-            static_cast<float>(static_cast<double>(RowY) - static_cast<double>(0.148f)); // DAT_005d14b0
+            (float)((double)RowY - (double)0.148f); // DAT_005d14b0
         {
             Vector const QuantityPosition = {1.01f, QuantityY, 0.0f};
             CreateTextControl(Name, "ItemName", &QuantityPosition, nullptr, 0.1f, 0.04f, 1.5f, 0, 0,
@@ -211,7 +211,7 @@ void NnDealer::CreateControls()
         {
             Vector const PricePosition = {
                 PriceX,
-                static_cast<float>(static_cast<double>(RowY) - static_cast<double>(0.152f)),                 
+                (float)((double)RowY - (double)0.152f),                 
                 0.0f};
             CreateTextControl(Name, "ItemName", &PricePosition, nullptr, 0.12f, 0.04f, 1.5f, IDS_UNIT_SELL_PRICE, 2,
                               IDS_UNIT_SELL_PRICE, 0); // FUN_005a0e30
@@ -236,13 +236,13 @@ void NnDealer::CreateControls()
         Vector const InfoOffset = {0.09f, -0.537f, 0.0f};
         CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &InfoOffset, true);
         InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &InfoOffset, true); // +0x398
-        InfoCardFacts->Flags = static_cast<unsigned char>(InfoCardFacts->Flags & ~(kWin3DActive | kWin3DVisible));
+        InfoCardFacts->Flags = (unsigned char)(InfoCardFacts->Flags & ~(kWin3DActive | kWin3DVisible));
         Vector const StatsOffset = {0.69f, -0.537f, 0.0f};
         InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &StatsOffset, true); // +0x39c
-        InfoCardStats->Flags = static_cast<unsigned char>(InfoCardStats->Flags & ~(kWin3DActive | kWin3DVisible));
+        InfoCardStats->Flags = (unsigned char)(InfoCardStats->Flags & ~(kWin3DActive | kWin3DVisible));
         Vector const ValuesOffset = {0.99f, -0.537f, 0.0f};
         InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &ValuesOffset, true); // +0x3a0
-        InfoCardValues->Flags = static_cast<unsigned char>(InfoCardValues->Flags & ~(kWin3DActive | kWin3DVisible));
+        InfoCardValues->Flags = (unsigned char)(InfoCardValues->Flags & ~(kWin3DActive | kWin3DVisible));
     }
 
     // "Inventory_Scroll" (FUN_005a17e0); the result is not kept.
@@ -336,7 +336,7 @@ void NnDealer::CreateControls()
             wchar_t Welcome[0x100];      // [ESP+0x344]
             if (TradeMode != kTradeModeShip)
             {
-                if (GetIdsStringWWithRawFallback(static_cast<unsigned>(BaseIds), BaseName, 0x40) ==
+                if (GetIdsStringWWithRawFallback((unsigned)BaseIds, BaseName, 0x40) ==
                     0)
                     BaseName[0] = 0;
                 GetIdsStringWWithRawFallback(IDS_WELCOME_TO_THE_BASE, Format, 0x3f);
@@ -581,7 +581,7 @@ void NnDealer::Update()
     // while it has none, this window's three info card panes.
     if (Inventory != nullptr)
     {
-        Flags = static_cast<unsigned char>((Flags & ~kWin3DVisible) | (Inventory->Flags & kWin3DVisible));
+        Flags = (unsigned char)((Flags & ~kWin3DVisible) | (Inventory->Flags & kWin3DVisible));
         if (Inventory->InfoCardFacts == nullptr)
         {
             Inventory->InfoCardFacts = InfoCardFacts;   // +0x398
@@ -664,7 +664,7 @@ void NnDealer::Update()
     // plays UI sound 0x25 on a buy (WireStaticControl +0x380).
     if (TradeMode != kTradeModeCommodity)
     {
-        TransferItemGoodDeal->Flags = static_cast<unsigned char>(TransferItemGoodDeal->Flags & ~(kWin3DActive | kWin3DVisible));
+        TransferItemGoodDeal->Flags = (unsigned char)(TransferItemGoodDeal->Flags & ~(kWin3DActive | kWin3DVisible));
     }
     else
     {
@@ -691,14 +691,14 @@ void NnDealer::Update()
 
     // The transfer panel appeared or went -- the quantity starts at the
     // partner's selected stack (1 without one). The partner is not null-tested.
-    if (bTransferPanelHidden != static_cast<unsigned char>(HideTransfer))
+    if (bTransferPanelHidden != (unsigned char)HideTransfer)
     {
-        bTransferPanelHidden = static_cast<unsigned char>(HideTransfer);
+        bTransferPanelHidden = (unsigned char)HideTransfer;
         Quantity = 1;
         EquipDesc* const PartnerItem = Inventory->GetSelectedItem();
         if (PartnerItem != nullptr)
             Quantity = PartnerItem->Count;
-        QuantitySlider->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(Quantity), 0);
+        QuantitySlider->SetProperty(kScrollPropSetValue, (uintptr_t)Quantity, 0);
         swprintf(ToolTipText, 0xff, L"%d", Quantity); // PTR_DAT_005d0ec4
         QuantityEdit->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
     }
@@ -748,13 +748,13 @@ void NnDealer::Update()
                         // reason 5; otherwise the base's feeling (+0x990) below the good's --
                         // reason 6. Either leaves nothing to buy.
                         if (SinglePlayer() && Rank >= 0 && Rank < 0x3e7 &&
-                            static_cast<double>(Rank) < static_cast<double>(RankRequired))
+                            (double)Rank < (double)RankRequired)
                         {
                             Reason = kBuyReasonRankTooLow;
                             MaxCount = 0;
                         }
-                        else if (static_cast<double>(BaseFeeling) <
-                                 static_cast<double>(FeelingRequired))
+                        else if ((double)BaseFeeling <
+                                 (double)FeelingRequired)
                         {
                             Reason = kBuyReasonFeelingTooLow;
                             MaxCount = 0;
@@ -801,9 +801,9 @@ void NnDealer::Update()
                                 float Capacity = 0.0f;
                                 float Used = 0.0f;     // [ESP+0x28]
                                 Inventory->Ship.GetCargoCapacityAndUsed(&Capacity, &Used); // FUN_004c63e0
-                                int const Fit = static_cast<int>(
-                                    (static_cast<double>(Capacity) - static_cast<double>(Used)) /
-                                    static_cast<double>(Volume)); // ftol
+                                int const Fit = (int)(
+                                    ((double)Capacity - (double)Used) /
+                                    (double)Volume); // ftol
                                 if (MaxCount >= Fit)
                                     MaxCount = Fit;
                                 if (MaxCount == 0)
@@ -841,11 +841,11 @@ void NnDealer::Update()
             if (MaxCount != 0)
             {
                 // The slider's range, and the quantity capped by it.
-                QuantitySlider->SetProperty(kScrollPropSetRange, 1, static_cast<uintptr_t>(MaxCount));
+                QuantitySlider->SetProperty(kScrollPropSetRange, 1, (uintptr_t)MaxCount);
                 if (Quantity > MaxCount)
                 {
                     Quantity = MaxCount;
-                    QuantitySlider->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(MaxCount), 0);
+                    QuantitySlider->SetProperty(kScrollPropSetValue, (uintptr_t)MaxCount, 0);
                     swprintf(ToolTipText, 0xff, L"%d", Quantity);
                     QuantityEdit->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
                 }
@@ -859,7 +859,7 @@ void NnDealer::Update()
                 case kBuyReasonNoCredits: ShowErrorText(IDS_ERR_NO_CREDITS_TO_BUY, 0); break;
                 case kBuyReasonNoShip: ShowErrorText(IDS_ERR_MUST_OWN_SHIP_TO_BUY, 0); break;
                 case kBuyReasonShipHoldFull: ShowErrorText(IDS_ERR_NO_CARGO_SPACE_TO_MOVE, 0); break;
-                case kBuyReasonRankTooLow: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, static_cast<int>(RankRequired)); break; // ftol
+                case kBuyReasonRankTooLow: ShowErrorText(IDS_ERR_LEVEL_TOO_LOW_TO_BUY, (int)RankRequired); break; // ftol
                 case kBuyReasonFeelingTooLow: ShowErrorText(IDS_ERR_REPUTATION_TOO_LOW_TO_BUY, 0); break;
                 case kBuyReasonNoHardpoint: ShowErrorText(IDS_ERR_NO_CAPABLE_HARD_POINT, 0); break;
                 case kBuyReasonNoFreeHardpoint: ShowErrorText(IDS_ERR_NO_FREE_HARD_POINT, 0); break;
@@ -892,7 +892,7 @@ void NnDealer::Update()
         else
         {
             // The partner's item is sold -- up to its whole stack.
-            QuantitySlider->SetProperty(kScrollPropSetRange, 1, static_cast<uintptr_t>(TransferItemMaxCount));
+            QuantitySlider->SetProperty(kScrollPropSetRange, 1, (uintptr_t)TransferItemMaxCount);
             if ((TradeMode == kTradeModeCommodity || TradeMode == kTradeModeEquipment) && Inventory != nullptr)
             {
                 EquipDesc* const PartnerItem = Inventory->GetSelectedItem();
@@ -919,9 +919,9 @@ void NnDealer::Update()
     if (TradeMode == kTradeModeShip)
     {
         if (SelectedIndex == -1 && Inventory->SelectedIndex == -1)
-            WelcomeHelp->Flags = static_cast<unsigned char>(WelcomeHelp->Flags | kWin3DActive | kWin3DVisible);
+            WelcomeHelp->Flags = (unsigned char)(WelcomeHelp->Flags | kWin3DActive | kWin3DVisible);
         else
-            WelcomeHelp->Flags = static_cast<unsigned char>(WelcomeHelp->Flags & ~(kWin3DActive | kWin3DVisible));
+            WelcomeHelp->Flags = (unsigned char)(WelcomeHelp->Flags & ~(kWin3DActive | kWin3DVisible));
 
         int const OwnResale = NnLoadoutResaleValue(&Ship.Loadout, &Ship,
                                                    &Inventory->SavedLoadout); // FUN_004c6f70
@@ -934,11 +934,11 @@ void NnDealer::Update()
         ShipDealerShipPrice->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
 
         int const Cost = ShipHullPrice - PlayerShipTradeInValue - OwnResale + PartnerResale;
-        if (ShipBuyProblem != nullptr && Cost > static_cast<int>(GetPlayerCreditsRetail())) // JLE
+        if (ShipBuyProblem != nullptr && Cost > (int)GetPlayerCreditsRetail()) // JLE
         {
             ContinueButton->Hide();
             ContinueText->Hide();
-            FormatGroupedNumber(ToolTipText, Cost - static_cast<int>(GetPlayerCreditsRetail()), -1);
+            FormatGroupedNumber(ToolTipText, Cost - (int)GetPlayerCreditsRetail(), -1);
             GetIdsStringWWithRawFallback(IDS_ERR_NEED_MORE_CREDITS_FOR_SHIP, G_NnTextScratchA, G_NnTextScratchCapacity);
             swprintf(G_NnTextScratchB, 0x1000, G_NnTextScratchA, ToolTipText);
             ShipBuyProblem->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(G_NnTextScratchB), 0);
@@ -990,7 +990,7 @@ intptr_t NnDealer::SetProperty(int Msg, uintptr_t A, uintptr_t B)
 
     case kWinNotifyShipViewPick:
         // The ship view picked an instance -- select the row of its hardpoint.
-        SelectHardpoint(Ship.ShipView->GetHardpointOfInstance(static_cast<long>(A))); // FUN_00585e20, FUN_0047e270
+        SelectHardpoint(Ship.ShipView->GetHardpointOfInstance((long)A)); // FUN_00585e20, FUN_0047e270
         return 0;
 
     case kWinNotifyShipViewDrop:
@@ -1053,12 +1053,12 @@ intptr_t NnDealer::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         WinControl* const Slider = reinterpret_cast<WinControl*>(A);
         if (Slider == InventoryScroll) // +0x3d0
         {
-            FirstRow = static_cast<int>(B);
+            FirstRow = (int)B;
             return 0;
         }
         if (Slider != QuantitySlider) // +0x9b8
             return 0;
-        Quantity = static_cast<int>(B);
+        Quantity = (int)B;
         if (Quantity < 0)
             Quantity = 0;
         swprintf(ToolTipText, 0xff, L"%d", Quantity); // PTR_DAT_005d0ec4
@@ -1086,7 +1086,7 @@ intptr_t NnDealer::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         swprintf(ToolTipText, 0xff, L"%d", Quantity);
         if (_wcsicmp(Text, ToolTipText) != 0)
             QuantityEdit->SetProperty(kTextPropSetText, reinterpret_cast<uintptr_t>(ToolTipText), 0);
-        QuantitySlider->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(Quantity), 0);
+        QuantitySlider->SetProperty(kScrollPropSetValue, (uintptr_t)Quantity, 0);
         return 0;
     }
 
@@ -1303,7 +1303,7 @@ void NnDealer::BuyShip()
     int const PartnerResale = NnLoadoutResaleValue(&Inventory->Ship.Loadout, &Inventory->Ship,
                                                    &Inventory->SavedLoadout);
     int const Cost = ShipHullPrice - PlayerShipTradeInValue - OwnResale + PartnerResale;
-    if (static_cast<int>(GetPlayerCreditsRetail()) < Cost) // FUN_004c4ce0, signed (JGE)
+    if ((int)GetPlayerCreditsRetail() < Cost) // FUN_004c4ce0, signed (JGE)
     {
         // FUN_00489e80(DAT_00671c74, 0) -- the "not_enough_money" voice.
         NnVoiceEnqueue(G_NnVoiceNotEnoughMoneyId, 0);
@@ -1315,7 +1315,7 @@ void NnDealer::BuyShip()
     {
         unsigned const BaseId = GetClientLocationCurrentBase();
         ClientMarketRequestBuy(GetClientLocationBaseMarket(BaseId), BaseId,
-                               static_cast<unsigned>(ShipPackageGoodId), 1);
+                               (unsigned)ShipPackageGoodId, 1);
     }
 
     // The new loadout is the partner's (it shows the new ship); the ship
@@ -1334,7 +1334,7 @@ void NnDealer::BuyShip()
     Ship.Clear();             // FUN_004c6250
     Inventory->Ship.Clear();
 
-    ReqPlayerCashRetail(static_cast<int>(GetPlayerCreditsRetail()) - Cost); // FUN_004c4cc0
+    ReqPlayerCashRetail((int)GetPlayerCreditsRetail() - Cost); // FUN_004c4cc0
     ReqPlayerEquipmentRetail(&NewLoadout);  // FUN_004c4040
     ReqPlayerShipArchRetail(ShipArchId);    // FUN_004c3df0
     ReqPlayerHullStatusRetail(1.0f);        // FUN_004c4f50
@@ -1400,7 +1400,7 @@ void NnDealer::RefreshMarketList()
             {
                 FClientMarket* const BaseMarket = GetClientLocationBaseMarket(BaseId);
                 if (BaseMarket != nullptr &&
-                    static_cast<double>(ClientMarketGetPrice(BaseMarket, Arch2Good(ArchId))) ==
+                    (double)ClientMarketGetPrice(BaseMarket, Arch2Good(ArchId)) ==
                         0.0)
                     Filter = kNnFilterNone;
             }
@@ -1409,7 +1409,7 @@ void NnDealer::RefreshMarketList()
         // FillItemRow(&Counter, arch, filter, stock, package price, 0, 0,
         // 0, 0, the CanBuyGood byte, 0, 0, 0).
         int const Price = GetMarketPackagePrice(Entry->Info.GoodId); // FUN_0047f040
-        unsigned char const bCanBuy = static_cast<unsigned char>(Entry->CanBuyFlags & 0xffu);
+        unsigned char const bCanBuy = (unsigned char)(Entry->CanBuyFlags & 0xff);
         bool const bRowSelected =
             FillItemRow(&Counter, ArchId, Filter, Stock, Price, 0, 0, 0, 0, bCanBuy, 0, 0, 0);
 
@@ -1430,16 +1430,16 @@ void NnDealer::RefreshMarketList()
     if (Counter != LastRowCount)
     {
         if (InventoryScroll != nullptr)
-            InventoryScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Counter - 1));
+            InventoryScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Counter - 1));
         if (FirstRow != 0 &&
-            static_cast<unsigned>(FirstRow + 5) > static_cast<unsigned>(Counter))
+            (unsigned)(FirstRow + 5) > (unsigned)Counter)
         {
-            if (static_cast<unsigned>(Counter) > 5)
+            if ((unsigned)Counter > 5)
                 FirstRow = Counter - 5;
             else
                 FirstRow = 0;
             if (InventoryScroll != nullptr)
-                InventoryScroll->SetProperty(kScrollPropSetValue, static_cast<uintptr_t>(FirstRow), 0);
+                InventoryScroll->SetProperty(kScrollPropSetValue, (uintptr_t)FirstRow, 0);
         }
         LastRowCount = Counter;
         RefreshMarketList();
@@ -1448,7 +1448,7 @@ void NnDealer::RefreshMarketList()
     // Unsigned compare.
     if (Counter == 0)
         SelectedIndex = -1;
-    if (static_cast<unsigned>(SelectedIndex) >= static_cast<unsigned>(Counter))
+    if ((unsigned)SelectedIndex >= (unsigned)Counter)
         SelectedIndex = -1;
 
     // The equipment dealer points the partner's ship view at the good.
@@ -1481,13 +1481,13 @@ bool NnDealer::CanBuyGood(unsigned GoodId)
     float const RankRequired = ClientMarketGetMinLevel(Market, GoodId); // FUN_00438160
     int const Rank = GetPlayerRankLevelRetail();                        // FUN_004c55d0
     float const FeelingRequired = ClientMarketGetMinRep(Market, GoodId); // FUN_004381c0
-    if (static_cast<double>(FeelingRequired) > static_cast<double>(BaseFeeling))
+    if ((double)FeelingRequired > (double)BaseFeeling)
         return false;
 
     // A rank in 0..0x3e6 below the requirement (x87: only "less"), in single player (tested
     // last) -- false.
     if (Rank >= 0 && Rank < 0x3e7 &&
-        static_cast<double>(Rank) < static_cast<double>(RankRequired) && SinglePlayer())
+        (double)Rank < (double)RankRequired && SinglePlayer())
         return false;
 
     // The partner's weapons / equipment filters (+0x32c 0 or 2): no hardpoint for the good at
@@ -1518,7 +1518,7 @@ static void NnDealerSetCanBuyByte(FClientMarketGood const* Entry, bool bCanBuy)
 
 static unsigned char NnDealerCanBuyByte(FClientMarketGood const* Entry)
 {
-    return static_cast<unsigned char>(Entry->CanBuyFlags & 0xffu);
+    return (unsigned char)(Entry->CanBuyFlags & 0xff);
 }
 
 // FUN_00482f10's 8-byte record: the entry and its index into the name buffer.
@@ -1531,9 +1531,9 @@ struct FNnDealerNameSortRecord
 void NnDealer::SortMarketGoodsByName(std::list<FClientMarketGood const*>* Goods)
 {
     // FUN_00482f10.
-    int const Count = static_cast<int>(Goods->size());
-    std::vector<FNnDealerNameSortRecord> Records(static_cast<size_t>(Count));
-    std::vector<wchar_t> Names(static_cast<size_t>(Count) * 0x40);
+    int const Count = (int)Goods->size();
+    std::vector<FNnDealerNameSortRecord> Records((size_t)Count);
+    std::vector<wchar_t> Names((size_t)Count * 0x40);
 
     // Per node, in list order: the record {entry, i}, the entry's CanBuyGood
     // byte (FUN_00482e00), and the name -- FUN_004347e0(DAT_0067eca8, Equipment +0x14, name,
@@ -1548,11 +1548,11 @@ void NnDealer::SortMarketGoodsByName(std::list<FClientMarketGood const*>* Goods)
         NnDealerSetCanBuyByte(Entry, CanBuyGood(Entry->Info.GoodId));
         Archetype::Equipment const* const Equip =
             Archetype::GetEquipment(Good2Arch(Entry->Info.GoodId));
-        wchar_t* const Name = &Names[static_cast<size_t>(Index) * 0x40];
+        wchar_t* const Name = &Names[(size_t)Index * 0x40];
         if (Equip == nullptr)
             Name[0] = L'\0';
         else
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(Equip->IdsName), Name, 0x40);
+            GetIdsStringWWithRawFallback((unsigned)Equip->IdsName, Name, 0x40);
     }
 
     // Bubble passes until one makes no swap. A pair swaps when the first cannot be bought and
@@ -1571,8 +1571,8 @@ void NnDealer::SortMarketGoodsByName(std::list<FClientMarketGood const*>* Goods)
             if (CanBuyA == 0 && CanBuyB != 0)
                 bSwap = true;
             else if (CanBuyA == CanBuyB &&
-                     _wcsicmp(&Names[static_cast<size_t>(A.NameIndex) * 0x40],
-                              &Names[static_cast<size_t>(B.NameIndex) * 0x40]) > 0)
+                     _wcsicmp(&Names[(size_t)A.NameIndex * 0x40],
+                              &Names[(size_t)B.NameIndex * 0x40]) > 0)
                 bSwap = true;
             if (!bSwap)
                 continue;
@@ -1603,8 +1603,8 @@ struct FNnDealerEquipSortRecord
 void NnDealer::SortEquipmentMarketGoods(std::list<FClientMarketGood const*>* Goods)
 {
     // FUN_00483230.
-    int const Count = static_cast<int>(Goods->size());
-    std::vector<FNnDealerEquipSortRecord> Records(static_cast<size_t>(Count));
+    int const Count = (int)Goods->size();
+    std::vector<FNnDealerEquipSortRecord> Records((size_t)Count);
 
     // Per node, in list order.
     int Index = 0;
@@ -1617,7 +1617,7 @@ void NnDealer::SortEquipmentMarketGoods(std::list<FClientMarketGood const*>* Goo
 
         // The price as an unsigned 32-bit value, rounded to float.
         int const PackagePrice = GetMarketPackagePrice(Entry->Info.GoodId); // FUN_0047f040
-        float const Price = static_cast<float>(static_cast<unsigned>(PackagePrice));
+        float const Price = (float)(unsigned)PackagePrice;
 
         NnDealerSetCanBuyByte(Entry, CanBuyGood(Entry->Info.GoodId));
 
@@ -1626,7 +1626,7 @@ void NnDealer::SortEquipmentMarketGoods(std::list<FClientMarketGood const*>* Goo
             Archetype::GetEquipment(Good2Arch(Entry->Info.GoodId));
         if (Equip != nullptr)
         {
-            Class = static_cast<int>(Equip->get_class_type()); // vt+0x10
+            Class = (int)Equip->get_class_type(); // vt+0x10
             if (Class == Archetype::AClassGun) // 0x11
             {
                 // A gun is special when it is an auto turret (+0xba), or when its projectile
@@ -1685,7 +1685,7 @@ void NnDealer::SortEquipmentMarketGoods(std::list<FClientMarketGood const*>* Goo
                     if (A.bSpecial > B.bSpecial)
                         bSwap = true;
                     else if (A.bSpecial == B.bSpecial &&
-                             static_cast<double>(A.Price) > static_cast<double>(B.Price))
+                             (double)A.Price > (double)B.Price)
                         bSwap = true;
                 }
             }
@@ -1730,9 +1730,9 @@ int NnDealer::GetMaxBuyCount(unsigned GoodId, int* OutReason)
     // a price of 0 as "no credit limit" (INT_MAX), so the hold, the stock and the other caps
     // below decide.
     unsigned const PackagePrice =
-        static_cast<unsigned>(GetMarketPackagePrice(Entry->Info.GoodId)); // FUN_0047f040
+        (unsigned)GetMarketPackagePrice(Entry->Info.GoodId); // FUN_0047f040
     int Count = PackagePrice != 0
-                    ? static_cast<int>(GetPlayerCreditsRetail() / PackagePrice) // FUN_004c4ce0
+                    ? (int)(GetPlayerCreditsRetail() / PackagePrice) // FUN_004c4ce0
                     : INT_MAX;
     if (Count <= 0)
     {
@@ -1771,20 +1771,20 @@ int NnDealer::GetMaxBuyCount(unsigned GoodId, int* OutReason)
     // (Equipment +0x5c) when Good2Arch and GetEquipment answer and the volume is not 0.0 (x87:
     // only "equal" takes the stock branch); otherwise the stock. ftol either way.
     unsigned const ArchId = Good2Arch(Entry->Info.GoodId);
-    double HoldValue = static_cast<double>(Entry->Stock);
+    double HoldValue = (double)Entry->Stock;
     if (ArchId != 0)
     {
         Archetype::Equipment const* const Equip = Archetype::GetEquipment(ArchId);
-        if (Equip != nullptr && static_cast<double>(Equip->Volume) != 0.0)
+        if (Equip != nullptr && (double)Equip->Volume != 0.0)
         {
             float const HoldSize = GetPlayerShipHoldSizeRetail(); // FUN_004c4610
             float const Used =
                 GetPlayerEquipDescListRetail().get_cargo_space_occupied(); // FUN_004c4640
-            HoldValue = (static_cast<double>(HoldSize) - static_cast<double>(Used)) /
-                        static_cast<double>(Equip->Volume);
+            HoldValue = ((double)HoldSize - (double)Used) /
+                        (double)Equip->Volume;
         }
     }
-    int const HoldCap = static_cast<int>(HoldValue); // ftol, [ESP+0x14]
+    int const HoldCap = (int)HoldValue; // ftol, [ESP+0x14]
 
     // n = min(n, hold cap, stock), at least 0.
     if (Count >= HoldCap)
@@ -1917,7 +1917,7 @@ void NnDealer::ShowShipPackage(unsigned GoodId)
 
     // Remember the package, show its hull (the hull good is not
     // null-tested) with the package's first addon list (GoodInfo +0x94).
-    ShipPackageGoodId = static_cast<int>(Package->Id);
+    ShipPackageGoodId = (int)Package->Id;
     GoodInfo const* const Hull = GoodList::find_by_id(Package->HullGoodId);
     Ship.ShipArchId = Hull->ShipArchId;
     // Retail hands the GoodInfo's list itself to FUN_004c62b0; the port's GoodInfo keeps the
@@ -1931,7 +1931,7 @@ void NnDealer::ShowShipPackage(unsigned GoodId)
     // FUN_00438060(Hull->Id).
     FClientMarket* const Market = GetClientLocationBaseMarket(GetClientLocationCurrentBase());
     if (Market != nullptr)
-        ShipHullPrice = static_cast<int>(ClientMarketGetPrice(Market, Hull->Id));
+        ShipHullPrice = (int)ClientMarketGetPrice(Market, Hull->Id);
 }
 
 unsigned NnDealer::GetSelectedMarketGood()
@@ -2040,7 +2040,7 @@ void NnDealer::ApplyPlayerStatsFeeling(int Count, FPlayerStatsRepEntry const* Ta
     GroupName = Object.Reputation.Data;
     // -1 ends the call.
     unsigned const Group = Reputation::get_id(GroupName);
-    if (Group == 0xffffffffu)
+    if (Group == 0xffffffff)
         return;
 
     // The first entry with that group id (signed count) hands

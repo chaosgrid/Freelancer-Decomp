@@ -418,7 +418,7 @@ void StoryStarLoadHistory(unsigned char* Data, int Size)
         return;
 
     unsigned char const* Walk = Cursor;
-    unsigned int Left = static_cast<unsigned int>(Remaining);
+    unsigned int Left = (unsigned int)Remaining;
     for (int Entry = 0; Entry < Count; ++Entry)
     {
         unsigned int const Used = FmtStrFlatSize(Walk, Left);
@@ -483,19 +483,19 @@ void StoryStarResolveIds(FmtStr* Text)
         case L'R':
         {
             // The reputation instance's first name's template, 0 when GetName fails.
-            int const GroupId = static_cast<int>(Id);
+            int const GroupId = (int)Id;
             FmtStr Name1;
             FmtStr Name2;
             wchar_t const* DisplayName; // not read
             int const bFound = Reputation::Vibe::GetName(GroupId, Name1, Name2, DisplayName);
-            Node->Value = bFound != 0 ? Name1.MadLibId : 0u;
+            Node->Value = bFound != 0 ? Name1.MadLibId : 0;
             break;
         }
         case L'F':
         {
             // The faction's name ids; -1 becomes 0.
             unsigned const Name = Reputation::get_name(Id);
-            Node->Value = Name == 0xffffffffu ? 0u : Name;
+            Node->Value = Name == 0xffffffff ? 0 : Name;
             break;
         }
         case L'Z':
@@ -527,7 +527,7 @@ void StoryStarTick()
     if (G_StoryStarPending.size() == 0 && G_StoryStarRankUp == 0)
     {
         G_StoryStarIdleTime =
-            static_cast<float>(GetClientFrameTimeCapped() + static_cast<double>(G_StoryStarIdleTime));
+            (float)(GetClientFrameTimeCapped() + (double)G_StoryStarIdleTime);
         return;
     }
 
@@ -559,7 +559,7 @@ void StoryStarTick()
     {
         FmtStr RankUp;
         RankUp.begin_mad_lib(kIdsRankUp);
-        RankUp.append_int(static_cast<unsigned>(G_StoryStarRankUp));
+        RankUp.append_int((unsigned)G_StoryStarRankUp);
         RankUp.end_mad_lib();
         G_StoryStarRankUp = 0;
         G_StoryStarPending.push_front(RankUp);
@@ -675,10 +675,10 @@ void MissionObjectiveWindow::Update()
     // The frame time, capped at 0.05f (compared as a double), doubled while fading in.
     double Step = GetClientFrameTimeCapped();
     if (Step > 0.05)
-        Step = static_cast<double>(NnFloatBits(0x3d4ccccd)); // DAT_005cb88c 0.05f
+        Step = (double)NnFloatBits(0x3d4ccccd); // DAT_005cb88c 0.05f
     if (bFadingIn != 0)
         Step = Step + Step;
-    Elapsed = static_cast<float>(Step + static_cast<double>(Elapsed));
+    Elapsed = (float)(Step + (double)Elapsed);
 
     // Holding until HoldTime is reached, then into the fade-out with the overshoot.
     if (bHolding != 0)
@@ -699,7 +699,7 @@ void MissionObjectiveWindow::Update()
     {
         // Past 1.0 the fade-in ends (the overshoot kept, holding starts) at full alpha;
         // otherwise alpha * Elapsed, truncated.
-        double Scale = static_cast<double>(Elapsed);
+        double Scale = (double)Elapsed;
         if (Elapsed > 1.0f)
         {
             Elapsed = Elapsed - 1.0f;
@@ -707,7 +707,7 @@ void MissionObjectiveWindow::Update()
             bHolding = 1;
             Scale = 1.0;
         }
-        NewAlpha = static_cast<unsigned char>(static_cast<int>(static_cast<double>(BaseAlpha) * Scale));
+        NewAlpha = (unsigned char)(int)((double)BaseAlpha * Scale);
     }
     else
     {
@@ -721,9 +721,9 @@ void MissionObjectiveWindow::Update()
             return;
         }
         // alpha - (char)ftol(alpha * Elapsed).
-        NewAlpha = static_cast<unsigned char>(
-            BaseAlpha - static_cast<unsigned char>(static_cast<int>(static_cast<double>(BaseAlpha) *
-                                                                     static_cast<double>(Elapsed))));
+        NewAlpha = (unsigned char)(
+            BaseAlpha - (unsigned char)(int)((double)BaseAlpha *
+                                                                     (double)Elapsed));
     }
 
     Bytes[3] = NewAlpha;
@@ -759,7 +759,7 @@ void MissionObjectiveWindow::ShowFrontObjective()
     // its new lines.
     FormatFmtStrMadLib(Front, G_NnTextScratchA, G_NnTextScratchCapacity, false);
     CharUpperW(G_NnTextScratchA);
-    int const Length = static_cast<int>(wcslen(G_NnTextScratchA));
+    int const Length = (int)wcslen(G_NnTextScratchA);
     wchar_t* Out = G_NnTextScratchB;
     for (int Index = 0; Index < Length; ++Index)
     {
@@ -971,7 +971,7 @@ bool NeuroNetStoryStar::Create(Win3D* NewParent, void* Data)
     SetMissionMode(bMission);
 
     SetOffset(0.0f, 0.0f, 0.0f);
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     return Win3D::Create(NewParent, Data);
 }
 
@@ -987,7 +987,7 @@ void NeuroNetStoryStar::SetMissionMode(bool bMission)
         LogScrollY = ScrollY;
 
     // The new page, and its scroll for the next Draw.
-    bMissionMode = static_cast<unsigned char>(bMission ? 1 : 0);
+    bMissionMode = (unsigned char)(bMission ? 1 : 0);
     PendingScrollY = bMission ? MissionScrollY : LogScrollY;
 
     // With both toggles, the chosen one highlighted (property 0xc).
@@ -1014,7 +1014,7 @@ bool NeuroNetStoryStar::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
         // Onto the parent's position, shown.
         if (Parent != nullptr)
             SetPosition(&Parent->Position);
-        Flags = static_cast<unsigned char>(Flags | kWin3DActive | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DActive | kWin3DVisible);
         return true;
     }
     if (Msg == kWinMsgHide)
@@ -1116,7 +1116,7 @@ void NeuroNetStoryStar::RebuildHistoryText()
     }
 
     // The count shown is remembered; an empty history reads ids 0x40f.
-    HistoryShownCount = static_cast<int>(G_StoryStarHistory.size());
+    HistoryShownCount = (int)G_StoryStarHistory.size();
     if (G_StoryStarHistory.size() == 0)
     {
         LoadIdsIntoRdl(IDS_NO_MISSION_INFORMATION, Rdl);
@@ -1187,7 +1187,7 @@ void NeuroNetStoryStar::RebuildHistoryText()
             {
                 wcscpy(G_NnTextScratchA, L"\n"); // DAT_005d0a08
                 AppendTextMaybeXmlRdl(G_NnTextScratchA,
-                                      static_cast<unsigned>(wcslen(G_NnTextScratchA)), Rdl, false);
+                                      (unsigned)wcslen(G_NnTextScratchA), Rdl, false);
             }
 
             // Ids 0x723 entries are highlighted and not prefixed.
@@ -1214,11 +1214,11 @@ void NeuroNetStoryStar::RebuildHistoryText()
                 GetIdsStringWWithRawFallback(Prefix, G_NnTextScratchA, G_NnTextScratchCapacity);
                 wcscat(G_NnTextScratchA, Text);
                 AppendTextMaybeXmlRdl(G_NnTextScratchA,
-                                      static_cast<unsigned>(wcslen(G_NnTextScratchA)), Rdl, false);
+                                      (unsigned)wcslen(G_NnTextScratchA), Rdl, false);
             }
             else
             {
-                AppendTextMaybeXmlRdl(Text, static_cast<unsigned>(wcslen(Text)), Rdl, false);
+                AppendTextMaybeXmlRdl(Text, (unsigned)wcslen(Text), Rdl, false);
             }
             bAnyShown = true;
         }
@@ -1290,7 +1290,7 @@ void NeuroNetStoryStar::Update()
 {
     // FUN_004bc970: the base update, then a rebuild when the history changed size.
     Win3D::Update();
-    if (HistoryShownCount != static_cast<int>(G_StoryStarHistory.size()))
+    if (HistoryShownCount != (int)G_StoryStarHistory.size())
         RebuildHistoryText();
 }
 

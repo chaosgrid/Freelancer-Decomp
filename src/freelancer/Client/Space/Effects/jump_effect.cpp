@@ -158,7 +158,7 @@ void FJumpGateEffect::Update(float Dt)
                 Local.Rotation.E[Row][Col] = (Row == Col) ? 1.0f : 0.0f;
         }
         Local.Translation = RingFx.Position;
-        int const Index = static_cast<int>(Solar->get_index());
+        int const Index = (int)Solar->get_index();
 
         // The solar is the list owner.
         ID_String const& Effect = Desc->Rings[Ring].Effect;
@@ -242,11 +242,11 @@ void JumpEffectIniLoad()
                     // Every non-empty value i of the five sets the count to i + 1.
                     for (int Index = 0; Index < 5; ++Index)
                     {
-                        if (!Reader.is_value_empty(static_cast<unsigned>(Index)))
+                        if (!Reader.is_value_empty((unsigned)Index))
                         {
                             EffectCount = Index + 1;
                             Record.Rings[Index].Effect.Id =
-                                CreateID(Reader.get_value_string(static_cast<unsigned>(Index)));
+                                CreateID(Reader.get_value_string((unsigned)Index));
                         }
                     }
                 }
@@ -254,11 +254,11 @@ void JumpEffectIniLoad()
                 {
                     for (int Index = 0; Index < 5; ++Index)
                     {
-                        if (!Reader.is_value_empty(static_cast<unsigned>(Index)))
+                        if (!Reader.is_value_empty((unsigned)Index))
                         {
                             HpCount = Index + 1;
                             Record.Rings[Index].Hp.Value = StringAlloc(
-                                Reader.get_value_string(static_cast<unsigned>(Index)), false);
+                                Reader.get_value_string((unsigned)Index), false);
                         }
                     }
                 }
@@ -266,11 +266,11 @@ void JumpEffectIniLoad()
                 {
                     for (int Index = 0; Index < 5; ++Index)
                     {
-                        if (!Reader.is_value_empty(static_cast<unsigned>(Index)))
+                        if (!Reader.is_value_empty((unsigned)Index))
                         {
                             TimeCount = Index + 1;
                             Record.Rings[Index].CreateTime =
-                                Reader.get_value_float(static_cast<unsigned>(Index));
+                                Reader.get_value_float((unsigned)Index);
                         }
                     }
                 }
@@ -307,16 +307,16 @@ void JumpEffectIniLoad()
                     // Each float truncated, low byte stored.
                     for (int Index = 0; Index < 3; ++Index)
                     {
-                        Record.JumpAmbient[Index] = static_cast<unsigned char>(
-                            static_cast<int>(Reader.get_value_float(static_cast<unsigned>(Index))));
+                        Record.JumpAmbient[Index] = (unsigned char)(
+                            (int)Reader.get_value_float((unsigned)Index));
                     }
                 }
                 else if (Reader.is_value("jump_background_color"))
                 {
                     for (int Index = 0; Index < 3; ++Index)
                     {
-                        Record.JumpBackgroundColor[Index] = static_cast<unsigned char>(
-                            static_cast<int>(Reader.get_value_float(static_cast<unsigned>(Index))));
+                        Record.JumpBackgroundColor[Index] = (unsigned char)(
+                            (int)Reader.get_value_float((unsigned)Index));
                     }
                 }
                 else
@@ -466,7 +466,7 @@ FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip, FClientSolarGameobj
         // type has bit 0x800).
         unsigned Type = 0;
         GateSolar->get_type(Type);
-        bool const bNoJumpOut = ((Type >> 11) & 1u) != 0;
+        bool const bNoJumpOut = ((Type >> 11) & 1) != 0;
         GateDesc = Gate->Desc;
         if (GateDesc != nullptr)
         {
@@ -555,7 +555,7 @@ double FJumpShipEffect::ShakeAmplitude() const
     case kJumpStateJumpOut:
         // A JumpOutTime not above 0 (NaN included) returns the amplitude itself.
         if (JumpOutTime > 0.0f)
-            return static_cast<double>(kJumpShakeAmplitude) / JumpOutTime * Clock;
+            return (double)kJumpShakeAmplitude / JumpOutTime * Clock;
         return kJumpShakeAmplitude;
     case kJumpStateJumpOutTunnel:
     case kJumpStateJumpInTunnel:
@@ -563,7 +563,7 @@ double FJumpShipEffect::ShakeAmplitude() const
     case kJumpStateJumpIn:
         // A JumpInTime not above 0 (NaN included) gives 0.
         if (JumpInTime > 0.0f)
-            return (1.0 - static_cast<double>(Clock) / JumpInTime) * kJumpShakeAmplitude;
+            return (1.0 - (double)Clock / JumpInTime) * kJumpShakeAmplitude;
         return 0.0;
     default:
         return 0.0;
@@ -632,7 +632,7 @@ void FJumpShipEffect::EnterTunnel()
 
     {
         Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const Index = static_cast<int>(Ship->get_index());
+        int const Index = (int)Ship->get_index();
         AttachCompanionToShip(FxB, Ship, Index, Local);
     }
 
@@ -646,7 +646,7 @@ void FJumpShipEffect::EnterTunnel()
                                                           &World, Velocity, &FxA) != 0)
     {
         Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const Index = static_cast<int>(Ship->get_index());
+        int const Index = (int)Ship->get_index();
         AttachCompanionToShip(FxA, Ship, Index, Local);
         return;
     }
@@ -672,7 +672,7 @@ void FJumpShipEffect::StartJumpIn()
                                                           &World, Velocity, &FxC) != 0)
     {
         Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-        int const Index = static_cast<int>(Ship->get_index());
+        int const Index = (int)Ship->get_index();
         AttachCompanionToShip(FxC, Ship, Index, Local);
     }
     else
@@ -701,7 +701,7 @@ void FJumpShipEffect::FinishJump()
 
     // The name is tested a second time (retail); the ship is the list owner.
     Transform const Local = MakeLocalXform(0.0f, 0.0f, 0.0f);
-    int const Index = static_cast<int>(Ship->get_index());
+    int const Index = (int)Ship->get_index();
     if (!DoneEffect.IsEmpty() &&
         CliCreateEffectOneShot(FindEffectArch(&DoneEffect.Id), Ship, Index, &Local, &FxD) != 0)
         return;
@@ -740,8 +740,8 @@ void FJumpShipEffect::Update(float Dt)
     // difference is unrounded, hence the double arithmetic.
     if (bTunnelEffectKilled != 0)
         return;
-    if (!(static_cast<double>(JumpInTime) - static_cast<double>(KillTimeBeforeDone) <
-          static_cast<double>(Clock)))
+    if (!((double)JumpInTime - (double)KillTimeBeforeDone <
+          (double)Clock))
         return;
 
     // The tunnel effect companion is stopped and released (both inlined in retail).

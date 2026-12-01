@@ -37,7 +37,7 @@ namespace
     bool IsRolloverEnabled()
     {
         FPerfOption const* const Option = FindPerfOption("enable_rollover");
-        return !(static_cast<double>(Option->Applied) < 0.999);
+        return !((double)Option->Applied < 0.999);
     }
 
     // A record {Ids, Ids, empty caption} as FUN_004b62f0 / FUN_004b6440 build it on the stack
@@ -94,7 +94,7 @@ void NnRolloverControl::InitRolloverDefaults()
         Text.FontIface = Font;
         for (unsigned Index = 0;
              Text.ChildBegin != nullptr &&
-             Index < static_cast<unsigned>(Text.ChildEnd - Text.ChildBegin);
+             Index < (unsigned)(Text.ChildEnd - Text.ChildBegin);
              ++Index)
         {
             // vt+8 with +0x98 re-read, no null test.
@@ -120,17 +120,17 @@ bool NnRolloverControl::Create(Win3D* NewParent, void* /*Data*/)
     // FUN_004b54d0 (RET 8).
     Win3DReparent(this, NewParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     InitTextDefaults(); // FUN_005a1c50
     Width = 0.1f;       // +0xb4 = 0x3dcccccd
     Height = 0.1f;      // +0xb8
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+    Flags = (unsigned char)(Flags & ~kWin3DVisible);
     DrawSubLayer = 7;         // +0x78
     FlagE0 = 0;               // +0xe0
     TextScale = 0.0011f;      // +0xb0 = 0x3a902de0
     bDrawBackground = 1;      // +0xe1
-    BackgroundColor = 0xff434343u; // +0xd8, bytes 43 43 43 ff
-    ColorIdle = 0xffe0c387u;  // +0xcc, bytes 87 c3 e0 ff
+    BackgroundColor = 0xff434343; // +0xd8, bytes 43 43 43 ff
+    ColorIdle = 0xffe0c387;  // +0xcc, bytes 87 c3 e0 ff
 
     // FUN_005b0880: in the intro menu +0x188, else +0x184.
     Anchor.x = IsClientIntroEnvironment() ? AnchorXIntro : AnchorXSpace;
@@ -162,8 +162,8 @@ void NnRolloverControl::LoadRolloverTable()
             if (Reader.is_value("map"))
             {
                 // Both values are read as floats and truncated, key first.
-                int const Key = static_cast<int>(Reader.get_value_float(0));
-                int const Value = static_cast<int>(Reader.get_value_float(1));
+                int const Key = (int)Reader.get_value_float(0);
+                int const Value = (int)Reader.get_value_float(1);
                 // A repeated key keeps its first value.
                 Table.insert(std::pair<int const, int>(Key, Value));
             }
@@ -176,7 +176,7 @@ bool NnRolloverControl::ProcessMessage(unsigned Msg, unsigned /*A*/, unsigned /*
     // LAB_004b5700 (RET 0xc).
     if (Msg != kWinMsgHide)
         return false;
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+    Flags = (unsigned char)(Flags & ~kWin3DVisible);
     return true;
 }
 
@@ -185,7 +185,7 @@ void NnRolloverControl::TickRollover(double DeltaSeconds)
     // FUN_004b5600 (RET 8, the frame time as a double).
     if (GetClientMouseCursorDrawFlag() == 0) // FUN_0041dd90
     {
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         HoldSeconds = 0.0f;
         return;
     }
@@ -194,11 +194,11 @@ void NnRolloverControl::TickRollover(double DeltaSeconds)
     {
         // Hidden: the grace time runs down while positive and is clamped to 0 when the
         // unrounded difference goes below 0.
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DActive);
+        Flags = (unsigned char)(Flags & ~kWin3DActive);
         if (HiddenGrace > 0.0f)
         {
-            double const Left = static_cast<double>(HiddenGrace) - DeltaSeconds;
-            HiddenGrace = static_cast<float>(Left);
+            double const Left = (double)HiddenGrace - DeltaSeconds;
+            HiddenGrace = (float)Left;
             if (Left < 0.0)
                 HiddenGrace = 0.0f;
         }
@@ -208,7 +208,7 @@ void NnRolloverControl::TickRollover(double DeltaSeconds)
         HiddenGrace = 0.5f;
     }
 
-    bWasVisible = static_cast<unsigned char>((Flags >> 1) & 1); // +0x178
+    bWasVisible = (unsigned char)((Flags >> 1) & 1); // +0x178
 
     // The cursor (DAT_00616840 / DAT_00616844) against the last one seen.
     int CursorX = 0;
@@ -217,7 +217,7 @@ void NnRolloverControl::TickRollover(double DeltaSeconds)
     if (G_RolloverCursorX == CursorX && G_RolloverCursorY == CursorY)
     {
         CursorStillSeconds =
-            static_cast<float>(static_cast<double>(CursorStillSeconds) + DeltaSeconds);
+            (float)((double)CursorStillSeconds + DeltaSeconds);
     }
     else
     {
@@ -229,13 +229,13 @@ void NnRolloverControl::TickRollover(double DeltaSeconds)
     // The hold time runs down; at or below 0 the rollover hides.
     if (HoldSeconds > 0.0f)
     {
-        double const Left = static_cast<double>(HoldSeconds) - DeltaSeconds;
-        HoldSeconds = static_cast<float>(Left);
+        double const Left = (double)HoldSeconds - DeltaSeconds;
+        HoldSeconds = (float)Left;
         if (Left > 0.0)
             return;
         HoldSeconds = 0.0f;
     }
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+    Flags = (unsigned char)(Flags & ~kWin3DVisible);
 }
 
 void NnRolloverControl::FeedHover(FToolTipHoverInfo const* Info)
@@ -245,7 +245,7 @@ void NnRolloverControl::FeedHover(FToolTipHoverInfo const* Info)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         return;
     }
     if (!IsRolloverEnabled())
@@ -279,10 +279,10 @@ void NnRolloverControl::FeedHover(FToolTipHoverInfo const* Info)
         Record.CaptionW[0] = L'\0';
     }
 
-    Flags = static_cast<unsigned char>(Flags | kWin3DActive);
+    Flags = (unsigned char)(Flags | kWin3DActive);
     if (Entry.Ids == Record.Ids)
     {
-        Flags = static_cast<unsigned char>(Flags | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DVisible);
         return;
     }
 
@@ -290,11 +290,11 @@ void NnRolloverControl::FeedHover(FToolTipHoverInfo const* Info)
     Anchor.y = 0.385f;
     Anchor.z = -1.0f;
     Entry.Ids = Record.Ids;
-    Flags = static_cast<unsigned char>(Flags | kWin3DVisible);
+    Flags = (unsigned char)(Flags | kWin3DVisible);
     Entry.IdsAlt = Record.IdsAlt;
     if (Record.IdsAlt != 0)
     {
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(Record.IdsAlt), G_NnTextScratchB,
+        GetIdsStringWWithRawFallback((unsigned)Record.IdsAlt, G_NnTextScratchB,
                                      G_NnTextScratchCapacity); // FUN_004347e0
         SetText(G_NnTextScratchB);                             // slot 28 (+0x70)
     }
@@ -303,7 +303,7 @@ void NnRolloverControl::FeedHover(FToolTipHoverInfo const* Info)
         SetText(Record.CaptionW);
     }
     SetPosition(&Anchor); // slot 5 (+0x14)
-    KnowledgeMapReveal(static_cast<unsigned>(Record.IdsAlt)); // FUN_00459930
+    KnowledgeMapReveal((unsigned)Record.IdsAlt); // FUN_00459930
 }
 
 void NnRolloverControl::ShowHover(FToolTipHoverInfo const* Info, float Hold)
@@ -313,16 +313,16 @@ void NnRolloverControl::ShowHover(FToolTipHoverInfo const* Info, float Hold)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         return;
     }
     if (!IsRolloverEnabled())
         return;
-    Flags = static_cast<unsigned char>(Flags | kWin3DActive);
+    Flags = (unsigned char)(Flags | kWin3DActive);
     // The same record while it is still held only turns visible again.
     if (Entry.Ids == Info->Ids && HoldSeconds > 0.0f)
     {
-        Flags = static_cast<unsigned char>(Flags | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DVisible);
         return;
     }
 
@@ -330,12 +330,12 @@ void NnRolloverControl::ShowHover(FToolTipHoverInfo const* Info, float Hold)
     Anchor.y = 0.385f; // 0x3ec51eb8
     Anchor.z = -1.0f;  // 0xbf800000
     HoldSeconds = Hold; // +0x164
-    Flags = static_cast<unsigned char>(Flags | kWin3DVisible);
+    Flags = (unsigned char)(Flags | kWin3DVisible);
     Entry.Ids = Info->Ids;       // +0xec
     Entry.IdsAlt = Info->IdsAlt; // +0xf0
     if (Info->IdsAlt != 0)
     {
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(Info->IdsAlt), G_NnTextScratchB,
+        GetIdsStringWWithRawFallback((unsigned)Info->IdsAlt, G_NnTextScratchB,
                                      G_NnTextScratchCapacity); // FUN_004347e0
         SetText(G_NnTextScratchB);                             // slot 28 (+0x70)
     }
@@ -344,7 +344,7 @@ void NnRolloverControl::ShowHover(FToolTipHoverInfo const* Info, float Hold)
         SetText(Info->CaptionW);
     }
     SetPosition(&Anchor); // slot 5 (+0x14)
-    KnowledgeMapReveal(static_cast<unsigned>(Info->IdsAlt)); // FUN_00459930
+    KnowledgeMapReveal((unsigned)Info->IdsAlt); // FUN_00459930
 }
 
 void NnRolloverControl::ShowHoverAt(FToolTipHoverInfo const* Info, float Hold, float AnchorX)
@@ -354,26 +354,26 @@ void NnRolloverControl::ShowHoverAt(FToolTipHoverInfo const* Info, float Hold, f
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+        Flags = (unsigned char)(Flags & ~kWin3DVisible);
         return;
     }
     if (!IsRolloverEnabled())
         return;
-    Flags = static_cast<unsigned char>(Flags | kWin3DActive);
+    Flags = (unsigned char)(Flags | kWin3DActive);
     if (Entry.Ids == Info->Ids && HoldSeconds > 0.0f)
     {
-        Flags = static_cast<unsigned char>(Flags | kWin3DVisible);
+        Flags = (unsigned char)(Flags | kWin3DVisible);
         return;
     }
 
     Anchor = {AnchorX, 0.385f, -1.0f};
     HoldSeconds = Hold;
-    Flags = static_cast<unsigned char>(Flags | kWin3DVisible);
+    Flags = (unsigned char)(Flags | kWin3DVisible);
     Entry.Ids = Info->Ids;
     Entry.IdsAlt = Info->IdsAlt;
     if (Info->IdsAlt != 0)
     {
-        GetIdsStringWWithRawFallback(static_cast<unsigned>(Info->IdsAlt), G_NnTextScratchB,
+        GetIdsStringWWithRawFallback((unsigned)Info->IdsAlt, G_NnTextScratchB,
                                      G_NnTextScratchCapacity);
         SetText(G_NnTextScratchB);
     }
@@ -382,7 +382,7 @@ void NnRolloverControl::ShowHoverAt(FToolTipHoverInfo const* Info, float Hold, f
         SetText(Info->CaptionW);
     }
     SetPosition(&Anchor);
-    KnowledgeMapReveal(static_cast<unsigned>(Info->IdsAlt));
+    KnowledgeMapReveal((unsigned)Info->IdsAlt);
 }
 
 void NnRolloverControl::Draw()
@@ -403,8 +403,8 @@ void NnRolloverControl::Draw()
     int Extent[2];
     Text.GetExtent(Extent); // FUN_00414570
     // Both extents are widened as unsigned.
-    float const ExtentW = static_cast<float>(static_cast<unsigned>(Extent[0]));
-    float const ExtentH = static_cast<float>(static_cast<unsigned>(Extent[1]));
+    float const ExtentW = (float)(unsigned)Extent[0];
+    float const ExtentH = (float)(unsigned)Extent[1];
     Width = ExtentW;
     Bounds[0] = 0.0f;
     Bounds[1] = 0.0f;
@@ -421,8 +421,8 @@ void NnRolloverControl::Draw()
         // The box: floored origin, extent + {3, 2} (DAT_005d4f28 / DAT_005d55b4), in the 2D
         // projection. Retail's OnDisconnect(0x1701) calls around it are the ICF-folded bare RET
         // 0x00401e90 and are not ported.
-        float const X0 = static_cast<float>(floor(static_cast<double>(ScreenX)));
-        float const Y0 = static_cast<float>(floor(static_cast<double>(ScreenY)));
+        float const X0 = (float)floor((double)ScreenX);
+        float const Y0 = (float)floor((double)ScreenY);
         float const PadW = Width + 3.0f;
         float const PadH = Height + 2.0f;
         Win3DPushProjection(); // FUN_00422a70
@@ -448,7 +448,7 @@ void NnRolloverControl::Draw()
         Win3DPopProjection(); // FUN_00422ab0
     }
 
-    FontAtlasSetDrawColor(static_cast<unsigned>(ColorIdle)); // FUN_00417780(+0xcc)
+    FontAtlasSetDrawColor((unsigned)ColorIdle); // FUN_00417780(+0xcc)
 
     // FUN_004143c0(+0x7c, 0, 0).
     FFontStringDrawOrigin Origin;
@@ -467,14 +467,14 @@ void NnRolloverControl::Draw()
 void NnRolloverControl::HideRollover()
 {
     HoldSeconds = 0.0f;
-    Flags = static_cast<unsigned char>(Flags & ~kWin3DVisible);
+    Flags = (unsigned char)(Flags & ~kWin3DVisible);
 }
 
 Win3D* RolloverFactory::Create(Win3D* Parent, void* Payload)
 {
     // FUN_004b6630: operator new(0x18c); the singleton is DAT_00672288.
     NnRolloverControl* const Tip = new NnRolloverControl();
-    Tip->Flags = static_cast<unsigned char>(Tip->Flags & ~kWin3DVisible);
+    Tip->Flags = (unsigned char)(Tip->Flags & ~kWin3DVisible);
     G_RolloverSingleton = Tip;
     Tip->ClassName = ClassName;
     if (!Tip->Create(Parent, Payload))

@@ -46,7 +46,7 @@ namespace
     {
         char Number[16];
         int const NumberLength = sprintf(Number, "%d", Id);
-        return 5 + static_cast<size_t>(NumberLength) + 2 + NameLength + 1 + 1 <= kWeaponGroupLineSize;
+        return 5 + (size_t)NumberLength + 2 + NameLength + 1 + 1 <= kWeaponGroupLineSize;
     }
 }
 
@@ -64,7 +64,7 @@ FWeaponGroups::~FWeaponGroups()
 
 void FWeaponGroups::DeleteGroups()
 {
-    int const Count = static_cast<int>(Groups.size());
+    int const Count = (int)Groups.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         FWeaponGroup* const Group = Groups[Index];
@@ -108,7 +108,7 @@ void FWeaponGroups::SetShip(IObjRW* NewShip)
 int FWeaponGroups::FindGroupIndex(int Id) const
 {
     // FUN_004f5540.
-    int const Count = static_cast<int>(Groups.size());
+    int const Count = (int)Groups.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         if (Groups[Index]->Id == Id)
@@ -123,7 +123,7 @@ void FWeaponGroups::StoreActive(int Id)
 {
     // FUN_004f5580. The group, or a new one appended.
     FWeaponGroup* Group = nullptr;
-    int const Count = static_cast<int>(Groups.size());
+    int const Count = (int)Groups.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         if (Groups[Index]->Id == Id)
@@ -177,7 +177,7 @@ int FWeaponGroups::GetGroupEquipIds(int Id, unsigned short* OutIds, int MaxIds)
         return 0;
     }
     FWeaponGroup const* const Group = Groups[Index];
-    int const NameCount = static_cast<int>(Group->Hardpoints.size());
+    int const NameCount = (int)Group->Hardpoints.size();
 
     int Found = 0;
     CObject* const Object = GetShipObject();
@@ -247,7 +247,7 @@ void FWeaponGroups::Activate(int Id)
     }
 
     FWeaponGroup const* const Group = Groups[Index];
-    int const NameCount = static_cast<int>(Group->Hardpoints.size());
+    int const NameCount = (int)Group->Hardpoints.size();
     CEquip* Equip = EqObj->EquipManager.Traverse(Walk);
     while (Equip != nullptr)
     {
@@ -286,7 +286,7 @@ void FWeaponGroups::Activate(int Id)
                     unsigned short const SubTarget = ShipObject->get_sub_target();
                     IObjRW* const Target = ShipObject->get_target();
                     Affect->set_gun_target(reinterpret_cast<unsigned short const*>(&EquipId), Target,
-                                    SubTarget, static_cast<int>(GetPlayerConnectionId()));
+                                    SubTarget, (int)GetPlayerConnectionId());
                 }
             }
         }
@@ -300,11 +300,11 @@ void FWeaponGroups::SendToServer()
     Text.erase(0, std::string::npos);
 
     // One line per hardpoint, groups in list order.
-    int const Count = static_cast<int>(Groups.size());
+    int const Count = (int)Groups.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         FWeaponGroup const* const Group = Groups[Index];
-        int const NameCount = static_cast<int>(Group->Hardpoints.size());
+        int const NameCount = (int)Group->Hardpoints.size();
         for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
         {
             char Line[kWeaponGroupLineSize];
@@ -318,7 +318,7 @@ void FWeaponGroups::SendToServer()
     char const* const Data = Text.c_str();
     G_Server->SetWeaponGroup(GetPlayerConnectionId(),
                              reinterpret_cast<unsigned char*>(const_cast<char*>(Data)),
-                             static_cast<int>(std::strlen(Data)));
+                             (int)std::strlen(Data));
 }
 
 void FWeaponGroups::ReadFromServer(char const* Data, int Size)
@@ -422,7 +422,7 @@ void FWeaponGroups::ReadFromServer(char const* Data, int Size)
             }
             if (Char != ' ')
             {
-                Name.append(1, static_cast<char>(Char));
+                Name.append(1, (char)Char);
             }
             ++Cursor;
             --Left;
@@ -433,7 +433,7 @@ void FWeaponGroups::ReadFromServer(char const* Data, int Size)
         // SendToServer formats every stored name into its 0x1f0-byte line with no length test
         // (004f5d03); the port does not store a name whose line would not fit there.
         FWeaponGroup* Group = nullptr;
-        int const Count = static_cast<int>(Groups.size());
+        int const Count = (int)Groups.size();
         for (int Index = 0; Index < Count; ++Index)
         {
             if (Groups[Index]->Id == Id)
@@ -485,7 +485,7 @@ void FWeaponGroups::AddHardpoint(int Id, char const* Hardpoint)
         return;
     }
     FWeaponGroup* const Group = Groups[Index];
-    int const NameCount = static_cast<int>(Group->Hardpoints.size());
+    int const NameCount = (int)Group->Hardpoints.size();
     for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
     {
         if (_stricmp(Group->Hardpoints[NameIndex].c_str(), Hardpoint) == 0) // DACOM stricmp
@@ -501,7 +501,7 @@ void FWeaponGroups::AddHardpoint(int Id, char const* Hardpoint)
 void FWeaponGroups::RemoveHardpoint(char const* Hardpoint)
 {
     // FUN_004f6380. The group count is read once; ids 0 .. Count - 1 are looked up afresh.
-    int const Count = static_cast<int>(Groups.size());
+    int const Count = (int)Groups.size();
     for (int GroupId = 0; GroupId < Count; ++GroupId)
     {
         int const Index = FindGroupIndex(GroupId);
@@ -510,7 +510,7 @@ void FWeaponGroups::RemoveHardpoint(char const* Hardpoint)
             continue;
         }
         FWeaponGroup* const Group = Groups[Index];
-        int NameCount = static_cast<int>(Group->Hardpoints.size());
+        int NameCount = (int)Group->Hardpoints.size();
         for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
         {
             if (_stricmp(Group->Hardpoints[NameIndex].c_str(), Hardpoint) != 0) // DACOM stricmp

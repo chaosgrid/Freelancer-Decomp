@@ -310,7 +310,7 @@ void FClientBeamGameobj::ReportCollisionToServer(FClientCollisionRecord const* A
     Info.AttackerId = static_cast<CProjectile const*>(Obj)->OwnerId;
     Info.ObjectId = Other->get_id();
     // The low word of D, the sub-object that was hit. Retail never writes +0x0e.
-    Info.SubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(D));
+    Info.SubObjId = (unsigned short)reinterpret_cast<uintptr_t>(D);
     Info.Pad_0x0e = 0;
     Info.HitPosX = BitCast<unsigned>(HitPos->x);
     Info.HitPosY = BitCast<unsigned>(HitPos->y);
@@ -392,7 +392,7 @@ FClientMineGameobj::~FClientMineGameobj()
 Vector FClientMineGameobj::get_velocity() const
 {
     // LAB_0053eae0: a destroyed mine (Flags bit 2) answers {0,0,0}.
-    if ((Flags & 4u) != 0)
+    if ((Flags & 4) != 0)
     {
         Vector Zero;
         Zero = {0.0f, 0.0f, 0.0f};
@@ -554,7 +554,7 @@ void FClientGuidedGameobj::ReportCollisionToServer(FClientCollisionRecord const*
     Info.AttackerId = static_cast<CProjectile const*>(Obj)->OwnerId;
     Info.ProjectileArchId = Obj->Archetype->Nickname.Id;
     Info.ObjectId = Other->get_id();
-    Info.SubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(D));
+    Info.SubObjId = (unsigned short)reinterpret_cast<uintptr_t>(D);
     Info.Pad_0x0e = 0; // retail never writes +0x0e
     Info.HitPosX = BitCast<unsigned>(HitPos->x);
     Info.HitPosY = BitCast<unsigned>(HitPos->y);
@@ -661,7 +661,7 @@ int FClientGuidedGameobj::set_target(IObjRW* Target, unsigned short SubTarget, i
         return 0;
 
     bool const bOwnRequest =
-        (SourceClient == -1) || (static_cast<unsigned>(SourceClient) == GetPlayerConnectionId());
+        (SourceClient == -1) || ((unsigned)SourceClient == GetPlayerConnectionId());
     // In single player a foreign request changes nothing.
     if (SinglePlayer() && !bOwnRequest)
         return 0;
@@ -687,7 +687,7 @@ int FClientGuidedGameobj::set_target(IObjRW* Target, unsigned short SubTarget, i
     Info.ObjectId = get_id();
     Info.SubObjId = SUBOBJ_ID_NONE;
     Info.Pad_0x06 = 0;
-    Info.TargetObjectId = (Target != nullptr) ? Target->get_id() : 0u;
+    Info.TargetObjectId = (Target != nullptr) ? Target->get_id() : 0;
     Info.TargetSubObjId = SubTarget;
     Info.Pad_0x0e = 0;
     LocalServer()->SetTarget(GetPlayerConnectionId(), Info);
@@ -785,7 +785,7 @@ void FClientLootGameobj::ApplyDamageList(DamageList const& Damage)
         }
         else
         {
-            Loot->Units = Loot->Units - 1u;
+            Loot->Units = Loot->Units - 1;
             Loot->ContentsHitPts = Loot->ContentsArch->HitPts;
         }
     }

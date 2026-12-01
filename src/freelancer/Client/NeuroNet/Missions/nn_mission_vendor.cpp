@@ -106,7 +106,7 @@ namespace
             StyleNode Style(kTextStyleBody);
             RdlAppendNode(Text, Style.Clone());
         }
-        AppendTextMaybeXmlRdl(Buffer, static_cast<unsigned>(wcslen(Buffer)), Text, false);
+        AppendTextMaybeXmlRdl(Buffer, (unsigned)wcslen(Buffer), Text, false);
         Pane->ClearContent();          // FUN_0057b370
         Pane->AppendContent(Text);     // FUN_0057b3e0
         Pane->SetScrollOrigin(0, 0);   // FUN_005798b0
@@ -151,7 +151,7 @@ uintptr_t NnMissionVendor::RowDword(size_t ArrayOffset, int Index) const
 {
     uintptr_t Value = 0;
     unsigned char const* const Bytes = reinterpret_cast<unsigned char const*>(this);
-    memcpy(&Value, Bytes + ArrayOffset + static_cast<ptrdiff_t>(Index) * 4, sizeof(Value));
+    memcpy(&Value, Bytes + ArrayOffset + (ptrdiff_t)Index * 4, sizeof(Value));
     return Value;
 }
 
@@ -289,8 +289,8 @@ bool NnMissionVendor::Create(Win3D* NewParent, void* Data)
         // Subtracted at extended precision and stored once as float.
         float const RowPos[3] = {
             Top[0],
-            static_cast<float>(static_cast<double>(Top[1]) -
-                               static_cast<double>(Row) * static_cast<double>(0.0615f)),
+            (float)((double)Top[1] -
+                               (double)Row * (double)0.0615f),
             Top[2]};
 
         sprintf(Name, "MissionVendorSummaryIcon%d", Row);
@@ -412,7 +412,7 @@ void NnMissionVendor::LoadOffers()
     ScrollOffset = 0;
     Field_0x374 = 0;
     Selected = 0;
-    SummaryScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(OfferCount - 1));
+    SummaryScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(OfferCount - 1));
 }
 
 void NnMissionVendor::RefreshRows()
@@ -440,8 +440,8 @@ void NnMissionVendor::RefreshRows()
             Ids = G_MissionVendorIconIds[Offer.MissionClass];
         }
         SummaryIcons[Row]->SetProperty(kWinPropMesh, PointerArg(Path), 0);
-        IconFrames[Row]->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
-        SummaryBoxes[Row]->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
+        IconFrames[Row]->SetProperty(kWinPropToolTip, (uintptr_t)Ids, 0);
+        SummaryBoxes[Row]->SetProperty(kWinPropToolTip, (uintptr_t)Ids, 0);
 
         // The offer's +0x14 and +0x2c texts.
         FmtStrSprintf(&Offer.Title, Buffer, 0x400);
@@ -536,7 +536,7 @@ void NnMissionVendor::UpdateVideo()
         Ids = G_MissionVendorIconIds[Offer.MissionClass];
     }
     MissionIcon->SetProperty(kWinPropMesh, PointerArg(Path), 0);
-    MissionIcon->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
+    MissionIcon->SetProperty(kWinPropToolTip, (uintptr_t)Ids, 0);
     MissionIcon->Show();
 }
 
@@ -604,9 +604,9 @@ intptr_t NnMissionVendor::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     }
     case kWinNotifyScrollValue:
     {
-        if (A == PointerArg(SummaryScroll) && static_cast<int>(B) != ScrollOffset)
+        if (A == PointerArg(SummaryScroll) && (int)B != ScrollOffset)
         {
-            ScrollOffset = static_cast<int>(B);
+            ScrollOffset = (int)B;
             RefreshRows();
         }
         return 0;

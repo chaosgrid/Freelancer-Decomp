@@ -38,7 +38,7 @@ namespace
     void FindBracketingKeys(FGraphPoint const* Keys, unsigned Count, double X, int& OutLo,
                             int& OutHi)
     {
-        int Hi = static_cast<int>(Count) - 1;
+        int Hi = (int)Count - 1;
         int Lo = 0;
         if (X <= Keys[0].X)
         {
@@ -82,22 +82,22 @@ double FGraphRange::Wrap(float T) const
         if (!(Min < T))
             T = Min;
         // Max - 0.001 stays on the FPU stack; unordered returns the limit.
-        double const Limit = static_cast<double>(Max) - kGraphClampMargin;
-        if (static_cast<double>(T) < Limit)
+        double const Limit = (double)Max - kGraphClampMargin;
+        if ((double)T < Limit)
             return T;
         return Limit;
     }
 
     float const Span = Max - Min;
-    double const Frac = (static_cast<double>(T) - Min) / Span;
+    double const Frac = ((double)T - Min) / Span;
     return fabs(Frac - floor(Frac)) * Span;
 }
 
 // FUN_004194e0.
 double FGraphRange::Normalize(float T) const
 {
-    return (static_cast<double>(T) - Min) /
-           (static_cast<double>(Max) - Min);
+    return ((double)T - Min) /
+           ((double)Max - Min);
 }
 
 FGraphData::FGraphData()
@@ -202,9 +202,9 @@ double FGraphData::Evaluate(float T, FGraphRange const* Caller)
     {
         // FUN_00419460 inlined with the result stored as a float, then mapped from the caller's
         // range onto this curve's X extent.
-        float const Wrapped = static_cast<float>(Caller->Wrap(T));
+        float const Wrapped = (float)Caller->Wrap(T);
         X = Caller->Normalize(Wrapped) *
-                (static_cast<double>(Range.Max) - Range.Min) +
+                ((double)Range.Max - Range.Min) +
             Range.Min;
     }
     else
@@ -218,7 +218,7 @@ double FGraphData::Evaluate(float T, FGraphRange const* Caller)
     FGraphPoint const& LoKey = Data[Lo];
     FGraphPoint const& HiKey = Data[Hi];
 
-    double const Span = static_cast<double>(HiKey.X) - LoKey.X;
+    double const Span = (double)HiKey.X - LoKey.X;
     double Weight;
     // A non-positive (or unordered) span weights the low key 1.
     if (Span > 0.0)
@@ -234,9 +234,9 @@ unsigned FGraphData::EvaluateColor(float T, FGraphRange const* Caller)
     double X;
     if (Caller != nullptr)
     {
-        float const Wrapped = static_cast<float>(Caller->Wrap(T));
+        float const Wrapped = (float)Caller->Wrap(T);
         X = Caller->Normalize(Wrapped) *
-                (static_cast<double>(Range.Max) - Range.Min) +
+                ((double)Range.Max - Range.Min) +
             Range.Min;
     }
     else
@@ -250,7 +250,7 @@ unsigned FGraphData::EvaluateColor(float T, FGraphRange const* Caller)
     FGraphPoint const& LoKey = Data[Lo];
     FGraphPoint const& HiKey = Data[Hi];
 
-    double const Span = static_cast<double>(HiKey.X) - LoKey.X;
+    double const Span = (double)HiKey.X - LoKey.X;
     double Weight;
     if (Span > 0.0)
     {
@@ -268,18 +268,18 @@ unsigned FGraphData::EvaluateColor(float T, FGraphRange const* Caller)
     unsigned const HiBits = HiKey.Bits;
     unsigned const LoBits = LoKey.Bits;
     // Each channel is read unsigned, weighted, summed, then _ftol.
-    int const Red = static_cast<int>(((HiBits >> 0x10) & 0xffu) * HiWeight +
-                                     ((LoBits >> 0x10) & 0xffu) * Weight);
-    int const Alpha = static_cast<int>((HiBits >> 0x18) * HiWeight + (LoBits >> 0x18) * Weight);
-    int const Green = static_cast<int>(((HiBits >> 8) & 0xffu) * HiWeight +
-                                       ((LoBits >> 8) & 0xffu) * Weight);
-    int const Blue = static_cast<int>((HiBits & 0xffu) * HiWeight + (LoBits & 0xffu) * Weight);
+    int const Red = (int)(((HiBits >> 0x10) & 0xff) * HiWeight +
+                                     ((LoBits >> 0x10) & 0xff) * Weight);
+    int const Alpha = (int)((HiBits >> 0x18) * HiWeight + (LoBits >> 0x18) * Weight);
+    int const Green = (int)(((HiBits >> 8) & 0xff) * HiWeight +
+                                       ((LoBits >> 8) & 0xff) * Weight);
+    int const Blue = (int)((HiBits & 0xff) * HiWeight + (LoBits & 0xff) * Weight);
 
     // The alpha result is shifted in without the 0xFF mask the others get.
-    unsigned Packed = static_cast<unsigned>(Red) & 0xffu;
-    Packed = (Packed | (static_cast<unsigned>(Alpha) << 8)) << 8;
-    Packed = (Packed | (static_cast<unsigned>(Green) & 0xffu)) << 8;
-    return (static_cast<unsigned>(Blue) & 0xffu) | Packed;
+    unsigned Packed = (unsigned)Red & 0xff;
+    Packed = (Packed | ((unsigned)Alpha << 8)) << 8;
+    Packed = (Packed | ((unsigned)Green & 0xff)) << 8;
+    return ((unsigned)Blue & 0xff) | Packed;
 }
 
 // LAB_00419160.
@@ -422,8 +422,8 @@ int GraphLibraryLoad(char const* Path)
                             }
                             else if (Type == GraphElem_Integer || Type == GraphElem_Color)
                             {
-                                Points[PointCount].Bits = static_cast<unsigned>(
-                                    static_cast<int>(Reader.get_value_float(1)));
+                                Points[PointCount].Bits = (unsigned)(
+                                    (int)Reader.get_value_float(1));
                             }
                             ++PointCount;
                         }

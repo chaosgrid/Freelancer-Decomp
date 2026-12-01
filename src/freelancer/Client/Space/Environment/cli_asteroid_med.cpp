@@ -101,7 +101,7 @@ void FCliMedAsteroidGameobj::ReportCollisionToServer(FClientCollisionRecord cons
     SSPBadLandsObjCollisionInfo Info;
     Info.BadLandsObjId = get_id();
     Info.ObjectId = Other->get_id();
-    Info.SubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(D));
+    Info.SubObjId = (unsigned short)reinterpret_cast<uintptr_t>(D);
     Info.Pad_0x0a = 0;
     GetLocalServerInterface()
         ->SPBadLandsObjCollision(Info, GetPlayerConnectionId());

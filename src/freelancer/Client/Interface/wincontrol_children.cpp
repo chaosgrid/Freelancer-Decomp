@@ -50,7 +50,7 @@ WireButtonControl* WinControl::CreateWireButtonControl(char const* Name, char co
     {
         WireButtonControl* const Wire = static_cast<WireButtonControl*>(Created);
         Wire->Init(SoundName, Position, HalfExtents, bAlwaysWhite, bNoZEnable, ToolTipIds, CommandId,
-                   static_cast<unsigned>(EdgeMask)); // FUN_005a3ee0
+                   (unsigned)EdgeMask); // FUN_005a3ee0
     }
     return static_cast<WireButtonControl*>(Created);
 }
@@ -66,7 +66,7 @@ WireStaticControl* WinControl::CreateWireStaticControl(char const* Name, Vector 
     {
         WireStaticControl* const Wire = static_cast<WireStaticControl*>(Created);
         Wire->Init(Position, HalfExtents, bAlwaysWhite, bNoZEnable, ToolTipIds,
-                   static_cast<unsigned>(EdgeMask)); // FUN_005a3360
+                   (unsigned)EdgeMask); // FUN_005a3360
     }
     return static_cast<WireStaticControl*>(Created);
 }
@@ -115,9 +115,9 @@ UiScroll* WinControl::CreateUIScroll(char const* Name, Vector const* Position, f
     FUiPayloadScrollCycle Payload;
     Payload.Right = Width;
     Payload.Bottom = Height;
-    Payload.Extra0 = static_cast<float>(Min);
-    Payload.Extra1 = static_cast<float>(Max);
-    Payload.Extra2 = static_cast<float>(Page);
+    Payload.Extra0 = (float)Min;
+    Payload.Extra1 = (float)Max;
+    Payload.Extra2 = (float)Page;
     Payload.Extra3 = 1.0f;
     Payload.Flag = bHorizontal;
     UiScroll* const Scroll = static_cast<UiScroll*>(WinFactoryCreate(Name, "UIScroll", this,
@@ -139,9 +139,9 @@ UiScroll* WinControl::CreateUICycle(char const* Name, Vector const* Position, fl
     FUiPayloadScrollCycle Payload;
     Payload.Right = Width;
     Payload.Bottom = Height;
-    Payload.Extra0 = static_cast<float>(Min);
-    Payload.Extra1 = static_cast<float>(Max);
-    Payload.Extra2 = static_cast<float>(Page);
+    Payload.Extra0 = (float)Min;
+    Payload.Extra1 = (float)Max;
+    Payload.Extra2 = (float)Page;
     Payload.Extra3 = 1.0f;
     Payload.Flag = bHorizontal;
     UiScroll* const Cycle = static_cast<UiScroll*>(WinFactoryCreate(Name, "UICycle", this,
@@ -196,7 +196,7 @@ RichTextWireButtonControl* WinControl::CreateRichTextWireButtonControl(char cons
     {
         RichTextWireButtonControl* const Wire = static_cast<RichTextWireButtonControl*>(Created);
         Wire->Init(SoundName, Position, HalfExtents, bAlwaysWhite, bNoZEnable, ToolTipIds, CaptionIds,
-                   CommandId, static_cast<unsigned>(EdgeMask)); // FUN_005a4810
+                   CommandId, (unsigned)EdgeMask); // FUN_005a4810
     }
     return static_cast<RichTextWireButtonControl*>(Created);
 }

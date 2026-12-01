@@ -100,7 +100,7 @@ namespace
     void EmitRun(RenderDisplayList& Rdl, const wchar_t* Start, const wchar_t* End,
                  bool bUseTextPtr)
     {
-        const int Len = static_cast<int>(End - Start);
+        const int Len = (int)(End - Start);
         if (Len <= 0)
             return;
 
@@ -136,7 +136,7 @@ void AppendTextMaybeXmlRdl(const wchar_t* Text, unsigned int Count, RenderDispla
 {
     // FUN_0057e2c0: no test of either argument; a failed XML read falls into FUN_0057db50.
     XMLReader Reader;
-    if (Reader.read_buffer(Rdl, reinterpret_cast<const char*>(Text), Count * 2u))
+    if (Reader.read_buffer(Rdl, reinterpret_cast<const char*>(Text), Count * 2))
         return;
     AppendTextAsRdl(Text, Count, Rdl, bUseTextPtr);
 }
@@ -240,7 +240,7 @@ namespace
     {
         // The same block/entry arithmetic GetIdsStringW uses.
         const unsigned int BlockIndex = (LowId >> 4) + 1;
-        const unsigned int EntryIndex = LowId & 0xfu;
+        const unsigned int EntryIndex = LowId & 0xf;
 
         HRSRC const Info = FindResourceExA(Module, MAKEINTRESOURCEA(kStringTableResourceType),
                                            MAKEINTRESOURCEA(BlockIndex), 0);
@@ -267,7 +267,7 @@ bool LoadIdsIntoRdl(unsigned int Ids, RenderDisplayList& Rdl)
     if (Module == nullptr)
         return false;
 
-    const unsigned int LowId = Ids & 0xffffu;
+    const unsigned int LowId = Ids & 0xffff;
 
     unsigned int Count = 0;
     const wchar_t* Text = LockRdlResource(Module, LowId, Count);
@@ -279,7 +279,7 @@ bool LoadIdsIntoRdl(unsigned int Ids, RenderDisplayList& Rdl)
     // FUN_0057da40: ordinary IDS strings are not XML and take the FUN_0057db50 split path;
     // RDLX / HTML infocard resources succeed on the XML branch.
     XMLReader Reader;
-    if (!Reader.read_buffer(Rdl, reinterpret_cast<const char*>(Text), Count * 2u))
+    if (!Reader.read_buffer(Rdl, reinterpret_cast<const char*>(Text), Count * 2))
         AppendTextAsRdl(Text, Count, Rdl, true);
     return true;
 }
@@ -296,7 +296,7 @@ bool LoadIdsTextIntoRdl(unsigned int Ids, RenderDisplayList& Rdl, const wchar_t*
     }
 
     // No resource: a left-justified English stub instead.
-    JustifyNode Justify(static_cast<TextJustify>(1));
+    JustifyNode Justify((TextJustify)1);
     RdlAppendNode(Rdl, Justify.Clone());
 
     if (DebugText != nullptr)

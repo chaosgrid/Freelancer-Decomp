@@ -49,7 +49,7 @@ namespace
     // ((Bits ^ Old) & Mask) ^ Old.
     unsigned char MergeBits(unsigned char Old, unsigned char Bits, unsigned char Mask)
     {
-        return static_cast<unsigned char>(((Bits ^ Old) & Mask) ^ Old);
+        return (unsigned char)(((Bits ^ Old) & Mask) ^ Old);
     }
 
     uintptr_t PointerArg(void const* Pointer)
@@ -59,7 +59,7 @@ namespace
 
     int PointerField(void const* Pointer)
     {
-        return static_cast<int>(reinterpret_cast<intptr_t>(Pointer));
+        return (int)reinterpret_cast<intptr_t>(Pointer);
     }
 
     // Retail walks the circular VC6 list: from the first node, Steps times to ->next, where the
@@ -68,7 +68,7 @@ namespace
     {
         if (Steps <= 0)
             return 0;
-        return static_cast<size_t>(Steps) % (Size + 1);
+        return (size_t)Steps % (Size + 1);
     }
 
     // The node at a CircularListPosition result: Position forward steps from the first node.
@@ -299,8 +299,8 @@ void CTradeEquipListLine::Show()
 void CTradeEquipListLine::SetHighlight(unsigned char bOn)
 {
     // FUN_004bee70.
-    unsigned char const Bit2 = static_cast<unsigned char>(bOn << 2);
-    unsigned char const Bit3 = static_cast<unsigned char>(bOn << 3);
+    unsigned char const Bit2 = (unsigned char)(bOn << 2);
+    unsigned char const Bit3 = (unsigned char)(bOn << 3);
     IconFrame->SetButtonBits2(MergeBits(IconFrame->GetButtonBits2(), Bit2, 0x04));
     IconFrame->SetButtonBits2(MergeBits(IconFrame->GetButtonBits2(), Bit3, 0x08));
     InfoFrame->SetButtonBits2(MergeBits(InfoFrame->GetButtonBits2(), Bit2, 0x04));
@@ -332,10 +332,10 @@ void CTradeEquipListLine::SetItem(EquipDesc* NewItem)
         GetTradeItemVisuals(NewItem, &Mesh, &Material, &IdsName, &IdsInfo, false);
         if (Mesh.Value != nullptr)
             IconMesh->SetProperty(kWinPropMesh, PointerArg(Mesh.Value), PointerArg(Material.Value));
-        ItemName->SetProperty(kTextPropSetIds, static_cast<uintptr_t>(IdsName), 0);
+        ItemName->SetProperty(kTextPropSetIds, (uintptr_t)IdsName, 0);
         // Truncated to an int percentage (100.0 is the double DAT_005ca320).
-        HealthBar->Used = static_cast<float>(
-            static_cast<int>(static_cast<double>(NewItem->Health) * 100.0));
+        HealthBar->Used = (float)(
+            (int)((double)NewItem->Health * 100.0));
     }
 
     wchar_t CountText[58];
@@ -346,8 +346,8 @@ void CTradeEquipListLine::SetItem(EquipDesc* NewItem)
     // bit 6 of +0x330 on both frames; any non-zero value lifts the row to draw layer 2, else a
     // pressed (+0x330 bit 0) item frame lifts it to 1. The name text keeps its layer.
     Item = NewItem;
-    unsigned char const Selection = static_cast<unsigned char>(NewItem->Cached & 0xff);
-    unsigned char const Bit6 = static_cast<unsigned char>(Selection << 6);
+    unsigned char const Selection = (unsigned char)(NewItem->Cached & 0xff);
+    unsigned char const Bit6 = (unsigned char)(Selection << 6);
     IconFrame->SetButtonBits(MergeBits(IconFrame->GetButtonBits(), Bit6, 0x40));
     InfoFrame->SetButtonBits(MergeBits(InfoFrame->GetButtonBits(), Bit6, 0x40));
 
@@ -500,7 +500,7 @@ void CTradeEquipList::Rebuild()
 
     if (GetPlayerCreditsRetail() != 0) // FUN_004c4ce0
     {
-        CreditsTemplate.set_count(static_cast<int>(GetPlayerCreditsRetail()));
+        CreditsTemplate.set_count((int)GetPlayerCreditsRetail());
         Items.Items.push_back(CreditsTemplate); // list::insert(end, template)
     }
 
@@ -516,10 +516,10 @@ void CTradeEquipList::Rebuild()
 
     Refresh(-1);
 
-    int Range = static_cast<int>(Items.Items.size()) - VisibleRows;
+    int Range = (int)Items.Items.size() - VisibleRows;
     if (Range < 0)
         Range = 0;
-    ScrollBar->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Range));
+    ScrollBar->SetProperty(kScrollPropSetRange, 0, (uintptr_t)Range);
 }
 
 void CTradeEquipList::Refresh(int Index)
@@ -584,10 +584,10 @@ void CTradeEquipList::Refresh(int Index)
     std::list<EquipDesc>::iterator const Node =
         ListNodeAt(Items.Items, CircularListPosition(Size, Index));
     // FUN_004c38b0 is the vector's "invalid vector<T> subscript" throw -- at() here.
-    Lines.at(static_cast<size_t>(Row))->SetItem(&*Node);
+    Lines.at((size_t)Row)->SetItem(&*Node);
     if (bSelectMode != 0)
     {
-        CTradeEquipListLine* const Line = Lines.at(static_cast<size_t>(Row));
+        CTradeEquipListLine* const Line = Lines.at((size_t)Row);
         Line->Hide();
         Line->IconFrame->Show();
         Line->IconMesh->Show();
@@ -600,5 +600,5 @@ void CTradeEquipList::Refresh(int Index)
         Line->SetHighlight(1);
         return;
     }
-    Lines.at(static_cast<size_t>(Row))->SetHighlight(bHighlight);
+    Lines.at((size_t)Row)->SetHighlight(bHighlight);
 }

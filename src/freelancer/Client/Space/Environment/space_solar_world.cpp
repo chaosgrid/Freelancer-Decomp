@@ -45,7 +45,7 @@ bool SpawnWorldSolarFromObjectSection(INI_Reader& Reader)
     CSolar::CreateParms Parms{};
     InitCreateParmsScratchRetail(&Parms);
     Parms.DockingBaseId = 0;
-    Parms.VibeId = 0xffffffffu;
+    Parms.VibeId = 0xffffffff;
     Parms.SpaceCostume.PartIds[0] = 0;
     Parms.SpaceCostume.PartIds[1] = 0;
     Parms.SpaceCostume.PartIds[2] = 0;
@@ -109,14 +109,14 @@ void SolarSpheresApplyDetail(float Detail)
 {
     // FUN_005488a0. The whole computation stays on the x87 stack (extended precision), so it
     // is done in double here. An unordered T passes both clamps.
-    double T = static_cast<double>(Detail) + static_cast<double>(Detail) - 1.0;
+    double T = (double)Detail + (double)Detail - 1.0;
     if (T > 1.0)
         T = 1.0;
     else if (T < 0.0)
         T = 0.0;
 
-    int const Tessellation = static_cast<int>(3.0 * T + 7.0);
-    int const Level = static_cast<int>(3.5 - (T + T));
+    int const Tessellation = (int)(3.0 * T + 7.0);
+    int const Level = (int)(3.5 - (T + T));
 
     // FUN_00540fc0 on bucket 2 (solars).
     int const SolarKind = 2;
@@ -128,7 +128,7 @@ void SolarSpheresApplyDetail(float Detail)
         CSolar* Solar = nullptr;
         if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassSolar))
             Solar = static_cast<CSolar*>(Obj);
-        if ((static_cast<unsigned char>(Solar->TypeBits) & 7u) == 0u)
+        if (((unsigned char)Solar->TypeBits & 7) == 0)
             continue;
 
         // The engine instance queried for "1.11_ISphereMesh" through IEngine +0x78.
@@ -148,7 +148,7 @@ void SolarSpheresApplyDetail(float Detail)
         }
 
         Sphere->SetMaxTessellationLevel(Tessellation);
-        Sphere->SetLodDistanceScale(static_cast<float>(Level));
+        Sphere->SetLodDistanceScale((float)Level);
         if (Sphere != nullptr)
             Sphere->Release();
     }

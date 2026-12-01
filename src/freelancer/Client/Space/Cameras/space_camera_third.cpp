@@ -138,27 +138,27 @@ namespace
     // kept double. Pitch works columns 1 and 2, yaw columns 0 and 2.
     void RotatePitchRows(Matrix& M9, double Angle)
     {
-        const float CosA = static_cast<float>(cos(Angle));
+        const float CosA = (float)cos(Angle);
         const double SinA = sin(Angle);
         for (int Row = 0; Row < 3; ++Row)
         {
             const double B = M9.E[Row][1];
             const double C = M9.E[Row][2];
-            M9.E[Row][1] = static_cast<float>(SinA * C + B * CosA);
-            M9.E[Row][2] = static_cast<float>(static_cast<double>(CosA) * C - B * SinA);
+            M9.E[Row][1] = (float)(SinA * C + B * CosA);
+            M9.E[Row][2] = (float)((double)CosA * C - B * SinA);
         }
     }
 
     void RotateYawRows(Matrix& M9, double Angle)
     {
-        const float CosA = static_cast<float>(cos(Angle));
+        const float CosA = (float)cos(Angle);
         const double SinA = sin(Angle);
         for (int Row = 0; Row < 3; ++Row)
         {
             const double A = M9.E[Row][0];
             const double C = M9.E[Row][2];
-            M9.E[Row][0] = static_cast<float>(static_cast<double>(CosA) * A - SinA * C);
-            M9.E[Row][2] = static_cast<float>(static_cast<double>(CosA) * C + A * SinA);
+            M9.E[Row][0] = (float)((double)CosA * A - SinA * C);
+            M9.E[Row][2] = (float)((double)CosA * C + A * SinA);
         }
     }
 

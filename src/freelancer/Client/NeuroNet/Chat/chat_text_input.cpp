@@ -239,7 +239,7 @@ bool FChatBackground::Draw(float const* Orientation, float Width, float Height)
     if (Batch->Pipeline != nullptr)
     {
         Batch->Pipeline->DrawPrimitive(Batch->Type, Batch->Fvf, Batch->Vertices,
-                                       static_cast<unsigned>(Count), nullptr);
+                                       (unsigned)Count, nullptr);
     }
     return true;
 }
@@ -254,7 +254,7 @@ ChatTextInputDisplay::ChatTextInputDisplay()
     , TableGeneration(0)
     , bDrawBackground(0)
     , bCloseAfterSend(0)
-    , Target(0u)
+    , Target(0)
 {
 }
 
@@ -383,8 +383,8 @@ void ChatTextInputDisplay::SetTarget(CHAT_ID const& Id)
 void ChatTextInputDisplay::NextTarget()
 {
     // FUN_0045e800. Retail does not test Table for null.
-    CHAT_ID const Own(GetPlayerConnectionId() & 0xffffu);
-    CHAT_ID Result(0u);
+    CHAT_ID const Own(GetPlayerConnectionId() & 0xffff);
+    CHAT_ID Result(0);
 
     if (Target.Id == G_ChatIdChannel1.Id)
     {
@@ -395,7 +395,7 @@ void ChatTextInputDisplay::NextTarget()
              It != Table->Names.end(); ++It)
         {
             unsigned const Key = It->first;
-            if (((Key >> 16) & 0xffu) != 0)
+            if (((Key >> 16) & 0xff) != 0)
                 continue;
             if (Key == Own.Id)
                 continue;
@@ -439,8 +439,8 @@ void ChatTextInputDisplay::NextTarget()
 void ChatTextInputDisplay::PrevTarget()
 {
     // FUN_0045e940. Retail does not test Table for null.
-    CHAT_ID const Own(GetPlayerConnectionId() & 0xffffu);
-    CHAT_ID Result(0u);
+    CHAT_ID const Own(GetPlayerConnectionId() & 0xffff);
+    CHAT_ID Result(0);
 
     if (Target.Id == G_ChatIdChannel1.Id && !ChatGroupIsEmpty())
     {
@@ -456,7 +456,7 @@ void ChatTextInputDisplay::PrevTarget()
         {
             --It;
             unsigned const Key = It->first;
-            if (((Key >> 16) & 0xffu) != 0)
+            if (((Key >> 16) & 0xff) != 0)
                 break;
             if (Key != Own.Id)
             {
@@ -477,7 +477,7 @@ void ChatTextInputDisplay::PrevTarget()
             {
                 --It;
                 unsigned const Key = It->first;
-                if (((Key >> 16) & 0xffu) != 0)
+                if (((Key >> 16) & 0xff) != 0)
                     break;
                 if (Key != Own.Id)
                 {
@@ -567,7 +567,7 @@ bool ChatTextInputDisplay::OnKeyDown(FHudCmdRecord const* Record)
                     IChatServer* const ChatServer = G_ChatServer;
                     if (ChatServer != nullptr)
                     {
-                        ChatServer->SubmitChat(CHAT_ID(GetPlayerConnectionId() & 0xffffu), OutSize,
+                        ChatServer->SubmitChat(CHAT_ID(GetPlayerConnectionId() & 0xffff), OutSize,
                                                G_ChatSendBuffer, Target, -1);
                     }
                 }

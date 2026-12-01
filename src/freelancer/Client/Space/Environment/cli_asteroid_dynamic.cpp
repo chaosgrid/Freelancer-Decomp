@@ -70,7 +70,7 @@ namespace
         unsigned State = Table[0];
         do
         {
-            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, static_cast<int>(Table[1]));
+            Pipe->SetRenderState((D3DRENDERSTATETYPE)State, (int)Table[1]);
             State = Table[2];
             Table += 2;
         } while (State != 0);
@@ -149,7 +149,7 @@ void FCliDynamicAsteroidGameobj::OnCollision(FClientCollisionRecord const* A, vo
     // SUBOBJ_ID_NONE's word zero-extended. Unlike GameObject's slot 101 there is no own slot
     // 107 afterwards.
     Other->OnSurfaceCollisionHit(A, D, this,
-                   reinterpret_cast<void const*>(static_cast<uintptr_t>(SUBOBJ_ID_NONE)));
+                   reinterpret_cast<void const*>((uintptr_t)SUBOBJ_ID_NONE));
 
     if (bActive == 0)
         return;
@@ -177,18 +177,18 @@ void FCliDynamicAsteroidGameobj::OnCollision(FClientCollisionRecord const* A, vo
         return;
 
     // On only while 1 / dynamic_loot_difficulty is strictly greater than the roll (NaN not).
-    double const Roll = static_cast<double>(rand()) * kRandScale;
-    double const Chance = 1.0 / static_cast<double>(Loot->DynamicLootDifficulty);
+    double const Roll = (double)rand() * kRandScale;
+    double const Chance = 1.0 / (double)Loot->DynamicLootDifficulty;
     if (!(Chance > Roll))
         return;
 
     // min and max - min are rounded to float first.
-    float const Min = static_cast<float>(Loot->DynamicLootCountMin);
+    float const Min = (float)Loot->DynamicLootCountMin;
     float const InvDetail = Owner->InvDetailScale;
-    float const Range = static_cast<float>(static_cast<double>(Loot->DynamicLootCountMax) - Min);
+    float const Range = (float)((double)Loot->DynamicLootCountMax - Min);
     double const Scaled =
-        static_cast<double>(rand()) * InvDetail * Range * kRandScale + Min + 0.5f;
-    unsigned const Quantity = static_cast<unsigned>(static_cast<int>(Scaled));
+        (double)rand() * InvDetail * Range * kRandScale + Min + 0.5f;
+    unsigned const Quantity = (unsigned)(int)Scaled;
 
     // get_position runs before StarSysGetActiveSystemId, as retail.
     Vector const& Pos = get_position();
@@ -238,9 +238,9 @@ void FCliDynamicAsteroidGameobj::Place(Vector const* Pos, float MaxVelocity,
     PhySys::BeamR(Object, *Pos, Identity, true);
 
     // Each stored as a float.
-    float const X = static_cast<float>(rand()) * kRandScale2 - 1.0f;
-    float const Y = static_cast<float>(rand()) * kRandScale2 - 1.0f;
-    float const Z = static_cast<float>(rand()) * kRandScale2 - 1.0f;
+    float const X = (float)rand() * kRandScale2 - 1.0f;
+    float const Y = (float)rand() * kRandScale2 - 1.0f;
+    float const Z = (float)rand() * kRandScale2 - 1.0f;
     // Each squared, the square negated unless the value is above 0 (NaN negates).
     float SignedX = X * X;
     if (!(X > 0.0f))
@@ -265,13 +265,13 @@ void FCliDynamicAsteroidGameobj::Place(Vector const* Pos, float MaxVelocity,
 
     // r1 is drawn first (used for y) and kept as a float; r2 goes to x.
     Vector const AngCurrent = PhySys::GetAngularVelocityOS(Object);
-    float const R1 = static_cast<float>(rand()) * kRandScale;
-    float const R2Scaled = static_cast<float>(rand()) * kRandScale * MaxAngularVelocity;
+    float const R1 = (float)rand() * kRandScale;
+    float const R2Scaled = (float)rand() * kRandScale * MaxAngularVelocity;
     float const AngX = (R2Scaled + R2Scaled) - MaxAngularVelocity;
     float const R1Scaled = R1 * MaxAngularVelocity;
     float const AngY = (R1Scaled + R1Scaled) - MaxAngularVelocity;
     float const AngZ =
-        static_cast<float>(rand()) * MaxAngularVelocity * kRandScale2 - MaxAngularVelocity;
+        (float)rand() * MaxAngularVelocity * kRandScale2 - MaxAngularVelocity;
     Vector AngDelta;
     AngDelta.x = AngX - AngCurrent.x;
     AngDelta.y = AngY - AngCurrent.y;
@@ -405,14 +405,14 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
             }
             else if (Reader.is_value("count"))
             {
-                CountIni = static_cast<int>(Reader.get_value_float(0));
+                CountIni = (int)Reader.get_value_float(0);
             }
             else if (Reader.is_value("placement_radius"))
             {
                 // 0.7 is a double (DAT_005cf0f8).
                 float const Radius = Reader.get_value_float(0);
                 PlacementRadius = Radius;
-                PlacementRadiusInner = static_cast<float>(Radius * 0.7);
+                PlacementRadiusInner = (float)(Radius * 0.7);
             }
             else if (Reader.is_value("max_velocity"))
             {
@@ -438,10 +438,10 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
     ReleaseSlots();
     ::operator delete(SlotPtrs);
     SlotPtrs = nullptr;
-    SlotCount = static_cast<int>(
-        static_cast<double>(CountIni) * DetailScale + 0.5f);
+    SlotCount = (int)(
+        (double)CountIni * DetailScale + 0.5f);
     SlotPtrs = static_cast<FCliDynamicAsteroidGameobj**>(::operator new(
-        static_cast<unsigned>(SlotCount) * sizeof(FCliDynamicAsteroidGameobj*)));
+        (unsigned)SlotCount * sizeof(FCliDynamicAsteroidGameobj*)));
     for (int Index = 0; Index < SlotCount; ++Index)
         SlotPtrs[Index] = nullptr;
 
@@ -457,7 +457,7 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
     {
         IMesh* Mesh = nullptr;
         IRenderableMesh* RMesh = nullptr;
-        int const EngineIndex = static_cast<int>(Arch->EngineIndex);
+        int const EngineIndex = (int)Arch->EngineIndex;
         if (DALib::g_Engine->QueryEngineComponent(EngineIndex, Iids::Mesh,
                                                 reinterpret_cast<void**>(&Mesh)) < 0)
         {
@@ -474,7 +474,7 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
             Mesh->GetFaceGroupMaterial(&Material);
         Mesh->GetFaceGroupPrimitiveType(&PrimitiveType);
         Mesh->CloseFaceGroup();
-        DALib::g_Renderer->SetArchetypeLod(static_cast<intptr_t>(EngineIndex), 0);
+        DALib::g_Renderer->SetArchetypeLod((intptr_t)EngineIndex, 0);
         // The result is not tested, as retail.
         DALib::g_Engine->QueryEngineComponent(EngineIndex,
                                             Iids::RenderableMesh,
@@ -489,15 +489,15 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
         // Retail's per-vertex texcoord constructors (FUN_0043d950) write nothing.
         RMesh->GetVertexCount(&Block->VertCount);
         Block->Verts = static_cast<unsigned char*>(
-            ::operator new(static_cast<unsigned>(Block->VertCount) * 0x2c));
-        MeshVertTotal += static_cast<unsigned>(Block->VertCount);
+            ::operator new((unsigned)Block->VertCount * 0x2c));
+        MeshVertTotal += (unsigned)Block->VertCount;
         RMesh->CopyVertexData(Block->Verts, D3DFVF_XYZ | D3DFVF_NORMAL | D3DFVF_DIFFUSE | D3DFVF_TEX2,
                      0, Block->VertCount);
         RMesh->GetIndexCount(&Block->IndexCount);
         Block->Indices = static_cast<unsigned short*>(
-            ::operator new(static_cast<unsigned>(Block->IndexCount) * 2));
+            ::operator new((unsigned)Block->IndexCount * 2));
         RMesh->CopyIndices(&Block->Indices, Block->IndexCount);
-        MeshIndexTotal += static_cast<unsigned>(Block->IndexCount);
+        MeshIndexTotal += (unsigned)Block->IndexCount;
         if (RMesh != nullptr)
             RMesh->Release();
         if (Mesh != nullptr)
@@ -506,7 +506,7 @@ void FCliDynamicAsteroid::ParseIni(INI_Reader& Reader)
 
     // With no archetype too, through whatever +0xb0 holds (no null test, as retail).
     CliAsteroidFillVertexSource(&MeshDesc, this->Mesh->Verts,
-                                static_cast<unsigned short>(MeshVertTotal));
+                                (unsigned short)MeshVertTotal);
 }
 
 FCliDynamicAsteroidGameobj* FCliDynamicAsteroid::Spawn()
@@ -557,10 +557,10 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
 
     if (SlotPtrs == nullptr)
     {
-        SlotCount = static_cast<int>(
-            static_cast<double>(CountIni) * DetailScale + 0.5f);
+        SlotCount = (int)(
+            (double)CountIni * DetailScale + 0.5f);
         SlotPtrs = static_cast<FCliDynamicAsteroidGameobj**>(::operator new(
-            static_cast<unsigned>(SlotCount) * sizeof(FCliDynamicAsteroidGameobj*)));
+            (unsigned)SlotCount * sizeof(FCliDynamicAsteroidGameobj*)));
         for (int Index = 0; Index < SlotCount; ++Index)
             SlotPtrs[Index] = nullptr;
     }
@@ -607,7 +607,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
 
     // The recycle distance and the fade band are kept as doubles.
     float const Radius = PlacementRadius;
-    double const RadiusSq = static_cast<double>(Radius) * Radius;
+    double const RadiusSq = (double)Radius * Radius;
     double const FarSq = kFarFactor * RadiusSq;
     double const FadeSq = RadiusSq * kFadeFactor;
     double const BandStart = FarSq - FadeSq;
@@ -639,7 +639,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
             double Alpha = 1.0;
             if (DistSq > BandStart)
                 Alpha = (FarSq - DistSq) / FadeSq;
-            SlotPtrs[Index]->Alpha = static_cast<float>(Alpha);
+            SlotPtrs[Index]->Alpha = (float)Alpha;
             if (Alpha > kVisibleAlpha)
                 bAnyVisible = 1;
             continue;
@@ -693,7 +693,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
         ISoundSource* const Sound = static_cast<ISoundSource*>(Go->Companion[1]);
         FGameLight* const Light = static_cast<FGameLight*>(Go->Companion[3]);
         bool bLive = false;
-        if (Particle != nullptr && (Particle->EffectFlags & kEffectFlagDeactivated) == 0u)
+        if (Particle != nullptr && (Particle->EffectFlags & kEffectFlagDeactivated) == 0)
             bLive = true;
         else if (Sound != nullptr && Sound->IsActive() != 0)
             bLive = true;
@@ -714,7 +714,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
             Transform Frame;
             MatrixSetIdentity(Frame.Rotation);
             Frame.Translation = {0.0f, 0.0f, 0.0f};
-            int const EngineIndex = static_cast<int>(Go->get_index());
+            int const EngineIndex = (int)Go->get_index();
             ID_String const* const EffectId = Archetype::CliDynamicAsteroidParticleEffect(CliComp);
             if (!EffectId->IsEmpty())
             {
@@ -747,8 +747,8 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
 
     IVertexBufferManager* const VbMgr = DALib::g_VertexBuffer;
     FVertexMemoryLock Lock;
-    if (VbMgr->LockVertexMemory(static_cast<unsigned int>(MeshDesc.SrcFvf),
-                                static_cast<unsigned int>(MeshDesc.SrcCount), &Lock) < 0)
+    if (VbMgr->LockVertexMemory((unsigned int)MeshDesc.SrcFvf,
+                                (unsigned int)MeshDesc.SrcCount, &Lock) < 0)
     {
         FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %s", kCliAsteroidSourceFile, 0x9bd,
               "could not lock the vertex buffer for dynamic asteroids");
@@ -842,10 +842,10 @@ void FCliDynamicAsteroid::Draw(FSpaceCamera* Cam, unsigned char* bAmbientDone, F
 
         Pipe->SetMaterial((const D3DMATERIAL8*)MaterialBlock);
         Pipe->DrawIndexedPrimitiveVb(PrimitiveType, Lock.Listing.VertexBuffer,
-                                     static_cast<unsigned int>(Lock.Listing.BaseVertex),
-                                     static_cast<unsigned int>(MeshDesc.SrcCount),
+                                     (unsigned int)Lock.Listing.BaseVertex,
+                                     (unsigned int)MeshDesc.SrcCount,
                                      Mesh->Indices,
-                                     static_cast<unsigned int>(Mesh->IndexCount), 0);
+                                     (unsigned int)Mesh->IndexCount, 0);
 
         // The particle's intensity follows the alpha.
         if (SlotPtrs[Index]->Companion[2] != nullptr)

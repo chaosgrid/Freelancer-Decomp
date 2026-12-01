@@ -104,7 +104,7 @@ namespace
             Dest[0] = '\0';
             return;
         }
-        strncpy(Dest, Src, static_cast<size_t>(DestChars - 1));
+        strncpy(Dest, Src, (size_t)(DestChars - 1));
         Dest[DestChars - 1] = '\0';
     }
 
@@ -141,7 +141,7 @@ namespace
         {
             // FUN_0041aa50.
             Archetype::FCliMaterialEntry* const Slot =
-                Archetype::ResolveMaterialEntry(Vis->Textures[Index].c_str(), true, 0xffffffffu);
+                Archetype::ResolveMaterialEntry(Vis->Textures[Index].c_str(), true, 0xffffffff);
             bOk = Slot != nullptr;
             if (bOk)
             {
@@ -156,7 +156,7 @@ namespace
                       "Removing from txm list.",
                       "E:\\FL\\Scratch\\Source\\Client\\cmn\\VisEffectArch.cpp", 0x166, "temp",
                       Vis->Textures[Index].c_str());
-                Vis->Textures.erase(Vis->Textures.begin() + static_cast<ptrdiff_t>(Index));
+                Vis->Textures.erase(Vis->Textures.begin() + (ptrdiff_t)Index);
             }
         }
         return bOk;
@@ -426,9 +426,9 @@ namespace
             }
             // An unordered run_time clears the bit.
             if (Info->RunTime < 0.0f)
-                Effect->Flags = static_cast<unsigned char>(Effect->Flags | kEffectArchFlagLooping);
+                Effect->Flags = (unsigned char)(Effect->Flags | kEffectArchFlagLooping);
             else
-                Effect->Flags = static_cast<unsigned char>(Effect->Flags & ~kEffectArchFlagLooping);
+                Effect->Flags = (unsigned char)(Effect->Flags & ~kEffectArchFlagLooping);
             return true;
         }
         // FUN_0042dd20; a hit also copies the VisEffect's nickname into +0x0c.
@@ -499,7 +499,7 @@ namespace
                 Len = 0x1f;
             memcpy(Effect->LgtEffect, Name, Len);
             Effect->LgtEffect[Len] = '\0';
-            Effect->LgtEffectLen = static_cast<unsigned>(Len);
+            Effect->LgtEffectLen = (unsigned)Len;
             return true;
         }
         if (Reader->is_value("lgt_range_scale"))
@@ -521,28 +521,28 @@ namespace
             return false;
 
         // Three ftol'd floats; only the low bytes are kept.
-        Effect->LgtColorR = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(0)));
-        Effect->LgtColorG = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(1)));
-        Effect->LgtColorB = static_cast<unsigned char>(static_cast<long>(Reader->get_value_float(2)));
+        Effect->LgtColorR = (unsigned char)(long)Reader->get_value_float(0);
+        Effect->LgtColorG = (unsigned char)(long)Reader->get_value_float(1);
+        Effect->LgtColorB = (unsigned char)(long)Reader->get_value_float(2);
         return true;
     }
 
     // The four bytes +0x4c..+0x4f as the one dword FUN_0040e6e0 compares and prints.
     unsigned EffectArchColorDword(FEffectArch const* Arch)
     {
-        return (static_cast<unsigned>(Arch->LgtColorA) << 24) |
-               (static_cast<unsigned>(Arch->LgtColorB) << 16) |
-               (static_cast<unsigned>(Arch->LgtColorG) << 8) |
-               static_cast<unsigned>(Arch->LgtColorR);
+        return ((unsigned)Arch->LgtColorA << 24) |
+               ((unsigned)Arch->LgtColorB << 16) |
+               ((unsigned)Arch->LgtColorG << 8) |
+               (unsigned)Arch->LgtColorR;
     }
 
     // The dword +0x50..+0x53 FUN_0040e6e0 compares and copies.
     unsigned EffectArchFlagsDword(FEffectArch const* Arch)
     {
-        return static_cast<unsigned>(Arch->Flags) |
-               (static_cast<unsigned>(Arch->FlagsHigh[0]) << 8) |
-               (static_cast<unsigned>(Arch->FlagsHigh[1]) << 16) |
-               (static_cast<unsigned>(Arch->FlagsHigh[2]) << 24);
+        return (unsigned)Arch->Flags |
+               ((unsigned)Arch->FlagsHigh[0] << 8) |
+               ((unsigned)Arch->FlagsHigh[1] << 16) |
+               ((unsigned)Arch->FlagsHigh[2] << 24);
     }
 
     // FUN_0040e6e0 (thiscall on the registered arch, RET 4) -- a reload's copy of an [Effect]
@@ -582,7 +582,7 @@ namespace
                 Len = 0x1f;
             memmove(Existing->LgtEffect, Incoming->LgtEffect, Len);
             Existing->LgtEffect[Len] = '\0';
-            Existing->LgtEffectLen = static_cast<unsigned>(Len);
+            Existing->LgtEffectLen = (unsigned)Len;
         }
 
         // An unordered pair counts as changed.
@@ -590,16 +590,16 @@ namespace
         {
             FDUMP(kFdumpWarning,
                   "%s(%d) : *** WARNING: %.2f: 'lgt_effect.range_scale' changed to %.2f.",
-                  kEffectArchCpp, 0x98, static_cast<double>(Existing->LgtRangeScale),
-                  static_cast<double>(Incoming->LgtRangeScale));
+                  kEffectArchCpp, 0x98, (double)Existing->LgtRangeScale,
+                  (double)Incoming->LgtRangeScale);
             Existing->LgtRangeScale = Incoming->LgtRangeScale;
         }
         if (Incoming->LgtTimeScale != Existing->LgtTimeScale)
         {
             FDUMP(kFdumpWarning,
                   "%s(%d) : *** WARNING: %.2f: 'lgt_effect.time_scale' changed to %.2f.",
-                  kEffectArchCpp, 0x99, static_cast<double>(Existing->LgtTimeScale),
-                  static_cast<double>(Incoming->LgtTimeScale));
+                  kEffectArchCpp, 0x99, (double)Existing->LgtTimeScale,
+                  (double)Incoming->LgtTimeScale);
             Existing->LgtTimeScale = Incoming->LgtTimeScale;
         }
 
@@ -618,8 +618,8 @@ namespace
         if (Incoming->LgtRadius != Existing->LgtRadius)
         {
             FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: %2.f: 'lgt_radius' changed to %2.f.",
-                  kEffectArchCpp, 0x9c, static_cast<double>(Existing->LgtRadius),
-                  static_cast<double>(Incoming->LgtRadius));
+                  kEffectArchCpp, 0x9c, (double)Existing->LgtRadius,
+                  (double)Incoming->LgtRadius);
             Existing->LgtRadius = Incoming->LgtRadius;
         }
 
@@ -722,7 +722,7 @@ namespace
                 // FUN_0042de30 (thiscall, RET 4): the first matching key wins.
                 if (Reader->is_value("effect_crc"))
                 {
-                    Entry->EffectCrc = static_cast<unsigned long>(Reader->get_value_int(0));
+                    Entry->EffectCrc = (unsigned long)Reader->get_value_int(0);
                 }
                 else if (Reader->is_value("has_alpha"))
                 {
@@ -784,7 +784,7 @@ int EffectArchLoadIni(char const* Path, bool bReload)
         } while (Reader.read_header());
     }
 
-    return static_cast<int>(G_EffectArchs.size() - OldCount);
+    return (int)(G_EffectArchs.size() - OldCount);
 }
 
 void FEffectArch::Construct()
@@ -989,7 +989,7 @@ int AleLibLoad(char const* AleName)
     Desc.shareMode = FILE_SHARE_READ;
     Desc.creation = OPEN_EXISTING;
     Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    Desc.findHandle = 0xffffffffu;
+    Desc.findHandle = 0xffffffff;
 
     IFileSystem* FsOut = nullptr;
     if (static_cast<IFileSystem*>(DALib::g_Data)

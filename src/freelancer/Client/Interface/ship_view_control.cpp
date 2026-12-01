@@ -118,7 +118,7 @@ namespace
     // 255.0 is DAT_005c89c0; truncated.
     unsigned char ColorByte(double Value)
     {
-        return static_cast<unsigned char>(static_cast<int>(Value * 255.0));
+        return (unsigned char)(int)(Value * 255.0);
     }
 
     // The mountpoint marker holders are released twice in retail: explicitly when an instance
@@ -140,7 +140,7 @@ int ShipViewEquipmentHpClass(unsigned ArchId, Archetype::Equipment const** OutWe
     Archetype::Equipment* const Equip = Archetype::GetEquipment(ArchId);
     if (Equip == nullptr)
         return 0;
-    int const HpType = static_cast<int>(Equip->get_hp_type());
+    int const HpType = (int)Equip->get_hp_type();
     if (HpType == HpTypeNone)
         return 1;
     if (HpType == HpTypeGun || HpType == HpTypeTurret || HpType == HpTypeTorpedo)
@@ -427,12 +427,12 @@ bool ShipViewControl::Create(Win3D* NewParent, void* Data)
         if (Ini->is_value("show_rect"))
         {
             unsigned char const Bit = (Ini->get_value_float(0) != 0.0f) ? kShipViewShowRect : 0;
-            ViewFlags = static_cast<unsigned char>((ViewFlags & ~kShipViewShowRect) | Bit);
+            ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowRect) | Bit);
         }
         if (Ini->is_value("show_wireframe"))
         {
             unsigned char const Bit = (Ini->get_value_float(0) != 0.0f) ? kShipViewShowWireframe : 0;
-            ViewFlags = static_cast<unsigned char>((ViewFlags & ~kShipViewShowWireframe) | Bit);
+            ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowWireframe) | Bit);
         }
         if (Ini->is_value("rect_color"))
         {
@@ -488,8 +488,8 @@ void ShipViewControl::Init(Vector const* NewRotSpeed, Vector const* NewOffset, V
             }
         }
     }
-    unsigned char Bits = static_cast<unsigned char>((ViewFlags & ~kShipViewShowRect) | (bShowRect ? kShipViewShowRect : 0));
-    Bits = static_cast<unsigned char>((Bits & ~kShipViewShowWireframe) | (bShowWire ? kShipViewShowWireframe : 0));
+    unsigned char Bits = (unsigned char)((ViewFlags & ~kShipViewShowRect) | (bShowRect ? kShipViewShowRect : 0));
+    Bits = (unsigned char)((Bits & ~kShipViewShowWireframe) | (bShowWire ? kShipViewShowWireframe : 0));
     ViewFlags = Bits;
     memcpy(RectColor, NewRectColor, sizeof(RectColor));
     memcpy(WireColor, NewWireColor, sizeof(WireColor));
@@ -511,7 +511,7 @@ void ShipViewControl::Draw()
     AmbientRgb[1] = Ambient[1];
     AmbientRgb[2] = Ambient[2];
     EngineLightSetAmbientRgbBytes(AmbientRgb);
-    EngineLightApplyList(Lights, static_cast<unsigned>(LightCount), AsCamera(&Camera), nullptr);
+    EngineLightApplyList(Lights, (unsigned)LightCount, AsCamera(&Camera), nullptr);
 
     // The camera into the screen rect, the old viewport kept.
     Camera.SetFovY(FovY);
@@ -537,7 +537,7 @@ void ShipViewControl::Draw()
     Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_LESSEQUAL);
     Pipe->SetRenderState(D3DRS_ZWRITEENABLE, 1);
     // 0x300 is the flag word (rendcomp LAB_06c32a80).
-    DALib::g_Renderer->RenderInstance(ViewCamera, Instance, 1.0f, 0x300u, nullptr, nullptr);
+    DALib::g_Renderer->RenderInstance(ViewCamera, Instance, 1.0f, 0x300, nullptr, nullptr);
     Win3DDisable(0xb71);
     Pipe->SetRenderState(D3DRS_ZENABLE, 0);
     Pipe->SetRenderState(D3DRS_ZFUNC, D3DCMP_ALWAYS);
@@ -563,7 +563,7 @@ bool ShipViewControl::IsPositionInViewport(unsigned A)
 {
     // LAB_005846b0 (RET 4): A is a position; true when its view box lies strictly inside the
     // Win3D camera's viewport (DAT_0067dca4..DAT_0067dcb0).
-    ComputeScreenRect(reinterpret_cast<float const*>(static_cast<uintptr_t>(A)), false);
+    ComputeScreenRect(reinterpret_cast<float const*>((uintptr_t)A), false);
     FSpaceCamera const* const WinCamera = Win3DGetCamera();
     int const Width = WinCamera->Viewport[2] - WinCamera->Viewport[0] + 1;
     int const Height = WinCamera->Viewport[3] - WinCamera->Viewport[1] + 1;
@@ -577,15 +577,15 @@ void ShipViewControl::Update()
     if (ShipHolder.HasInstance())
     {
         // Rotate while any rot_speed component squared is non-zero; NaN rotates.
-        double const Square0 = static_cast<double>(RotSpeed.x) * RotSpeed.x;
-        double const Square1 = static_cast<double>(RotSpeed.y) * RotSpeed.y;
-        double const Square2 = static_cast<double>(RotSpeed.z) * RotSpeed.z;
+        double const Square0 = (double)RotSpeed.x * RotSpeed.x;
+        double const Square1 = (double)RotSpeed.y * RotSpeed.y;
+        double const Square2 = (double)RotSpeed.z * RotSpeed.z;
         if (Square0 != 0.0 || Square1 != 0.0 || Square2 != 0.0)
         {
             double const Dt = GetClientFrameTimeCapped();
-            float const Step0 = static_cast<float>(Dt * RotSpeed.x);
-            float const Step1 = static_cast<float>(Dt * RotSpeed.y);
-            float const Step2 = static_cast<float>(Dt * RotSpeed.z);
+            float const Step0 = (float)(Dt * RotSpeed.x);
+            float const Step1 = (float)(Dt * RotSpeed.y);
+            float const Step2 = (float)(Dt * RotSpeed.z);
             RotAccum.x = Step0 + RotAccum.x;
             RotAccum.y = Step1 + RotAccum.y;
             RotAccum.z = Step2 + RotAccum.z;
@@ -686,8 +686,8 @@ bool ShipViewControl::HitTest(Vector const* Ray)
     float Y;
     float Z;
     AsCamera(Win3DGetCamera())->Project(&X, &Y, &Z, &World);
-    return static_cast<double>(ScreenRect[0]) < X && static_cast<double>(ScreenRect[2]) > X &&
-           static_cast<double>(ScreenRect[1]) < Y && static_cast<double>(ScreenRect[3]) > Y;
+    return (double)ScreenRect[0] < X && (double)ScreenRect[2] > X &&
+           (double)ScreenRect[1] < Y && (double)ScreenRect[3] > Y;
 }
 
 void ShipViewControl::DragRotate(bool bStart)
@@ -705,19 +705,19 @@ void ShipViewControl::DragRotate(bool bStart)
     AsCamera(Win3DGetCamera())->Project(&X, &Y, &Z, &World);
 
     // Strictly inside the rect; left / top are rounded to float first.
-    float const Left = static_cast<float>(ScreenRect[0]);
+    float const Left = (float)ScreenRect[0];
     if (!(X > Left))
         return;
-    if (!(static_cast<double>(ScreenRect[2]) > X))
+    if (!((double)ScreenRect[2] > X))
         return;
-    float const Top = static_cast<float>(ScreenRect[1]);
+    float const Top = (float)ScreenRect[1];
     if (!(Y > Top))
         return;
-    if (!(static_cast<double>(ScreenRect[3]) > Y))
+    if (!((double)ScreenRect[3] > Y))
         return;
 
-    float const HalfWidth = static_cast<float>(ScreenRect[2] - ScreenRect[0]) * 0.5f;
-    float const HalfHeight = static_cast<float>(ScreenRect[3] - ScreenRect[1]) * 0.5f;
+    float const HalfWidth = (float)(ScreenRect[2] - ScreenRect[0]) * 0.5f;
+    float const HalfHeight = (float)(ScreenRect[3] - ScreenRect[1]) * 0.5f;
     Vector Angles;
     Angles.x = 180.0f - (Left + HalfWidth - X) / fabsf(HalfWidth) * 90.0f;
     Angles.y = -90.0f - (Top + HalfHeight - Y) / fabsf(HalfHeight) * 90.0f;
@@ -823,8 +823,8 @@ void ShipViewControl::LoadEquipment(EquipDescList const* List)
         DeleteMountHolder(MountHolders[HolderIndex]);
     MountHolders.clear();
     int const Count = Visuals->Count;
-    if (MountHolders.capacity() < static_cast<size_t>(Count < 0 ? 0 : Count))
-        MountHolders.reserve(static_cast<size_t>(Count < 0 ? 0 : Count));
+    if (MountHolders.capacity() < (size_t)(Count < 0 ? 0 : Count))
+        MountHolders.reserve((size_t)(Count < 0 ? 0 : Count));
     for (int Remaining = Count; Remaining > 0; --Remaining)
     {
         // operator new(0x28).
@@ -887,7 +887,7 @@ void ShipViewControl::SetInstance(long NewInstance, bool bFixedDistance)
     Distance = sqrtf(HalfX * HalfX + HalfY * HalfY + HalfZ * HalfZ);
     float const SpanX = Bounds.Max.x - Bounds.Min.x;
     float const SpanZ = Bounds.Max.z - Bounds.Min.z;
-    Distance = static_cast<float>(static_cast<double>(SpanX > SpanZ ? SpanX : SpanZ) * 0.5);
+    Distance = (float)((double)(SpanX > SpanZ ? SpanX : SpanZ) * 0.5);
 
     // Plus the length of the extent centre; 14 when fixed.
     float ExtentRadius = Distance;
@@ -914,7 +914,7 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
 
     // The distance that fits the framed radius into the FOV: cot(fov * pi / 180) * radius, at
     // least 2; twice the radius below 1.
-    double const Cot = 1.0 / tan(static_cast<double>(FovY) * static_cast<double>(3.14159265f) *
+    double const Cot = 1.0 / tan((double)FovY * (double)3.14159265f *
                                  (1.0 / 180.0));
     float Reach;
     if (Distance < 1.0f)
@@ -924,7 +924,7 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
     else
     {
         double const Scaled = Cot * Distance;
-        Reach = (Scaled < 2.0) ? 2.0f : static_cast<float>(Scaled);
+        Reach = (Scaled < 2.0) ? 2.0f : (float)Scaled;
     }
 
     Transform Eye;
@@ -940,8 +940,8 @@ void ShipViewControl::PlaceCamera(int PlaceMode)
         {
             double const M1 = Eye.Rotation.E[Row][1];
             double const M2 = Eye.Rotation.E[Row][2];
-            Eye.Rotation.E[Row][1] = static_cast<float>(Sin * M2 + M1 * Cos);
-            Eye.Rotation.E[Row][2] = static_cast<float>(Cos * M2 - M1 * Sin);
+            Eye.Rotation.E[Row][1] = (float)(Sin * M2 + M1 * Cos);
+            Eye.Rotation.E[Row][2] = (float)(Cos * M2 - M1 * Sin);
         }
         Vector CenterVec;
         CenterVec = Center;
@@ -1031,7 +1031,7 @@ void ShipViewControl::SelectInstance(long NewSelection, bool bFlag, int Unused)
     (void)Unused;
     if (NewSelection == -1)
         return;
-    ViewFlags = static_cast<unsigned char>((ViewFlags & ~0x10) | (bFlag ? 0x10 : 0));
+    ViewFlags = (unsigned char)((ViewFlags & ~0x10) | (bFlag ? 0x10 : 0));
     SelInstance = NewSelection;
     float Radius;
     Vector Centre;
@@ -1062,7 +1062,7 @@ void ShipViewControl::SelectHpClass(int HpClass, Archetype::Equipment const* Wea
     SelHpClass = HpClass;
     SelWeapon = Weapon;
     SelShield = Shield;
-    ViewFlags = static_cast<unsigned char>((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
+    ViewFlags = (unsigned char)((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
     SelInstance = -1;
 }
 
@@ -1075,7 +1075,7 @@ void ShipViewControl::SelectEquipDesc(EquipDesc const* Desc, bool bFlag)
     SelHpClass = HpClass;
     SelWeapon = Weapon;
     SelShield = Shield;
-    ViewFlags = static_cast<unsigned char>((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
+    ViewFlags = (unsigned char)((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
     SelInstance = -1;
 }
 
@@ -1094,7 +1094,7 @@ void ShipViewControl::SelectGood(unsigned GoodId, bool bFlag)
     SelShield = Shield;
     SelHpClass = HpClass;
     SelWeapon = Weapon;
-    ViewFlags = static_cast<unsigned char>((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
+    ViewFlags = (unsigned char)((ViewFlags & 0xcf) | (bFlag ? 0x20 : 0));
     SelInstance = -1;
 }
 
@@ -1152,11 +1152,11 @@ char const* ShipViewControl::FindHardpointForGood(unsigned GoodId, bool bFirstMa
     HardpointSummary const* const Summary = Visuals->Summary;
     std::vector<char const*> Names; // the free weapon hardpoints
 
-    int const EntryCount = static_cast<int>(Ship->LegalHps.size());
+    int const EntryCount = (int)Ship->LegalHps.size();
     for (int EntryIndex = 0; EntryIndex < EntryCount; ++EntryIndex)
     {
         Archetype::LegalHpTypes const& Entry = Ship->LegalHps[EntryIndex];
-        int const Type = static_cast<int>(Entry.Type);
+        int const Type = (int)Entry.Type;
 
         // A weapon whose Gun hp types include this entry's type. Retail calls Gun's accessors on
         // whatever class-4 equipment it got (hp types 4, 0xa, 0xd).
@@ -1167,7 +1167,7 @@ char const* ShipViewControl::FindHardpointForGood(unsigned GoodId, bool bFirstMa
             int const TypeCount = Gun->get_number_of_hp_types();
             for (int TypeIndex = 0; TypeIndex < TypeCount; ++TypeIndex)
             {
-                if (Type == static_cast<int>(Gun->get_hp_type_by_index(TypeIndex)))
+                if (Type == (int)Gun->get_hp_type_by_index(TypeIndex))
                 {
                     bWeaponMatch = true;
                     break;
@@ -1186,7 +1186,7 @@ char const* ShipViewControl::FindHardpointForGood(unsigned GoodId, bool bFirstMa
             int const TypeCount = Generator->get_number_of_hp_types();
             for (int TypeIndex = 0; TypeIndex < TypeCount; ++TypeIndex)
             {
-                if (Type == static_cast<int>(Generator->get_hp_type_by_index(TypeIndex)))
+                if (Type == (int)Generator->get_hp_type_by_index(TypeIndex))
                 {
                     bShieldMatch = true;
                     break;
@@ -1198,7 +1198,7 @@ char const* ShipViewControl::FindHardpointForGood(unsigned GoodId, bool bFirstMa
             continue;
 
         // Every legal hardpoint of the entry the summary knows.
-        int const HardpointCount = static_cast<int>(Entry.Hardpoints.size());
+        int const HardpointCount = (int)Entry.Hardpoints.size();
         for (int HardpointIndex = 0; HardpointIndex < HardpointCount; ++HardpointIndex)
         {
             char const* const LegalName = Entry.Hardpoints[HardpointIndex].Value;
@@ -1225,19 +1225,19 @@ char const* ShipViewControl::FindHardpointForGood(unsigned GoodId, bool bFirstMa
     }
 
     // One candidate is the answer; among several, the one listed first in HpList.
-    int const NameCount = static_cast<int>(Names.size());
+    int const NameCount = (int)Names.size();
     if (NameCount <= 0)
         return nullptr;
     if (NameCount == 1)
         return Names[0];
     int Best = 0;
     int BestRank = 9999;
-    int const ListCount = static_cast<int>(HpList.size());
+    int const ListCount = (int)HpList.size();
     for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
     {
         for (int ListIndex = 0; ListIndex < ListCount; ++ListIndex)
         {
-            if (_stricmp(HpList[static_cast<size_t>(ListIndex)].Name.c_str(), Names[NameIndex]) !=
+            if (_stricmp(HpList[(size_t)ListIndex].Name.c_str(), Names[NameIndex]) !=
                 0)
                 continue;
             if (ListIndex < BestRank)
@@ -1248,7 +1248,7 @@ char const* ShipViewControl::FindHardpointForGood(unsigned GoodId, bool bFirstMa
             break;
         }
     }
-    return Names[static_cast<size_t>(Best)];
+    return Names[(size_t)Best];
 }
 
 void ShipViewControl::ComputeScreenRect(float const* Where, bool bSetCamera)
@@ -1270,14 +1270,14 @@ void ShipViewControl::ComputeScreenRect(float const* Where, bool bSetCamera)
     Corner.y = PointY - ViewSize.y;
     Corner.z = PointZ - ViewSize.z;
     WinCamera->Project(&X, &Y, &Z, &Corner);
-    ScreenRect[0] = static_cast<int>(X);
-    ScreenRect[1] = static_cast<int>(Y);
+    ScreenRect[0] = (int)X;
+    ScreenRect[1] = (int)Y;
     Corner.x = PointX + ViewSize.x;
     Corner.y = PointY + ViewSize.y;
     Corner.z = PointZ + ViewSize.z;
     WinCamera->Project(&X, &Y, &Z, &Corner);
-    ScreenRect[2] = static_cast<int>(X);
-    ScreenRect[3] = static_cast<int>(Y);
+    ScreenRect[2] = (int)X;
+    ScreenRect[3] = (int)Y;
 
     if (ScreenRect[0] < 0 || ScreenRect[1] < 0 || ScreenRect[2] < 0 || ScreenRect[3] < 0)
     {
@@ -1302,13 +1302,13 @@ intptr_t ShipViewControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     if (Msg == kWinPropRenderFlags)
     {
         // Only the low word of A is tested.
-        unsigned char const Bit = (static_cast<unsigned short>(A) != 0) ? kShipViewShowWireframe : 0;
-        ViewFlags = static_cast<unsigned char>((ViewFlags & ~kShipViewShowWireframe) | Bit);
+        unsigned char const Bit = ((unsigned short)A != 0) ? kShipViewShowWireframe : 0;
+        ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowWireframe) | Bit);
         return 0;
     }
     if (Msg == kShipViewPropMode)
     {
-        Mode = static_cast<int>(A);
+        Mode = (int)A;
         return 0;
     }
     return WinControl::SetProperty(Msg, A, B);
@@ -1332,15 +1332,15 @@ void ShipViewControl::CollectHpTypes(char const* HpName)
     if (HpName == nullptr || ShipId.IsEmpty())
         return;
     Archetype::Ship const* const Ship = Archetype::GetShipByName(ShipId);
-    int const EntryCount = static_cast<int>(Ship->LegalHps.size());
+    int const EntryCount = (int)Ship->LegalHps.size();
     for (int EntryIndex = 0; EntryIndex < EntryCount; ++EntryIndex)
     {
         Archetype::LegalHpTypes const& Entry = Ship->LegalHps[EntryIndex];
-        int const HardpointCount = static_cast<int>(Entry.Hardpoints.size());
+        int const HardpointCount = (int)Entry.Hardpoints.size();
         for (int HardpointIndex = 0; HardpointIndex < HardpointCount; ++HardpointIndex)
         {
             if (_stricmp(HpName, Entry.Hardpoints[HardpointIndex].Value) == 0)
-                HpTypes.push_back(static_cast<int>(Entry.Type));
+                HpTypes.push_back((int)Entry.Type);
         }
     }
 }
@@ -1384,13 +1384,13 @@ void ShipViewControl::SetAttachPosition(Vector const* NewPosition)
 void ShipViewControl::SetShowRect(bool bShow)
 {
     // FUN_00586a30 (RET 4).
-    ViewFlags = static_cast<unsigned char>((ViewFlags & ~kShipViewShowRect) | (bShow ? kShipViewShowRect : 0));
+    ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowRect) | (bShow ? kShipViewShowRect : 0));
 }
 
 void ShipViewControl::SetShowWireframe(bool bShow)
 {
     // FUN_00586a50 (RET 4).
-    ViewFlags = static_cast<unsigned char>((ViewFlags & ~kShipViewShowWireframe) | (bShow ? kShipViewShowWireframe : 0));
+    ViewFlags = (unsigned char)((ViewFlags & ~kShipViewShowWireframe) | (bShow ? kShipViewShowWireframe : 0));
 }
 
 void ShipViewControl::SetRectColor(float const* Rgba)
@@ -1467,7 +1467,7 @@ void ShipViewControl::BuildHardpointList()
 
     // An index list bubble-sorted by row descending, then by name descending.
     std::vector<int> Order;
-    int const CollectedCount = static_cast<int>(Collected.size());
+    int const CollectedCount = (int)Collected.size();
     for (int Index = 0; Index < CollectedCount; ++Index)
         Order.push_back(Index);
     int const Last = CollectedCount - 1;
@@ -1479,8 +1479,8 @@ void ShipViewControl::BuildHardpointList()
         bSorted = true;
         for (int Index = 0; Index < Last; ++Index)
         {
-            FShipViewHpEntry const& Left = Collected[static_cast<size_t>(Order[Index])];
-            FShipViewHpEntry const& Right = Collected[static_cast<size_t>(Order[Index + 1])];
+            FShipViewHpEntry const& Left = Collected[(size_t)Order[Index]];
+            FShipViewHpEntry const& Right = Collected[(size_t)Order[Index + 1]];
             bool bSwap = false;
             if (Left.SortKey < Right.SortKey)
                 bSwap = true;
@@ -1500,7 +1500,7 @@ void ShipViewControl::BuildHardpointList()
     // Stored from the back of the sorted order (ascending), each copy with SortKey 0.
     for (int Index = Last; Index >= 0; --Index)
     {
-        FShipViewHpEntry const& Source = Collected[static_cast<size_t>(Order[Index])];
+        FShipViewHpEntry const& Source = Collected[(size_t)Order[Index]];
         FShipViewHpEntry Copy;
         Copy.Ids = Source.Ids;
         Copy.Name = Source.Name;
@@ -1514,15 +1514,15 @@ void ShipViewControl::BuildHardpointList()
 int ShipViewControl::GetHardpointListCount() const
 {
     // FUN_00587050.
-    return static_cast<int>(HpList.size());
+    return (int)HpList.size();
 }
 
 FShipViewHpEntry const* ShipViewControl::GetHardpointListEntry(int Index) const
 {
     // FUN_00587070 (RET 4).
-    if (Index < 0 || static_cast<size_t>(Index) >= HpList.size())
+    if (Index < 0 || (size_t)Index >= HpList.size())
         return nullptr;
-    return &HpList[static_cast<size_t>(Index)];
+    return &HpList[(size_t)Index];
 }
 
 ShipViewControl* WinControl::CreateShipViewControl(char const* Name, Vector const* RotSpeed,

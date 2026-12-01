@@ -55,7 +55,7 @@ namespace
     char const kSoundArchCpp[] = "E:\\FL\\Scratch\\Source\\Client\\cmn\\SoundArch.cpp";
     static const float kDefaultRangeMin = 50.f;
     static const float kDefaultRangeMax = 300.f;
-    static const unsigned kDefaultFlags = 0x10000000u;
+    static const unsigned kDefaultFlags = 0x10000000;
 
     // FClientSoundArch::Flags (+0x18). The low word holds the attenuation byte (dB, signed) and
     // the random pitch range byte; bits 16..19 the source type (ESoundSourceType), 20 / 21 the
@@ -223,7 +223,7 @@ namespace
         void __thiscall SetPan(float NewPan) override;
         void __thiscall SetLooping(unsigned char bLooping) override
         {
-            Flags = static_cast<unsigned char>((Flags & ~kSourceLoop) | (bLooping & 1u));
+            Flags = (unsigned char)((Flags & ~kSourceLoop) | (bLooping & 1u));
         }
         // Slots 35..37 in the Sound::Source and Sound::StreamedSource tables are the imported
         // do-nothings IDPMsgHandler::OnAddHost (RET 4, slots 35 and 36) and
@@ -295,9 +295,9 @@ namespace
     // the static initializers LAB_00428ef0 / LAB_00428f20 / LAB_00428f50 (the Heap ctor
     // inlined). FUN_00428f80 / FUN_00428fc0 dispatch on the element size; FUN_004284f0 shrinks
     // all three.
-    Heap G_SourceHeap(0x30u, -1);   // DAT_00667a44 -- Sound::Source
-    Heap G_Source3DHeap(0x64u, -1); // DAT_00667a34 -- Sound::Source3D
-    Heap G_StreamedHeap(0x40u, -1); // DAT_00667a24 -- Sound::StreamedSource
+    Heap G_SourceHeap(0x30, -1);   // DAT_00667a44 -- Sound::Source
+    Heap G_Source3DHeap(0x64, -1); // DAT_00667a34 -- Sound::Source3D
+    Heap G_StreamedHeap(0x40, -1); // DAT_00667a24 -- Sound::StreamedSource
 
     // DAT_00667cbc — live Sound::Source instance count (ctor INC / dtor DEC; FUN_004284f0 warns if != 0).
     int G_AliveSoundSourceCount = 0;
@@ -309,7 +309,7 @@ namespace
     // (retail tests both everywhere).
     bool IsStreamHandle(void* Handle)
     {
-        return Handle != nullptr && Handle != reinterpret_cast<void*>(static_cast<intptr_t>(-1));
+        return Handle != nullptr && Handle != reinterpret_cast<void*>((intptr_t)(-1));
     }
 
     // Sound::StreamedSource (vtable 0x005ca05c), retail sizeof 0x40 (pool DAT_00667a24): a
@@ -441,7 +441,7 @@ namespace
     unsigned G_MixerRankedCount = 0;                    // DAT_00667cb8
 
     // Retail returns 0xfffffff9 ("no value") from the ISoundSource getters.
-    static const GENRESULT kGrNoValue = static_cast<GENRESULT>(0xfffffff9u);
+    static const GENRESULT kGrNoValue = (GENRESULT)0xfffffff9;
     // DAT_00667c58 / DAT_00667a20 (FUN_00429020 writes 0x7f7fffff).
     static const float kMixerNoScore = FLT_MAX;
     // DAT_005ca16c / DAT_005ca210 — the silence floor every dB path clamps to.
@@ -483,7 +483,7 @@ namespace
     unsigned FClientSoundArch::GetSourceType()
     {
         // LAB_0042add0.
-        return (Flags >> 16) & 0xfu;
+        return (Flags >> 16) & 0xf;
     }
 
     int FClientSoundArch::GetUseCount()
@@ -491,16 +491,16 @@ namespace
         // FUN_0042b910: own count when slot 12 is this, the link's slot 5 when linked, else the
         // signed word at +0x28.
         if (GetLinked() == this)
-            return static_cast<short>(UseCount);
+            return (short)UseCount;
         if (Linked != nullptr)
             return Linked->GetUseCount();
-        return static_cast<short>(UnlinkedUseCount);
+        return (short)UnlinkedUseCount;
     }
 
     int FClientSoundArch::GetAttenuation()
     {
         // LAB_0042ade0: signed byte.
-        return static_cast<signed char>(Flags & 0xffu);
+        return (signed char)(Flags & 0xff);
     }
 
     float FClientSoundArch::GetRangeMin()
@@ -518,13 +518,13 @@ namespace
     unsigned char FClientSoundArch::IsStreamer()
     {
         // LAB_0042ae10.
-        return static_cast<unsigned char>((Flags >> 26) & 1u);
+        return (unsigned char)((Flags >> 26) & 1);
     }
 
     unsigned char FClientSoundArch::Is2d()
     {
         // LAB_0042ae20.
-        return static_cast<unsigned char>((Flags >> 27) & 1u);
+        return (unsigned char)((Flags >> 27) & 1);
     }
 
     // LAB_0042bf10 — arch slot 11 is not a range but a *random pitch* offset: when flag
@@ -541,16 +541,16 @@ namespace
         }
         if ((Flags & kSoundArchRandomPitch) == 0)
             return 0.f;
-        int const PitchRange = static_cast<signed char>((Flags >> 8) & 0xffu);
+        int const PitchRange = (signed char)((Flags >> 8) & 0xff);
         if (PitchRange <= 0)
             return 0.f;
-        return static_cast<float>(rand() % (2 * PitchRange + 1) - PitchRange);
+        return (float)(rand() % (2 * PitchRange + 1) - PitchRange);
     }
 
     unsigned char FClientSoundArch::IsPitchBendable()
     {
         // LAB_0042ae30.
-        return static_cast<unsigned char>((Flags >> 24) & 1u);
+        return (unsigned char)((Flags >> 24) & 1);
     }
 
     // FUN_00429950 — extra attenuation from the current audio mode (DAT_00667cac). Flag 2 on
@@ -609,7 +609,7 @@ namespace
             break;
         }
         if (bDuck)
-            Base = Base + static_cast<double>(G_DuckCurrentDb); // _DAT_00667ca4
+            Base = Base + (double)G_DuckCurrentDb; // _DAT_00667ca4
         *OutBase = Base;
         *OutMode = ModeDb;
     }
@@ -619,7 +619,7 @@ namespace
     long FtolLow32(double Value)
     {
         if (Value >= -9223372036854775808.0 && Value < 9223372036854775808.0)
-            return static_cast<long>(static_cast<long long>(Value));
+            return (long)(long long)Value;
         return 0;
     }
 
@@ -633,7 +633,7 @@ namespace
     unsigned long DACOM_API FSoundSource::AddRef()
     {
         ++RefCount;
-        return static_cast<unsigned long>(RefCount);
+        return (unsigned long)RefCount;
     }
 
     unsigned long DACOM_API FSoundSource::Release()
@@ -646,7 +646,7 @@ namespace
         int const Remaining = RefCount;
         if (Remaining == 0)
             ScalarDeletingDestructor(1);
-        return static_cast<unsigned long>(Remaining);
+        return (unsigned long)Remaining;
     }
 
     // FUN_004298f0 -- slot 4. Retail's slot 4 calls slot 3 and then hands back this+0x14, the
@@ -655,7 +655,7 @@ namespace
     {
         if ((Flags & kSourceTickLatched) == 0)
             MarkStarted();
-        return static_cast<unsigned long>(StartTick);
+        return (unsigned long)StartTick;
     }
 
     // FUN_00429910 -- slot 5: the source has a node in DAT_00667c70.
@@ -673,7 +673,7 @@ namespace
 
     unsigned char DACOM_API FSoundSource::IsLooping()
     {
-        return static_cast<unsigned char>(Flags & 1u);
+        return (unsigned char)(Flags & 1);
     }
 
     // LAB_00429940 -- slot 8: the archetype's slot 0. No test of the archetype.
@@ -693,8 +693,8 @@ namespace
             return kGrNoValue;
         }
 
-        double const ArchAndSource = static_cast<double>(Arch->GetAttenuation()) +
-                                     static_cast<double>(AttenuationDb);
+        double const ArchAndSource = (double)Arch->GetAttenuation() +
+                                     (double)AttenuationDb;
         double Base = 0.0;
         double ModeDb = 0.0;
         SourceCategoryDb(this, &Base, &ModeDb);
@@ -702,10 +702,10 @@ namespace
         double const Total = ArchAndSource + (Base + ModeDb);
         if (Total > 0.0)
             *Out = 0.f;
-        else if (Total < static_cast<double>(kSilenceDb))
+        else if (Total < (double)kSilenceDb)
             *Out = kSilenceDb;
         else
-            *Out = static_cast<float>(Total);
+            *Out = (float)Total;
         return GR_OK;
     }
 
@@ -737,7 +737,7 @@ namespace
     {
         // Retail ftol returns low32 of int64 truncation; invalid conversions have low32 zero.
         *Out = Pan >= -0x1p63f && Pan < 0x1p63f
-            ? static_cast<long>(static_cast<long long>(Pan)) : 0;
+            ? (long)(long long)Pan : 0;
         return GR_OK;
     }
 
@@ -856,7 +856,7 @@ namespace
     // ftol() truncates toward zero.
     int Ftol(float Value)
     {
-        return static_cast<int>(Value);
+        return (int)Value;
     }
 
     // The cone gate every Source3D cone getter opens with: a cone is "set" when inner > 0 or
@@ -873,8 +873,8 @@ namespace
     {
         if (!HasCone())
             return kGrNoValue;
-        *Inside = static_cast<unsigned long>(Ftol(Spatial[9]));
-        *Outside = static_cast<unsigned long>(Ftol(Spatial[10]));
+        *Inside = (unsigned long)Ftol(Spatial[9]);
+        *Outside = (unsigned long)Ftol(Spatial[10]);
         return GR_OK;
     }
 
@@ -937,17 +937,17 @@ namespace
     // (RET 8).
     GENRESULT DACOM_API FSoundSource::GetEaxEnvironment(unsigned long* /*Out*/)
     {
-        return static_cast<GENRESULT>(-7);
+        return (GENRESULT)(-7);
     }
 
     GENRESULT DACOM_API FSoundSource::GetSoundMode(unsigned long* /*Out*/)
     {
-        return static_cast<GENRESULT>(-7);
+        return (GENRESULT)(-7);
     }
 
     GENRESULT DACOM_API FSoundSource::GetApplyMode(unsigned long* /*Out*/)
     {
-        return static_cast<GENRESULT>(-7);
+        return (GENRESULT)(-7);
     }
 
     // LAB_00429dc0 (RET 4) — slot 36: three dwords to +0x48. No test of the pointer.
@@ -994,7 +994,7 @@ namespace
         if ((Flags & kSourceTickLatched) != 0)
         {
             unsigned const Now = DALib::g_Sound->GetTickCountSlot();
-            StartTick = static_cast<int>(Now - static_cast<unsigned>(Offset));
+            StartTick = (int)(Now - (unsigned)Offset);
         }
         else
             StartTick = Offset;
@@ -1004,7 +1004,7 @@ namespace
     {
         if (DALib::g_Sound == nullptr)
             return;
-        PauseTick = static_cast<int>(DALib::g_Sound->GetTickCountSlot());
+        PauseTick = (int)DALib::g_Sound->GetTickCountSlot();
         DALib::g_Sound->StopInstanceBuffer(this);
     }
 
@@ -1015,8 +1015,8 @@ namespace
         if ((Flags & kSourceTickLatched) != 0)
         {
             unsigned const Now = DALib::g_Sound->GetTickCountSlot();
-            StartTick = static_cast<int>(static_cast<unsigned>(StartTick) +
-                Now - static_cast<unsigned>(PauseTick));
+            StartTick = (int)((unsigned)StartTick +
+                Now - (unsigned)PauseTick);
         }
         DALib::g_Sound->PlayInstanceBuffer(this);
         PauseTick = 0;
@@ -1129,13 +1129,13 @@ namespace
     // 10 * log10. The result stays on the FPU for the caller, so it is returned as a double.
     double DbBlend(float FromDb, float ToDb, float Dt, double Remaining)
     {
-        double const K = static_cast<double>(0.230258509516716f); // DAT_005c9cf4
-        double const From = exp(static_cast<double>(FromDb) * K);
-        double const To = exp(static_cast<double>(ToDb) * K);
+        double const K = (double)0.230258509516716f; // DAT_005c9cf4
+        double const From = exp((double)FromDb * K);
+        double const To = exp((double)ToDb * K);
         double const Value =
-            (To - From) * (static_cast<double>(Dt) / (Remaining + static_cast<double>(Dt))) + From;
-        if (!(Value > static_cast<double>(2.5118898627773945e-10f)))
-            return static_cast<double>(kSilenceDb);
+            (To - From) * ((double)Dt / (Remaining + (double)Dt)) + From;
+        if (!(Value > (double)(2.5118898627773945e-10f)))
+            return (double)kSilenceDb;
         return log10(Value) * 10.0;
     }
 
@@ -1166,10 +1166,10 @@ namespace
             Pitch = -100.f;
         else if (Pitch > 100.f)
             Pitch = 100.f;
-        double const Adjusted = static_cast<double>(Result) /
-            pow(2.0, static_cast<double>(Pitch) * static_cast<double>(0.01f));
+        double const Adjusted = (double)Result /
+            pow(2.0, (double)Pitch * (double)0.01f);
         // Retail ftol returns the low dword of a signed 64-bit truncation.
-        Result = static_cast<unsigned long>(FtolLow32(Adjusted));
+        Result = (unsigned long)FtolLow32(Adjusted);
         return Result;
     }
 
@@ -1193,7 +1193,7 @@ namespace
 
         unsigned const Now = DALib::g_Sound->GetTickCountSlot();
         unsigned const Duration = GetDurationMs();
-        unsigned const End = static_cast<unsigned>(StartTick) + Duration;
+        unsigned const End = (unsigned)StartTick + Duration;
         return End < Now ? 1u : 0u;
     }
 
@@ -1207,10 +1207,10 @@ namespace
         if ((Flags & kSourcePlayed) != 0 && (Flags & kSourceTickLatched) == 0)
         {
             unsigned const Now = DALib::g_Sound->GetTickCountSlot();
-            StartTick = static_cast<int>(Now - static_cast<unsigned>(StartTick));
-            Flags = static_cast<unsigned char>(Flags | kSourceTickLatched);
+            StartTick = (int)(Now - (unsigned)StartTick);
+            Flags = (unsigned char)(Flags | kSourceTickLatched);
         }
-        Flags = static_cast<unsigned char>(Flags | kSourceStarted);
+        Flags = (unsigned char)(Flags | kSourceStarted);
         return 0;
     }
 
@@ -1221,7 +1221,7 @@ namespace
             int const ArchDb = Arch->GetAttenuation();
             float SourceDb = AttenuationDb;
             // Retail rounds this sum to float, but keeps the following category sum in x87.
-            const float CombinedDb = static_cast<float>(static_cast<double>(ArchDb) + SourceDb);
+            const float CombinedDb = (float)((double)ArchDb + SourceDb);
             float Base = 0.f;
             float ModeDb = 0.f;
             bool bDuck = false;
@@ -1296,7 +1296,7 @@ namespace
         if (GetMinDistance(&MinRange) != GR_OK)
             MinRange = 1.f;
         unsigned Bits = BitCast<unsigned>(DistSq);
-        Bits = 0x5f3759dfu - ((Bits >> 1) | (Bits & 0x80000000u));
+        Bits = 0x5f3759df - ((Bits >> 1) | (Bits & 0x80000000));
         float Guess = BitCast<float>(Bits);
         float const Half = 0.5f;
         float const ThreeHalves = 1.5f;
@@ -1338,12 +1338,12 @@ namespace
         float const SourceDb = AttenuationDb;
         if (Arch == nullptr)
             return;
-        double const ArchDb = static_cast<double>(Arch->GetAttenuation());
+        double const ArchDb = (double)Arch->GetAttenuation();
         double Base = 0.0;
         double ModeDb = 0.0;
         SourceCategoryDb(this, &Base, &ModeDb);
-        double const Sum = ((Base + ModeDb) + ArchDb) + static_cast<double>(SourceDb);
-        float const Hundredths = static_cast<float>(Sum * 100.0);
+        double const Sum = ((Base + ModeDb) + ArchDb) + (double)SourceDb;
+        float const Hundredths = (float)(Sum * 100.0);
         long Volume = 0;
         if (Hundredths < -9600.f)
             Volume = -9999;
@@ -1370,13 +1370,13 @@ namespace
         if (!(FadeTime < 0.f))
         {
             double const NewFade =
-                static_cast<double>(FadeTime) - static_cast<double>(DeltaSeconds);
-            FadeTime = static_cast<float>(NewFade);
+                (double)FadeTime - (double)DeltaSeconds;
+            FadeTime = (float)NewFade;
             double Result = 0.0;
             if (!(NewFade > 0.0))
             {
                 FadeTime = -1.f;
-                Result = static_cast<double>(ToDb);
+                Result = (double)ToDb;
             }
             else
             {
@@ -1387,7 +1387,7 @@ namespace
             else if (Result > 0.0)
                 AttenuationDb = 0.f;
             else
-                AttenuationDb = static_cast<float>(Result);
+                AttenuationDb = (float)Result;
         }
         ApplyVolume();
         return 1;
@@ -1448,7 +1448,7 @@ namespace
     // larger -- the distances compared signed -- and loop on the other.
     void MixerIntroSort(FSoundSource** First, FSoundSource** Last)
     {
-        int Count = static_cast<int>(Last - First);
+        int Count = (int)(Last - First);
         while (Count > 16)
         {
             FSoundSource* const A = *First;
@@ -1506,7 +1506,7 @@ namespace
                 MixerIntroSort(Mid, Last);
                 Last = Mid;
             }
-            Count = static_cast<int>(Last - First);
+            Count = (int)(Last - First);
         }
     }
 
@@ -1655,9 +1655,9 @@ namespace
         this->Arch = Linked;
         if (Linked == nullptr)
             return 0;
-        Type = static_cast<int>(Linked->GetSourceType()); // slot 2
+        Type = (int)Linked->GetSourceType(); // slot 2
         StartTick = Extra;
-        Flags = static_cast<unsigned char>(Flags & ~(kSourceStarted | kSourceTickLatched));
+        Flags = (unsigned char)(Flags & ~(kSourceStarted | kSourceTickLatched));
         // Flag 4 (SoundManager-played) first needs DALib::g_Sound and the archetype's slot 3;
         // either failing answers false before anything is linked.
         if ((Flags & kSourcePlayed) != 0)
@@ -1678,7 +1678,7 @@ namespace
     // three bits kept, +0x28 = DAT_00667c58 (FLT_MAX), then DAT_00667cbc counts it.
     FSoundSource::FSoundSource(unsigned char bBit2, unsigned char OldFlags)
         : Type(0), PauseTick(0),
-          Flags(static_cast<unsigned char>((OldFlags & 0xe0u) | ((bBit2 & 1u) << 2))),
+          Flags((unsigned char)((OldFlags & 0xe0u) | ((bBit2 & 1u) << 2))),
           Pitch(0.f), StartTick(0), Arch(nullptr), AttenuationDb(0.f), Pan(0.f), RefCount(1),
           MixerScale(kMixerNoScore), ListNode(nullptr)
     {
@@ -1715,11 +1715,11 @@ namespace
     // other size from malloc (the 0x50 CliThrusterSound and the 0x68 engine emitter).
     void* SoundSourceAlloc(unsigned Size)
     {
-        if (Size == 0x30u)
+        if (Size == 0x30)
             return G_SourceHeap.Malloc();
-        if (Size == 0x40u)
+        if (Size == 0x40)
             return G_StreamedHeap.Malloc();
-        if (Size == 0x64u)
+        if (Size == 0x64)
             return G_Source3DHeap.Malloc();
         return malloc(Size);
     }
@@ -1728,17 +1728,17 @@ namespace
     // that size, free() for any other.
     void SoundSourceFree(void* Ptr, unsigned Size)
     {
-        if (Size == 0x30u)
+        if (Size == 0x30)
         {
             G_SourceHeap.Free(Ptr);
             return;
         }
-        if (Size == 0x40u)
+        if (Size == 0x40)
         {
             G_StreamedHeap.Free(Ptr);
             return;
         }
-        if (Size == 0x64u)
+        if (Size == 0x64)
         {
             G_Source3DHeap.Free(Ptr);
             return;
@@ -1910,7 +1910,7 @@ namespace
                   "was started",
                   kSoundCpp, 0x8bf, Arch->GetFileName());
         }
-        Flags = static_cast<unsigned char>(((Flags ^ bLooping) & 1u) ^ Flags);
+        Flags = (unsigned char)(((Flags ^ bLooping) & 1u) ^ Flags);
     }
 
     // LAB_0042a0a0 -- slot 40: faded out -- +0x3c set and the +0x1c dB at or below the +0x34
@@ -1944,7 +1944,7 @@ namespace
         Desc.shareMode = FILE_SHARE_READ;
         Desc.creation = OPEN_EXISTING;
         Desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        Desc.findHandle = 0xffffffffu;
+        Desc.findHandle = 0xffffffff;
 
         return Factory->CreateInstance(reinterpret_cast<AGGDESC*>(&Desc), OutFs);
     }
@@ -1985,18 +1985,18 @@ namespace
             if (UseCount != 0)
                 --UseCount;
             // Signed compare; no test of DALib::g_Sound.
-            if (static_cast<short>(UseCount) <= 0 && SmArchId != -1)
+            if ((short)UseCount <= 0 && SmArchId != -1)
             {
                 DALib::g_Sound->DestroyArchetype(SmArchId);
                 SmArchId = -1;
             }
-            return static_cast<short>(UseCount);
+            return (short)UseCount;
         }
         if (Linked != nullptr)
             return Linked->Release();
         if (UnlinkedUseCount != 0)
             --UnlinkedUseCount;
-        return static_cast<short>(UnlinkedUseCount);
+        return (short)UnlinkedUseCount;
     }
 
     // The field copy both arms of FUN_0042bc70 share: +0x04 .. +0x14 as dwords, the +0x18 flag word bit-field by
@@ -2017,7 +2017,7 @@ namespace
         SmArchId = Src->SmArchId;
         RangeMin = Src->RangeMin;
         RangeMax = Src->RangeMax;
-        Flags = (Src->Flags & 0x3fffffffu) | (Flags & 0xc0000000u);
+        Flags = (Src->Flags & 0x3fffffff) | (Flags & 0xc0000000);
         Lod[0] = Src->Lod[0];
         Lod[1] = Src->Lod[1];
         Linked = Src->Linked;
@@ -2126,8 +2126,8 @@ namespace
         }
         if (Reader.is_value("attenuation"))
         {
-            int const Atten = static_cast<int>(Reader.get_value_float(0));
-            Flags = (Flags & 0xffffff00u) | (static_cast<unsigned>(Atten) & 0xffu);
+            int const Atten = (int)Reader.get_value_float(0);
+            Flags = (Flags & 0xffffff00) | ((unsigned)Atten & 0xff);
             return true;
         }
         if (Reader.is_value("range"))
@@ -2145,9 +2145,9 @@ namespace
             // No test of the value pointer.
             char const* Value = Reader.get_value_string();
             if (_stricmp("space", Value) == 0)
-                Flags = (Flags & 0xff1fffffu) | kSoundArchPersistSpace;
+                Flags = (Flags & 0xff1fffff) | kSoundArchPersistSpace;
             else if (_stricmp("gameflow", Value) == 0)
-                Flags = (Flags & 0xff2fffffu) | kSoundArchPersistGameflow;
+                Flags = (Flags & 0xff2fffff) | kSoundArchPersistGameflow;
             else
                 FDUMP(kFdumpWarning, "%s(%d) : *** WARNING: unknown 'persistent' value %s.\n",
                       kSoundArchCpp, 0x2fd, Value);
@@ -2188,8 +2188,8 @@ namespace
             // Retail also reads the curve's random-pitch range and stores it in the
             // Flags byte at bits 8-15 (consumed by GetRandomPitch as `Flags >> 8`).
             float const Pitch = Reader.get_value_float(0);
-            unsigned char const PitchByte = static_cast<unsigned char>(static_cast<int>(Pitch));
-            Flags = (Flags & 0xffff00ffu) | (static_cast<unsigned>(PitchByte) << 8);
+            unsigned char const PitchByte = (unsigned char)(int)Pitch;
+            Flags = (Flags & 0xffff00ff) | ((unsigned)PitchByte << 8);
             return true;
         }
         // "lod1" fills both lod slots, "lod2" only the second.
@@ -2263,7 +2263,7 @@ namespace
 
         unsigned PlayKey[6];
         PlayKey[0] = 0;
-        PlayKey[1] = 4u | (Flags & 1u);
+        PlayKey[1] = 4u | (Flags & 1);
         PlayKey[2] = 0;
         PlayKey[3] = 0;
         PlayKey[4] = 0;
@@ -2306,7 +2306,7 @@ namespace
             Teardown();
             void* const Self = this;
             if ((bDelete & 1) != 0)
-                SoundSourceFree(Self, 0x68u);
+                SoundSourceFree(Self, 0x68);
             return Self;
         }
 
@@ -2334,8 +2334,8 @@ namespace
         // LAB_0052f430 -- slot 15.
         GENRESULT DACOM_API GetConeAngles(unsigned long* Inside, unsigned long* Outside) override
         {
-            *Inside = static_cast<unsigned long>(Ftol(ThrusterEquipConsts::INSIDE_CONE_ANGLE));
-            *Outside = static_cast<unsigned long>(Ftol(ThrusterEquipConsts::OUTSIDE_CONE_ANGLE));
+            *Inside = (unsigned long)Ftol(ThrusterEquipConsts::INSIDE_CONE_ANGLE);
+            *Outside = (unsigned long)Ftol(ThrusterEquipConsts::OUTSIDE_CONE_ANGLE);
             return GR_OK;
         }
         // LAB_0052f460 -- slot 16: the third column of the ship's rotation.
@@ -2370,7 +2370,7 @@ namespace
             Teardown();
             void* const Self = this;
             if ((bDelete & 1) != 0)
-                SoundSourceFree(Self, 0x50u);
+                SoundSourceFree(Self, 0x50);
             return Self;
         }
 
@@ -2428,7 +2428,7 @@ namespace
 
 ISoundSource* CreateClientThrusterSound(FClientEquippedObj* Ship)
 {
-    void* const Block = SoundSourceAlloc(0x50u);
+    void* const Block = SoundSourceAlloc(0x50);
     if (Block == nullptr)
         return nullptr;
 
@@ -2454,7 +2454,7 @@ ISoundSource* CreateClientThrusterSound(FClientEquippedObj* Ship)
     }
 
     // Looping.
-    Self->Flags = static_cast<unsigned char>(Self->Flags | 1u);
+    Self->Flags = (unsigned char)(Self->Flags | 1u);
     return Self;
 }
 
@@ -2596,24 +2596,24 @@ int LoadClientSoundArchIni(char const* FullPath, bool bForce)
                 // The attenuation (signed low byte of +0x18) clamped to [-96 (DAT_005ca16c), 0];
                 // an unordered compare keeps the value.
                 double const Atten =
-                    static_cast<double>(static_cast<signed char>(Scratch.Flags & 0xffu));
+                    (double)(signed char)(Scratch.Flags & 0xff);
                 float Clamped;
                 if (Atten > 0.0)
                     Clamped = 0.0f;
                 else if (Atten < -96.0)
                     Clamped = -96.0f;
                 else
-                    Clamped = static_cast<float>(Atten);
-                if (!(static_cast<double>(Clamped) == Atten))
+                    Clamped = (float)Atten;
+                if (!((double)Clamped == Atten))
                 {
                     FDUMP(kFdumpWarning,
                           "%s(%d) : *** WARNING: sound \"%s\" has attenuation out of valid range "
                           "(0, -96)\n",
                           kSoundArchCpp, 0x1c9, TextOrEmpty(Scratch.File));
                 }
-                int const ClampedInt = static_cast<int>(Clamped);
-                Scratch.Flags = (Scratch.Flags & 0xffffff00u) |
-                                (static_cast<unsigned>(ClampedInt) & 0xffu);
+                int const ClampedInt = (int)Clamped;
+                Scratch.Flags = (Scratch.Flags & 0xffffff00) |
+                                ((unsigned)ClampedInt & 0xff);
 
                 if (Scratch.RangeMin < 0.0f)
                 {
@@ -2635,7 +2635,7 @@ int LoadClientSoundArchIni(char const* FullPath, bool bForce)
         }
     }
 
-    return static_cast<int>(G_SoundArchs.size() - OldCount);
+    return (int)(G_SoundArchs.size() - OldCount);
 }
 
 Archetype::ISound* LookupClientSoundArch(ID_String const* Id)
@@ -2660,7 +2660,7 @@ void PreloadClientSoundArchesByCategory(unsigned Mask)
     for (; It != G_SoundArchs.end(); ++It)
     {
         FClientSoundArch* const Arch = It->second;
-        if ((((Arch->Flags >> 20) & Mask) & 0xfu) == 0)
+        if ((((Arch->Flags >> 20) & Mask) & 0xf) == 0)
             continue;
         if (Arch->GetSmArchId() == -1)
             Arch->Acquire();
@@ -2674,7 +2674,7 @@ void UnloadClientSoundArchesByCategory(unsigned Mask)
     for (; It != G_SoundArchs.end(); ++It)
     {
         FClientSoundArch* const Arch = It->second;
-        if ((((Arch->Flags >> 20) & Mask) & 0xfu) == 0)
+        if ((((Arch->Flags >> 20) & Mask) & 0xf) == 0)
             continue;
         if (Arch->GetSmArchId() == -1)
             Arch->Release();
@@ -2714,7 +2714,7 @@ unsigned char ReleaseClientSoundArch(Archetype::ISound* Arch)
     // Archetype slot 4. Port-side null test.
     if (Arch == nullptr)
         return 0;
-    return static_cast<unsigned char>(Arch->Release());
+    return (unsigned char)Arch->Release();
 }
 
 unsigned char PreloadClientSoundArch(ID_String const* Id)
@@ -2742,7 +2742,7 @@ void UnloadClientSoundArch(ID_String const* Id)
 ISoundSource* CreateClientSoundSource3D()
 {
     // LAB_00503420: FUN_00428f80(0x64), then FUN_00428790.
-    void* const Block = SoundSourceAlloc(0x64u);
+    void* const Block = SoundSourceAlloc(0x64);
     if (Block == nullptr)
         return nullptr;
     return static_cast<ISoundSource*>(new (Block) FSpatialSource(BlockFlagByte(Block)));
@@ -2751,7 +2751,7 @@ ISoundSource* CreateClientSoundSource3D()
 ISoundSource* CreateClientSoundSource()
 {
     // LAB_00513460: FUN_00428f80(0x30), then FUN_00429040(1).
-    void* const Block = SoundSourceAlloc(0x30u);
+    void* const Block = SoundSourceAlloc(0x30);
     if (Block == nullptr)
         return nullptr;
     return static_cast<ISoundSource*>(new (Block) FSoundSource(1, BlockFlagByte(Block)));
@@ -2761,7 +2761,7 @@ ISoundSource* CreateClientEquipSoundEmitter(Archetype::ISound* Arch)
 {
     // The caller's FUN_00428f80(0x68) (malloc) with its null test. Every caller passes a found
     // archetype.
-    void* const Block = SoundSourceAlloc(0x68u);
+    void* const Block = SoundSourceAlloc(0x68);
     if (Block == nullptr)
         return nullptr;
     FEquipSoundEmitter* const Emitter = new (Block)
@@ -2788,12 +2788,12 @@ unsigned char PlayClientSoundArch(Archetype::ISound* Arch, unsigned* PlayKey, IS
     unsigned char const* const KeyFlags =
         PlayKey != nullptr ? reinterpret_cast<unsigned char const*>(&PlayKey[1]) : nullptr;
     FSoundSource* Source = nullptr;
-    if (SoundArch->IsStreamer() != 0 || (KeyFlags != nullptr && (*KeyFlags & 4u) != 0))
+    if (SoundArch->IsStreamer() != 0 || (KeyFlags != nullptr && (*KeyFlags & 4) != 0))
     {
         void* const Block = G_StreamedHeap.Malloc();
         Source = new (Block) FStreamedSource(BlockFlagByte(Block));
     }
-    else if (KeyFlags != nullptr && (*KeyFlags & 2u) != 0)
+    else if (KeyFlags != nullptr && (*KeyFlags & 2) != 0)
     {
         void* const Block = G_Source3DHeap.Malloc();
         Source = new (Block) FSpatialSource(BlockFlagByte(Block));
@@ -2809,15 +2809,15 @@ unsigned char PlayClientSoundArch(Archetype::ISound* Arch, unsigned* PlayKey, IS
     if (PlayKey != nullptr)
     {
         unsigned char Bits = Source->Flags;
-        Bits = static_cast<unsigned char>((((*KeyFlags >> 2) ^ Bits) & 2u) ^ Bits);
-        Bits = static_cast<unsigned char>(((*KeyFlags ^ Bits) & 1u) ^ Bits);
+        Bits = (unsigned char)((((*KeyFlags >> 2) ^ Bits) & 2u) ^ Bits);
+        Bits = (unsigned char)(((*KeyFlags ^ Bits) & 1u) ^ Bits);
         Source->Flags = Bits;
         BitCopy(Source->AttenuationDb, PlayKey[5]);
         Source->SetPosition(&PlayKey[2]);
     }
     Source->Pitch = SoundArch->GetRandomPitch();
 
-    int const Extra = PlayKey != nullptr ? static_cast<int>(PlayKey[0]) : 0;
+    int const Extra = PlayKey != nullptr ? (int)PlayKey[0] : 0;
     unsigned char bOk = 0;
     if (bAltStart == 0)
         bOk = Source->Start(SoundArch, Extra);
@@ -2955,9 +2955,9 @@ namespace
         float DownTime = 0.f;
         GetClientDuckingConfig(&DownBy, &DownTime, nullptr);
         float Target = TargetDb;
-        if (static_cast<double>(TargetDb) > 100000000.0)
+        if ((double)TargetDb > 100000000.0)
             Target = DownBy;
-        if (static_cast<double>(Rate) > 100000000.0)
+        if ((double)Rate > 100000000.0)
         {
             Source->FadeTime = DownTime;
             Source->FadeTargetDb = Target;
@@ -2966,7 +2966,7 @@ namespace
         float Current = 0.f;
         Source->GetAttenuation(&Current);
         Source->FadeTargetDb = Target;
-        Source->FadeTime = static_cast<float>(fabs((Target - Current) / Rate));
+        Source->FadeTime = (float)fabs((Target - Current) / Rate);
     }
 }
 
@@ -3077,8 +3077,8 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
     // is re-read from the stored float.
     if (!(G_DuckTimer < 0.f))
     {
-        double const NewTimer = static_cast<double>(G_DuckTimer) - static_cast<double>(DeltaSeconds);
-        G_DuckTimer = static_cast<float>(NewTimer);
+        double const NewTimer = (double)G_DuckTimer - (double)DeltaSeconds;
+        G_DuckTimer = (float)NewTimer;
         if (!(NewTimer > 0.0))
         {
             G_DuckTimer = -1.f;
@@ -3086,9 +3086,9 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
         }
         else
         {
-            G_DuckCurrentDb = static_cast<float>(DbBlend(G_DuckCurrentDb, G_DuckTargetDb,
+            G_DuckCurrentDb = (float)DbBlend(G_DuckCurrentDb, G_DuckTargetDb,
                                                          DeltaSeconds,
-                                                         static_cast<double>(G_DuckTimer)));
+                                                         (double)G_DuckTimer);
         }
     }
 
@@ -3124,10 +3124,10 @@ void TickClientSoundMixer(ICamera* Camera, float DeltaSeconds)
     unsigned MaxVoices = kMixerMaxEntries;
     if (GetGameOption(kGameOptAudioGroup) != 0)
     {
-        unsigned const Submitted = static_cast<unsigned>(GetMaxSubmittedSounds());
+        unsigned const Submitted = (unsigned)GetMaxSubmittedSounds();
         if (Submitted >= kMixerMaxEntries)
             MaxVoices = kMixerMaxEntries;
-        else if (static_cast<int>(Submitted) < 8)
+        else if ((int)Submitted < 8)
             MaxVoices = 8;
         else
             MaxVoices = Submitted;
@@ -3254,7 +3254,7 @@ static float LinearToOptionDb(float Linear)
     if (!(Linear > 0.0012886f)) // DAT_005ca168
         return -96.f;           // DAT_005ca16c
     // DAT_005ca160 = 10 / ln 2.
-    return static_cast<float>(log(static_cast<double>(Linear)) * 14.426950454711914);
+    return (float)(log((double)Linear) * 14.426950454711914);
 }
 
 void SetClientAudioMusicVolume(float Linear)
@@ -3351,8 +3351,8 @@ bool ClientSoundFadeDb(float FromDb, float ToDb, float Dt, float* Remaining, flo
         return false;
 
     // Stored as a float, the x87 value kept for the test.
-    double const NewRemaining = static_cast<double>(*Remaining) - static_cast<double>(Dt);
-    *Remaining = static_cast<float>(NewRemaining);
+    double const NewRemaining = (double)(*Remaining) - (double)Dt;
+    *Remaining = (float)NewRemaining;
     if (!(NewRemaining > 0.0))
     {
         *Remaining = -1.0f;
@@ -3360,19 +3360,19 @@ bool ClientSoundFadeDb(float FromDb, float ToDb, float Dt, float* Remaining, flo
         return true;
     }
 
-    double const K = static_cast<double>(0.230258509516716f); // DAT_005c9cf4 (float)
-    double const From = exp(static_cast<double>(FromDb) * K);
-    double const To = exp(static_cast<double>(ToDb) * K);
+    double const K = (double)0.230258509516716f; // DAT_005c9cf4 (float)
+    double const From = exp((double)FromDb * K);
+    double const To = exp((double)ToDb * K);
     double const Linear =
-        From + (To - From) * (static_cast<double>(Dt) / (NewRemaining + static_cast<double>(Dt)));
+        From + (To - From) * ((double)Dt / (NewRemaining + (double)Dt));
 
     // DAT_005c9cf0 (float 10^-9.6); NaN takes -96 too.
-    if (!(Linear > static_cast<double>(2.5118898627773945e-10f)))
+    if (!(Linear > (double)(2.5118898627773945e-10f)))
     {
         *OutDb = -96.0f;
         return true;
     }
     // DAT_005c9ce8 (double 10.0).
-    *OutDb = static_cast<float>(log10(Linear) * 10.0);
+    *OutDb = (float)(log10(Linear) * 10.0);
     return true;
 }

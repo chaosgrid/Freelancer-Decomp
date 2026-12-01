@@ -203,7 +203,7 @@ void TickClientFrame(double DeltaSeconds)
     Win3DUpdateAll(DeltaSeconds);
 
     // IServer slot 11 Update and slot 12 ElapseTime, both inside TickLocalServer.
-    TickLocalServer(static_cast<float>(DeltaSeconds));
+    TickLocalServer((float)DeltaSeconds);
 
     // NextState 0 = stay; CurrentState is DAT_0067ecac as last read.
     int NextState = 0;
@@ -230,7 +230,7 @@ void TickClientFrame(double DeltaSeconds)
             }
             else
             {
-                NextState = CurrentState->Update(static_cast<float>(DeltaSeconds));
+                NextState = CurrentState->Update((float)DeltaSeconds);
                 CurrentState = g_client.current_state;
             }
         }

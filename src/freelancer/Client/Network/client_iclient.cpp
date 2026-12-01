@@ -173,7 +173,7 @@ void IClientImpl::SendServerSetEquipment(unsigned int /*ClientId*/, const EquipD
 // reads only the EquipDesc.
 void IClientImpl::SendServerSetAddItem(unsigned int /*ClientId*/, int AddResult, const EquipDesc& Item)
 {
-    AddPlayerEquipRetail(static_cast<unsigned char>(AddResult), &Item);
+    AddPlayerEquipRetail((unsigned char)AddResult, &Item);
 }
 
 // LAB_00437600 (RET 0x10): FUN_004c4320(RemoveResult, ItemId, Count) -- ch2 0x2f SETREMOVEITEM.
@@ -181,7 +181,7 @@ void IClientImpl::SendServerSetAddItem(unsigned int /*ClientId*/, int AddResult,
 void IClientImpl::SendServerSetRemoveItem(unsigned int /*ClientId*/, int RemoveResult, unsigned short ItemId,
                                           int Count)
 {
-    RemovePlayerEquipRetail(static_cast<unsigned char>(RemoveResult), ItemId, Count);
+    RemovePlayerEquipRetail((unsigned char)RemoveResult, ItemId, Count);
 }
 
 // LAB_00437620 (RET 0xc): LocationController FUN_0043a5a0(BaseId, RoomId) -- ch2 0x0d
@@ -203,7 +203,7 @@ void IClientImpl::SendServerGFUpdateChar(unsigned int /*ClientId*/, const unsign
                                          unsigned int Size)
 {
     MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, static_cast<int>(Size));
+    Buffer.use_read_buffer(Data, (int)Size);
     CharacterProperties Properties;
     Properties.unmarshal(&Buffer);
     UpsertClientLocationRoomCharacter(Properties);
@@ -221,7 +221,7 @@ void IClientImpl::SendServerGFScriptBehavior(unsigned int /*ClientId*/, const un
                                              unsigned int Size)
 {
     MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, static_cast<int>(Size));
+    Buffer.use_read_buffer(Data, (int)Size);
     ScriptBehavior Behavior;
     Behavior.unmarshal(&Buffer);
     UpsertClientLocationRoomScriptBehavior(Behavior);
@@ -248,7 +248,7 @@ void IClientImpl::SendServerGFUpdateAmbientScript(unsigned int /*ClientId*/, con
                                                   unsigned int Size)
 {
     MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, static_cast<int>(Size));
+    Buffer.use_read_buffer(Data, (int)Size);
     AmbientScriptProperties Properties;
     Properties.unmarshal(&Buffer);
     UpsertClientLocationRoomAmbientScript(Properties);
@@ -283,7 +283,7 @@ void IClientImpl::SendServerGFUpdateMissionComputer(unsigned int /*ClientId*/, c
                                                     unsigned int Size)
 {
     MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, static_cast<int>(Size));
+    Buffer.use_read_buffer(Data, (int)Size);
     MissionVendorProperties Properties;
     Properties.unmarshal(&Buffer);
     UpsertClientLocationBaseMissionOffer(Properties);
@@ -301,7 +301,7 @@ void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*ClientId*/,
                                                       unsigned int Size)
 {
     MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, static_cast<int>(Size));
+    Buffer.use_read_buffer(Data, (int)Size);
     MissionVendorAcceptance Acceptance;
     Acceptance.unmarshal(&Buffer);
     NnMissionVendor::OnAcceptResult(Acceptance);
@@ -310,7 +310,7 @@ void IClientImpl::SendServerGFMissionVendorAcceptance(unsigned int /*ClientId*/,
 // LAB_00437a40 (RET 8): DAT_00672038 = Reason -- ch2 0x5a GFMISSIONVENDORWHYEMPTY.
 void IClientImpl::SendServerGFMissionVendorWhyEmpty(unsigned int /*ClientId*/, unsigned int Reason)
 {
-    G_MissionVendorNoMissionsReason = static_cast<int>(Reason);
+    G_MissionVendorNoMissionsReason = (int)Reason;
 }
 
 // LAB_00437a50 (RET 0xc): LocationController FUN_0043a750(BaseId, Key) -- ch2 0x14
@@ -327,7 +327,7 @@ void IClientImpl::SendServerGFUpdateNewsBroadcast(unsigned int /*ClientId*/, con
                                                   unsigned int Size)
 {
     MarshalBuffer Buffer;
-    Buffer.use_read_buffer(Data, static_cast<int>(Size));
+    Buffer.use_read_buffer(Data, (int)Size);
     NewsBroadcastProperties Properties;
     Properties.unmarshal(&Buffer);
     UpsertClientLocationBaseNews(Properties);
@@ -369,7 +369,7 @@ void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const Serve
     }
     // Retail quirk: Vibe::GetRank writes into the stack slot that held the Info pointer, so the
     // rank's initial value (kept when GetRank leaves it alone) is the pointer's own bits.
-    unsigned Rank = static_cast<unsigned>(reinterpret_cast<uintptr_t>(&Info));
+    unsigned Rank = (unsigned)reinterpret_cast<uintptr_t>(&Info);
     Reputation::Vibe::GetRank(Info.vibeHandle, Rank);
     Reputation::Vibe::Set(Info.vibeHandle, Info.affiliation, Rank, Info.relationCount,
                           Info.relations, Info.nameA, Info.nameB, DisplayName);
@@ -387,7 +387,7 @@ void IClientImpl::SendServerAdjustAttitude(unsigned int /*ClientId*/, const Payl
 // LAB_005a5ba0 (RET 8) -- ch2 0x45 SET_MISSION_MESSAGE: FUN_004b9c60.
 void IClientImpl::SendServerSetMissionMessage(const unsigned int& /*ClientId*/, const SetMissionMessageInfo& Message)
 {
-    StoryStarOnMissionMessage(&Message.text, static_cast<int>(Message.type));
+    StoryStarOnMissionMessage(&Message.text, (int)Message.type);
 }
 
 // FUN_005a5b60 (RET 8) -- ch2 0x34 REPLACEMISSIONOBJECTIVE, body in best_path.cpp.
@@ -429,7 +429,7 @@ void IClientImpl::SendServerMarkObj(const unsigned int& /*ClientId*/, unsigned i
         }
     }
     static_cast<FClientSimpleGameobj*>(Found)->SetWatchListed(
-        static_cast<int>(GetPlayerConnectionId()), MarkType);
+        (int)GetPlayerConnectionId(), MarkType);
 }
 
 // LAB_005a5f20 (RET 8) -- ch2 0x47 CFGINTERFACENOTIFICATION: "target_window" sets
@@ -454,25 +454,25 @@ void IClientImpl::SendServerCfgInterfaceNotification(const unsigned int& /*Clien
 // LAB_005a5f70 (RET 8): FUN_004c4cf0(Cash, 0) -- ch2 0x30 SETCASH.
 void IClientImpl::SendServerSetCash(const unsigned int& /*ClientId*/, int Cash)
 {
-    SetPlayerCreditsRetail(static_cast<unsigned>(Cash), 0);
+    SetPlayerCreditsRetail((unsigned)Cash, 0);
 }
 
 // LAB_005a5f90 (RET 8): FUN_004c4d70(NumKills) -- ch2 0x3e SETNUMKILLS.
 void IClientImpl::SendServerSetNumKills(const unsigned int& /*ClientId*/, int NumKills)
 {
-    SetPlayerNumKillsRetail(static_cast<unsigned>(NumKills));
+    SetPlayerNumKillsRetail((unsigned)NumKills);
 }
 
 // LAB_005a5fa0 (RET 8): FUN_004c4d80(NumSuccesses) -- ch2 0x3f SETMISSIONSUCCESSES.
 void IClientImpl::SendServerSetMissionSuccesses(const unsigned int& /*ClientId*/, int NumSuccesses)
 {
-    SetPlayerMissionSuccessesRetail(static_cast<unsigned>(NumSuccesses));
+    SetPlayerMissionSuccessesRetail((unsigned)NumSuccesses);
 }
 
 // LAB_005a5fb0 (RET 8): FUN_004c4d90(NumFailures) -- ch2 0x40 SETMISSIONFAILURES.
 void IClientImpl::SendServerSetMissionFailures(const unsigned int& /*ClientId*/, int NumFailures)
 {
-    SetPlayerMissionFailuresRetail(static_cast<unsigned>(NumFailures));
+    SetPlayerMissionFailuresRetail((unsigned)NumFailures);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -487,7 +487,7 @@ void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*ClientId*/, 
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
     Vector const Where = {0.0f, 0.35f, -1.4f};
     G_NnTrade->SetPosition(&Where);
-    G_NnTrade->Flags = static_cast<unsigned char>(G_NnTrade->Flags | kWin3DActive | kWin3DVisible);
+    G_NnTrade->Flags = (unsigned char)(G_NnTrade->Flags | kWin3DActive | kWin3DVisible);
     G_NnTrade->SetTarget(ShipId); // FUN_004c2510
     ChatGroupTradeRequestRemoved(ShipId); // FUN_0046b520
 }
@@ -524,11 +524,11 @@ void IClientImpl::SendCommonPlayerTradeAcceptTrade(unsigned int /*ClientId*/, un
     }
     if (ShipId != GetPlayerCharacterId())
     {
-        G_NnTrade->SetTargetAccepted(static_cast<unsigned char>(bAccepted));
+        G_NnTrade->SetTargetAccepted((unsigned char)bAccepted);
     }
     else
     {
-        G_NnTrade->SetPlayerAccepted(static_cast<unsigned char>(bAccepted));
+        G_NnTrade->SetPlayerAccepted((unsigned char)bAccepted);
     }
 }
 
@@ -542,7 +542,7 @@ void IClientImpl::SendCommonPlayerTradeSetTradeMoney(unsigned int /*ClientId*/, 
     }
     if (ShipId != GetPlayerCharacterId())
     {
-        G_NnTrade->SetTargetMoney(static_cast<int>(Money));
+        G_NnTrade->SetTargetMoney((int)Money);
     }
     G_NnTrade->SetTargetAccepted(0);
     G_NnTrade->SetPlayerAccepted(0);
@@ -589,7 +589,7 @@ void IClientImpl::SendCommonPlayerTradeRequestTrade(unsigned int /*ClientId*/, u
     if (Found != nullptr && Found->ManagerKind == EClientGameobjKind::Ship)
     {
         FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(Found);
-        Ship->ShipFlags = static_cast<unsigned char>(Ship->ShipFlags | kShipFlagTradeRequest);
+        Ship->ShipFlags = (unsigned char)(Ship->ShipFlags | kShipFlagTradeRequest);
         ChatGroupTradeRequestReceived(ShipId); // FUN_0046b500
     }
     ++G_PendingTradeRequestCount;
@@ -602,7 +602,7 @@ void IClientImpl::SendCommonPlayerTradeStopTradeRequest(unsigned int /*ClientId*
     if (Found != nullptr && Found->ManagerKind == EClientGameobjKind::Ship)
     {
         FClientShipGameobj* const Ship = static_cast<FClientShipGameobj*>(Found);
-        Ship->ShipFlags = static_cast<unsigned char>(Ship->ShipFlags & ~kShipFlagTradeRequest);
+        Ship->ShipFlags = (unsigned char)(Ship->ShipFlags & ~kShipFlagTradeRequest);
         ChatGroupTradeRequestRemoved(ShipId); // FUN_0046b520
     }
     G_bTradeRequested = 0; // DAT_00674b00
@@ -616,9 +616,9 @@ void IClientImpl::SendServerPlayerListAdd(unsigned int /*ClientId*/, const wchar
     std::wstring const NameCopy(Name, wcslen(Name));
     // FUN_005a70b0: map insert, an existing entry kept.
     std::map<unsigned, std::wstring>::iterator const It =
-        G_PlayerListNames.insert(std::make_pair(static_cast<unsigned>(PlayerId), std::wstring())).first;
+        G_PlayerListNames.insert(std::make_pair((unsigned)PlayerId, std::wstring())).first;
     It->second = NameCopy;
-    ChatPlayerJoined(Name, PlayerId, static_cast<unsigned char>(bAlreadyPresent) == 0);
+    ChatPlayerJoined(Name, PlayerId, (unsigned char)bAlreadyPresent == 0);
 }
 
 // FUN_005a64f0 (RET 8) -- ch2 0x52 PLAYERLIST (remove).
@@ -627,7 +627,7 @@ void IClientImpl::SendServerPlayerListRemove(unsigned int /*ClientId*/, unsigned
     // Retail inserts here too (005a654f, FUN_005a70b0), so an unknown id gets an empty entry, and
     // nothing ever erases from DAT_0067e770; it then copies the name into a local nothing reads.
     // Nothing reads the map at all; the port erases the departing player's entry.
-    G_PlayerListNames.erase(static_cast<unsigned>(PlayerId));
+    G_PlayerListNames.erase((unsigned)PlayerId);
     ChatPlayerLeft(PlayerId, true);
 }
 
@@ -640,5 +640,5 @@ void IClientImpl::SendServerPlayerListRemove(unsigned int /*ClientId*/, unsigned
 void IClientImpl::SendCommonChatMsg(CHAT_ID /*TargetId*/, CHAT_ID SenderId, unsigned long Size,
                                     const void* Data)
 {
-    ChatDispatchIncoming(SenderId, Data, static_cast<unsigned>(Size));
+    ChatDispatchIncoming(SenderId, Data, (unsigned)Size);
 }

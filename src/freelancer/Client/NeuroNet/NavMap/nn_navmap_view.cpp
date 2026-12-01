@@ -25,15 +25,15 @@ namespace
     // The product is kept in double and rounded to float once.
     float NavMapByteToUnit(unsigned char Value)
     {
-        return static_cast<float>(static_cast<double>(Value) * kNavMapInv255);
+        return (float)((double)Value * kNavMapInv255);
     }
 
     // The alpha FUN_004963d0 gives a map mesh: ftol(Alpha * 255.0f) (DAT_005c75d8), its low
     // byte, back to a float through DAT_005c7f68.
     float NavMapAlphaByte(float Alpha)
     {
-        int const Whole = static_cast<int>(static_cast<double>(Alpha) * 255.0);
-        return NavMapByteToUnit(static_cast<unsigned char>(Whole));
+        int const Whole = (int)((double)Alpha * 255.0);
+        return NavMapByteToUnit((unsigned char)Whole);
     }
 
     // DAT_005d3e48 -- the zoomed map mesh's scale per unit of zoom (0x3dee23b8, 5/43).
@@ -83,7 +83,7 @@ namespace
     // The FPU sum FUN_004a0a70 stores as a panel control's off-screen x.
     float NavMapPanelX(float Base, double Offset)
     {
-        return static_cast<float>(static_cast<double>(Base) + Offset);
+        return (float)((double)Base + Offset);
     }
 }
 
@@ -95,21 +95,21 @@ void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
 {
     // FUN_004963d0.
     IEngine* const Engine = DALib::g_Engine;
-    double const Zoom = static_cast<double>(ZoomScale);
-    double const PanX = static_cast<double>(PanOffset.x) * Zoom;
-    double const PanY = static_cast<double>(PanOffset.y) * Zoom;
+    double const Zoom = (double)ZoomScale;
+    double const PanX = (double)PanOffset.x * Zoom;
+    double const PanY = (double)PanOffset.y * Zoom;
 
     if (View == kNavMapViewSystemZoomed)
     {
         // The zoomed mesh (+0x378), placed at +0x828 plus the scaled pan,
         // its rotation's [0][0] / [1][1] = ZoomScale * 5/43 (the rest of the rotation kept).
-        float const Scale = static_cast<float>(Zoom * static_cast<double>(kNavMapZoomedMeshScale));
+        float const Scale = (float)(Zoom * (double)kNavMapZoomedMeshScale);
         Transform Xform;
         Xform = *Engine->GetInstanceTransform(ZoomedMapMesh2.EngineInstance);
         Xform.Rotation.E[0][0] = Scale;
         Xform.Rotation.E[1][1] = Scale;
-        Xform.Translation.x = static_cast<float>(static_cast<double>(ZoomedMeshPosition.x) + PanX);
-        Xform.Translation.y = static_cast<float>(static_cast<double>(ZoomedMeshPosition.y) + PanY);
+        Xform.Translation.x = (float)((double)ZoomedMeshPosition.x + PanX);
+        Xform.Translation.y = (float)((double)ZoomedMeshPosition.y + PanY);
         Xform.Translation.z = ZoomedMeshPosition.z;
         Engine->SetInstanceMatrix(ZoomedMapMesh2.EngineInstance, &Xform);
 
@@ -123,13 +123,13 @@ void NeuroNetNavMap::SetMapMeshTransform(int View, float Alpha)
 
     // The flat mesh (+0x350) at MeshPosition plus the scaled pan, scale
     // ZoomScale * 1.5.
-    float const Scale = static_cast<float>(Zoom * static_cast<double>(kNavMapFlatMeshScale));
+    float const Scale = (float)(Zoom * (double)kNavMapFlatMeshScale);
     Transform Xform;
     Xform = *Engine->GetInstanceTransform(ZoomedMapMesh.EngineInstance);
     Xform.Rotation.E[0][0] = Scale;
     Xform.Rotation.E[1][1] = Scale;
-    Xform.Translation.x = static_cast<float>(static_cast<double>(MeshPosition.x) + PanX);
-    Xform.Translation.y = static_cast<float>(static_cast<double>(MeshPosition.y) + PanY);
+    Xform.Translation.x = (float)((double)MeshPosition.x + PanX);
+    Xform.Translation.y = (float)((double)MeshPosition.y + PanY);
     Xform.Translation.z = MeshPosition.z;
     Engine->SetInstanceMatrix(ZoomedMapMesh.EngineInstance, &Xform);
 
@@ -157,11 +157,11 @@ void NeuroNetNavMap::PlaceGridLabels()
         if (ViewMode == kNavMapViewSystemZoomed)
         {
             // Zooming out of view 2.
-            FromX = static_cast<float>(static_cast<double>(kNavMapGridOffsetX) -
-                                       static_cast<double>(TransitionDelta.x));
+            FromX = (float)((double)kNavMapGridOffsetX -
+                                       (double)TransitionDelta.x);
             ScaleTo = 1.0f;
-            FromY = static_cast<float>(static_cast<double>(kNavMapGridOffsetNegY) -
-                                       static_cast<double>(TransitionDelta.y));
+            FromY = (float)((double)kNavMapGridOffsetNegY -
+                                       (double)TransitionDelta.y);
             ScaleFrom = kNavMapZoomedScale;
         }
         else
@@ -169,22 +169,22 @@ void NeuroNetNavMap::PlaceGridLabels()
             // Zooming in.
             ScaleFrom = 1.0f;
             ScaleTo = kNavMapZoomedScale;
-            ToX = static_cast<float>(static_cast<double>(TransitionDelta.x) +
-                                     static_cast<double>(kNavMapGridOffsetX));
+            ToX = (float)((double)TransitionDelta.x +
+                                     (double)kNavMapGridOffsetX);
             FromX = kNavMapGridOffsetX;
             FromY = kNavMapGridOffsetNegY;
-            ToY = static_cast<float>(static_cast<double>(TransitionDelta.y) -
-                                     static_cast<double>(kNavMapGridOffsetY));
+            ToY = (float)((double)TransitionDelta.y -
+                                     (double)kNavMapGridOffsetY);
         }
     }
     else if (ViewMode == kNavMapViewSystemZoomed)
     {
         // Zoomed in, following the pan.
         ScaleTo = kNavMapZoomedScale;
-        FromX = static_cast<float>(static_cast<double>(PanOffset.x) +
-                                   static_cast<double>(kNavMapGridOffsetX));
-        FromY = static_cast<float>(static_cast<double>(PanOffset.y) -
-                                   static_cast<double>(kNavMapGridOffsetY));
+        FromX = (float)((double)PanOffset.x +
+                                   (double)kNavMapGridOffsetX);
+        FromY = (float)((double)PanOffset.y -
+                                   (double)kNavMapGridOffsetY);
         ScaleFrom = kNavMapZoomedScale;
     }
 
@@ -192,14 +192,14 @@ void NeuroNetNavMap::PlaceGridLabels()
     // (an unordered x stays shown).
     for (int Index = 0; Index < 8; ++Index)
     {
-        double const Step = static_cast<double>(Index) * static_cast<double>(kNavMapGridStep);
-        double const A = ((static_cast<double>(FromX) + Step) -
-                          static_cast<double>(kNavMapGridFirstLetter)) *
-                         static_cast<double>(ScaleFrom);
-        double const B = ((Step + static_cast<double>(ToX)) -
-                          static_cast<double>(kNavMapGridFirstLetter)) *
-                         static_cast<double>(ScaleTo);
-        float const X = static_cast<float>((B - A) * static_cast<double>(Ease) + A);
+        double const Step = (double)Index * (double)kNavMapGridStep;
+        double const A = (((double)FromX + Step) -
+                          (double)kNavMapGridFirstLetter) *
+                         (double)ScaleFrom;
+        double const B = ((Step + (double)ToX) -
+                          (double)kNavMapGridFirstLetter) *
+                         (double)ScaleTo;
+        float const X = (float)((B - A) * (double)Ease + A);
         WinControl* const Label = GridLetters[Index];
         if (X > kNavMapGridLetterMax || X < kNavMapGridLetterMin)
         {
@@ -214,11 +214,11 @@ void NeuroNetNavMap::PlaceGridLabels()
     // The numbers 1..8 down the left side.
     for (int Index = 0; Index < 8; ++Index)
     {
-        double const Step = static_cast<double>(kNavMapGridFirstNumber) -
-                            static_cast<double>(Index) * static_cast<double>(kNavMapGridStep);
-        double const A = (static_cast<double>(FromY) + Step) * static_cast<double>(ScaleFrom);
-        double const B = (Step + static_cast<double>(ToY)) * static_cast<double>(ScaleTo);
-        float const Y = static_cast<float>((B - A) * static_cast<double>(Ease) + A);
+        double const Step = (double)kNavMapGridFirstNumber -
+                            (double)Index * (double)kNavMapGridStep;
+        double const A = ((double)FromY + Step) * (double)ScaleFrom;
+        double const B = (Step + (double)ToY) * (double)ScaleTo;
+        float const Y = (float)((B - A) * (double)Ease + A);
         WinControl* const Label = GridNumbers[Index];
         if (Y > kNavMapGridNumberMax || Y < kNavMapGridNumberMin)
         {
@@ -237,19 +237,19 @@ void NeuroNetNavMap::ZoomToClick()
     HideObjectTools(); // FUN_0049f0e0
 
     // The pan that puts the click at the centre, less the current pan.
-    double const HalfX = static_cast<double>(MapSize.x) * 0.5;
-    double const HalfY = static_cast<double>(MapSize.y) * 0.5;
+    double const HalfX = (double)MapSize.x * 0.5;
+    double const HalfY = (double)MapSize.y * 0.5;
     TransitionDelta.z = 0.0f;
-    TransitionDelta.x = static_cast<float>(
-        HalfX - static_cast<double>(ClickU) * static_cast<double>(MapSize.x));
-    TransitionDelta.y = static_cast<float>(
-        HalfY - (1.0 - static_cast<double>(ClickV)) * static_cast<double>(MapSize.y));
-    TransitionDelta.x = static_cast<float>(static_cast<double>(TransitionDelta.x) -
-                                            static_cast<double>(PanOffset.x));
-    TransitionDelta.y = static_cast<float>(static_cast<double>(TransitionDelta.y) -
-                                            static_cast<double>(PanOffset.y));
-    TransitionDelta.z = static_cast<float>(static_cast<double>(TransitionDelta.z) -
-                                            static_cast<double>(PanOffset.z));
+    TransitionDelta.x = (float)(
+        HalfX - (double)ClickU * (double)MapSize.x);
+    TransitionDelta.y = (float)(
+        HalfY - (1.0 - (double)ClickV) * (double)MapSize.y);
+    TransitionDelta.x = (float)((double)TransitionDelta.x -
+                                            (double)PanOffset.x);
+    TransitionDelta.y = (float)((double)TransitionDelta.y -
+                                            (double)PanOffset.y);
+    TransitionDelta.z = (float)((double)TransitionDelta.z -
+                                            (double)PanOffset.z);
 
     // A 1.5 s view-2 transition from the current pan; the distance goes
     // from MapExtentX / ZoomScale to MapExtentX * 5/43.
@@ -260,10 +260,10 @@ void NeuroNetNavMap::ZoomToClick()
     TransitionView = kNavMapViewSystemZoomed;
     TransitionDuration = kNavMapZoomSeconds;
     TransitionStart.z = PanOffset.z;
-    double const Distance = static_cast<double>(MapExtentX) / static_cast<double>(ZoomScale);
-    TransitionDelta.z = static_cast<float>(
-        static_cast<double>(MapExtentX) * kNavMapZoomedDistance - Distance);
-    ZoomDistance = static_cast<float>(Distance);
+    double const Distance = (double)MapExtentX / (double)ZoomScale;
+    TransitionDelta.z = (float)(
+        (double)MapExtentX * kNavMapZoomedDistance - Distance);
+    ZoomDistance = (float)Distance;
 
     PlayOrRewindUiSoundSlot(kUiSoundHudZoomIn); // FUN_005645c0(6)
 }
@@ -278,7 +278,7 @@ void NeuroNetNavMap::EnterSystemView()
     if (G_NavMapFilterMode == kNavMapFilterInfoCard)
         SetFilterMode(FilterModeBeforeInfoCard);
     ViewMode = kNavMapViewSystem;
-    CachedObjectId = 0xffffffffu;
+    CachedObjectId = 0xffffffff;
 
     // The jump links, their records freed (FUN_0053e430 / FUN_00516f70).
     while (!JumpLinks.empty())
@@ -527,38 +527,38 @@ void NeuroNetNavMap::SlideSidePanels(unsigned char bOpen)
     // float to their decimal (0x3ea76c8c, 0x3efe76c8, 0x3eba5e36, 0x3eb22d0f, 0x3e808313,
     // 0xbc9ba5e4), so those are spelled with their exact value.
     FNavMapSlide const Slides[17] = {
-        {ClearAllWaypointsButton, NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.516f)),
+        {ClearAllWaypointsButton, NavMapPanelX(kNavMapPanelBaseB, -(double)0.516f),
          -0.516f, -0.237f},
-        {ClearAllWaypointsText, NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.659f)),
+        {ClearAllWaypointsText, NavMapPanelX(kNavMapPanelBaseB, -(double)0.659f),
          -0.659f, -0.209f},
-        {InfoText, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.93f)), 0.897f, -0.06f},
-        {InfoTitle, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.36f)),
+        {InfoText, NavMapPanelX(kNavMapPanelBaseA, (double)0.93f), 0.897f, -0.06f},
+        {InfoTitle, NavMapPanelX(kNavMapPanelBaseA, (double)0.36f),
          0.3270000219345093f, 0.256f},
-        {AbortMissionButton, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.53f)),
+        {AbortMissionButton, NavMapPanelX(kNavMapPanelBaseA, (double)0.53f),
          0.49699997901916504f, -0.23f},
-        {AbortMissionText, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.397f)),
+        {AbortMissionText, NavMapPanelX(kNavMapPanelBaseA, (double)0.397f),
          0.36400002241134644f, -0.206f},
-        {AbortYesButton, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.447f)), 0.414f,
+        {AbortYesButton, NavMapPanelX(kNavMapPanelBaseA, (double)0.447f), 0.414f,
          -0.23f},
-        {AbortYesText, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.381f)),
+        {AbortYesText, NavMapPanelX(kNavMapPanelBaseA, (double)0.381f),
          0.34800001978874207f, -0.206f},
-        {AbortNoButton, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.617f)), 0.584f,
+        {AbortNoButton, NavMapPanelX(kNavMapPanelBaseA, (double)0.617f), 0.584f,
          -0.23f},
-        {AbortNoText, NavMapPanelX(kNavMapPanelBaseA, static_cast<double>(0.55f)), 0.517f,
+        {AbortNoText, NavMapPanelX(kNavMapPanelBaseA, (double)0.55f), 0.517f,
          -0.206f},
-        {MissionObjective[0], NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.547f)),
+        {MissionObjective[0], NavMapPanelX(kNavMapPanelBaseB, -(double)0.547f),
          -0.517f, 0.181f},
-        {MissionObjective[1], NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.547f)),
+        {MissionObjective[1], NavMapPanelX(kNavMapPanelBaseB, -(double)0.547f),
          -0.517f, 0.046f},
-        {MissionObjective[2], NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.547f)),
+        {MissionObjective[2], NavMapPanelX(kNavMapPanelBaseB, -(double)0.547f),
          -0.517f, -0.089f},
-        {ObjectiveScroll, NavMapPanelX(kNavMapPanelBaseB, static_cast<double>(0.3261f)), 0.3261f,
+        {ObjectiveScroll, NavMapPanelX(kNavMapPanelBaseB, (double)0.3261f), 0.3261f,
          -0.058f},
-        {ObjectiveText[0], NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.686f)),
+        {ObjectiveText[0], NavMapPanelX(kNavMapPanelBaseB, -(double)0.686f),
          -0.656f, 0.2510000169277191f},
-        {ObjectiveText[1], NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.686f)),
+        {ObjectiveText[1], NavMapPanelX(kNavMapPanelBaseB, -(double)0.686f),
          -0.656f, 0.116f},
-        {ObjectiveText[2], NavMapPanelX(kNavMapPanelBaseB, -static_cast<double>(0.686f)),
+        {ObjectiveText[2], NavMapPanelX(kNavMapPanelBaseB, -(double)0.686f),
          -0.656f, -0.01900000125169754f},
     };
 

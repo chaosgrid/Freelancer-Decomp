@@ -106,7 +106,7 @@ namespace
     // A flag key: get_value_float(0) != 0.0.
     unsigned char ReadFlag(INI_Reader* Reader)
     {
-        return (static_cast<double>(Reader->get_value_float(0)) != 0.0) ? 1 : 0;
+        return ((double)Reader->get_value_float(0) != 0.0) ? 1 : 0;
     }
 
     // FUN_00507e70 (cdecl) -- the bit-trick reciprocal square root with one Newton step; retail
@@ -116,7 +116,7 @@ namespace
         int Bits = BitCast<int>(X);
         Bits = 0x5f3759df - (Bits >> 1);
         float Y = BitCast<float>(Bits);
-        return (1.5 - static_cast<double>(Y) * Y * X * 0.5) * Y;
+        return (1.5 - (double)Y * Y * X * 0.5) * Y;
     }
 
     // The same step inlined with the squared length kept double (rounded to float for the bits
@@ -168,7 +168,7 @@ namespace
     bool ProjectToScreen(Vector const& World, Vector* OutScreen)
     {
         ICamera* const Camera = AsCamera(Win3DGetCamera());
-        return static_cast<unsigned char>(
+        return (unsigned char)(
                    Camera->Project(&OutScreen->x, &OutScreen->y, &OutScreen->z,
                                    &World)) != 0;
     }
@@ -286,21 +286,21 @@ void ScrollControl::UpdateThumb()
     }
 
     // Kept double.
-    double const T = static_cast<double>(Value - Min) / static_cast<double>(Max - Min);
+    double const T = (double)(Value - Min) / (double)(Max - Min);
     bThumbValid = 1;
     ThumbXform = ThumbStart;
 
     // dz is rounded to float before its product, dx * t is rounded to float, dy * t stays double.
-    double const Dx = static_cast<double>(ThumbEnd.Translation.x) - ThumbStart.Translation.x;
-    double const Dy = static_cast<double>(ThumbEnd.Translation.y) - ThumbStart.Translation.y;
-    float const Dz = static_cast<float>(static_cast<double>(ThumbEnd.Translation.z) -
+    double const Dx = (double)ThumbEnd.Translation.x - ThumbStart.Translation.x;
+    double const Dy = (double)ThumbEnd.Translation.y - ThumbStart.Translation.y;
+    float const Dz = (float)((double)ThumbEnd.Translation.z -
                                         ThumbStart.Translation.z);
-    float const Dxt = static_cast<float>(Dx * T);
-    float const Dzt = static_cast<float>(static_cast<double>(Dz) * T);
-    ThumbXform.Translation.x = static_cast<float>(static_cast<double>(Dxt) +
+    float const Dxt = (float)(Dx * T);
+    float const Dzt = (float)((double)Dz * T);
+    ThumbXform.Translation.x = (float)((double)Dxt +
                                                   ThumbStart.Translation.x);
-    ThumbXform.Translation.y = static_cast<float>(Dy * T + ThumbStart.Translation.y);
-    ThumbXform.Translation.z = static_cast<float>(static_cast<double>(Dzt) +
+    ThumbXform.Translation.y = (float)(Dy * T + ThumbStart.Translation.y);
+    ThumbXform.Translation.z = (float)((double)Dzt +
                                                   ThumbStart.Translation.z);
 
     PushInstanceMatrix(&ThumbHolder, &ThumbXform);
@@ -537,7 +537,7 @@ void ScrollControl::DragThumb(unsigned ScreenX, unsigned ScreenY)
     if (!ProjectToScreen(End, &EndScreen))
         return;
 
-    Vector const Mouse = {static_cast<float>(ScreenX), static_cast<float>(ScreenY), 0.0f};
+    Vector const Mouse = {(float)ScreenX, (float)ScreenY, 0.0f};
     Vector const Track = Subtract(EndScreen, StartScreen);
     float const TrackLength = FastLengthExtended(SquaredLengthZyx(Track));
     Vector const ToMouse = Subtract(Mouse, StartScreen);
@@ -547,23 +547,23 @@ void ScrollControl::DragThumb(unsigned ScreenX, unsigned ScreenY)
 
     // Both directions through a double reciprocal; the track's reciprocal is also rounded to
     // float and that float is used again below.
-    double const InvTrack = 1.0 / static_cast<double>(TrackLength);
-    float const InvTrackFloat = static_cast<float>(InvTrack);
-    float const TrackDir[3] = {static_cast<float>(Track.x * InvTrack),
-                               static_cast<float>(Track.y * InvTrack),
-                               static_cast<float>(Track.z * InvTrack)};
-    double const InvMouse = 1.0 / static_cast<double>(MouseLength);
-    float const MouseDir[3] = {static_cast<float>(ToMouse.x * InvMouse),
-                               static_cast<float>(ToMouse.y * InvMouse),
-                               static_cast<float>(ToMouse.z * InvMouse)};
-    double const Dot = (static_cast<double>(TrackDir[0]) * MouseDir[0] +
-                        static_cast<double>(TrackDir[1]) * MouseDir[1]) +
-                       static_cast<double>(TrackDir[2]) * MouseDir[2];
+    double const InvTrack = 1.0 / (double)TrackLength;
+    float const InvTrackFloat = (float)InvTrack;
+    float const TrackDir[3] = {(float)(Track.x * InvTrack),
+                               (float)(Track.y * InvTrack),
+                               (float)(Track.z * InvTrack)};
+    double const InvMouse = 1.0 / (double)MouseLength;
+    float const MouseDir[3] = {(float)(ToMouse.x * InvMouse),
+                               (float)(ToMouse.y * InvMouse),
+                               (float)(ToMouse.z * InvMouse)};
+    double const Dot = ((double)TrackDir[0] * MouseDir[0] +
+                        (double)TrackDir[1] * MouseDir[1]) +
+                       (double)TrackDir[2] * MouseDir[2];
 
     int const Min = MinRange;
     int const Range = MaxRange - Min;
     double const Scaled = Dot * MouseLength * InvTrackFloat * Range + 0.5;
-    Value = static_cast<int>(floor(Scaled)) + Min;
+    Value = (int)floor(Scaled) + Min;
     if (Value > MaxRange)
         Value = MaxRange;
     if (Value < Min)
@@ -583,7 +583,7 @@ void ScrollControl::NotifyValue()
         return;
     int const Current = Value;
     Owner->SetProperty(kWinNotifyScrollValue, reinterpret_cast<uintptr_t>(AsWinControl()),
-                       static_cast<uintptr_t>(Current));
+                       (uintptr_t)Current);
 }
 
 bool ScrollControl::Create(Win3D* NewParent, void* Data)
@@ -592,7 +592,7 @@ bool ScrollControl::Create(Win3D* NewParent, void* Data)
     // INI_Reader in Data.
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
 
     INI_Reader* const Reader = static_cast<INI_Reader*>(Data);
     if (Reader != nullptr)
@@ -710,15 +710,15 @@ bool ScrollControl::Create(Win3D* NewParent, void* Data)
             }
             else if (Reader->is_value("min_range"))
             {
-                MinRange = static_cast<int>(Reader->get_value_float(0)); // ftol
+                MinRange = (int)Reader->get_value_float(0); // ftol
             }
             else if (Reader->is_value("max_range"))
             {
-                MaxRange = static_cast<int>(Reader->get_value_float(0));
+                MaxRange = (int)Reader->get_value_float(0);
             }
             else if (Reader->is_value("page_size"))
             {
-                PageSize = static_cast<int>(Reader->get_value_float(0));
+                PageSize = (int)Reader->get_value_float(0);
             }
             else if (Reader->is_value("slider_behavior"))
             {
@@ -871,24 +871,24 @@ void ScrollControl::Update()
 
     if (bDragging != 0)
     {
-        DragThumb(static_cast<unsigned>(CursorPixelX()), static_cast<unsigned>(CursorPixelY()));
+        DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
         return;
     }
 
     // Auto-repeat every 0.3 s (DAT_005c9858); only strictly later goes on.
     if (bPaging != 0)
     {
-        if (GetClientElapsedTime() - static_cast<double>(RepeatTime) > 0.3)
+        if (GetClientElapsedTime() - (double)RepeatTime > 0.3)
         {
             PageStep();
-            RepeatTime = static_cast<float>(GetClientElapsedTime());
+            RepeatTime = (float)GetClientElapsedTime();
         }
         return;
     }
 
     if (bNextPressed != 0)
     {
-        if (!(GetClientElapsedTime() - static_cast<double>(RepeatTime) > 0.3))
+        if (!(GetClientElapsedTime() - (double)RepeatTime > 0.3))
             return;
         if (Value < MaxRange)
         {
@@ -898,14 +898,14 @@ void ScrollControl::Update()
             UpdateThumb();
             NotifyValue(); // inlined in retail
         }
-        RepeatTime = static_cast<float>(GetClientElapsedTime());
+        RepeatTime = (float)GetClientElapsedTime();
         return;
     }
 
     if (bPrevPressed == 0)
         return;
 
-    if (!(GetClientElapsedTime() - static_cast<double>(RepeatTime) > 0.3))
+    if (!(GetClientElapsedTime() - (double)RepeatTime > 0.3))
         return;
     if (Value > MinRange)
     {
@@ -915,7 +915,7 @@ void ScrollControl::Update()
         UpdateThumb();
         NotifyValue();
     }
-    RepeatTime = static_cast<float>(GetClientElapsedTime());
+    RepeatTime = (float)GetClientElapsedTime();
 }
 
 void ScrollControl::Draw()
@@ -1069,22 +1069,22 @@ bool ScrollControl::MouseEvent(FWin3DMouseEvent const* Event)
     int const CursorX = CursorPixelX();
     int const CursorY = CursorPixelY();
     Vector Local;
-    Local.x = static_cast<float>((static_cast<double>(CursorX) - Cam->ScreenCenterX) /
+    Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
                                  Cam->XScale * Cam->ZNear);
-    Local.y = static_cast<float>((static_cast<double>(CursorY) - Cam->ScreenCenterY) /
+    Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix CamOrientation;
     CamOrientation = Cam->World;
     Vector World;
     ScrollControlMath()->TransformMatrix(World, CamOrientation, Local);
-    double const Inv = 1.0 / sqrt((static_cast<double>(World.x) * World.x +
-                                   static_cast<double>(World.y) * World.y) +
-                                  static_cast<double>(World.z) * World.z);
+    double const Inv = 1.0 / sqrt(((double)World.x * World.x +
+                                   (double)World.y * World.y) +
+                                  (double)World.z * World.z);
     Vector Ray;
-    Ray.x = static_cast<float>(World.x * Inv);
-    Ray.y = static_cast<float>(World.y * Inv);
-    Ray.z = static_cast<float>(World.z * Inv);
+    Ray.x = (float)(World.x * Inv);
+    Ray.y = (float)(World.y * Inv);
+    Ray.z = (float)(World.z * Inv);
 
     bool bStartDrag = false;
     if (bThumbValid != 0 && RayHits(ThumbMouse, ThumbXform, &Ray))
@@ -1105,7 +1105,7 @@ bool ScrollControl::MouseEvent(FWin3DMouseEvent const* Event)
             NotifyValue();
         }
         bNextPressed = 1;
-        RepeatTime = static_cast<float>(GetClientElapsedTime());
+        RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
     else if (RayHits(Prev.MouseSize, Prev.Xform, &Ray))
@@ -1120,7 +1120,7 @@ bool ScrollControl::MouseEvent(FWin3DMouseEvent const* Event)
             NotifyValue();
         }
         bPrevPressed = 1;
-        RepeatTime = static_cast<float>(GetClientElapsedTime());
+        RepeatTime = (float)GetClientElapsedTime();
         return true;
     }
     else
@@ -1135,9 +1135,9 @@ bool ScrollControl::MouseEvent(FWin3DMouseEvent const* Event)
         {
             // Page, and keep paging from Update.
             bPaging = 1;
-            RepeatTime = static_cast<float>(GetClientElapsedTime());
-            ChoosePageDirection(static_cast<unsigned>(CursorPixelX()),
-                                static_cast<unsigned>(CursorPixelY()));
+            RepeatTime = (float)GetClientElapsedTime();
+            ChoosePageDirection((unsigned)CursorPixelX(),
+                                (unsigned)CursorPixelY());
             PageStep();
             return true;
         }
@@ -1148,7 +1148,7 @@ bool ScrollControl::MouseEvent(FWin3DMouseEvent const* Event)
     {
         bDragging = 1;
         G_ScrollControlDragging = 1;
-        DragThumb(static_cast<unsigned>(CursorPixelX()), static_cast<unsigned>(CursorPixelY()));
+        DragThumb((unsigned)CursorPixelX(), (unsigned)CursorPixelY());
     }
     return true;
 }
@@ -1175,8 +1175,8 @@ intptr_t ScrollControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     case kScrollPropSetRange:
     {
         // The range, ordered, the value clamped into it, reported.
-        int const First = static_cast<int>(A);
-        int const Second = static_cast<int>(B);
+        int const First = (int)A;
+        int const Second = (int)B;
         MinRange = First;
         MaxRange = Second;
         if (First > Second)
@@ -1196,7 +1196,7 @@ intptr_t ScrollControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         // The value, not below the minimum; above the maximum only when the range is not empty.
         // Not reported.
-        Value = static_cast<int>(A);
+        Value = (int)A;
         if (Value < MinRange)
             Value = MinRange;
         if (Value > MaxRange && MaxRange > MinRange)
@@ -1212,8 +1212,8 @@ intptr_t ScrollControl::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         return Value;
     case kScrollPropSetPage:
         // The page size, and the button step (0 means 1).
-        PageSize = static_cast<int>(A);
-        Step = (B != 0) ? static_cast<int>(B) : 1;
+        PageSize = (int)A;
+        Step = (B != 0) ? (int)B : 1;
         return 0;
     case kScrollPropGetPage:
         return PageSize;

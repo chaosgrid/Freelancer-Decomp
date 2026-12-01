@@ -44,10 +44,10 @@ namespace IntroPageUtil
     TextRenderAttributes PackTextAttributes(unsigned char A, unsigned char B, unsigned char C,
                                             unsigned char D, unsigned long Rgb)
     {
-        unsigned char const Flags = static_cast<unsigned char>(
+        unsigned char const Flags = (unsigned char)(
             (A & 1u) | ((B & 1u) << 1) | ((C & 1u) << 2) | ((D << 3) & 0xf8u));
         TextRenderAttributes Attrs;
-        Attrs.Packed = static_cast<unsigned long>(Flags) | ((Rgb & 0xffffffu) << 8);
+        Attrs.Packed = (unsigned long)Flags | ((Rgb & 0xffffff) << 8);
         return Attrs;
     }
 
@@ -68,6 +68,6 @@ namespace IntroPageUtil
 
     int EdgeCount(std::vector<float> const& Edges)
     {
-        return static_cast<int>(Edges.size());
+        return (int)Edges.size();
     }
 }

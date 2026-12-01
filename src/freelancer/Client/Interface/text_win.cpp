@@ -29,7 +29,7 @@ TextWin::~TextWin()
 {
     // FUN_005a1af0: the text cleared and the Win3D Destroy body inlined.
     Text.ClearContents();
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
         Child->Destroy();
     Win3DUnregister(this);
@@ -39,14 +39,14 @@ bool TextWin::HitTest(Vector const* Ray)
 {
     // FUN_004b51d0: the ray's point at this object's depth must sit inside [x, x + width] and
     // [y - height, y]. The y product is rounded to float; the x difference stays double.
-    double const T = static_cast<double>(Position.z) / Ray->z;
-    float const PointY = static_cast<float>(T * Ray->y);
+    double const T = (double)Position.z / Ray->z;
+    float const PointY = (float)(T * Ray->y);
     double const DeltaX = T * Ray->x - Position.x;
     if (DeltaX < 0.0)
         return false;
     if (!(DeltaX <= Width))
         return false;
-    double const DeltaY = static_cast<double>(Position.y) - PointY;
+    double const DeltaY = (double)Position.y - PointY;
     if (DeltaY < 0.0)
         return false;
     if (!(DeltaY <= Height))
@@ -59,7 +59,7 @@ bool TextWin::Create(Win3D* NewParent, void* /*Data*/)
     // FUN_004b5180 (RET 8).
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     InitTextDefaults();
     Width = 0.1f;
     Height = 0.1f;
@@ -70,7 +70,7 @@ void TextWin::Destroy()
 {
     // FUN_005a1c10.
     Text.ClearContents();
-    Flags = static_cast<unsigned char>(Flags & ~(kWin3DActive | kWin3DVisible));
+    Flags = (unsigned char)(Flags & ~(kWin3DActive | kWin3DVisible));
     for (Win3D* Child = ChildHead; Child != nullptr; Child = Child->NextSibling)
         Child->Destroy();
     Win3DUnregister(this);
@@ -97,7 +97,7 @@ void TextWin::Draw()
     unsigned long const* Color = &ColorInactive;
     if (bEnabled != 0)
         Color = bHover ? &Pulsed : &ColorIdle;
-    FontAtlasSetDrawColor(static_cast<unsigned>(*Color));
+    FontAtlasSetDrawColor((unsigned)(*Color));
 
     float ScreenWidth = 0.0f;
     float ScreenHeight = 0.0f;
@@ -149,7 +149,7 @@ void TextWin::SetFont(char const* FontName, float Scale)
         Text.FontIface = Font;
         for (unsigned Index = 0;
              Text.ChildBegin != nullptr &&
-             Index < static_cast<unsigned>(Text.ChildEnd - Text.ChildBegin);
+             Index < (unsigned)(Text.ChildEnd - Text.ChildBegin);
              ++Index)
         {
             Text.ChildBegin[Index].Child->BindFont(Text.FontIface);

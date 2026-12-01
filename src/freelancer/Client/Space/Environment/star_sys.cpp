@@ -164,7 +164,7 @@ namespace
             ID_String Nick;
             Nick.Id = CreateID(Name);
             unsigned const Id = Archetype::GetSolarID(Nick);
-            if ((Id & 0x3fffffffu) != 0)
+            if ((Id & 0x3fffffff) != 0)
                 Arch = Archetype::GetSolar(Id);
             else
                 FDUMP(kFdumpError, "%s(%d) : *** ERROR: unknown Solar archetype (%s)\n",
@@ -175,7 +175,7 @@ namespace
             ID_String Nick;
             Nick.Id = CreateID(Name);
             unsigned const Id = Archetype::GetAsteroidID(Nick);
-            if ((Id & 0x3fffffffu) != 0)
+            if ((Id & 0x3fffffff) != 0)
                 Arch = Archetype::GetAsteroid(Id);
             else
                 FDUMP(kFdumpError, "%s(%d) : *** ERROR: unknown Asteroid archetype (%s)\n",
@@ -245,7 +245,7 @@ namespace
             Dest[0] = '\0';
             return;
         }
-        unsigned Len = static_cast<unsigned>(strlen(Src));
+        unsigned Len = (unsigned)strlen(Src);
         if (Len >= Capacity)
             Len = Capacity - 1;
         memcpy(Dest, Src, Len);
@@ -255,7 +255,7 @@ namespace
     unsigned char FloatToByte(float Value)
     {
         // MSVCRT ftol truncates; the low byte is stored.
-        return static_cast<unsigned char>(static_cast<int>(Value));
+        return (unsigned char)(int)Value;
     }
 
     // ------------------------------------------------------------ FUN_00553740
@@ -717,7 +717,7 @@ void StarSphereApplyDetail(float Value)
 {
     // LAB_00552cd0: the thresholds are doubles (DAT_005debf8 0.75, DAT_005c75e8 0.5,
     // DAT_005c75f8 0.001); every step is strictly greater.
-    double const V = static_cast<double>(Value);
+    double const V = (double)Value;
     if (V > 0.75)
     {
         G_StarSphereBackground.DesiredQuality = kStarSphereQualityComplexStars;
@@ -817,9 +817,9 @@ unsigned char const* StarSysAmbientColor()
     int const Ambient = GetGameOption(kGameOptAmbient);
     for (int I = 0; I < 3; ++I)
     {
-        int const Sum = static_cast<int>(G_StarSysAmbientRgb[I]) + Ambient;
+        int const Sum = (int)G_StarSysAmbientRgb[I] + Ambient;
         G_StarSysAmbientWorkRgb[I] =
-            Sum > 0xff ? static_cast<unsigned char>(0xff) : static_cast<unsigned char>(Sum);
+            Sum > 0xff ? (unsigned char)0xff : (unsigned char)Sum;
     }
     return G_StarSysAmbientWorkRgb;
 }
@@ -974,7 +974,7 @@ void StarSysUpdate(float Dt)
         TexturePanelsUpdateAll(Camera, Dt); // FUN_00509f20 walk, slot 3 (+0x0c)
     }
 
-    if (static_cast<int>(CliAsteroidRegistryCount()) > 0) // FUN_005201c0
+    if ((int)CliAsteroidRegistryCount() > 0) // FUN_005201c0
     {
         if (!SinglePlayer() && GetGameOption(kGameOptAsteroids) != 0)
             CmnAsteroid::Update(GetClientObjDb(), Dt);
@@ -1035,18 +1035,18 @@ void StarSysUpdate(float Dt)
     if (bWasBattle && bBattleHit)
     {
         G_bMusicCrossFading = 1;
-        CrossFade = 0.0 + static_cast<double>(Dt);
+        CrossFade = 0.0 + (double)Dt;
         bTimeCrossFade = true;
     }
     else if (G_bMusicCrossFading != 0)
     {
-        CrossFade = static_cast<double>(G_MusicCrossFadeTime) + static_cast<double>(Dt);
+        CrossFade = (double)G_MusicCrossFadeTime + (double)Dt;
         bTimeCrossFade = true;
     }
     if (bTimeCrossFade)
     {
-        G_MusicCrossFadeTime = static_cast<float>(CrossFade);
-        if (CrossFade >= static_cast<double>(MUSIC_CROSS_FADE_DELAY))
+        G_MusicCrossFadeTime = (float)CrossFade;
+        if (CrossFade >= (double)MUSIC_CROSS_FADE_DELAY)
         {
             G_bMusicCrossFading = 0;
             G_MusicCrossFadeTime = 0.0f;
@@ -1060,8 +1060,8 @@ void StarSysUpdate(float Dt)
         return;
 
     // The same unrounded compare against 2.0f (DAT_005d55b4).
-    double const ScanTime = static_cast<double>(G_MusicDangerScanTime) + static_cast<double>(Dt);
-    G_MusicDangerScanTime = static_cast<float>(ScanTime);
+    double const ScanTime = (double)G_MusicDangerScanTime + (double)Dt;
+    G_MusicDangerScanTime = (float)ScanTime;
     if (ScanTime >= 2.0)
     {
         G_bMusicDanger = ScannerSeesHostile() ? 1 : 0; // FUN_00555240

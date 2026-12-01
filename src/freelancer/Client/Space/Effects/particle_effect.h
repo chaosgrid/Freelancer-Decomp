@@ -85,7 +85,7 @@ static_assert(offsetof(FParticleEffectCruise, CruiseScale) == 0x84, "CruiseScale
 
 struct FJumpParticleEffect : FParticleEffect
 {
-    FJumpParticleEffect() : FParticleEffect(0x25u) {}
+    FJumpParticleEffect() : FParticleEffect(0x25) {}
     unsigned char UpdateVisibility(float Dt, FSpaceCamera* Cam) override;
 };
 

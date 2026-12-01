@@ -22,9 +22,9 @@ void ClientMarketFill(FClientMarket* Market, float PriceVariance, BaseData const
         return;
 
     // Both bounds of the scale are rounded to float.
-    float const Low = static_cast<float>(1.0 - static_cast<double>(PriceVariance));
-    float const Range = static_cast<float>(
-        (static_cast<double>(PriceVariance) + 1.0) - static_cast<double>(Low));
+    float const Low = (float)(1.0 - (double)PriceVariance);
+    float const Range = (float)(
+        ((double)PriceVariance + 1.0) - (double)Low);
 
     for (std::list<GoodInfo*>::const_iterator It = List->begin(); It != List->end(); ++It)
     {
@@ -58,9 +58,9 @@ void ClientMarketFill(FClientMarket* Market, float PriceVariance, BaseData const
 
         // 2^-15 is DAT_005caeec; the sum is kept in double until the final store.
         int const Roll = rand();
-        Entry.PriceScale = static_cast<float>(static_cast<double>(Roll) * (1.0 / 32768.0) *
-                                                  static_cast<double>(Range) +
-                                              static_cast<double>(Low));
+        Entry.PriceScale = (float)((double)Roll * (1.0 / 32768.0) *
+                                                  (double)Range +
+                                              (double)Low);
 
         (*Market)[Key] = Entry; // FUN_00438310
     }
@@ -97,10 +97,10 @@ float ClientMarketGetPrice(FClientMarket const* Market, unsigned GoodId)
     // The product is truncated (ftol) before the clamps.
     FClientMarketGood const& Entry = It->second;
     int const Truncated =
-        static_cast<int>(static_cast<double>(Entry.Info.Price) * static_cast<double>(Entry.PriceScale));
-    float Price = static_cast<float>(Truncated);
+        (int)((double)Entry.Info.Price * (double)Entry.PriceScale);
+    float Price = (float)Truncated;
 
-    if (static_cast<double>(Truncated) > 9999999.0) // DAT_005caee8
+    if ((double)Truncated > 9999999.0) // DAT_005caee8
         Price = 9999999.0f;
     // Below 0 becomes 1.0 (DAT_005c75dc).
     if (Price < 0.0f)
@@ -114,7 +114,7 @@ int ClientMarketGetTransactionType(FClientMarket const* Market, unsigned GoodId)
     FClientMarket::const_iterator It = Market->find(GoodId);
     if (It == Market->end())
         return -1;
-    return static_cast<int>(It->second.Info.Type); // +0x10
+    return (int)It->second.Info.Type; // +0x10
 }
 
 float ClientMarketGetMinLevel(FClientMarket const* Market, unsigned GoodId)
@@ -152,7 +152,7 @@ void ClientMarketRequestBuy(FClientMarket const* Market, unsigned BaseId, unsign
     Info.BaseId = BaseId;
     Info.Null04 = 0;
     Info.GoodId = GoodId;
-    Info.Count = static_cast<unsigned>(Count);
+    Info.Count = (unsigned)Count;
     G_Server->GFGoodBuy(Info, GetPlayerConnectionId());
 }
 
@@ -163,6 +163,6 @@ void ClientMarketRequestSell(FClientMarket const* Market, unsigned BaseId, unsig
     SGFGoodSellInfo Info;
     Info.BaseId = BaseId;
     Info.GoodId = GoodId;
-    Info.Count = static_cast<unsigned>(Count);
+    Info.Count = (unsigned)Count;
     G_Server->GFGoodSell(Info, GetPlayerConnectionId());
 }

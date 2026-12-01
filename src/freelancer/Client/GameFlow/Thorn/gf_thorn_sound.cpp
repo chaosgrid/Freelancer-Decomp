@@ -194,7 +194,7 @@ void FThornSound::ResolveVoice(void* VoiceId, FCharacterObject* Actor)
     }
 
     unsigned int const MessageId = CreateID(MessageName);
-    unsigned int const Voice = static_cast<unsigned int>(reinterpret_cast<uintptr_t>(VoiceId));
+    unsigned int const Voice = (unsigned int)reinterpret_cast<uintptr_t>(VoiceId);
     FVoiceProfile* const Profile = LookupClientVoice(Voice);
     if (Profile == nullptr)
     {
@@ -255,11 +255,11 @@ GENRESULT DACOM_API FThornSound::StartSound(void* Desc, int TimeMs)
             memset(&Key, 0, sizeof(Key));
             unsigned char Flags = 0;
             unsigned char const bStreamer = SoundArch->IsStreamer();
-            Flags = static_cast<unsigned char>(Flags ^ (((bStreamer << 2) ^ Flags) & 4));
-            Flags = static_cast<unsigned char>(Flags ^ (((bSpatial << 1) ^ Flags) & 2));
-            Flags = static_cast<unsigned char>(Flags ^ ((bLoop ^ Flags) & 1));
+            Flags = (unsigned char)(Flags ^ (((bStreamer << 2) ^ Flags) & 4));
+            Flags = (unsigned char)(Flags ^ (((bSpatial << 1) ^ Flags) & 2));
+            Flags = (unsigned char)(Flags ^ ((bLoop ^ Flags) & 1));
             Key.Flags = Flags;
-            Key.Offset = static_cast<unsigned>(Offset);
+            Key.Offset = (unsigned)Offset;
             PlayClientSoundArch(Arch, reinterpret_cast<unsigned*>(&Key),
                                 &Handle, 0);
         }
@@ -426,7 +426,7 @@ void FThornSound::SetSpawnTable(FThornComponent** Table, int Count)
 // FUN_00450870.
 InstanceIndex FThornSound::GetEngineInstance()
 {
-    return static_cast<intptr_t>(-1);
+    return (intptr_t)(-1);
 }
 
 // LAB_00457630. GetClientAudioFade is FUN_0042adf0 (DAT_0066d2d0 +0x10); 100.0 is the double
@@ -439,7 +439,7 @@ void FThornSound::RefreshSound()
     if (Handle == nullptr)
         return;
     Handle->SetAttenuation(Fade + Attenuation);
-    Handle->SetPan(static_cast<float>(static_cast<double>(Pan) * 100.0));
+    Handle->SetPan((float)((double)Pan * 100.0));
     Handle->SetPosition(&Local.Pos);
 }
 
@@ -527,7 +527,7 @@ void FThornPlayerEngineSound::Stop()
 // FUN_00450870.
 InstanceIndex FThornPlayerEngineSound::GetEngineInstance()
 {
-    return static_cast<intptr_t>(-1);
+    return (intptr_t)(-1);
 }
 
 // ---------------------------------------------------------------------------------------
@@ -582,7 +582,7 @@ GENRESULT DACOM_API FThornSoundReference::StopSound(void*)
 GENRESULT DACOM_API FThornSoundReference::SetAttenuation(float Value)
 {
     if (Target == nullptr)
-        return static_cast<GENRESULT>(-1);
+        return (GENRESULT)(-1);
     return static_cast<ISoundControl*>(Target)->SetAttenuation(Value);
 }
 
@@ -590,7 +590,7 @@ GENRESULT DACOM_API FThornSoundReference::SetAttenuation(float Value)
 GENRESULT DACOM_API FThornSoundReference::SetPan(float Value)
 {
     if (Target == nullptr)
-        return static_cast<GENRESULT>(-1);
+        return (GENRESULT)(-1);
     return static_cast<ISoundControl*>(Target)->SetPan(Value);
 }
 
@@ -598,7 +598,7 @@ GENRESULT DACOM_API FThornSoundReference::SetPan(float Value)
 GENRESULT DACOM_API FThornSoundReference::GetAttenuation(float* OutAttenuation)
 {
     if (Target == nullptr)
-        return static_cast<GENRESULT>(-1);
+        return (GENRESULT)(-1);
     return static_cast<ISoundControl*>(Target)->GetAttenuation(OutAttenuation);
 }
 
@@ -606,7 +606,7 @@ GENRESULT DACOM_API FThornSoundReference::GetAttenuation(float* OutAttenuation)
 GENRESULT DACOM_API FThornSoundReference::GetPan(float* OutPan)
 {
     if (Target == nullptr)
-        return static_cast<GENRESULT>(-1);
+        return (GENRESULT)(-1);
     return static_cast<ISoundControl*>(Target)->GetPan(OutPan);
 }
 
@@ -614,7 +614,7 @@ GENRESULT DACOM_API FThornSoundReference::GetPan(float* OutPan)
 GENRESULT DACOM_API FThornSoundReference::SetAudioProps(float const* Props8, int Mask)
 {
     if (Target == nullptr)
-        return static_cast<GENRESULT>(-1);
+        return (GENRESULT)(-1);
     return static_cast<ISoundControl*>(Target)->SetAudioProps(Props8, Mask);
 }
 
@@ -622,7 +622,7 @@ GENRESULT DACOM_API FThornSoundReference::SetAudioProps(float const* Props8, int
 GENRESULT DACOM_API FThornSoundReference::GetAudioProps(float* Props8, int Mask)
 {
     if (Target == nullptr)
-        return static_cast<GENRESULT>(-1);
+        return (GENRESULT)(-1);
     return static_cast<ISoundControl*>(Target)->GetAudioProps(Props8, Mask);
 }
 

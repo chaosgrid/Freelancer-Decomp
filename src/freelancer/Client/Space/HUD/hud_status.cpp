@@ -187,7 +187,7 @@ HUD_Status::~HUD_Status()
 void HUD_Status::HideExpandedControls(bool bHide)
 {
     // LAB_004db120.
-    uintptr_t const Hide = static_cast<uintptr_t>(bHide ? 1u : 0u);
+    uintptr_t const Hide = (uintptr_t)(bHide ? 1u : 0u);
     if (bShowWeaponList != 0)
     {
         for (int Index = 0; Index < 10; ++Index)
@@ -236,15 +236,15 @@ bool HUD_Status::Create(Win3D* NewParent, void* Data)
     for (int Index = 0; Index < 10; ++Index)
     {
         sprintf(ControlName, "WeaponNumberText%d", Index);
-        float const Step = static_cast<float>(Index) * 0.018f;
+        float const Step = (float)Index * 0.018f;
         Vector const NumberPos = {0.27f, -0.199f - Step, 0.0f};
         WeaponNumberText[Index] = CreateTextControl(ControlName, "HudSmall", &NumberPos, nullptr,
                                                     0.02f, 0.016999999f, 1.0f,
-                                                    static_cast<unsigned>(0x515 + Index), 1, 0, 1);
+                                                    (unsigned)(0x515 + Index), 1, 0, 1);
         WeaponNumberText[Index]->SetProperty(kTextPropClickable, 1, 0);
 
         sprintf(ControlName, "WeaponText%d", Index);
-        float const RowY = static_cast<float>(-0.199 - static_cast<double>(Step));
+        float const RowY = (float)(-0.199 - (double)Step);
         Vector const TextPos = {0.288f, RowY, 0.0f};
         WeaponText[Index] = CreateTextControl(ControlName, "HudSmall", &TextPos, nullptr, 0.165f,
                                               0.016999999f, 1.0f, 0, 0, 0, 1);
@@ -350,16 +350,16 @@ int HUD_Status::FindHardpointRow(char const* Hardpoint)
     // Every hp type whose hardpoint list names Hardpoint (DACOM stricmp), once per matching
     // name.
     std::vector<int> Types;
-    int const GroupCount = static_cast<int>(ShipArch->LegalHps.size());
+    int const GroupCount = (int)ShipArch->LegalHps.size();
     for (int Group = 0; Group < GroupCount; ++Group)
     {
         Archetype::LegalHpTypes const& Legal = ShipArch->LegalHps[Group];
-        int const NameCount = static_cast<int>(Legal.Hardpoints.size());
+        int const NameCount = (int)Legal.Hardpoints.size();
         for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
         {
             if (_stricmp(Hardpoint, Legal.Hardpoints[NameIndex].Value) == 0)
             {
-                Types.push_back(static_cast<int>(Legal.Type));
+                Types.push_back((int)Legal.Type);
             }
         }
     }
@@ -376,7 +376,7 @@ int HUD_Status::FindHardpointRow(char const* Hardpoint)
     for (int Row = 0; Row < RowCount; ++Row)
     {
         int const Type = ShipViewHpTypeTableType(Row);
-        for (int Index = 0; Index < static_cast<int>(Types.size()); ++Index)
+        for (int Index = 0; Index < (int)Types.size(); ++Index)
         {
             if (Type == Types[Index] && Type > BestType)
             {
@@ -437,7 +437,7 @@ void HUD_Status::RebuildWeaponList()
     }
 
     // An index vector 0..Count-1.
-    int const Count = static_cast<int>(Found.size());
+    int const Count = (int)Found.size();
     std::vector<int> Order;
     for (int Index = 0; Index < Count; ++Index)
     {
@@ -502,13 +502,13 @@ void HUD_Status::RefreshWeaponRows()
     RebuildWeaponList();
 
     // The top row is clamped (unsigned compare) to Count - 10, or to 0 while the list fits.
-    int const Count = static_cast<int>(Weapons.size());
+    int const Count = (int)Weapons.size();
     int MaxTop = 0;
     if (Count > 10)
     {
         MaxTop = Count - 10;
     }
-    if (static_cast<unsigned>(WeaponTopRow) > static_cast<unsigned>(MaxTop))
+    if ((unsigned)WeaponTopRow > (unsigned)MaxTop)
     {
         WeaponTopRow = MaxTop;
     }
@@ -520,9 +520,9 @@ void HUD_Status::RefreshWeaponRows()
     int CursorY = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, nullptr);
     Vector Local;
-    Local.x = static_cast<float>((static_cast<double>(CursorX) - Cam->ScreenCenterX) /
+    Local.x = (float)(((double)CursorX - Cam->ScreenCenterX) /
                                  Cam->XScale * Cam->ZNear);
-    Local.y = static_cast<float>((static_cast<double>(CursorY) - Cam->ScreenCenterY) /
+    Local.y = (float)(((double)CursorY - Cam->ScreenCenterY) /
                                  Cam->YScale * Cam->ZNear);
     Local.z = -Cam->ZNear;
     Matrix Orientation;
@@ -533,13 +533,13 @@ void HUD_Status::RefreshWeaponRows()
     }
     Vector World;
     G_HudStatusMath->TransformMatrix(World, Orientation, Local);
-    double const Inv = 1.0 / sqrt(static_cast<double>(World.x) * World.x +
-                                  static_cast<double>(World.y) * World.y +
-                                  static_cast<double>(World.z) * World.z);
+    double const Inv = 1.0 / sqrt((double)World.x * World.x +
+                                  (double)World.y * World.y +
+                                  (double)World.z * World.z);
     Vector Ray;
-    Ray.x = static_cast<float>(World.x * Inv);
-    Ray.y = static_cast<float>(World.y * Inv);
-    Ray.z = static_cast<float>(World.z * Inv);
+    Ray.x = (float)(World.x * Inv);
+    Ray.y = (float)(World.y * Inv);
+    Ray.z = (float)(World.z * Inv);
 
     // Up to ten rows from WeaponTopRow (signed compares against Count). The active launcher's
     // row is DAT_00679bac, the rest DAT_00679bb0; a hovered row is pulsed unless the mouse pick
@@ -853,7 +853,7 @@ intptr_t HUD_Status::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                 break;
             }
         }
-        if (Row < 10 && static_cast<unsigned>(WeaponTopRow + Row) < Weapons.size())
+        if (Row < 10 && (unsigned)(WeaponTopRow + Row) < Weapons.size())
         {
             ToggleLauncher(Weapons[WeaponTopRow + Row].SubId);
             RefreshTimer = 1.0f;
@@ -863,7 +863,7 @@ intptr_t HUD_Status::SetProperty(int Msg, uintptr_t A, uintptr_t B)
     {
         if (!HudIsMousePickBlocked() && A == reinterpret_cast<uintptr_t>(WeaponListScroll))
         {
-            WeaponTopRow = static_cast<int>(B);
+            WeaponTopRow = (int)B;
             RefreshTimer = 1.0f;
         }
     }
@@ -1024,11 +1024,11 @@ void HUD_Status::Update()
         // 1.0 taken off after it.
         if (WatchedObject(Target) != nullptr)
         {
-            double const Sum = GetClientFrameTimeCapped() + static_cast<double>(RefreshTimer);
-            RefreshTimer = static_cast<float>(Sum);
+            double const Sum = GetClientFrameTimeCapped() + (double)RefreshTimer;
+            RefreshTimer = (float)Sum;
             if (Sum > 1.0)
             {
-                RefreshTimer = static_cast<float>(Sum - 1.0);
+                RefreshTimer = (float)(Sum - 1.0);
                 if (!ButtonMover::IsActive() && !ButtonScaler::IsActive())
                 {
                     bThrustersOn = 0;
@@ -1281,7 +1281,7 @@ bool HUD_Status::IsLootInReach()
     }
 
     // Bucket 7 (loot).
-    int Kind = static_cast<int>(EClientGameobjKind::Loot);
+    int Kind = (int)EClientGameobjKind::Loot;
     FClientGameobj* Loot = ClientObjDb_GetKindHead(&Kind);
     while (Loot != nullptr)
     {
@@ -1289,9 +1289,9 @@ bool HUD_Status::IsLootInReach()
         // on the FPU. >= 1e6 (DAT_005d848c) and NaN skip.
         Vector const& PlayerPos = Player->get_position();
         Vector const& LootPos = static_cast<IObjRW*>(Loot)->get_position();
-        double const Dx = static_cast<double>(LootPos.x) - static_cast<double>(PlayerPos.x);
-        double const Dy = static_cast<double>(LootPos.y) - static_cast<double>(PlayerPos.y);
-        double const Dz = static_cast<double>(LootPos.z) - static_cast<double>(PlayerPos.z);
+        double const Dx = (double)LootPos.x - (double)PlayerPos.x;
+        double const Dy = (double)LootPos.y - (double)PlayerPos.y;
+        double const Dz = (double)LootPos.z - (double)PlayerPos.z;
         double const DistanceSquared = Dx * Dx + Dz * Dz + Dy * Dy;
         if (DistanceSquared < 1000000.0)
         {
@@ -1321,13 +1321,13 @@ void HUD_Status::ShowWeaponRows()
     RebuildWeaponList();
 
     // WeaponTopRow is clamped with an unsigned compare.
-    int const Count = static_cast<int>(Weapons.size());
+    int const Count = (int)Weapons.size();
     int MaxTop = 0;
     if (Count > 10)
     {
         MaxTop = Count - 10;
     }
-    if (static_cast<unsigned>(WeaponTopRow) > static_cast<unsigned>(MaxTop))
+    if ((unsigned)WeaponTopRow > (unsigned)MaxTop)
     {
         WeaponTopRow = MaxTop;
     }
@@ -1341,7 +1341,7 @@ void HUD_Status::ShowWeaponRows()
         {
             FHudStatusWeapon const& Weapon = Weapons[Index];
             G_StatusScratchLine[0] = 0;
-            GetIdsStringWWithRawFallback(static_cast<unsigned>(Weapon.IdsName), G_StatusScratchLine,
+            GetIdsStringWWithRawFallback((unsigned)Weapon.IdsName, G_StatusScratchLine,
                                          G_NnTextScratchCapacity);
             WeaponText[Row]->Show();
             WeaponNumberText[Row]->Show();
@@ -1376,7 +1376,7 @@ void HUD_Status::ShowWeaponRows()
         }
     }
 
-    WeaponListScroll->SetProperty(kScrollPropSetRange, 0, static_cast<uintptr_t>(Count - 1));
+    WeaponListScroll->SetProperty(kScrollPropSetRange, 0, (uintptr_t)(Count - 1));
 
     // The rows left over are hidden.
     for (; Row < 10; ++Row)
@@ -1408,7 +1408,7 @@ namespace
         }
         unsigned short TractorId = Tractor->Id;
         static_cast<IObjAffect*>(Player)->tractor_all(&TractorId, Targets,
-                                                  static_cast<int>(GetPlayerConnectionId()));
+                                                  (int)GetPlayerConnectionId());
         return true;
     }
 }
@@ -1462,17 +1462,17 @@ void HUD_Status::FireSeekerGuns(int Mode)
                 CacheString const HpName = Gun->GetParentHPName();
                 Archetype::Ship const* const ShipArch =
                     static_cast<Archetype::Ship const*>(Ship->Archetype);
-                int const TypeCount = static_cast<int>(ShipArch->LegalHps.size());
+                int const TypeCount = (int)ShipArch->LegalHps.size();
                 for (int TypeIndex = 0; TypeIndex < TypeCount; ++TypeIndex)
                 {
                     Archetype::LegalHpTypes const& Legal = ShipArch->LegalHps[TypeIndex];
-                    int const NameCount = static_cast<int>(Legal.Hardpoints.size());
+                    int const NameCount = (int)Legal.Hardpoints.size();
                     for (int NameIndex = 0; NameIndex < NameCount; ++NameIndex)
                     {
                         if (_stricmp(Legal.Hardpoints[NameIndex].Value, HpName.Value) != 0)
                             continue;
 
-                        unsigned const Type = static_cast<unsigned>(Legal.Type);
+                        unsigned const Type = (unsigned)Legal.Type;
                         if (Type == HpTypeTorpedo || Type == HpTypeTorpedoSpecial1 || Type == HpTypeTorpedoSpecial2)
                         {
                             bTorpedo = true;
@@ -1515,8 +1515,8 @@ void HUD_Status::FireSeekerGuns(int Mode)
     }
     Vector Aim;
     G_HudTargetableObjects->GetAimPoint(&Aim); // FUN_004f1da0
-    static_cast<IObjAffect*>(Player)->fire_weapons(Ids, static_cast<unsigned>(Count), &Aim,
-                                              static_cast<int>(GetPlayerConnectionId()));
+    static_cast<IObjAffect*>(Player)->fire_weapons(Ids, (unsigned)Count, &Aim,
+                                              (int)GetPlayerConnectionId());
 }
 
 void HUD_Status::FireWeaponGroup(int Group)
@@ -1533,7 +1533,7 @@ void HUD_Status::FireWeaponGroup(int Group)
     {
         // The active group -- a null list fires every active launcher.
         static_cast<IObjAffect*>(Player)->fire_weapons(nullptr, 0, &Aim,
-                                                  static_cast<int>(GetPlayerConnectionId()));
+                                                  (int)GetPlayerConnectionId());
         return;
     }
     // The group's launchers, at most 0x10.
@@ -1541,8 +1541,8 @@ void HUD_Status::FireWeaponGroup(int Group)
     int const Count = G_WeaponGroups.GetGroupEquipIds(Group, Ids, 0x10);
     if (Count > 0)
     {
-        static_cast<IObjAffect*>(Player)->fire_weapons(Ids, static_cast<unsigned>(Count), &Aim,
-                                                  static_cast<int>(GetPlayerConnectionId()));
+        static_cast<IObjAffect*>(Player)->fire_weapons(Ids, (unsigned)Count, &Aim,
+                                                  (int)GetPlayerConnectionId());
     }
 }
 
@@ -1559,7 +1559,7 @@ void HUD_Status::TractorInAllLoot()
     // player position asked first); the square is summed y, z, x on the FPU against 1e6
     // (DAT_005d848c), >= and NaN skipping.
     std::vector<IObjRW*> Loot; // retail vector<IObjInspect*>
-    int Kind = static_cast<int>(EClientGameobjKind::Loot);
+    int Kind = (int)EClientGameobjKind::Loot;
     FClientGameobj* Item = ClientObjDb_GetKindHead(&Kind);
     while (Item != nullptr)
     {
@@ -1568,9 +1568,9 @@ void HUD_Status::TractorInAllLoot()
         float const OffsetZ = ItemPos.z - PlayerPos.z;
         float const OffsetY = ItemPos.y - PlayerPos.y;
         float const OffsetX = ItemPos.x - PlayerPos.x;
-        double DistanceSquared = static_cast<double>(OffsetY) * static_cast<double>(OffsetY) +
-                                 static_cast<double>(OffsetZ) * static_cast<double>(OffsetZ);
-        DistanceSquared += static_cast<double>(OffsetX) * static_cast<double>(OffsetX);
+        double DistanceSquared = (double)OffsetY * (double)OffsetY +
+                                 (double)OffsetZ * (double)OffsetZ;
+        DistanceSquared += (double)OffsetX * (double)OffsetX;
         if (DistanceSquared < 1000000.0)
         {
             Loot.insert(Loot.end(), static_cast<IObjRW*>(Item));
@@ -1580,7 +1580,7 @@ void HUD_Status::TractorInAllLoot()
 
     // A value per loot -- 1e30 for contents of volume 0, 1e20 for nanobots and shield
     // batteries (both ids read once, before the loop), else the good's price, else 0.
-    int const Count = static_cast<int>(Loot.size());
+    int const Count = (int)Loot.size();
     unsigned const NanobotArchId = G_NanobotArchId;
     unsigned const BatteryArchId = G_ShieldBatteryArchId;
     std::vector<float> Values;
@@ -1740,8 +1740,8 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         EquipDesc const* const Repair = FindPlayerNonMissionEquipRetail(G_NanobotArchId);
         if (Repair != nullptr && !(Ship->get_relative_health() == 1.0f))
         {
-            static_cast<IObjAffect*>(Player)->use_item(Repair->Id, static_cast<unsigned>(Repair->Count),
-                                                      static_cast<int>(GetPlayerConnectionId()));
+            static_cast<IObjAffect*>(Player)->use_item(Repair->Id, (unsigned)Repair->Count,
+                                                      (int)GetPlayerConnectionId());
             PlayOrRewindUiSoundSlot(kUiSoundUseNanobotsSuccess);
             return true;
         }
@@ -1763,8 +1763,8 @@ bool HUD_Status::OnEvent(unsigned MsgId)
                 if (Shield->GetRelativeHealth() < 1.0f && Shield->GetMaxHitPoints() > 0.0f)
                 {
                     static_cast<IObjAffect*>(Player)->use_item(
-                        Battery->Id, static_cast<unsigned>(Battery->Count),
-                        static_cast<int>(GetPlayerConnectionId()));
+                        Battery->Id, (unsigned)Battery->Count,
+                        (int)GetPlayerConnectionId());
                     PlayOrRewindUiSoundSlot(kUiSoundUseShieldBatterySuccess);
                     return true;
                 }
@@ -1783,7 +1783,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_WEAPON_GROUP6:
     {
         // Select weapon group 0..5 -- the current one is stored first.
-        int const Group = static_cast<int>(MsgId - USER_WEAPON_GROUP1);
+        int const Group = (int)(MsgId - USER_WEAPON_GROUP1);
         G_WeaponGroups.StoreActive(G_WeaponGroups.GetCurrent());
         G_WeaponGroups.SetCurrent(Group);
         G_WeaponGroups.Activate(Group);
@@ -1838,7 +1838,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         Vector Aim;
         G_HudTargetableObjects->GetAimPoint(&Aim);
         static_cast<IObjAffect*>(Shooter)->fire_weapons(&SubId, 1, &Aim,
-                                                   static_cast<int>(GetPlayerConnectionId()));
+                                                   (int)GetPlayerConnectionId());
         return true;
     }
 
@@ -1855,15 +1855,15 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         if (ActiveWeaponGroup == 0)
         {
             static_cast<IObjAffect*>(Shooter)->fire_weapons(nullptr, 0, &Aim,
-                                                       static_cast<int>(GetPlayerConnectionId()));
+                                                       (int)GetPlayerConnectionId());
             return true;
         }
         unsigned short Ids[0x10];
         int const Count = G_WeaponGroups.GetGroupEquipIds(0, Ids, 0x10);
         if (Count > 0)
         {
-            static_cast<IObjAffect*>(Shooter)->fire_weapons(Ids, static_cast<unsigned>(Count), &Aim,
-                                                       static_cast<int>(GetPlayerConnectionId()));
+            static_cast<IObjAffect*>(Shooter)->fire_weapons(Ids, (unsigned)Count, &Aim,
+                                                       (int)GetPlayerConnectionId());
         }
         return true;
     }
@@ -1874,7 +1874,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_FIRE_WEAPON_GROUP5:
     case USER_FIRE_WEAPON_GROUP6:
         // Fire weapon group 1..5.
-        FireWeaponGroup(static_cast<int>(MsgId - USER_FIRE_WEAPON_GROUP1));
+        FireWeaponGroup((int)(MsgId - USER_FIRE_WEAPON_GROUP1));
         return true;
 
     case USER_ASSIGN_WEAPON_GROUP1:
@@ -1884,7 +1884,7 @@ bool HUD_Status::OnEvent(unsigned MsgId)
     case USER_ASSIGN_WEAPON_GROUP5:
     case USER_ASSIGN_WEAPON_GROUP6:
         // Store the active launchers as weapon group 0..5.
-        G_WeaponGroups.StoreActive(static_cast<int>(MsgId - USER_ASSIGN_WEAPON_GROUP1));
+        G_WeaponGroups.StoreActive((int)(MsgId - USER_ASSIGN_WEAPON_GROUP1));
         return true;
 
     case USER_REMAPPABLE_LEFT:
@@ -1961,8 +1961,8 @@ bool HUD_Status::OnEvent(unsigned MsgId)
         {
             return true;
         }
-        static_cast<IObjAffect*>(Dropper)->fire_weapons(Ids, static_cast<unsigned>(Count), nullptr,
-                                                   static_cast<int>(GetPlayerConnectionId()));
+        static_cast<IObjAffect*>(Dropper)->fire_weapons(Ids, (unsigned)Count, nullptr,
+                                                   (int)GetPlayerConnectionId());
         return true;
     }
 

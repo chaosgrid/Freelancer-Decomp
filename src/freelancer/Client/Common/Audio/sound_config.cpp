@@ -213,9 +213,9 @@ void SetClientAudioFade(float Target, float Seconds)
     if (!(Seconds > 0.f))
         GAudioFade.Rate = 1000000.f;
     else
-        GAudioFade.Rate = static_cast<float>(
-            fabs(static_cast<double>(Target) - static_cast<double>(GAudioFade.Current)) /
-            static_cast<double>(Seconds));
+        GAudioFade.Rate = (float)(
+            fabs((double)Target - (double)GAudioFade.Current) /
+            (double)Seconds);
 }
 
 void SetClientAudioFadeTargetRate(float Target, float Rate)
@@ -233,17 +233,17 @@ bool TickClientAudioFade(float DeltaSeconds)
     {
         if (GAudioFade.Target < GAudioFade.Current)
         {
-            GAudioFade.Current = static_cast<float>(
-                static_cast<double>(GAudioFade.Current) -
-                static_cast<double>(DeltaSeconds) * static_cast<double>(GAudioFade.Rate));
+            GAudioFade.Current = (float)(
+                (double)GAudioFade.Current -
+                (double)DeltaSeconds * (double)GAudioFade.Rate);
             if (GAudioFade.Current < GAudioFade.Target)
                 GAudioFade.Current = GAudioFade.Target;
         }
         else if (GAudioFade.Target > GAudioFade.Current)
         {
-            GAudioFade.Current = static_cast<float>(
-                static_cast<double>(DeltaSeconds) * static_cast<double>(GAudioFade.Rate) +
-                static_cast<double>(GAudioFade.Current));
+            GAudioFade.Current = (float)(
+                (double)DeltaSeconds * (double)GAudioFade.Rate +
+                (double)GAudioFade.Current);
             if (GAudioFade.Target < GAudioFade.Current)
                 GAudioFade.Current = GAudioFade.Target;
         }

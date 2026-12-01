@@ -139,7 +139,7 @@ void FClientGameobj::CreateOfClass(CObject::Class ObjectClass, Archetype::Root* 
     // of it -- the caller does that afterwards.
     Object = CObject::Alloc(ObjectClass);
     Arch->create_instance(static_cast<IEngineInstance*>(Object));
-    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0u,
+    DALib::g_Engine->UpdateInstance(Object->EngineInstanceId, 0,
                                   nullptr);
     advise(true);
 }
@@ -150,7 +150,7 @@ void CreateOpenConnect(FClientEquippedObj* Self, CObject::Class ObjectClass,
                        Archetype::Root* Arch)
 {
     Self->CreateOfClass(ObjectClass, Arch);
-    unsigned const Mask = static_cast<unsigned>(ObjectClass);
+    unsigned const Mask = (unsigned)ObjectClass;
     NarrowObject(Self, Mask)->open(Arch);
     static_cast<CEqObj*>(NarrowObject(Self, Mask))->connect(static_cast<INotify*>(Self));
 }
@@ -205,17 +205,17 @@ namespace
 FClientGameobj::FClientGameobj(EClientGameobjKind Kind)
     // The effect list is a member (EH state 1 -> 2); from here on an exception destroys it
     // through FUN_005393e0.
-    : EffectList(static_cast<unsigned char>(static_cast<int>(Kind)))
+    : EffectList((unsigned char)(int)Kind)
 {
     // FUN_005392d0. ListNext / ListPrev (+0x14 / +0x18), CachedAttitude (+0x9c) and
     // bWatchListed (+0xa8) are not written: the ObjDB link, FUN_0053a960 and the derived
     // constructors set them.
-    unsigned char const KindByte = static_cast<unsigned char>(static_cast<int>(Kind));
+    unsigned char const KindByte = (unsigned char)(int)Kind;
     ManagerKind = Kind;
 
     // Only the low nibble of the flag byte is cleared; the rest keeps whatever the allocation
     // held.
-    Flags = static_cast<unsigned char>(Flags & 0xf0u);
+    Flags = (unsigned char)(Flags & 0xf0);
     NebulaUpdateTimer = 0.0f;
     CurrentNebula = nullptr;
     NebulaFogFactor = 0.0f;
@@ -239,7 +239,7 @@ FClientGameobj::~FClientGameobj()
     HudLabel.ClearContents(); // FUN_004144f0
 
     // The count is taken once; a null begin counts as empty.
-    int const SoundCount = (SoundsBegin == nullptr) ? 0 : static_cast<int>(SoundsEnd - SoundsBegin);
+    int const SoundCount = (SoundsBegin == nullptr) ? 0 : (int)(SoundsEnd - SoundsBegin);
     for (int Index = 0; Index < SoundCount; ++Index)
     {
         ISoundSource* const Source = SoundsBegin[Index].Source;
@@ -294,19 +294,19 @@ unsigned int const FClientGameobj::get_id() const
 bool FClientGameobj::IsExploding() const
 {
     // LAB_00524e20
-    return ((Flags >> 2) & 1u) != 0;
+    return ((Flags >> 2) & 1) != 0;
 }
 
 bool FClientGameobj::IsDead() const
 {
     // LAB_00524e30
-    return (Flags & 1u) != 0;
+    return (Flags & 1) != 0;
 }
 
 void FClientGameobj::MarkForRemoval(bool bValue)
 {
     // FUN_00539c10: the object's collisions go off whatever the argument was.
-    Flags = static_cast<unsigned char>((Flags & ~1u) | (static_cast<unsigned>(bValue) & 1u));
+    Flags = (unsigned char)((Flags & ~1u) | ((unsigned)bValue & 1));
     if (Object != nullptr)
         Object->enable_collisions_r(false);
 }
@@ -314,13 +314,13 @@ void FClientGameobj::MarkForRemoval(bool bValue)
 bool FClientGameobj::Slot160() const
 {
     // LAB_00524e40
-    return ((Flags >> 1) & 1u) != 0;
+    return ((Flags >> 1) & 1) != 0;
 }
 
 void FClientGameobj::Slot164(bool bValue)
 {
     // LAB_00539c40
-    Flags = static_cast<unsigned char>((Flags & ~2u) | ((static_cast<unsigned>(bValue) << 1) & 2u));
+    Flags = (unsigned char)((Flags & ~2u) | (((unsigned)bValue << 1) & 2));
 }
 
 void FClientGameobj::create(Archetype::Root* Arch)
@@ -355,7 +355,7 @@ void FClientGameobj::PostCreateInit()
     // get_type's result is not tested.
     uint Type = 0;
     get_type(Type);
-    if ((Type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0u && bWatchListed != 0)
+    if ((Type & (OBJ_LOOT | OBJ_SHIP_MASK | OBJ_SOLAR_NO_WAYPOINT_MASK)) != 0 && bWatchListed != 0)
         GameobjWatchListAdd(this);
 }
 
@@ -381,7 +381,7 @@ unsigned FClientGameobj::GetNebula(float* OutB)
 {
     // LAB_00524e50
     *OutB = NebulaFogFactor;
-    return static_cast<unsigned>(reinterpret_cast<uintptr_t>(CurrentNebula));
+    return (unsigned)reinterpret_cast<uintptr_t>(CurrentNebula);
 }
 
 void FClientGameobj::ResetNebula()
@@ -415,7 +415,7 @@ void FClientGameobj::Destroy(int DestroyType)
     }
     if (DestroyType == DESTROY_FUSE)
     {
-        Flags = static_cast<unsigned char>(Flags | 4u);
+        Flags = (unsigned char)(Flags | 4u);
         Explode(nullptr);
         return;
     }
@@ -452,7 +452,7 @@ void FClientGameobj::OnMunitionHit(FClientCollisionRecord const* A, void const* 
     FEffectArch* const HullEffect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(Object), MunArch->HullDamage);
     // Keyed by the shot's owner.
-    CProjectile const* const Shot = static_cast<CProjectile const*>(NarrowObject(Munition, 0x27u));
+    CProjectile const* const Shot = static_cast<CProjectile const*>(NarrowObject(Munition, 0x27));
     SpawnSurfaceHitEffect(Shot->OwnerId, HullEffect, Hit, &A->SurfaceNormal, nullptr);
     // FUN_00408a70: a random live effect of the munition's companion.
     FEffectArch* const LiveEffect = Archetype::CliMunitionPickLiveEffect(
@@ -502,10 +502,10 @@ void FClientGameobj::ReportCollisionToServer(FClientCollisionRecord const* A, vo
     // Retail never writes +0x0e; zero here.
     SSPObjCollisionInfo Info;
     Info.TargetObjectId = get_id();
-    Info.TargetSubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(B));
+    Info.TargetSubObjId = (unsigned short)reinterpret_cast<uintptr_t>(B);
     Info.Pad_0x06 = 0;
     Info.ObjectId = Other->get_id();
-    Info.SubObjId = static_cast<unsigned short>(reinterpret_cast<uintptr_t>(D));
+    Info.SubObjId = (unsigned short)reinterpret_cast<uintptr_t>(D);
     Info.Pad_0x0e = 0;
     Info.DamageBits = BitCast<unsigned>(Damage);
     // IServer slot 55 (+0xdc), no null test.
@@ -533,7 +533,7 @@ void FClientGameobj::PlayHitSound(unsigned SourceId, Archetype::ISound* SoundArc
     if (SoundArch == nullptr || GetClientSoundArchLinked(SoundArch) == nullptr)
         return;
 
-    int const Count = (SoundsBegin == nullptr) ? 0 : static_cast<int>(SoundsEnd - SoundsBegin);
+    int const Count = (SoundsBegin == nullptr) ? 0 : (int)(SoundsEnd - SoundsBegin);
     ISoundSource* Voice = nullptr;
 
     // The first entry keyed to SourceId whose voice's archetype has the id of this
@@ -576,7 +576,7 @@ void FClientGameobj::PlayHitSound(unsigned SourceId, Archetype::ISound* SoundArc
         Transform Pose;
         Pose.Rotation = Matrix(1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f, 1.0f);
         Pose.Translation = {0.0f, 0.0f, 0.0f};
-        int const Attach = static_cast<int>(get_index());
+        int const Attach = (int)get_index();
         Voice->SetPose(Attach, &Pose);
 
         FGameobjSound Added;
@@ -584,13 +584,13 @@ void FClientGameobj::PlayHitSound(unsigned SourceId, Archetype::ISound* SoundArc
         Added.Source = Voice;
         if (SoundsCap - SoundsEnd < 1)
         {
-            int const Size = (SoundsBegin == nullptr) ? 0 : static_cast<int>(SoundsEnd - SoundsBegin);
+            int const Size = (SoundsBegin == nullptr) ? 0 : (int)(SoundsEnd - SoundsBegin);
             int const Grow = (SoundsBegin == nullptr || Size <= 1) ? 1 : Size;
             int NewCapacity = Size + Grow;
             if (NewCapacity < 0)
                 NewCapacity = 0;
             FGameobjSound* const Block = static_cast<FGameobjSound*>(
-                ::operator new(static_cast<size_t>(NewCapacity) * sizeof(FGameobjSound)));
+                ::operator new((size_t)NewCapacity * sizeof(FGameobjSound)));
             int Copy = 0;
             for (Copy = 0; Copy < Size; ++Copy)
                 Block[Copy] = SoundsBegin[Copy];
@@ -680,7 +680,7 @@ void FClientGameobj::SpawnSurfaceHitEffect(unsigned SourceId, FEffectArch* Effec
                                                *Normal);
             Transform AttachXform;
             BuildHitEffectTransform(&AttachXform, Object, LocalNormal, LocalPos);
-            Effect->Attach(this, static_cast<int>(get_index()), &AttachXform);
+            Effect->Attach(this, (int)get_index(), &AttachXform);
         }
     }
 
@@ -729,7 +729,7 @@ void FClientGameobj::SpawnSplashHitEffect(FEffectArch* EffectArch, Vector const*
 
     Transform EffectXform;
     BuildHitEffectTransform(&EffectXform, Object, Direction, LocalPos);
-    CliCreateEffectOneShot(EffectArch, this, static_cast<int>(get_index()), &EffectXform,
+    CliCreateEffectOneShot(EffectArch, this, (int)get_index(), &EffectXform,
                            CompanionOut);
 }
 
@@ -764,17 +764,17 @@ int FClientGameobj::GetCachedAttitude()
 bool FClientGameobj::GetFlag3IfSurfaceWidthUnchanged() const
 {
     // FUN_0053a9f0
-    if (static_cast<unsigned>(HudLabelSurfaceWidth) != G_RenderSurfaceWidth)
+    if ((unsigned)HudLabelSurfaceWidth != G_RenderSurfaceWidth)
         return false;
-    return ((Flags >> 3) & 1u) != 0;
+    return ((Flags >> 3) & 1) != 0;
 }
 
 void FClientGameobj::SetFlag3(bool bValue)
 {
     // FUN_0053aa10
-    Flags = static_cast<unsigned char>((Flags & ~8u) | ((static_cast<unsigned>(bValue) << 3) & 8u));
-    if ((Flags & 8u) != 0)
-        HudLabelSurfaceWidth = static_cast<int>(G_RenderSurfaceWidth);
+    Flags = (unsigned char)((Flags & ~8u) | (((unsigned)bValue << 3) & 8));
+    if ((Flags & 8) != 0)
+        HudLabelSurfaceWidth = (int)G_RenderSurfaceWidth;
 }
 
 // IObjAffect -- FClientGameobj's own table, .rdata:005de76c. Each entry is a retail
@@ -878,7 +878,7 @@ void ExplosionArchAddRef(Archetype::Explosion const* Expl)
     {
         FEffectArch* const Fx = FindEffectArch(&Expl->Effects[Index].Fx.Id);
         if (Fx != nullptr)
-            Fx->AddRef(1u);
+            Fx->AddRef(1);
     }
     for (size_t Index = 0; Index < Expl->InnardsDebrisObjects.size(); ++Index)
     {

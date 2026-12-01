@@ -65,10 +65,10 @@ void UiWinObject::SetTransform(Transform const* NewXform)
     Center.z = Rotated.z + Translation.z;
 
     // x87: the quotient stays double for both products.
-    double const Scale = static_cast<double>(Depth_) / static_cast<double>(Translation.z);
+    double const Scale = (double)Depth_ / (double)Translation.z;
     Vector Position;
-    Position.x = static_cast<float>(static_cast<double>(Center.x) * Scale);
-    Position.y = static_cast<float>(static_cast<double>(Center.y) * Scale);
+    Position.x = (float)((double)Center.x * Scale);
+    Position.y = (float)((double)Center.y * Scale);
     Position.z = Depth_;
 
     Vector Zero;
@@ -113,7 +113,7 @@ bool UiWinObject::Create(Win3D* NewParent, void* Payload)
 
     Win3DReparent(this, NewParent);
     Win3DRegister(this);
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
+    Flags = (unsigned char)((Flags & ~kWin3DUnregistered) | kWin3DActive | kWin3DVisible);
     return true;
 }
 
@@ -129,12 +129,12 @@ void UiWinObject::Draw()
         Model.Translation = {0.0f, 0.0f, Origin_[2]};
         // x87: (Corner.x - Origin.x) + Origin.x and Origin.y - (Origin.y - Corner.y), each
         // stored once as a float (0x0059abd9..0x0059ac0a).
-        float const Right = static_cast<float>(
-            (static_cast<double>(Corner_[0]) - static_cast<double>(Origin_[0])) +
-            static_cast<double>(Origin_[0]));
-        float const Bottom = static_cast<float>(
-            static_cast<double>(Origin_[1]) -
-            (static_cast<double>(Origin_[1]) - static_cast<double>(Corner_[1])));
+        float const Right = (float)(
+            ((double)Corner_[0] - (double)Origin_[0]) +
+            (double)Origin_[0]);
+        float const Bottom = (float)(
+            (double)Origin_[1] -
+            ((double)Origin_[1] - (double)Corner_[1]));
         UiPageDrawLayoutFrame(&Model, Origin_[0], Origin_[1], Right, Bottom);
     }
     WinObject::Draw();

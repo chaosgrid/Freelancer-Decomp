@@ -84,8 +84,8 @@ void FEquipVisualSet::Populate(long RootInstance)
     Summary = new HardpointSummary();
     Summary->analyze_instance(RootInstance);
     Count = Summary->get_count();
-    Instances = static_cast<long*>(operator new(static_cast<size_t>(Count) * sizeof(long)));
-    ArchIds = static_cast<unsigned*>(operator new(static_cast<size_t>(Count) * sizeof(unsigned)));
+    Instances = static_cast<long*>(operator new((size_t)Count * sizeof(long)));
+    ArchIds = static_cast<unsigned*>(operator new((size_t)Count * sizeof(unsigned)));
     for (int Index = 0; Index < Count; ++Index)
     {
         Instances[Index] = -1;

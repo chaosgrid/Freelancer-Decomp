@@ -141,7 +141,7 @@ bool NnConfirm::ProcessMessage(unsigned Msg, unsigned A, unsigned B)
 {
     // LAB_004887d0: 0xf003 / 0xf004 go on to slot 42 with A and B; always false.
     if (Msg == kWinMsgEscape || Msg == kWinMsgEnter)
-        SetProperty(static_cast<int>(Msg), A, B);
+        SetProperty((int)Msg, A, B);
     return false;
 }
 

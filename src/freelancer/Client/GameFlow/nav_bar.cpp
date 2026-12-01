@@ -695,7 +695,7 @@ void NavBar::Update()
         }
         // The layout delay counts down, then the animations run.
         if (LayoutDelay > 0.0f)
-            LayoutDelay = static_cast<float>(static_cast<double>(LayoutDelay) -
+            LayoutDelay = (float)((double)LayoutDelay -
                                              GetClientFrameTimeCapped());
         else
         {
@@ -709,9 +709,9 @@ void NavBar::Update()
     // the fade-in shows the cursor and enters Current's room.
     if (bFadingOut != 0 || bFadingIn != 0)
     {
-        double const Elapsed = GetClientFrameTimeCapped() + static_cast<double>(FadeTimer);
-        FadeTimer = static_cast<float>(Elapsed);
-        if (Elapsed >= static_cast<double>(GetFadeDuration()))
+        double const Elapsed = GetClientFrameTimeCapped() + (double)FadeTimer;
+        FadeTimer = (float)Elapsed;
+        if (Elapsed >= (double)GetFadeDuration())
         {
             if (bFadingOut != 0)
             {
@@ -974,7 +974,7 @@ void NavBar::Rebuild()
         }
         else
         {
-            Button = AddButton(static_cast<unsigned>(Hotspot->Behavior), 0, 0, Hotspot->Name,
+            Button = AddButton((unsigned)Hotspot->Behavior, 0, 0, Hotspot->Name,
                                Hotspot->Name);
         }
         if (Button == nullptr)
@@ -1050,7 +1050,7 @@ FNavBarButton* NavBar::AddButton(unsigned Type, int /*Unused*/, unsigned char bR
     }
 
     // A type of -1 becomes the location Name of this base.
-    if (Type == 0xffffffffu)
+    if (Type == 0xffffffff)
         Type = MakeLocationID(CurrentBaseId(), Name);
 
     // The child; none -> null.
@@ -1078,7 +1078,7 @@ FNavBarButton* NavBar::AddButton(unsigned Type, int /*Unused*/, unsigned char bR
     // Shown, the tooltip (a ship dealer's tab of type 8 says
     // "equipment dealer"), the ids kept in +0x2ec, tabs flagged 0x36.
     Button->Control->Show();
-    Button->Control->SetProperty(kWinPropToolTip, static_cast<uintptr_t>(Ids), 0);
+    Button->Control->SetProperty(kWinPropToolTip, (uintptr_t)Ids, 0);
     if (Ids == 0x196b && Type == kHotspotStartEquipDealer)
         Button->Control->SetProperty(kWinPropToolTip, 0x1968, 0);
     Button->Control->UserData = Ids;
@@ -1118,7 +1118,7 @@ void NavBar::SelectRoomButton(FNavBarButton* Button)
     {
         Control->UserData |= 0x10000;
         Current = Button;
-        SetFadeTarget(1.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+        SetFadeTarget(1.0f, (float)(1.0 / (double)GetFadeDuration()));
         bFadingOut = 1;
         FadeTimer = 0.0f;
         CurrentRoomRuntime()->ClearCameraMoving();
@@ -1178,7 +1178,7 @@ void NavBar::CameraToDesk()
         Room->SnapCamera("Camera_0");
 
     // Fade back in.
-    SetFadeTarget(0.0f, static_cast<float>(1.0 / static_cast<double>(GetFadeDuration())));
+    SetFadeTarget(0.0f, (float)(1.0 / (double)GetFadeDuration()));
     bFadingIn = 1;
     FadeTimer = 0.0f;
 }
@@ -1354,7 +1354,7 @@ void NavBar::OnScaleFinished()
             NnMainButtonOnModalOpen();
             FRoomRuntime* const Room = CurrentRoomRuntime();
             if (Room != nullptr)
-                Room->NotifyControllers(-1, 3, static_cast<int>(Button.Type));
+                Room->NotifyControllers(-1, 3, (int)Button.Type);
             return;
         }
         case kHotspotRepair:
@@ -1463,7 +1463,7 @@ void NavBar::OnButtonClicked(FNavBarButton* Button)
             bVirtualRoomPending = 1;
             VirtualRoomLocation = GetClientLocationCurrentRoom();
         }
-        Room->NotifyControllers(-1, 3, static_cast<int>(Button->Type));
+        Room->NotifyControllers(-1, 3, (int)Button->Type);
         NotifyServiceWindows();
         return;
     }
@@ -1636,7 +1636,7 @@ void NavBar::OnButtonClicked(FNavBarButton* Button)
         // closed (command 0x6b), then the room's controllers told.
         if (IsShownWindow(Win3DFindByName("NN_Inventory")))
             HudPostCommand(USER_INVENTORY_CLOSE, 0);
-        Room->NotifyControllers(-1, 3, static_cast<int>(Button->Type));
+        Room->NotifyControllers(-1, 3, (int)Button->Type);
         return;
     }
     }
@@ -1656,7 +1656,7 @@ void NavBar::ActivateButton(FNavBarButton* From, FNavBarButton* To)
     // From's state_transition naming To's state ("%d,") runs the
     // script named after that prefix (the prefix is assumed to lead the entry).
     char StateKey[8];
-    sprintf(StateKey, "%d,", static_cast<int>(To->Hotspot->StateRead));
+    sprintf(StateKey, "%d,", (int)To->Hotspot->StateRead);
     int Index = 0;
     for (Index = 0; Index < 4; ++Index)
     {

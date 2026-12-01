@@ -73,9 +73,9 @@ void ButtonMover::Update()
     }
 
     // The snap is taken when the unrounded double sum is not below the duration.
-    double const Sum = GetClientFrameTimeCapped() + static_cast<double>(Elapsed);
-    Elapsed = static_cast<float>(Sum);
-    if (!(Sum < static_cast<double>(Duration)))
+    double const Sum = GetClientFrameTimeCapped() + (double)Elapsed;
+    Elapsed = (float)Sum;
+    if (!(Sum < (double)Duration))
     {
         Elapsed = Duration;
         bActive = false;
@@ -83,7 +83,7 @@ void ButtonMover::Update()
 
     float const T = Elapsed / Duration;
 
-    int const Count = static_cast<int>(Entries.size());
+    int const Count = (int)Entries.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         FButtonMoveEntry const& Entry = Entries[Index];
@@ -116,7 +116,7 @@ void ButtonMover::Finish()
     }
     bActive = false;
 
-    int const Count = static_cast<int>(Entries.size());
+    int const Count = (int)Entries.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         FButtonMoveEntry const& Entry = Entries[Index];
@@ -179,19 +179,19 @@ void ButtonScaler::Update()
         return;
     }
 
-    double const Sum = GetClientFrameTimeCapped() + static_cast<double>(Elapsed);
-    Elapsed = static_cast<float>(Sum);
-    if (!(Sum < static_cast<double>(Duration)))
+    double const Sum = GetClientFrameTimeCapped() + (double)Elapsed;
+    Elapsed = (float)Sum;
+    if (!(Sum < (double)Duration))
     {
         Elapsed = Duration;
         bActive = false;
     }
 
     // Cosine ease (DAT_005c75dc 1.0, DAT_005c75e0 0.5).
-    double const Phase = static_cast<double>(Elapsed / Duration) * kPi;
-    float const S = static_cast<float>(1.0 - (cos(Phase) + 1.0) * 0.5);
+    double const Phase = (double)(Elapsed / Duration) * kPi;
+    float const S = (float)(1.0 - (cos(Phase) + 1.0) * 0.5);
 
-    int const Count = static_cast<int>(Entries.size());
+    int const Count = (int)Entries.size();
     for (int Index = 0; Index < Count; ++Index)
     {
         FButtonScaleEntry const& Entry = Entries[Index];

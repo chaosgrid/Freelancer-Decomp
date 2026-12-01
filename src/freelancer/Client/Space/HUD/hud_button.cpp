@@ -75,10 +75,10 @@ bool WinButtonProjectedRect(FClientMeshHolder* Holder, float* OutRect4)
     if (get_projected_bounding_box(AsCamera(Win3DGetCamera()), World, Radius, &Rect, Depth) == 0)
         return false;
 
-    OutRect4[0] = static_cast<float>(Rect.Left);
-    OutRect4[1] = static_cast<float>(Rect.Top);
-    OutRect4[2] = static_cast<float>(Rect.Right);
-    OutRect4[3] = static_cast<float>(Rect.Bottom);
+    OutRect4[0] = (float)Rect.Left;
+    OutRect4[1] = (float)Rect.Top;
+    OutRect4[2] = (float)Rect.Right;
+    OutRect4[3] = (float)Rect.Bottom;
     return true;
 }
 
@@ -94,8 +94,8 @@ bool WinButton::HitTest(Vector const* Ray)
     int CursorY = 0;
     int CursorZ = 0;
     GetClientSoftwareCursor(&CursorX, &CursorY, &CursorZ);
-    float const Y = static_cast<float>(CursorY);
-    float const X = static_cast<float>(CursorX);
+    float const Y = (float)CursorY;
+    float const X = (float)CursorX;
     // Edges included; NaN rejects.
     if (!(X >= Rect[0]))
         return false;
@@ -146,7 +146,7 @@ void WinButton::Update()
         double const Delta = Dt * SpinSpeed;
         if (bHover != 0)
         {
-            SpinAngle = static_cast<float>(Delta + SpinAngle);
+            SpinAngle = (float)(Delta + SpinAngle);
         }
         else
         {
@@ -156,14 +156,14 @@ void WinButton::Update()
             if (SpinAngle > 180.0f)
             {
                 double const Next = Delta2 + SpinAngle;
-                SpinAngle = static_cast<float>(Next);
+                SpinAngle = (float)Next;
                 if (Next > 359.0)
                     SpinAngle = 0.0f;
             }
             else
             {
                 double const Next = SpinAngle - Delta2;
-                SpinAngle = static_cast<float>(Next);
+                SpinAngle = (float)Next;
                 if (Next < 1.0)
                     SpinAngle = 0.0f;
             }
@@ -172,9 +172,9 @@ void WinButton::Update()
 
     // Wrap into (-360, 360); NaN is left alone.
     if (SpinAngle >= 360.0f)
-        SpinAngle = static_cast<float>(static_cast<double>(SpinAngle) - 360.0);
+        SpinAngle = (float)((double)SpinAngle - 360.0);
     else if (SpinAngle <= -360.0f)
-        SpinAngle = static_cast<float>(static_cast<double>(SpinAngle) + 360.0);
+        SpinAngle = (float)((double)SpinAngle + 360.0);
 
     // The rest orientation times RotateMatrix((0, angle, 0)), with the rest translation, into
     // the live transform and the instance.
@@ -292,7 +292,7 @@ HUD_Button::HUD_Button(INI_Reader& Reader)
         }
         else if (Reader.is_value("tool_tip_id"))
         {
-            ToolTipIds = static_cast<int>(Reader.get_value_float(0));
+            ToolTipIds = (int)Reader.get_value_float(0);
         }
     }
 }
@@ -311,7 +311,7 @@ void HUD_Button::Update()
     bool const bVisible = IsCockpitResourceStringLoading() &&
                           GetGameOption(kGameOptInterfaceGroup) != 0 &&
                           GetGameOption(kGameOptHud) != 0;
-    Flags = static_cast<unsigned char>((Flags & ~kWin3DVisible) | (bVisible ? kWin3DVisible : 0));
+    Flags = (unsigned char)((Flags & ~kWin3DVisible) | (bVisible ? kWin3DVisible : 0));
     if (bHover != 0)
         HUDItem::ShowToolTip(); // FUN_004c81d0 on +0xf4
     WinButton::Update();        // tail call FUN_0059f360
