@@ -100,7 +100,7 @@ Outside the convention:
   the tree (the physics library, Lua, zlib), and the member names those interfaces require
   (`begin`, `size`, `QueryInterface`);
 - names that outside code calls on a record of this project: the members of a traits class given
-  to a library template (`compare` of `CiCharTraits`), and an override of a virtual function of
+  to a library template (`compare` of `CaseInsensitiveCharTraits`), and an override of a virtual function of
   an outside class (`element_added` of `PhySys::CPhantom`);
 - namespaces, which keep their names (`pub`, `Archetype`);
 - COM identifiers, which follow COM's scheme of `IID_` or `CLSID_` and the interface or class name

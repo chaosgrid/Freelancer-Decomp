@@ -33,7 +33,7 @@
 // retail's carry G. The only member retail's code shows is compare, inlined by
 // basic_string::compare for the two account maps (_wcsnicmp / _strnicmp over the shorter
 // length; equal -> shorter is less).
-struct CiCharTraits : public std::char_traits<char>  // retail: ci_char_traits
+struct CaseInsensitiveCharTraits : public std::char_traits<char>  // retail: ci_char_traits
 {
     static int compare(const char* lhs, const char* rhs, size_t count)
     {
@@ -41,7 +41,7 @@ struct CiCharTraits : public std::char_traits<char>  // retail: ci_char_traits
     }
 };
 
-struct CiWcharTraits : public std::char_traits<wchar_t>  // retail: ci_wchar_traits
+struct CaseInsensitiveWcharTraits : public std::char_traits<wchar_t>  // retail: ci_wchar_traits
 {
     static int compare(const wchar_t* lhs, const wchar_t* rhs, size_t count)
     {
@@ -50,9 +50,9 @@ struct CiWcharTraits : public std::char_traits<wchar_t>  // retail: ci_wchar_tra
 };
 
 // basic_string<wchar_t, ci_wchar_traits>: account and character names.
-typedef std::basic_string<wchar_t, CiWcharTraits> CiWString;
+typedef std::basic_string<wchar_t, CaseInsensitiveWcharTraits> CiWString;
 // basic_string<char, ci_char_traits>: "<hash>.fl" character ids.
-typedef std::basic_string<char, CiCharTraits> CiString;
+typedef std::basic_string<char, CaseInsensitiveCharTraits> CiString;
 
 // ============================================================================
 // CAccount
