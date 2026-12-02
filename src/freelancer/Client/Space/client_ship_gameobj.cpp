@@ -111,13 +111,11 @@ CClientShipGameobj::CClientShipGameobj()
     for (companionSlot = 0; companionSlot < 4; ++companionSlot)
         m_TradeLaneTunnelCompanion[companionSlot] = nullptr;
     m_TradeLaneFlags = 0;
-    // Retail clears bits 0..1 and then stores 0 over the whole dword.
+    // Retail clears bits 0..1 and then stores 0; its store is a dword that also covers the
+    // three padding bytes behind the flags.
     m_ShipFlags = (unsigned char)(m_ShipFlags & ~(SHIP_FLAG_HULL_HIT | SHIP_FLAG_SHIELD_HIT));
     m_JumpEffect = nullptr;
     m_ShipFlags = 0;
-    Pad18d[0] = 0;
-    Pad18d[1] = 0;
-    Pad18d[2] = 0;
     m_JumpState = JUMP_STATE_NONE;
     // 1/32768 is DAT_005caeec.
     m_NebulaUpdateTimer = (float)((double)rand() * 3.0517578125e-05);

@@ -36,7 +36,6 @@ namespace Archetype
     struct CliVc6Vector
     {
         unsigned char cookie;
-        unsigned char Pad01[3];
         T* begin;
         T* end;
         T* capacity;

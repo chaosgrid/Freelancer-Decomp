@@ -144,7 +144,6 @@ static_assert(sizeof(StarSpine) == 0x2c, "spine element 0x2c");
 struct StarFXChild40
 {
     unsigned char m_AllocatorByte; // +0x00
-    unsigned char Pad01[3];
     union                        // +0x04 vector begin
     {
         float** m_BeadBegin;       // lens flare: float[6] bead pointers

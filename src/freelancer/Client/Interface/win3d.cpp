@@ -314,7 +314,7 @@ int g_ModalCaptureCount = 0;
 
 CWin3D::CWin3D()
 {
-    // FUN_004b6790. Name[1..31], Pad6d and the upper flag bits are left as allocated.
+    // FUN_004b6790. m_Name[1..31] and the upper flag bits are left as allocated.
     childHead = nullptr;
     nextSibling = nullptr;
     parent = nullptr;

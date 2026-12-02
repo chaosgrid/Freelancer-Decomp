@@ -257,7 +257,6 @@ static_assert(offsetof(NebulaLightning, m_Segments) == 0x48, "lightning segments
 static_assert(offsetof(NebulaLightning, m_SegmentAge) == 0x128, "lightning ages +0x128");
 static_assert(offsetof(NebulaLightning, m_Active) == 0x14c, "lightning active +0x14c");
 
-#pragma pack(push, 1)
 struct CNebulaEffect : INebula
 {
     CNebulaEffect();
@@ -292,13 +291,11 @@ struct CNebulaEffect : INebula
     Exclusion::NebulaExclusionZone* m_ActiveExclusionZone; // +0x24
     float m_ExclusionImmersion;                        // +0x28 the camera's immersion in it
     unsigned char m_HasExclusionShell;                // +0x2c
-    unsigned char Pad2D[3];
     NebulaZoneShell* m_ActiveExclusionShell;          // +0x30
     Exclusion::CNebulaExclusionZoneMgr* m_ExclusionMgr;  // +0x34
     NebulaZoneShellMap m_ZoneShells;                  // +0x38
     unsigned char m_MapPadding[0x14 - sizeof(NebulaZoneShellMap)];
     unsigned char m_ReachPending;                     // +0x4c set by Load, cleared once Update took the clouds reach
-    unsigned char Pad4D[3];
     float m_ExclusionSortTimer;                        // +0x50
     float m_ExteriorSortTimer;                         // +0x54
     float m_ExteriorOrientTimer;                       // +0x58
@@ -329,7 +326,6 @@ struct CNebulaEffect : INebula
     ColorRGB m_BackLightningColor;                     // +0x25c [BackgroundLightning] color
     float m_BackLightningIntensity;                    // +0x268 [BackgroundLightning] intensity
     unsigned char m_BackLightningFlash;               // +0x26c set while the background flashes
-    unsigned char Pad26D[3];
     CGameLight* m_DynamicLight;                        // +0x270 built when m_DynLightningDuration > 0
     float m_DynLightningGap;                           // +0x274 [DynamicLightning] gap
     float m_DynLightningDuration;                      // +0x278 [DynamicLightning] duration
@@ -345,10 +341,8 @@ struct CNebulaEffect : INebula
     float m_FogEnd;                                    // +0x2b0 current fog end
     float m_MaxCloudsReach;                            // +0x2b4 largest max_distance / 2 + puff_radius
     unsigned char m_FullOverlayDrawn;                 // +0x2b8 the overlay was drawn at full fade
-    unsigned char Pad2B9[3];
     float m_FogFarMin;                                 // +0x2bc floor of FogFarClamp (5000)
     unsigned char m_FlagLoaded;                         // +0x2c0
-    unsigned char Pad2C1[3];
     float m_SunBurnthroughIntensity;                   // +0x2c4 [NebulaLight] sun_burnthrough_intensity
     float m_SunBurnthroughScaler;                      // +0x2c8 [NebulaLight] sun_burnthrough_scaler
     unsigned char m_HasAmbient;                       // +0x2cc
@@ -381,7 +375,6 @@ private:
     void ParseNebulaLightSection(INIReader& reader);
     void ParseExclusionZonesSection(INIReader& reader, unsigned systemID);
 };
-#pragma pack(pop)
 
 static_assert(sizeof(CNebulaEffect) == 0x2d0, "Nebula 0x2d0");
 static_assert(offsetof(CNebulaEffect, m_ReachPending) == 0x4c, "bReachPending +0x4c");

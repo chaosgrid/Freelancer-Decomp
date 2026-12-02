@@ -45,13 +45,8 @@ struct CEffectBase
     virtual ~CEffectBase();
     static void operator delete(void* memory, size_t size);
 
-    union
-    {
-        float Pad04;               // +0x04
-        VisEffectArch* m_Vis;
-    };
-    unsigned char m_EffectFlags;     // // +0x08  bit0 live (light), bit1 deactivated
-    unsigned char Pad09[3];
+    VisEffectArch* m_Vis;            // +0x04
+    unsigned char m_EffectFlags;     // +0x08  bit0 live (light), bit1 deactivated
     float m_Priority;                // +0x0C  1.0, or the type info's priority
     Transform m_LocalXform;         // +0x10 … +0x3F
     int m_EngineIndex;               // +0x40  = -1

@@ -632,9 +632,9 @@ void CliAsteroid::ApplyDetail(float detail)
 
 // FUN_005201e0. No null test of `this`: its one caller (CliAsteroidCreateAndLoad) tests
 // operator new's result. Stores in retail order. Retail writes no byte of +0x00 (m_TestPlacement),
-// +0x30..+0x9f (m_MeshDesc), +0xb0 (PrimitiveType) or the pads here; each is written before it is
-// read: m_TestPlacement by the field-ini load (= 0 before the section loop), m_MeshDesc and PrimitiveType by
-// the mesh build inside the same load.
+// +0x30..+0x9f (m_MeshDesc), +0xb0 (m_PrimitiveType) or the padding bytes here. The three members
+// are written before they are read: m_TestPlacement by the field-ini load (= 0 before the section
+// loop), m_MeshDesc and m_PrimitiveType by the mesh build inside the same load.
 CliAsteroid::CliAsteroid()
 {
     // The cube map at +0x08 (allocator bytes +0x08 / +0x09, byte +0x14, FUN_005274a0).

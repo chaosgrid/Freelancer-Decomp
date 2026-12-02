@@ -842,12 +842,10 @@ public:
     ISoundSource* m_FireFailedSound;         // +0x14c the dtor stops and releases it
     float m_FireFailedCooldown;                 // +0x150 the update runs it down by Dt while above 0
     unsigned char m_HullBreachWarned;         // +0x154
-    unsigned char Pad155[3];
     // +0x158 -- the JumpState FUN_005437d0 stores last. Readers: the draw pass (2 and 3),
     // StarSys music, FUN_005437d0 itself (== 5).
     int m_JumpState;
     unsigned char m_JumpInReady;         // +0x15c FUN_00543630 sets 1
-    unsigned char Pad15d[3];
     // +0x160 .. +0x183 -- one 0x24-byte member whose destructor is FUN_00544710 (inlined in the
     // Ship dtor): a dword, then two 0x10 effect companions -- the tradelane ring FX binders
     // (+0x164 / +0x174). (The Ship dtor runs with ESI = this + 0xc, so its "+0x17c" is the
@@ -873,9 +871,8 @@ public:
     JumpShipEffect* m_JumpEffect;
     // +0x18c -- flag byte: bit 0 / bit 1 set by slot 105 (FUN_00545ed0), both cleared by slot 92
     // (FUN_005447b0), bit 3 set by FUN_00543b40. The ctor clears bits 0..1 and then stores 0
-    // over the whole dword.
+    // (retail: 0 over the whole dword).
     unsigned char m_ShipFlags;
-    unsigned char Pad18d[3];
 };
 static_assert(offsetof(CClientShipGameobj, m_PendingRequestCB) == 0xec, "Ship +0xec");
 static_assert(offsetof(CClientShipGameobj, m_ThrusterSound) == 0xf0, "Ship +0xf0");

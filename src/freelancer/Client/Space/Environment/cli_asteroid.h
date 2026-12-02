@@ -29,7 +29,6 @@ struct CliDynamicAsteroid; // below
 
 // One billboard rock, 0x20 bytes: the array FUN_0054de10 allocates at block +0x0C (operator new
 // of m_RockCount << 5) and FUN_0054e900 / FUN_0054f9f0 walk.
-#pragma pack(push, 1)
 struct AsteroidBillboardRock
 {
     Vector pos;                     // +0x00 zeroed by FUN_0054de10, placed by FUN_0054e900
@@ -40,17 +39,14 @@ struct AsteroidBillboardRock
     unsigned char flipV;             // +0x16 corner-UV / corner-colour index, bit 1
     unsigned char swapAxes;          // +0x17 FUN_0054f9f0: which of right/up spans the base
     unsigned char negateApex;        // +0x18 FUN_0054f9f0: apex offset negated
-    unsigned char Pad19[3];
     float phase;                      // +0x1C Index / m_RockCount, the density-cull threshold
 };
-#pragma pack(pop)
 
 static_assert(sizeof(AsteroidBillboardRock) == 0x20, "billboard rock stride 0x20");
 
 // Billboard subobject at FCliAsteroid+0x19C, 0x80 bytes (the parent's m_NebulaLookupPending
 // follows at +0x21C). Retail source: Client\Space\SpaceTerrainRenderComp.cpp (the FDUMP path at
 // .rdata:005e0b08).
-#pragma pack(push, 1)
 struct AsteroidBillboardBlock
 {
     float m_SphereRadius;               // +0x00 (+0x19C) ctor 2500; FUN_0054de10: the rock sphere's
@@ -90,7 +86,6 @@ struct AsteroidBillboardBlock
     float m_QualityB;                   // +0x78 (+0x214)
     unsigned char m_Parsed;            // +0x7C (+0x218) FUN_0054dbe0; FUN_0054de10 builds no rocks
                                       //        while it is clear
-    unsigned char Pad7D[3];
 
     // FUN_0054e130 (thiscall on the billboard block): the ambient colour (D3DRS_AMBIENT *
     // ambient_intensity / 255 * tinted ambient * color_shift) into all five outputs, then for up
@@ -123,7 +118,6 @@ struct AsteroidBillboardBlock
     // FUN_00550000 -- the two quality scalars, then EnsureRocks.
     void SetQuality(float detail);
 };
-#pragma pack(pop)
 
 static_assert(sizeof(AsteroidBillboardBlock) == 0x80, "Billboard block 0x80");
 static_assert(offsetof(AsteroidBillboardBlock, m_Rocks) == 0x0C, "billboard Rocks +0x0C");
@@ -133,7 +127,6 @@ static_assert(offsetof(AsteroidBillboardBlock, m_TintedDiffuse0) == 0x4C, "billb
 static_assert(offsetof(AsteroidBillboardBlock, m_AmbientIntensity) == 0x70, "billboard amb +0x70");
 
 // One band particle, 0x3c bytes: the ring FUN_0054c8b0 allocates at band +0x3C.
-#pragma pack(push, 1)
 struct AsteroidBandParticle
 {
     Vector m_Pos;                     // +0x00 on the ring, in world space
@@ -143,13 +136,11 @@ struct AsteroidBandParticle
     float m_ColorBack[3];               // +0x28 FUN_0054cfb0: drawn otherwise (0.2 at creation)
     float m_Fade;                       // +0x34 FUN_0054c420 (1.0 at creation)
     unsigned char m_Facing;            // +0x38 FUN_0054c420: the camera on the normal's side
-    unsigned char Pad39[3];
 
     // FUN_0054c420 -- the fade and facing flag from the camera position and the band's four
     // squared fade distances.
     void UpdateFade(Vector const* camPos, float innerSq, float nearSq, float farSq, float outerSq);
 };
-#pragma pack(pop)
 
 static_assert(sizeof(AsteroidBandParticle) == 0x3c, "band particle stride 0x3c");
 
@@ -169,7 +160,6 @@ static_assert(sizeof(AsteroidBandPiece) == 0x18, "band piece stride 0x18");
 
 // A [Band] / [ExclusionBand] ring, 0x84 bytes: embedded at FCliAsteroid+0xFC and allocated
 // (operator new(0x84)) per exclusion band. FUN_0054c580 initialises it, FUN_0054c630 parses it.
-#pragma pack(push, 1)
 struct AsteroidBand
 {
     TexShape const* m_Shape;           // +0x00 shape
@@ -191,10 +181,8 @@ struct AsteroidBand
     AsteroidBandPiece* m_Pieces;       // +0x60
     float m_FadeDist[4];                // +0x64 fade; multiplied by height in FUN_0054c8b0
     unsigned char m_OffsetPercent;     // +0x74 offset_percent (1) or offset_dist (0)
-    unsigned char Pad75[3];
     float m_Offset;                     // +0x78
     unsigned char m_Lit;               // +0x7C FUN_0054cfb0 has baked the particle colours
-    unsigned char Pad7D[3];
     int m_UpdateCount;                  // +0x80 FUN_0054d410 calls while m_Lit is clear
 
     // FUN_0054c580 -- the initial values (a subset of the fields; see the body). Called
@@ -223,7 +211,6 @@ struct AsteroidBand
     // ambient_increase by 255.
     void SetAmbientIncrease(ColorRGB const* rgb);
 };
-#pragma pack(pop)
 
 static_assert(sizeof(AsteroidBand) == 0x84, "band 0x84");
 static_assert(offsetof(AsteroidBand, m_Particles) == 0x3C, "band Particles +0x3C");
@@ -238,11 +225,9 @@ static_assert(offsetof(AsteroidBand, m_UpdateCount) == 0x80, "band UpdateCount +
 // texcoord 0 +0x1c (8), texcoord 1 +0x24 (8) -- FVF 0x252 (XYZ | NORMAL | DIFFUSE | TEX2).
 static_assert(sizeof(RpVertexSrcDesc) == 0x70, "MeshDesc 0x70 at +0x30");
 
-#pragma pack(push, 1)
 struct CliAsteroid
 {
     unsigned char m_TestPlacement;                      // +0x00  test_asteroid_placement: no near draw
-    unsigned char Pad01[3];
     CmnAsteroid::AsteroidField* m_CmnField;             // +0x04
     unsigned char m_CubeMapStorage[0x14];                // +0x08  CliAsteroidCubeMap in place
     Universe::IZone* m_Zone;                             // +0x1C
@@ -250,7 +235,6 @@ struct CliAsteroid
     int m_FillDist;                                      // +0x24  fill_dist
     float m_EmptyCubeFreq;                               // +0x28  empty_cube_frequency
     unsigned char m_Loaded;                             // +0x2C  the field ini opened
-    unsigned char Pad2D[3];                            // +0x2D
     RpVertexSrcDesc m_MeshDesc;                         // +0x30  FUN_0051feb0
     IMaterial* m_Material;                               // +0xA0 first IMesh material
     void* m_MeshVerts;                                   // +0xA4  merged stride-0x2C verts
@@ -273,31 +257,26 @@ struct CliAsteroid
     Exclusion::CAsteroidExclusionZoneMgr* m_ExclusionMgr; // +0xDC
     unsigned char m_ShapeDBStorage[0x18];                // +0xE0  the field's ShapeDB (ShapeDB in place)
     unsigned char m_HasBand;                            // +0xF8  [Band]
-    unsigned char m_PadF9[3];
     AsteroidBand m_Band;                                // +0xFC  FUN_0054c580 / [Band]
     unsigned char m_HasExclusionBands;                  // +0x180
     unsigned char Pad181[3];
     unsigned char m_BandVecAllocator;                    // +0x184
-    unsigned char Pad185[3];
     AsteroidBand** m_BandBegin;                         // +0x188  [ExclusionBand] vector
     AsteroidBand** m_BandEnd;                           // +0x18C
     AsteroidBand** m_BandCap;                           // +0x190
     unsigned m_ExclusionPieceCount;                      // +0x194  the exclusion bands' m_RenderParts
     unsigned char m_HasBillboards;                      // +0x198  [AsteroidBillboards]
-    unsigned char Pad199[3];
     AsteroidBillboardBlock m_Billboard;                 // +0x19C
     unsigned char m_NebulaLookupPending;                // +0x21C  the first update's nebula lookup
     unsigned char Pad21D[3];
     unsigned char m_DynVecAllocator;                     // +0x220
-    unsigned char Pad221[3];
     void** m_DynBegin;                                   // +0x224
     void** m_DynEnd;
     void** m_DynCap;
     float m_FillDetailScale;                             // +0x230  FUN_00524880: (1 - d) * 0.65 + d
     unsigned char m_DrawFarBands;                       // +0x234  1 from the constructor, no writer
-    unsigned char Pad235[3];
 
-    // FUN_005201e0. Writes no byte of +0x00, +0x30..+0x9f, +0xb0 or the pads (see the body).
+    // FUN_005201e0. Writes no byte of +0x00, +0x30..+0x9f, +0xb0 or the padding bytes (see the body).
     CliAsteroid();
 
     // FUN_00524880 — the asteroid detail level (m_FillDetailScale, the common field's fill
@@ -366,7 +345,6 @@ private:
     bool UploadMesh(VertexMemoryLock* desc, int line);
     void DrawCube(float const* material, unsigned char* blendState, const VertexMemoryLock* desc);
 };
-#pragma pack(pop)
 
 static_assert(sizeof(CliAsteroid) == 0x238, "FCliAsteroid must match retail operator_new(0x238)");
 static_assert(offsetof(CliAsteroid, m_CmnField) == 0x04, "CmnField +0x04");
@@ -415,7 +393,6 @@ static_assert(sizeof(CliDynamicAsteroidMesh) == 0x10, "dynamic asteroid mesh blo
 // Distinct from Archetype::DynamicAsteroid (0x5C Root) and CDynamicAsteroid (CObject).
 // Stored in FCliAsteroid's m_DynBegin/m_DynEnd vector (+0x224); its functions are in
 // cli_asteroid_dynamic.{h,cpp}.
-#pragma pack(push, 1)
 struct CliDynamicAsteroid
 {
     Universe::IZone* m_Zone;                       // +0x00
@@ -431,7 +408,6 @@ struct CliDynamicAsteroid
     Vector m_CameraPos;                            // +0x28  FUN_005261b0: the camera's position
     unsigned char m_SpawnAllowed;                 // +0x34  FUN_00525c80 (zone, tradelane, exclusion)
     unsigned char m_AnyVisible;                   // +0x35  FUN_00525c80: some slot above alpha 0.005
-    unsigned char Pad36[2];
     RpVertexSrcDesc m_MeshDesc;                   // +0x38  FUN_0051feb0 (same fill as field)
     IMaterial* m_Material;                         // +0xA8  IMesh slot 14; released (vt+8)
     unsigned m_PrimitiveType;                      // +0xAC  IMesh slot 13 out
@@ -487,7 +463,6 @@ struct CliDynamicAsteroid
     // from FCliDynamicAsteroid::Update.
     CCliDynamicAsteroidGameobj* Spawn();
 };
-#pragma pack(pop)
 
 static_assert(sizeof(CliDynamicAsteroid) == 0xE8, "FCliDynamicAsteroid must be 0xE8");
 static_assert(offsetof(CliDynamicAsteroid, m_CmnField) == 0x04, "Dyn CmnField +0x04");

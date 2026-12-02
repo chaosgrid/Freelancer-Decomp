@@ -104,5 +104,4 @@ struct MirrorPropertyBucket
 
     CMetaList<T> m_List;          // +0x00 (vptr, Head +0x04, Tail +0x08, m_UseHeap +0x0c, FreeList +0x10)
     unsigned char m_Complete;   // +0x14 set by the LocationController (FUN_0043aaf0 for +0x00's)
-    unsigned char Pad15[3];
 };

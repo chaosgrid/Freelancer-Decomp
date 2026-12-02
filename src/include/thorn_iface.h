@@ -180,7 +180,6 @@ struct ThornEntitySnap
     unsigned char ltGrp;  // +0x40
     unsigned char srtGrp; // +0x41
     unsigned char usrFlg; // +0x42
-    unsigned char Pad43;
     union
     {
         struct

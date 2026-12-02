@@ -443,7 +443,6 @@ public:
     int m_UserData;                   // +0x2ec -- ctor 0
     int m_OwnerData;                   // +0x2f0 -- ctor 0
     unsigned char m_PositionFlags;    // +0x2f4 -- bit0: instance position includes +0xa8
-    unsigned char Pad2f5[3];        // +0x2f5
     // +0x2f8: the orientation, then the position of the hardpoint this control is attached to
     // -- together the Transform GetHardpointTransform fills.
     union
@@ -456,7 +455,6 @@ public:
         Transform m_AttachXform;          // +0x2f8
     };
     unsigned char m_Attached;        // +0x328
-    unsigned char Pad329[3];        // +0x329
 
 private:
     CWinControl(CWinControl const&) = delete;

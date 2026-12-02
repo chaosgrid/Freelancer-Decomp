@@ -186,7 +186,6 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
         Transform m_Placement;        // +0x3c
     };
     unsigned char m_Flags;        // +0x6c
-    unsigned char Pad6d[3];     // +0x6d (never written by the ctor)
     unsigned m_DrawLayer;         // +0x70
     int m_HitPriority;            // +0x74
     int m_DrawSubLayer;           // +0x78

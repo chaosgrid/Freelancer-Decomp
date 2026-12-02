@@ -74,7 +74,6 @@ struct CSpaceCamera : ICamera
         Transform m_WorldXform;   // +0x004
     };
     unsigned char m_ViewDirty;   // +0x034  ctor sets 1; slot 0x40 clears it after rebuilding
-    unsigned char Pad035[3];
     union
     {
         struct
@@ -103,7 +102,6 @@ struct CSpaceCamera : ICamera
     // the screen centre and both frustum planes from it. Retail stores four INTS here.
     int    m_Viewport[4];
     unsigned char m_Cut;         // +0x0bc  the view jumped this frame: set on a hard cut, cleared after the scene draw
-    unsigned char Pad0BD[3];
 
     // FUN_0040f150: explicit field initialization; the C++ object already owns its vptr.
     void Construct();
