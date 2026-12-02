@@ -44,7 +44,7 @@ void AppendIDsStringOrWarn(wchar_t** cursor, wchar_t* end, unsigned int ids);
 FmtStr::Val const* FmtStrFindValue(FmtStr const* fmt, unsigned char index, unsigned short tag);
 
 // Retail FUN_004ba860 (NN_StoryStar.cpp, cdecl) -- the story star's own mad-lib formatter (not
-// MiscUtil's FmtStrSprintf): Fmt's template ids expanded against its Val list into Dest.
+// MiscUtil's FmtStr::Sprintf): Fmt's template ids expanded against its Val list into Dest.
 // "%[digits][v<digit>]<code>" escapes: ! B F G I L M R S Z d s; 'M' only with
 // bIncludeMission. Returns the characters written, terminator excluded. An empty template
 // leaves Dest untouched (retail writes nothing then).

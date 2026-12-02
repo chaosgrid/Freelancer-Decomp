@@ -84,6 +84,12 @@ struct CharacterBehaviorDescription
     // behaviour record's session filter (FUN_06d122f0 .text:06d12452). init()
     // does not read it.
     unsigned filter;
+
+    // Content.dll FUN_06f01ab0 (RET 8; callers FUN_06f00b90, inlined seven times in the bar
+    // scene creator FUN_06ea9640; Content's GenericScripts.cpp): text is appended to the
+    // second string array with value when it is non-null and non-empty. No bound check
+    // (32 slots), as in retail.
+    void AppendText(char const* text, unsigned int value);
 };
 
 // ScriptBehavior -- size 0x260: Server.dll's BehaviorRecord is operator new(0x26c) with the

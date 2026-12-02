@@ -139,7 +139,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
             path = entry->lods[0].name;
         }
         FileSystemDesc rootDesc;
-        FillFileDesc(&rootDesc, path);
+        rootDesc.Init(path, g_FileSystemName);
         IFileSystem* rootFs = nullptr;
         Genresult created = 0;
         if (factory != nullptr)
@@ -193,7 +193,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
                 {
                     unsigned int wanted = 8;
                     FileSystemDesc fractionDesc;
-                    FillFileDesc(&fractionDesc, "Fractions");
+                    fractionDesc.Init("Fractions", g_FileSystemName);
                     const int handle = rootFs->OpenByDesc(&fractionDesc);
                     if (handle != -1)
                     {
@@ -241,7 +241,7 @@ bool CDeformInstance::ConnectParts(DeformPartTable* parts, void* arg3, void* arg
                             if (!skip)
                             {
                                 FileSystemDesc meshDesc;
-                                FillFileDesc(&meshDesc, findData.cFileName);
+                                meshDesc.Init(findData.cFileName, g_FileSystemName);
                                 meshDesc.m_FindHandle = (unsigned long)finder;
                                 IFileSystem* meshFs = nullptr;
                                 bool full = false;
@@ -338,19 +338,6 @@ static void UnlinkListNode(CDeformInstance* instance, IkListNode* node)
     else
         node->next->prev = node->prev;
     instance->m_ListCount -= 1;
-}
-
-void FillFileDesc(FileSystemDesc* desc, const char* path)
-{
-    std::memset(desc, 0, sizeof(FileSystemDesc));
-    desc->m_Size = offsetof(FileSystemDesc, m_MemBuffer);
-    desc->m_ComponentName = g_FileSystemName;
-    desc->m_Path = path;
-    desc->m_Access = GENERIC_READ;
-    desc->m_ShareMode = FILE_SHARE_READ;
-    desc->m_Creation = OPEN_EXISTING;
-    desc->m_Flags = FILE_FLAG_SEQUENTIAL_SCAN | FILE_ATTRIBUTE_NORMAL;
-    desc->m_FindHandle = 0xFFFFFFFF;
 }
 
 // FUN_065f3ed0 (thiscall on the instance).

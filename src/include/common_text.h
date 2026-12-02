@@ -301,6 +301,23 @@ struct FmtStr
 
     COMMON_API int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten
     COMMON_API int Unflatten(void* src, unsigned int size);  // retail: unflatten
+
+    // Server.dll FUN_06d50850: the size of this entry in the mission-log block
+    // PlayerData::SendMissionLog sends (server_characterfile.cpp).
+    int MissionLogEntrySize() const;
+
+    // freelancer.exe FUN_0041c940 (RET 8): the first Val whose m_TypeTag equals code and whose
+    // m_Flags (the per-kind running index) equals index, or null (freelancer's misc_util.cpp).
+    Val const* FindVal(unsigned char index, unsigned short code) const;
+    // freelancer.exe FUN_0041c970 (RET 8; retail's FmtStr::sprintf): writes at most destChars
+    // wide characters (terminator included) into dest and returns the number written,
+    // terminator excluded (freelancer's misc_util.cpp).
+    int Sprintf(wchar_t* dest, int destChars) const;
+
+private:
+    // FUN_0630de20, the body operator= and the (id, list) constructor share: frees this chain,
+    // then deep-copies src node by node (common_fmtstr.cpp).
+    void CopyChain(Val const* src);
 };
 static_assert(sizeof(FmtStr) == 0x18, "FmtStr must be 0x18");
 static_assert(sizeof(FmtStr::Val) == 0x0C, "FmtStr::Val must be 0x0C");
@@ -1208,6 +1225,10 @@ public:
     // port models it as the list itself.
     class Style : public RenderDisplayList
     {
+    public:
+        // FUN_0632a2f0, set_style(Id, Attrs)'s body: erases every node and appends one
+        // TRANode carrying attrs (common_renderdisplaylist.cpp).
+        void ResetToAttributes(TextRenderAttributes const& attrs);
     };
 
     // retail: set_style

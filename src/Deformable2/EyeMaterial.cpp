@@ -125,7 +125,7 @@ static Genresult MaterialFsResult(bool ok)
 
 static void FillMaterialWriteDesc(FileSystemDesc* desc, const char* key)
 {
-    FillFileDesc(desc, key);
+    desc->Init(key, g_FileSystemName);
     desc->m_Implementation = "UTF";
     desc->m_Access = 0xC0000000;
     desc->m_Creation = 2;
@@ -136,7 +136,7 @@ static void FillMaterialWriteDesc(FileSystemDesc* desc, const char* key)
 static Genresult MaterialFsReadDword(IFileSystem* fs, const char* key, unsigned long* out)
 {
     FileSystemDesc desc;
-    FillFileDesc(&desc, key);
+    desc.Init(key, g_FileSystemName);
     bool ok = false;
     const int handle = fs->OpenByDesc(&desc);
     if (handle != -1)
@@ -157,7 +157,7 @@ static Genresult MaterialFsReadDword(IFileSystem* fs, const char* key, unsigned 
 static Genresult MaterialFsReadFloat(IFileSystem* fs, const char* key, float* out)
 {
     FileSystemDesc desc;
-    FillFileDesc(&desc, key);
+    desc.Init(key, g_FileSystemName);
     bool ok = false;
     const int handle = fs->OpenByDesc(&desc);
     if (handle != -1)
@@ -180,7 +180,7 @@ static Genresult MaterialFsReadFloats(IFileSystem* fs, const char* key, unsigned
                                       float* out, unsigned long* outCount)
 {
     FileSystemDesc desc;
-    FillFileDesc(&desc, key);
+    desc.Init(key, g_FileSystemName);
     bool ok = false;
     const int handle = fs->OpenByDesc(&desc);
     if (handle != -1)
@@ -204,7 +204,7 @@ static Genresult MaterialFsReadBlock(IFileSystem* fs, const char* key, unsigned 
                                      char** out)
 {
     FileSystemDesc desc;
-    FillFileDesc(&desc, key);
+    desc.Init(key, g_FileSystemName);
     bool ok = false;
     const int handle = fs->OpenByDesc(&desc);
     if (handle != -1)

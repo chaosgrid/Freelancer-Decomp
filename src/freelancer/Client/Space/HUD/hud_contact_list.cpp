@@ -26,7 +26,7 @@
 #include "Common/mouse.h"           // cursor flag / position (FUN_0041dd90, DAT_00616840)
 #include "Interface/ui_sounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
 #include "Space/player_group.h"         // RetailU32QueueSize / At (FUN_004c5890 / 004c58b0)
-#include "Common/misc_util.h"               // FmtStrSprintf (FUN_0041c970)
+#include "Common/misc_util.h"               // FmtStr::Sprintf (FUN_0041c970)
 #include "NeuroNet/Controls/nn_button_control.h"       // CNNButtonControl::MontageTile (+0x338)
 #include "NeuroNet/Controls/nn_montage_draw.h"         // FindButtonMontageTile (FUN_0055a360)
 #include "NeuroNet/Controls/nn_text_control.h"         // CNNTextControl (+0x334 Font::String)
@@ -2028,7 +2028,7 @@ void CHUD_ContactList::Draw()
                             wcscat(name, L" - "); // DAT_005d01f4
                         }
                         wchar_t pilot[0xff];
-                        FmtStrSprintf(&nameB, pilot, 0xff);
+                        nameB.Sprintf(pilot, 0xff);
                         wcscat(name, pilot);
                         named = 1;
                     }

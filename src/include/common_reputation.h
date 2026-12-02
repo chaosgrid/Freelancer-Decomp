@@ -200,6 +200,24 @@ struct Costume
         }
         return true;
     }
+
+    // Retail's operator= (it returns this): freelancer.exe FUN_0053c250, inline in Server.dll
+    // (.text:06d49df4 .. .text:06d49e7f); the comm inbox and every CharacterInfo copy use it.
+    // The four parts, the count, and only the first m_AccessoryCount accessory ids, with a
+    // signed count test and no bound; the rest keeps what it had. A named member, so that a
+    // plain assignment still copies the whole record.
+    void CopyFrom(Costume const* from)
+    {
+        m_PartIDs[0] = from->m_PartIDs[0];
+        m_PartIDs[1] = from->m_PartIDs[1];
+        m_PartIDs[2] = from->m_PartIDs[2];
+        m_PartIDs[3] = from->m_PartIDs[3];
+        m_AccessoryCount = from->m_AccessoryCount;
+        for (int index = 0; index < (int)m_AccessoryCount; ++index)
+        {
+            m_AccessoryIDs[index] = from->m_AccessoryIDs[index];
+        }
+    }
 };
 
 class COMMON_API CostumeDescriptions
@@ -394,6 +412,13 @@ namespace Reputation
             // FUN_0631fad0: retail's shared copy/assign tail (this = destination). Public
             // because Reputation::Vibe::Alloc applies it to an existing entry directly.
             void CopyFieldsFrom(VibeValue const& other);
+
+            // FUN_0631fdd0: the player-only auto-affiliation pass that ends Vibe::Set and
+            // Vibe::SetGroupFeelingsTowards (common_vibe.cpp).
+            void UpdatePlayerAffiliation();
+            // FUN_0631ff30: m_GroupFeelings' feeling for sourceAffiliation, 0 when absent or
+            // when sourceAffiliation is NO_AFFILIATION. Called only by Vibe::AdjustAttitude.
+            float FindGroupFeelingOverride(unsigned sourceAffiliation) const;
         };
         // No retail ABI: retail has m_GroupFeelings at +0x7c and Deltas at +0x88; the port
         // declares them in the reverse order. This build's std::vector is 16 bytes (MSVC Debug iterator proxy)

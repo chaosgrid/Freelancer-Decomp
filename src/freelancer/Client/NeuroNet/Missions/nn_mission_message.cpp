@@ -15,7 +15,7 @@
 #include "Common/mouse.h"          // Get/SetClientMouseCursorDrawFlag, MouseSetCursor
 #include "Network/login_mgr.h"              // g_Server (DAT_0067ecd0)
 #include "Core/main_command_handler.h"   // SetClientQuitRequested (FUN_005b2c50)
-#include "Common/misc_util.h"              // FmtStrSprintf (FUN_0041c970)
+#include "Common/misc_util.h"              // FmtStr::Sprintf (FUN_0041c970)
 #include "GameFlow/nav_bar.h"                // NavBarCloseService (FUN_004424f0), NavBarHasServiceWindow (FUN_00442720)
 #include "NeuroNet/Economy/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_main_button.h"         // NN_MainButton::ResetPanel (FUN_0045cef0)
@@ -225,7 +225,7 @@ bool CNeuroNetMissionMessage::Create(CWin3D* newParent, void* data)
     if (m_Kind == KIND_POP_UP)
     {
         // The server's title, upper-cased (the delay-loaded CharUpperW, PTR_FUN_00616420).
-        FmtStrSprintf(&g_NNMissionMessageTitle, g_NNTextScratchB, g_NNTextScratchCapacity);
+        g_NNMissionMessageTitle.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
         CharUpperW(g_NNTextScratchB);
         m_Title->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
 
@@ -327,7 +327,7 @@ bool CNeuroNetMissionMessage::Create(CWin3D* newParent, void* data)
                              NNFloatBits(0x3ebd70a4), &textOffset, true);
 
     // Retail's clone-into-list idiom: the list takes a clone of a clone, the first is deleted.
-    FmtStrSprintf(&g_NNMissionMessageText, g_NNTextScratchB, g_NNTextScratchCapacity);
+    g_NNMissionMessageText.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     RenderDisplayList body;
     {
         CStyleNode const style(TEXT_STYLE_BODY);

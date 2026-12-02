@@ -2,7 +2,7 @@
 // notification queue, and ticks the active behavior.
 //
 // The exported behavior-control API, UpdateBehaviorTick, the notification queue and the one
-// virtual OnEvent are here, and ConnectBehaviorManagerObjectDB. The class is declared in
+// virtual OnEvent are here, and ConnectObjectDB. The class is declared in
 // common_iface.h.
 //
 // Retail: Common.dll, Common\Ai\IBehaviorManager.cpp.
@@ -220,20 +220,20 @@ IBehaviorManager::~IBehaviorManager()
 }
 
 // FUN_062d2830, RET 4.
-void ConnectBehaviorManagerObjectDB(IBehaviorManager* self, IObjDB* objectDB)
+void IBehaviorManager::ConnectObjectDB(IObjDB* objectDB)
 {
-    self->m_ObjectDB = objectDB;
+    m_ObjectDB = objectDB;
 
     // Stops at the first null entry; the database is re-read from +0xEC on every pass.
     for (int index = 0; index < 21; ++index)
     {
-        if (self->m_BehaviorDispatchTable[index] == nullptr)
+        if (m_BehaviorDispatchTable[index] == nullptr)
             break;
-        self->m_BehaviorDispatchTable[index]->SetObjectDB(self->m_ObjectDB);
+        m_BehaviorDispatchTable[index]->SetObjectDB(m_ObjectDB);
     }
 
-    self->m_Sys->SetSharedListHead(objectDB);
-    self->m_Pathfind->SetObjectDB(objectDB);
+    m_Sys->SetSharedListHead(objectDB);
+    m_Pathfind->SetObjectDB(objectDB);
 }
 
 // ============================================================================
@@ -1622,6 +1622,27 @@ bool IBehaviorManager::NotifyTetherEvent(Uint objectID1, Uint objectID2,
         return true;
     }
     // is_player for effect.
+    (void)m_Sys->m_SelfTarget.m_Iface->IsPlayer();
+    return false;
+}
+
+// FUN_062d2a70.
+bool IBehaviorManager::NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode,
+                                        float clearance, Vector const* point)
+{
+    // Only while attacking (+0x1434) and Guide (0xe) is the current behavior.
+    if (m_Sys->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_ENGAGED || m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
+        return false;
+
+    // m_ContentCbPtr (+0x110) slot 2.
+    if (m_ContentCbPtr != nullptr)
+    {
+        m_ContentCbPtr->LeadObjectEvent(
+            selfID, watchedID, (pub::AI::CContentCallback::LeadProgressType)eventCode, clearance, *point);
+        return true;
+    }
+
+    // Retail still calls is_player() for effect before returning false.
     (void)m_Sys->m_SelfTarget.m_Iface->IsPlayer();
     return false;
 }

@@ -116,7 +116,8 @@ public:
     //      The Dist < RadialClearance byte gates them unevenly (retail's asymmetry):
     //      8/6/7/3/2 are suppressed when it is set, 4's second entry
     //      (via 062cfb2d) REQUIRES it, and 1, 5 and 4's bLeaderIsSelf entry ignore it entirely.
-    //      Each event is a NotifyManagerGuideEvent(SelfId, WatchedId, Code, Clearance, m_GuideDestination).
+    //      Each event is an IBehaviorManager::NotifyGuideEvent(selfID, watchedID, code, clearance,
+    //      &m_GuideDestination) (FUN_062d2a70, the lead-event sibling of NotifyFollowEvent).
     //   7. 062cfa15 / 062cfba7  Hand off to a sibling: m_EscortFollowing set -> m_FollowDelegate drives and
     //      m_GotoDelegate is parked; m_EscortFollowing clear -> the reverse. A transition disengages the
     //      outgoing one (slot 4), pushes this class's matching directive struct into the
@@ -149,16 +150,6 @@ public:
     IObjRW const* GetTarget() override;
 
 private:
-    // FUN_062d2a70, `__thiscall bool(IBehaviorManager*, uint, uint, int, float, Vector const*)`, RET 0x14 --
-    // the lead-event sibling of IBehaviorManager::NotifyFollowEvent (062d29c0) and
-    // NotifyTetherEvent (062d2a10). ALL FOUR of its XREFs (062cf9b3/062cfa09/062cfb1f/062cfba2)
-    // are inside Update() above. Retail: false unless Sys->Targeting.m_AttackState (+0x1434) is
-    // nonzero and the current behavior index (+0xc0) is 0xe (Guide's own dispatch slot); then
-    // m_ContentCbPtr (+0x110) slot 2 lead_object_event with the five arguments and true, or, with
-    // no callback, Sys->ExternalIface->is_player() (+0xbc) for effect and false.
-    static bool NotifyManagerGuideEvent(IBehaviorManager* behaviorMgr, unsigned selfID, unsigned watchedID,
-                                        int eventCode, float clearance, Vector const* point);
-
     // The eight guide-event call sites in Update() are byte-identical apart from the event
     // code, so they are factored into this one helper. It reproduces retail's own evaluation
     // ORDER as well as its arguments: the m_SysMgr element's own +0x84 ship is asked for its

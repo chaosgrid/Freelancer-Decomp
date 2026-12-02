@@ -103,7 +103,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
         do
         {
             FileSystemDesc childDesc;
-            FillFileDesc(&childDesc, findData.cFileName);
+            childDesc.Init(findData.cFileName, g_FileSystemName);
             childDesc.m_FindHandle = (unsigned long)finder;
             IFileSystem* child = nullptr;
             if (fs->CreateInstance(reinterpret_cast<Aggdesc*>(&childDesc),
@@ -115,7 +115,7 @@ bool Skeleton::Load(const char* name, IFileSystem* fs)
                 Transform buffer;
                 TransformSetIdentity(buffer);
                 FileSystemDesc boneDesc;
-                FillFileDesc(&boneDesc, "Bone to root");
+                boneDesc.Init("Bone to root", g_FileSystemName);
                 bool read = false;
                 const int handle = child->OpenByDesc(&boneDesc);
                 if (handle != -1)

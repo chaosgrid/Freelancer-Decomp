@@ -18,7 +18,7 @@
 #include "Common/mouse.h"           // GetClientSoftwareCursor (DAT_00616840 / DAT_00616844)
 #include "Network/login_mgr.h"               // g_Server (DAT_0067ecd0)
 #include "Interface/ui_sounds.h"            // PlayOrRewindUISoundSlot (FUN_005645c0)
-#include "Common/misc_util.h"               // FmtStrSprintf (FUN_0041c970)
+#include "Common/misc_util.h"               // FmtStr::Sprintf (FUN_0041c970)
 #include "NeuroNet/Economy/nn_inventory.h"            // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_modal.h"                // NNMainButtonOnModalOpen (FUN_0045a460)
 #include "NeuroNet/Missions/nn_story_star.h"           // StoryStarReset (FUN_004b9bb0)
@@ -1047,7 +1047,7 @@ void CNeuroNetNavMap::AskAbortMission()
     if (g_BestPaths.empty()) // DAT_00672950
         return;
 
-    FmtStrSprintf(&g_BestPaths.begin()->second.title, g_NNTextScratchB, g_NNTextScratchCapacity);
+    g_BestPaths.begin()->second.title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     wcscat(g_NNTextScratchB, L"\n"); // DAT_005d0a08
     GetIDsStringWWithRawFallback(SinglePlayer() ? 0x4db : 0x689, g_NNTextScratchA,
                                  g_NNTextScratchCapacity);

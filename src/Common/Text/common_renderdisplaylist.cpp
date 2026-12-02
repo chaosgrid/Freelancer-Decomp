@@ -532,17 +532,17 @@ namespace
             cur = next;
         }
     }
+}
 
-    // FUN_0632a2f0, called by set_style(Id, Attrs); retail's name is not recoverable (nothing
-    // about Style is exported). No null test of the first clone.
-    void ResetStyleToAttributes(StyleCollection::Style& entry, TextRenderAttributes const& attrs)
-    {
-        EraseAllStyleNodes(entry);
-        CTRANode temp(attrs, 0xFFFFFFFF, 0);
-        CRDLNode* const firstClone = temp.Clone();
-        InsertRdlCloneBefore(entry, entry.m_NodeList, firstClone);
-        delete firstClone;
-    }
+// FUN_0632a2f0, called by set_style(Id, Attrs); retail's name is not recoverable (nothing
+// about Style is exported). No null test of the first clone.
+void StyleCollection::Style::ResetToAttributes(TextRenderAttributes const& attrs)
+{
+    EraseAllStyleNodes(*this);
+    CTRANode temp(attrs, 0xFFFFFFFF, 0);
+    CRDLNode* const firstClone = temp.Clone();
+    InsertRdlCloneBefore(*this, m_NodeList, firstClone);
+    delete firstClone;
 }
 
 void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayList& rdl)
@@ -562,7 +562,7 @@ void __cdecl StyleCollection::SetStyle(unsigned short id, const RenderDisplayLis
 void __cdecl StyleCollection::SetStyle(unsigned short id, const TextRenderAttributes& attrs)
 {
     // RVA 0xCA4B0
-    ResetStyleToAttributes(s_Styles[id], attrs);
+    s_Styles[id].ResetToAttributes(attrs);
 }
 
 RenderDisplayList& __cdecl StyleCollection::GetStyle(unsigned short id)

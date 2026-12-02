@@ -36,6 +36,10 @@ struct SpatialQueryResult
     unsigned capacity;  // +0x00
     unsigned count;     // +0x04
     void* items[0x800]; // +0x08
+
+    // FUN_063311c0 (RET 4): append object when it is set and there is room (Common's
+    // common_spatial.cpp).
+    void Append(void* object);
 };
 
 // The segment the ray query (+0x20) takes: BspPartition reads the origin at +0x00, the

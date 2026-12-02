@@ -161,21 +161,6 @@ inline void OwnerListDeleteData<CharacterSet::CharacterInfo>(CharacterSet::Chara
     delete data;
 }
 
-// The retail Costume assignment every CharacterInfo copy uses (Server inline at
-// .text:06d49df4 .. .text:06d49e7f, freelancer.exe FUN_0053c250): the four
-// parts, the count, then only `count` accessory ids, with a SIGNED count test
-// (`JLE` / `JL`).
-inline void CharacterInfoCopyCostume(Costume& dest, Costume const& source)
-{
-    dest.m_PartIDs[0] = source.m_PartIDs[0];
-    dest.m_PartIDs[1] = source.m_PartIDs[1];
-    dest.m_PartIDs[2] = source.m_PartIDs[2];
-    dest.m_PartIDs[3] = source.m_PartIDs[3];
-    dest.m_AccessoryCount = source.m_AccessoryCount;
-    for (int index = 0; index < (int)dest.m_AccessoryCount; ++index)
-        dest.m_AccessoryIDs[index] = source.m_AccessoryIDs[index];
-}
-
 inline CharacterSet::CharacterSet()
     : characters(), saveFailureCount(0)
 {

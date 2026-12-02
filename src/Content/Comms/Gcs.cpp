@@ -138,20 +138,6 @@ FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix
     return result;
 }
 
-void AppendTString64(FixedString<0x40>* str, char const* tail)
-{
-    // FUN_06eec250.
-    if (tail == nullptr)
-        return;
-    unsigned int const room = 0x40 - str->length;
-    unsigned int count = (unsigned int)strlen(tail);
-    if (count >= room)
-        count = room - 1;
-    memcpy(str->data + str->length, tail, count);
-    str->data[str->length + count] = '\0';
-    str->length += count;
-}
-
 FixedString<0x40> MakeTString64(char const* str)
 {
     // FUN_06eec1f0: {0, ""} first, then the clamped copy (TString::operator= semantics).
@@ -217,7 +203,7 @@ FixedString<0x40> __cdecl MakeObjectReferenceName(int kind, CContentSpaceObj* ob
         result = name;
         unsigned int affiliation = object->m_ReputationHandle->GetAffiliation();
         CFactionProps* const props = GetFactionProps(&affiliation);
-        AppendTString64(&result, props->m_Legality == FACTION_LEGALITY_LAWFUL ? "_leg" : "_ill");
+        result.Append(props->m_Legality == FACTION_LEGALITY_LAWFUL ? "_leg" : "_ill");
         return result;
     }
     case GCS_OBJECT_REFERENCE_FORMATION_DESIG:
@@ -302,7 +288,7 @@ FixedString<0x40> __cdecl MakeObjectLocationName(unsigned int spaceObjID)
         if (base != nullptr)
             result = base->GetMsgIDPrefix().data;
     }
-    AppendTString64(&result, "-");
+    result.Append("-");
     return result;
 }
 
@@ -340,7 +326,7 @@ void __cdecl MakeNumberNames(int number, char const* suffix, std::vector<FixedSt
         if (first)
         {
             if (suffix != nullptr)
-                AppendTString64(&name, suffix);
+                name.Append(suffix);
             first = false;
         }
         out->insert(out->begin(), 1, name);
@@ -633,7 +619,7 @@ namespace
         name.data[0] = '\0';
         if (GetFactionMsgIDPrefix(ship->m_ReputationHandle->GetAffiliation(), &name) != 0)
             name = "gcs_refer_faction_player";
-        AppendTString64(&name, "_short");
+        name.Append("_short");
         return name;
     }
 
@@ -666,7 +652,7 @@ namespace
         name.length = 0;
         name.data[0] = '\0';
         pub::TranslateSystemToMsgIDPrefix(systemID, name);
-        AppendTString64(&name, "-");
+        name.Append("-");
         return name;
     }
 }

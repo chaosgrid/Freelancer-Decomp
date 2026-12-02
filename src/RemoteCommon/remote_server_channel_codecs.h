@@ -87,16 +87,6 @@ struct RPCServerCreateObjectFields {
     DamageList damage;                  // +0x80 <- Damage (+0x8c); list travels only in SP
 };
 
-// RC 06b50e50 / RS 06c08640 (instruction-identical) and RC 06b51750 / RS 06c08f40
-// (the RC decoder checks the id array and a hardpoint text run before it allocates
-// them, and returns 5 when that allocation fails; the port follows RC). Called by each
-// packet's Encode / Decode right after its header on the packet's own marshal scratch;
-// retail ignores the return and lets the sticky error stop the packet's next field.
-// Encode returns 0 or 0x16, Decode 0 or the stream error (5 on an allocation failure).
-unsigned int RPCServerCreateObjectEncode(CDAPacket& packet, RPCWireStream& stream,
-    const RPCServerCreateObjectFields& fields);
-unsigned int RPCServerCreateObjectDecode(CDAPacket& packet, RPCWireStream& stream,
-    RPCServerCreateObjectFields& fields);
 // RC 06b382f0 (__cdecl, info then packet): the senders' copy of the create info into
 // the block (SendServerCreateSolar 06b34c93, SendServerCreateShip 06b34f13). Called by
 // RemoteClient only.
@@ -257,14 +247,8 @@ using CServerGFDestroyAmbientScriptPacket = CDwordPairPacket<FLPACKET_SERVER_GFD
 // Owned byte block {size, data} (1a/1d/1e: size +0x20, data +0x24; 1f: data +0x20,
 // size +0x24, as its native ctor 06b4c350, set helper 06b3d490 and codecs 06b3d4d0 /
 // 06b3d610 address them). The ctor zeroes both; the destructor frees a non-null data
-// (RC 06b3d100). Wire: dword size, size bytes. Decode differs between the DLLs (see
-// remote_server_channel_codecs.cpp).
-unsigned int RPCServerBlobEncode(CDAPacket& packet, const unsigned int& size,
-    const unsigned char* data, unsigned char** bufferHolder, unsigned int capacity,
-    unsigned int* outLength);
-unsigned int RPCServerBlobDecode(CDAPacket& packet, unsigned int& size,
-    unsigned char*& data, const unsigned char* buffer, unsigned int inSize,
-    unsigned int* outLength);
+// (RC 06b3d100). Wire: dword size, size bytes. Each class has its own Encode / Decode
+// slot; the decoders differ between the DLLs (see CServerBlobPacket::Decode).
 
 // Member order of the block; laid out at +0x20 right after CDAPacket.
 template<bool dataFirst>
@@ -296,14 +280,31 @@ public:
         std::memcpy(this->data, inData, inSize);
         this->size = inSize;
     }
+    // 1a/1d/1e/1f encode, RC 06b3d170/06b3d9f0/06b3e240/06b3d4d0 and RS
+    // 06bf68a0/06bf6bc0/06bf7390/06bf76b0. size 0 still runs every check.
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
         unsigned int* outLength) override {
-        return RPCServerBlobEncode(*this, this->size, this->data, bufferHolder, capacity,
-            outLength);
+        RPCWireStream stream(*this, bufferHolder, capacity);
+        stream.PutHeader();
+        if (!stream.Put(&this->size, 4)) return PACKET_ENCODE_OVERFLOW;
+        if (!stream.PutBlock(this->data, this->size)) return PACKET_ENCODE_OVERFLOW;
+        return stream.FinishEncodeSuccess(outLength);
     }
+    // Decode, RC 06b3d2b0/06b3db30/06b3e380/06b3d610: read size; check cursor+size against
+    // the limit WITHOUT committing it (0x17); operator new(size), null -> return 5; then
+    // commit/check the body again and copy it. The RS copies (06bf69e0/06bf6d00/06bf74d0/
+    // 06bf77f0) allocate with no prior check and no null test; the port follows RC. A block
+    // already held is overwritten, not freed (native).
     unsigned int Decode(const unsigned char* buffer, unsigned int inSize,
         unsigned int* outLength) override {
-        return RPCServerBlobDecode(*this, this->size, this->data, buffer, inSize, outLength);
+        RPCWireStream stream(*this, const_cast<unsigned char*>(buffer), inSize);
+        if (!stream.Get(&this->size, 4)) return m_MarshalError;
+        if (!RPCWireFits(*this, this->size)) m_MarshalError = PACKET_DECODE_OVERRUN;
+        if (m_MarshalError != 0) return m_MarshalError;
+        this->data = static_cast<unsigned char*>(::operator new(this->size, std::nothrow));
+        if (this->data == nullptr) return PACKET_NO_MEMORY;
+        if (!stream.Get(this->data, this->size)) return m_MarshalError;
+        return stream.Finish(outLength, false);
     }
     static int Factory(CDAPacket** outPacket) {
         return RPCWirePacketFactory<CServerBlobPacket>(outPacket);

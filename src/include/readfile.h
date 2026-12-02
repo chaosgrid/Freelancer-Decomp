@@ -13,6 +13,7 @@
 #include "dacom.h"
 
 #include <cstddef>
+#include <cstring>
 
 // Digital Anvil FileSystem AGGDESC (size 0x30 or 0x34). DALib::OpenData / ReadFile.dll.c.
 // FileSystemDesc::m_MemFlags of a "MEM" file system descriptor (FUN_06b777f0).
@@ -41,9 +42,23 @@ struct FileSystemDesc
     unsigned long m_MemSize;           // +0x38
     unsigned long m_MemFlags;          // +0x3C  bit0=wrap pointer, bit1=flag+1
 
-    // FUN_06c24980: the 0x34 FileSystem descriptor (Path, "FileSystem", GENERIC_READ, share 1,
-    // OPEN_EXISTING, 0x8000080, +0x30 = -1).
-    FileSystemDesc* Init(const char* path, const char* componentName);
+    // Each module compiles its own copy (RendComp FUN_06c24980, Deformable2 FUN_065f3e80;
+    // thiscall, RET 8). The 0x34 descriptor for path in componentName ("FileSystem"):
+    // GENERIC_READ, share 1, OPEN_EXISTING, 0x8000080, +0x30 = -1; returns this. Retail clears
+    // only +0x08..+0x33; the whole record is zeroed here.
+    FileSystemDesc* Init(const char* path, const char* componentName)
+    {
+        std::memset(this, 0, sizeof(FileSystemDesc));
+        m_ComponentName = componentName;
+        m_Access = GENERIC_READ;
+        m_ShareMode = FILE_SHARE_READ;
+        m_Creation = OPEN_EXISTING;
+        m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+        m_Path = path;
+        m_Size = 0x34;
+        m_FindHandle = 0xFFFFFFFF;
+        return this;
+    }
 };
 
 // Callers fill `Size` (0x30 / 0x34 for DOS and UTF, 0x40 for MEM) and the callee reads

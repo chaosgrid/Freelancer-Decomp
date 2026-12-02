@@ -135,6 +135,10 @@ struct ShadingPropertyValue
             break;
         }
     }
+
+    // Shading.dll FUN_06eb1d40 (retail's assignment, which returns this): the tag of source,
+    // then its payload; strings are copied, components AddRef'd (Shading's Material.cpp).
+    void CopyFrom(const ShadingPropertyValue* source);
 };
 
 struct ShadingPropertyRecord
@@ -146,6 +150,11 @@ struct ShadingPropertyRecord
     ShadingPropertyValue current;          // +0x10
     ShadingPropertyValue minimum;          // +0x24 lower bound of the range check
     ShadingPropertyValue maximum;          // +0x38 upper bound of the range check
+
+    // Shading.dll FUN_06eb2a60, retail's constructor, run on each schema record at its first
+    // use: clears the metadata, the three tags and first payload words; returns this
+    // (Shading's Material.cpp).
+    ShadingPropertyRecord* Construct();
 };
 
 static_assert(sizeof(ShadingPropertyValue) == 0x14, "retail typed property value stride");

@@ -16,14 +16,6 @@
 
 struct AnimScriptSet;
 
-// FUN_0041c940 -- __thiscall on the FmtStr: the first Val whose TypeTag equals Code and whose
-// Flags (the per-kind running index) equals Index, or null.
-FmtStr::Val const* FmtStrFindVal(FmtStr const* fmt, unsigned char index, unsigned short code);
-
-// FUN_0041c970 -- __thiscall on the FmtStr, RET 8: writes at most DestChars wide characters
-// (terminator included) into Dest and returns the number written, terminator excluded.
-int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars);
-
 // FUN_0041d440 -- the %R expansion: the reputation instance's display name, rebuilt from its
 // second name FmtStr (and cached back through Reputation::Vibe::SetName) when it is empty.
 // End is taken but never read, as in retail.

@@ -147,7 +147,7 @@ PathfindManager::PathfindManager(IBehaviorManager* newOwner)
     m_BlendStart.z = 0.0f;
 }
 
-// FUN_062db7c0, thiscall. Sole caller is ConnectBehaviorManagerObjectDB (FUN_062d2830).
+// FUN_062db7c0, thiscall. Sole caller is IBehaviorManager::ConnectObjectDB (FUN_062d2830).
 void PathfindManager::SetObjectDB(IObjDB* objectDB)
 {
     if (objectDB == nullptr)

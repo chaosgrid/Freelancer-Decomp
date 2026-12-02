@@ -1091,6 +1091,16 @@ public:
         // there (+0xe4..+0xef), CShip::CreateParms its own fields (+0xe8..+0xf4). Server's
         // ~CSolar::CreateParms FUN_06d0a120 destroys the list at +0xe4 and only then the
         // base's +0xac list and +0x9c vector (FUN_06d0a080 is the base part alone).
+
+        // freelancer.exe FUN_004f4930 (thiscall, returns this) -- freelancer.exe's own compiled
+        // default constructor of this record (0xb8 bytes in retail): the CSimple part
+        // (+0x0..+0x8 = 0, +0xc = -1.0f, +0x10..+0x18 = 0, identity at +0x1c, +0x40..+0x54 =
+        // 0), +0x58 / +0x5c = 0, +0x60 = -1, +0x64..+0x70 = 0, +0x94 / +0x98 = 0, the
+        // equipment vector and collision-group list empty. +0x74..+0x90 are not written. A
+        // named member run on a freshly constructed record, whose std containers start empty
+        // as retail's inline construction does. Callers: SetWaypoint and the multiplayer
+        // CREATESOLAR build FUN_0053ac10 (freelancer's hud_waypoint.cpp).
+        void SetDefaults();
     };
 
     static_assert(offsetof(CreateParms, dockingBaseID) == 0x5c, "CEqObj::CreateParms+0x5c");
@@ -1197,7 +1207,7 @@ public:
     // FUN_062d2220(Owner), which binds Owner into the manager's +0xf0 watcher (the same
     // sub-object disconnect(IObjRW*) above refers to) and builds its PathfindManager; the
     // port's IBehaviorManager(IObjRW*) does both. Then, whether the manager was just built or
-    // already existed, ConnectBehaviorManagerObjectDB(m_ObjectDB) (FUN_062d2830, .text:062ac2ab)
+    // already existed, IBehaviorManager::ConnectObjectDB(m_ObjectDB) (FUN_062d2830, .text:062ac2ab)
     // and set_state_graph(GraphId, false).
     // retail: create_behavior_interface
     IBehaviorManager* CreateBehaviorInterface(IObjRW* owner, int graphID);

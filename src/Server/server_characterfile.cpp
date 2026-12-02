@@ -839,23 +839,18 @@ void PlayerData::SendVisitedState(unsigned int sessionID) {
     g_ClientInterface->SendCommonSetVisitedState(sessionID, block, size);
 }
 
-namespace {
-
-// FUN_06d50850 (thiscall on FmtStr): the serialized size of one log entry.
-// FUN_06d50740 inlines the same loop.
-int MissionLogEntrySize(FmtStr const& entry) {
+// FUN_06d50850: the serialized size of one log entry. FUN_06d50740 inlines the same loop.
+int FmtStr::MissionLogEntrySize() const {
     int size = 6;
-    for (FmtStr::Val const* node = entry.m_Head; node != nullptr; node = node->m_Next) {
+    for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->m_Next) {
         int const tag = node->m_TypeTag;
         if (tag == FmtStr::TAG_FMT_STR)
-            size += MissionLogEntrySize(*node->subtree) + 3;
+            size += node->subtree->MissionLogEntrySize() + 3;
         else
             size += (tag == FmtStr::TAG_NAV_MARKER) ? 0x17 : 7;
     }
     return size;
 }
-
-} // namespace
 
 // ===========================================================================
 // PlayerData::SendMissionLog -- retail FUN_06d50740, thiscall on the slot.
@@ -867,7 +862,7 @@ void PlayerData::SendMissionLog(unsigned int sessionID) {
     int size = 8;
     for (std::list<FmtStr>::const_iterator it = m_MissionLog.begin();
          it != m_MissionLog.end(); ++it)
-        size += MissionLogEntrySize(*it);
+        size += it->MissionLogEntrySize();
 
     unsigned char* const block = static_cast<unsigned char*>(::operator new((size_t)size));
     unsigned int const header[2] = { 1u, (unsigned int)m_MissionLog.size() };

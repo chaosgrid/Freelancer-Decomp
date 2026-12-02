@@ -561,8 +561,8 @@ void PlayerData::BuildCharacterSet(CharacterSet& out) {
         info->locationID = saved.locationID;
         info->voiceID = CreateID(saved.voice.data);
         info->rank = saved.rank;
-        CharacterInfoCopyCostume(info->baseCostume, saved.baseCostume);
-        CharacterInfoCopyCostume(info->comCostume, saved.comCostume);
+        info->baseCostume.CopyFrom(&saved.baseCostume);
+        info->comCostume.CopyFrom(&saved.comCostume);
 
         // Sorted insert: linked after the node before the first one it goes before;
         // running off the end appends.
@@ -906,79 +906,8 @@ void PlayerData::FlushPendingVisits() {
 
 namespace {
 
-    // FUN_06d4faa0. The x87 compare makes the cheat strictly-greater.
-    bool PlayerData_HoldOverCapacity(PlayerData const& slot) {
-        Archetype::CShipArchetype* hull = Archetype::GetShip(slot.m_ShipArchetype);
-        if (hull == nullptr)
-            return false;
-        return slot.m_Equipment.GetCargoSpaceOccupied() > hull->m_HoldSize;
-    }
-
     // Retail's cash ceiling, 999999999; every arithmetic path in FUN_06d4faf0 saturates at it.
     int const CASH_CEILING = 0x3b9ac9ff;
-
-    // FUN_06d4faf0 -- the player's whole NET WORTH: cash plus every equipment item priced at
-    // the current base (combinable: Count * (int)price; otherwise (int)(0.3f*price +
-    // 0.4999989867f) * Count), plus 0.8 of the hull's price, every add saturating at
-    // CASH_CEILING. Worth more than m_TotalEarned is the cheat.
-    // Retail inlines FUN_06d12cd0(BaseDB::FindBase(base), good), which is exactly retail's
-    // pub::Market::GetPrice (.text:06d18610), so calling GetPrice reproduces its data path:
-    // the base's stored price ((float)(int)(Price * price_mult), computed at load) on a hit,
-    // the nominal GoodInfo price on a miss.
-    int PlayerData_TotalEquipmentValue(PlayerData const& slot) {
-        if (slot.m_CurrentBase == 0)
-            return 0;
-
-        int total = slot.m_Cash;
-
-        for (std::list<EquipDesc>::const_iterator itemIt = slot.m_Equipment.m_Items.begin();
-             itemIt != slot.m_Equipment.m_Items.end(); ++itemIt) {
-            EquipDesc const& item = *itemIt;
-            unsigned int const goodID = Arch2Good(item.m_ArchID);
-            if (goodID == 0)
-                continue;
-
-            float price = 0.0f;
-            pub::Market::GetPrice(slot.m_CurrentBase, goodID, price);
-
-            int value = 0;
-            if (ArchIsCombinable(item.m_ArchID)) {
-                value = item.m_Count * (int)price;
-            } else {
-                // .rdata:06d6ae7c = 0x3e99999a and .rdata:06d6b87c = 0x3effffde.
-                value = (int)(0.3f * price + 0.4999989867f) * item.m_Count;
-            }
-
-            // Either side over the ceiling pins the running total AT the ceiling.
-            if (value > CASH_CEILING || total > CASH_CEILING) {
-                total = CASH_CEILING;
-            } else {
-                total += value;
-            }
-        }
-
-        int hullValue = 0;
-        if ((slot.m_ShipArchetype & 0x3fffffff) != 0) {
-            GoodInfoList* goods = GoodListGet();
-            CGoodInfo const* shipGood = (goods != nullptr)
-                ? goods->FindByShipArch(slot.m_ShipArchetype)
-                : nullptr;
-            if (shipGood != nullptr) {
-                float hullPrice = 0.0f;
-                // GoodInfo+0x48 is the good's OWN Id (the market map key,
-                // BaseDataList::load_market_data); find_by_ship_arch returns the
-                // `shiphull` good, which carries the price.
-                pub::Market::GetPrice(slot.m_CurrentBase, shipGood->m_ID, hullPrice);
-                hullValue = (int)(0.8f * hullPrice);
-                if (hullValue > CASH_CEILING)
-                    return CASH_CEILING;
-            }
-        }
-
-        if (total > CASH_CEILING)
-            return CASH_CEILING;
-        return total + hullValue;
-    }
 
     HPAttachmentType const* GunSpecialChain(unsigned int& outCount) {
         // In store order.
@@ -1017,13 +946,6 @@ namespace {
         return HP_TYPE_NONE;
     }
 
-    // FUN_06d50120 -- reason 3, "Equipment exceeds ship specs". Two 0-terminated chains of
-    // HpAttachmentType written onto the stack: (fighter, elite, freighter) shield-special 10
-    // down to 1, and (gun, turret) special 10 down to 1. An item's INDEX in the chain is its
-    // rank; a SMALLER index is a better hardpoint. The hull's budget is the first chain entry
-    // get_legal_hps accepts (none: the terminator's index, worse than anything). Cargo-bay
-    // items and unknown archetypes are skipped; a shield generator ranks its hp type, a gun
-    // the MAXIMUM of its hp types; beating the hull's rank is cheating.
     HPAttachmentType const* ShieldSpecialChain(unsigned int& outCount) {
         // In store order.
         static HPAttachmentType const CHAIN[30] = {
@@ -1041,64 +963,6 @@ namespace {
         return CHAIN;
     }
 
-    bool PlayerData_EquipmentExceedsShipSpecs(PlayerData const& slot) {
-        Archetype::CShipArchetype* hull = Archetype::GetShip(slot.m_ShipArchetype);
-        if (hull == nullptr)
-            return false;
-
-        unsigned int shieldCount = 0;
-        HPAttachmentType const* shieldChain = ShieldSpecialChain(shieldCount);
-        unsigned int gunCount = 0;
-        HPAttachmentType const* gunChain = GunSpecialChain(gunCount);
-
-        unsigned int const hullShieldRank =
-            HPChainRank(shieldChain, shieldCount, BestLegalHP(*hull, shieldChain, shieldCount));
-        unsigned int const hullGunRank =
-            HPChainRank(gunChain, gunCount, BestLegalHP(*hull, gunChain, gunCount));
-
-        CacheString const& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
-
-        for (std::list<EquipDesc>::const_iterator itemIt = slot.m_Equipment.m_Items.begin();
-             itemIt != slot.m_Equipment.m_Items.end(); ++itemIt) {
-            EquipDesc const& item = *itemIt;
-
-            // Retail compares the interned Hardpoint POINTER.
-            if (item.m_Hardpoint == cargoBayHP.m_Value)
-                continue;
-
-            Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.m_ArchID);
-            if (equip == nullptr)
-                continue;
-
-            Archetype::AClassType const aClassType = equip->GetClassType();
-
-            if (aClassType == Archetype::A_CLASS_SHIELD_GENERATOR) {
-                unsigned int const rank =
-                    HPChainRank(shieldChain, shieldCount, equip->GetHPType());
-                if (rank < hullShieldRank)
-                    return true;
-            }
-
-            // Retail re-reads the class here rather than using an else-if; same
-            // observable behaviour.
-            if (aClassType != Archetype::A_CLASS_GUN)
-                continue;
-            Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip);
-            HPAttachmentType best = HP_TYPE_NONE;
-            int const types = gunArch->GetNumberOfHPTypes();
-            for (int typeIndex = 0; typeIndex < types; ++typeIndex) {
-                HPAttachmentType const candidate = gunArch->GetHPTypeByIndex(typeIndex);
-                if (candidate > best)
-                    best = candidate;
-            }
-            unsigned int const rank = HPChainRank(gunChain, gunCount, best);
-            if (rank < hullGunRank)
-                return true;
-        }
-
-        return false;
-    }
-
     // Retail's per-archetype tally, inlined three times in FUN_06d4fd20: a node only
     // contributes when its Count is > 0 and < 1000000.
     int CountArchInList(std::list<EquipDesc> const& items, unsigned int archID) {
@@ -1113,103 +977,239 @@ namespace {
         return total;
     }
 
-    // FUN_06d4fd20 -- reason 2, "Ship or Equipment not sold on base". The market map hangs
-    // off BaseEntry+0x04 -> BaseData+0x10.
-    // Step 1 -- only when the ship archetype differs from the landing snapshot: the base
-    // must sell a ship good (GOOD_CATEGORY_SHIP) whose hull good is this archetype, else
-    // cheat. On a hit retail copies that good's +0x94 addon list (the default/"low" slot;
-    // "mid" goes to +0xa0, "high" to +0xac).
-    // Step 2 -- copy the live EquipDescList; when the ship DID match the snapshot, drop
-    // every item the snapshot already knew about.
-    // Step 3 -- every survivor must have an archetype (else cheat) and either be sold here
-    // (transaction type 0 or 2, the same test pub::Market::GetCommoditiesForSale applies)
-    // or not exceed the snapshot's count -- unless the ship changed AND the new ship's addon
-    // list contains it.
-    bool PlayerData_EquipmentNotSoldOnBase(PlayerData const& slot) {
-        if (slot.m_CurrentBase == 0)
-            return false;
-        // Only FindBase's result is tested (a miss FDUMPs inside it); the BaseData* at
-        // entry+0x04 is read untested.
-        BaseEntry* base = GetBaseDB()->FindBase(slot.m_CurrentBase);
-        if (base == nullptr)
-            return false;
-        BaseData const& data = *base->m_Data;
+} // namespace
 
-        bool const shipUnchanged = (slot.m_EquipSnapshotArch == slot.m_ShipArchetype);
-
-        // Stays empty when the ship did not change.
-        std::list<EquipDesc> shipAddons;
-
-        if (!shipUnchanged) {
-            CGoodInfo const* shipGood = nullptr;
-            for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.m_Market.begin();
-                 it != data.m_Market.end(); ++it) {
-                if (it->second.type != TRANSACTION_BUY_AND_SELL &&
-                    it->second.type != TRANSACTION_SALE_ONLY)
-                    continue;
-                CGoodInfo const* good = GoodList::FindByID(it->second.goodID);
-                if (good == nullptr)
-                    continue;
-                if (good->m_Category != (unsigned)GOOD_CATEGORY_SHIP)
-                    continue;
-                // The hull good is read off find_by_id's result with no null test.
-                CGoodInfo const* hull = GoodList::FindByID(good->m_HullGoodID);
-                if (hull->m_ShipArchID == slot.m_ShipArchetype) {
-                    shipGood = good;
-                    break;
-                }
-            }
-            if (shipGood == nullptr)
-                return true;
-            shipAddons.assign(shipGood->m_AddonLow.begin(), shipGood->m_AddonLow.end());
-        }
-
-        EquipDescList work(slot.m_Equipment);
-
-        if (shipUnchanged) {
-            for (std::list<EquipDesc>::const_iterator it = slot.m_Equipment.m_Items.begin();
-                 it != slot.m_Equipment.m_Items.end(); ++it) {
-                unsigned short const id = it->m_ID;
-                if (slot.m_EquipSnapshot.FindEquipmentItem(id) != nullptr)
-                    work.RemoveEquipmentItem(id, -1);
-            }
-        }
-
-        for (std::list<EquipDesc>::const_iterator workIt = work.m_Items.begin();
-             workIt != work.m_Items.end(); ++workIt) {
-            unsigned int const archID = workIt->m_ArchID;
-
-            if (Archetype::GetEquipment(archID) == nullptr)
-                return true;
-
-            unsigned int const goodID = Arch2Good(archID);
-            if (goodID != 0) {
-                std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.m_Market.find(goodID);
-                if (it != data.m_Market.end() &&
-                    (it->second.type == TRANSACTION_BUY_AND_SELL ||
-                     it->second.type == TRANSACTION_SALE_ONLY)) {
-                    continue; // sold here
-                }
-            }
-
-            int const accounted = CountArchInList(slot.m_EquipSnapshot.m_Items, archID);
-            int const onBoard = CountArchInList(slot.m_Equipment.m_Items, archID);
-            if (onBoard <= accounted)
-                continue;
-
-            // Ship unchanged: the surplus has no source at all.
-            if (shipUnchanged)
-                return true;
-
-            // Otherwise it has to come out of the new ship's addon list.
-            if (CountArchInList(shipAddons, archID) <= 0)
-                return true;
-        }
-
+// FUN_06d4faa0. The x87 compare makes the cheat strictly-greater.
+bool PlayerData::HoldOverCapacity() const {
+    Archetype::CShipArchetype* hull = Archetype::GetShip(m_ShipArchetype);
+    if (hull == nullptr)
         return false;
+    return m_Equipment.GetCargoSpaceOccupied() > hull->m_HoldSize;
+}
+
+// FUN_06d4faf0 -- the player's whole NET WORTH: cash plus every equipment item priced at
+// the current base (combinable: Count * (int)price; otherwise (int)(0.3f*price +
+// 0.4999989867f) * Count), plus 0.8 of the hull's price, every add saturating at
+// CASH_CEILING. Worth more than m_TotalEarned is the cheat.
+// Retail inlines FUN_06d12cd0(BaseDB::FindBase(base), good), which is exactly retail's
+// pub::Market::GetPrice (.text:06d18610), so calling GetPrice reproduces its data path:
+// the base's stored price ((float)(int)(Price * price_mult), computed at load) on a hit,
+// the nominal GoodInfo price on a miss.
+int PlayerData::TotalEquipmentValue() const {
+    if (m_CurrentBase == 0)
+        return 0;
+
+    int total = m_Cash;
+
+    for (std::list<EquipDesc>::const_iterator itemIt = m_Equipment.m_Items.begin();
+         itemIt != m_Equipment.m_Items.end(); ++itemIt) {
+        EquipDesc const& item = *itemIt;
+        unsigned int const goodID = Arch2Good(item.m_ArchID);
+        if (goodID == 0)
+            continue;
+
+        float price = 0.0f;
+        pub::Market::GetPrice(m_CurrentBase, goodID, price);
+
+        int value = 0;
+        if (ArchIsCombinable(item.m_ArchID)) {
+            value = item.m_Count * (int)price;
+        } else {
+            // .rdata:06d6ae7c = 0x3e99999a and .rdata:06d6b87c = 0x3effffde.
+            value = (int)(0.3f * price + 0.4999989867f) * item.m_Count;
+        }
+
+        // Either side over the ceiling pins the running total AT the ceiling.
+        if (value > CASH_CEILING || total > CASH_CEILING) {
+            total = CASH_CEILING;
+        } else {
+            total += value;
+        }
     }
 
-} // namespace
+    int hullValue = 0;
+    if ((m_ShipArchetype & 0x3fffffff) != 0) {
+        GoodInfoList* goods = GoodListGet();
+        CGoodInfo const* shipGood = (goods != nullptr)
+            ? goods->FindByShipArch(m_ShipArchetype)
+            : nullptr;
+        if (shipGood != nullptr) {
+            float hullPrice = 0.0f;
+            // GoodInfo+0x48 is the good's OWN Id (the market map key,
+            // BaseDataList::load_market_data); find_by_ship_arch returns the
+            // `shiphull` good, which carries the price.
+            pub::Market::GetPrice(m_CurrentBase, shipGood->m_ID, hullPrice);
+            hullValue = (int)(0.8f * hullPrice);
+            if (hullValue > CASH_CEILING)
+                return CASH_CEILING;
+        }
+    }
+
+    if (total > CASH_CEILING)
+        return CASH_CEILING;
+    return total + hullValue;
+}
+
+// FUN_06d50120 -- reason 3, "Equipment exceeds ship specs". Two 0-terminated chains of
+// HpAttachmentType written onto the stack: (fighter, elite, freighter) shield-special 10
+// down to 1, and (gun, turret) special 10 down to 1. An item's INDEX in the chain is its
+// rank; a SMALLER index is a better hardpoint. The hull's budget is the first chain entry
+// get_legal_hps accepts (none: the terminator's index, worse than anything). Cargo-bay
+// items and unknown archetypes are skipped; a shield generator ranks its hp type, a gun
+// the MAXIMUM of its hp types; beating the hull's rank is cheating.
+bool PlayerData::EquipmentExceedsShipSpecs() const {
+    Archetype::CShipArchetype* hull = Archetype::GetShip(m_ShipArchetype);
+    if (hull == nullptr)
+        return false;
+
+    unsigned int shieldCount = 0;
+    HPAttachmentType const* shieldChain = ShieldSpecialChain(shieldCount);
+    unsigned int gunCount = 0;
+    HPAttachmentType const* gunChain = GunSpecialChain(gunCount);
+
+    unsigned int const hullShieldRank =
+        HPChainRank(shieldChain, shieldCount, BestLegalHP(*hull, shieldChain, shieldCount));
+    unsigned int const hullGunRank =
+        HPChainRank(gunChain, gunCount, BestLegalHP(*hull, gunChain, gunCount));
+
+    CacheString const& cargoBayHP = EquipDesc::CARGO_BAY_HP_NAME;
+
+    for (std::list<EquipDesc>::const_iterator itemIt = m_Equipment.m_Items.begin();
+         itemIt != m_Equipment.m_Items.end(); ++itemIt) {
+        EquipDesc const& item = *itemIt;
+
+        // Retail compares the interned Hardpoint POINTER.
+        if (item.m_Hardpoint == cargoBayHP.m_Value)
+            continue;
+
+        Archetype::CEquipmentArchetype* equip = Archetype::GetEquipment(item.m_ArchID);
+        if (equip == nullptr)
+            continue;
+
+        Archetype::AClassType const aClassType = equip->GetClassType();
+
+        if (aClassType == Archetype::A_CLASS_SHIELD_GENERATOR) {
+            unsigned int const rank =
+                HPChainRank(shieldChain, shieldCount, equip->GetHPType());
+            if (rank < hullShieldRank)
+                return true;
+        }
+
+        // Retail re-reads the class here rather than using an else-if; same
+        // observable behaviour.
+        if (aClassType != Archetype::A_CLASS_GUN)
+            continue;
+        Archetype::CGunArchetype const* gunArch = static_cast<Archetype::CGunArchetype const*>(equip);
+        HPAttachmentType best = HP_TYPE_NONE;
+        int const types = gunArch->GetNumberOfHPTypes();
+        for (int typeIndex = 0; typeIndex < types; ++typeIndex) {
+            HPAttachmentType const candidate = gunArch->GetHPTypeByIndex(typeIndex);
+            if (candidate > best)
+                best = candidate;
+        }
+        unsigned int const rank = HPChainRank(gunChain, gunCount, best);
+        if (rank < hullGunRank)
+            return true;
+    }
+
+    return false;
+}
+
+// FUN_06d4fd20 -- reason 2, "Ship or Equipment not sold on base". The market map hangs
+// off BaseEntry+0x04 -> BaseData+0x10.
+// Step 1 -- only when the ship archetype differs from the landing snapshot: the base
+// must sell a ship good (GOOD_CATEGORY_SHIP) whose hull good is this archetype, else
+// cheat. On a hit retail copies that good's +0x94 addon list (the default/"low" slot;
+// "mid" goes to +0xa0, "high" to +0xac).
+// Step 2 -- copy the live EquipDescList; when the ship DID match the snapshot, drop
+// every item the snapshot already knew about.
+// Step 3 -- every survivor must have an archetype (else cheat) and either be sold here
+// (transaction type 0 or 2, the same test pub::Market::GetCommoditiesForSale applies)
+// or not exceed the snapshot's count -- unless the ship changed AND the new ship's addon
+// list contains it.
+bool PlayerData::EquipmentNotSoldOnBase() const {
+    if (m_CurrentBase == 0)
+        return false;
+    // Only FindBase's result is tested (a miss FDUMPs inside it); the BaseData* at
+    // entry+0x04 is read untested.
+    BaseEntry* base = GetBaseDB()->FindBase(m_CurrentBase);
+    if (base == nullptr)
+        return false;
+    BaseData const& data = *base->m_Data;
+
+    bool const shipUnchanged = (m_EquipSnapshotArch == m_ShipArchetype);
+
+    // Stays empty when the ship did not change.
+    std::list<EquipDesc> shipAddons;
+
+    if (!shipUnchanged) {
+        CGoodInfo const* shipGood = nullptr;
+        for (std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.m_Market.begin();
+             it != data.m_Market.end(); ++it) {
+            if (it->second.type != TRANSACTION_BUY_AND_SELL &&
+                it->second.type != TRANSACTION_SALE_ONLY)
+                continue;
+            CGoodInfo const* good = GoodList::FindByID(it->second.goodID);
+            if (good == nullptr)
+                continue;
+            if (good->m_Category != (unsigned)GOOD_CATEGORY_SHIP)
+                continue;
+            // The hull good is read off find_by_id's result with no null test.
+            CGoodInfo const* hull = GoodList::FindByID(good->m_HullGoodID);
+            if (hull->m_ShipArchID == m_ShipArchetype) {
+                shipGood = good;
+                break;
+            }
+        }
+        if (shipGood == nullptr)
+            return true;
+        shipAddons.assign(shipGood->m_AddonLow.begin(), shipGood->m_AddonLow.end());
+    }
+
+    EquipDescList work(m_Equipment);
+
+    if (shipUnchanged) {
+        for (std::list<EquipDesc>::const_iterator it = m_Equipment.m_Items.begin();
+             it != m_Equipment.m_Items.end(); ++it) {
+            unsigned short const id = it->m_ID;
+            if (m_EquipSnapshot.FindEquipmentItem(id) != nullptr)
+                work.RemoveEquipmentItem(id, -1);
+        }
+    }
+
+    for (std::list<EquipDesc>::const_iterator workIt = work.m_Items.begin();
+         workIt != work.m_Items.end(); ++workIt) {
+        unsigned int const archID = workIt->m_ArchID;
+
+        if (Archetype::GetEquipment(archID) == nullptr)
+            return true;
+
+        unsigned int const goodID = Arch2Good(archID);
+        if (goodID != 0) {
+            std::map<unsigned int, MarketGoodInfo>::const_iterator it = data.m_Market.find(goodID);
+            if (it != data.m_Market.end() &&
+                (it->second.type == TRANSACTION_BUY_AND_SELL ||
+                 it->second.type == TRANSACTION_SALE_ONLY)) {
+                continue; // sold here
+            }
+        }
+
+        int const accounted = CountArchInList(m_EquipSnapshot.m_Items, archID);
+        int const onBoard = CountArchInList(m_Equipment.m_Items, archID);
+        if (onBoard <= accounted)
+            continue;
+
+        // Ship unchanged: the surplus has no source at all.
+        if (shipUnchanged)
+            return true;
+
+        // Otherwise it has to come out of the new ship's addon list.
+        if (CountArchInList(shipAddons, archID) <= 0)
+            return true;
+    }
+
+    return false;
+}
 
 bool PlayerData::CheckForCheats() {
     if (SinglePlayer())
@@ -1224,13 +1224,13 @@ bool PlayerData::CheckForCheats() {
         return false;
 
     CheatReason reason = CHEAT_REASON_NONE;
-    if (PlayerData_EquipmentExceedsShipSpecs(*this)) {
+    if (EquipmentExceedsShipSpecs()) {
         reason = CHEAT_REASON_EXCEEDS_SHIP_SPECS;
-    } else if (PlayerData_EquipmentNotSoldOnBase(*this)) {
+    } else if (EquipmentNotSoldOnBase()) {
         reason = CHEAT_REASON_NOT_SOLD_ON_BASE;
-    } else if (PlayerData_TotalEquipmentValue(*this) > m_TotalEarned) {
+    } else if (TotalEquipmentValue() > m_TotalEarned) {
         reason = CHEAT_REASON_SHIP_RELATED;
-    } else if (PlayerData_HoldOverCapacity(*this)) {
+    } else if (HoldOverCapacity()) {
         reason = CHEAT_REASON_SHIP_CAPACITY_EXCEEDED;
     } else {
         return false;
@@ -2110,7 +2110,7 @@ void PlayerData::AdjustCash(int amount, bool countEarned) {
 // PlayerData::ResetTotalEarned -- retail FUN_06d4f560. Sole caller: IServerImpl::BaseEnter,
 // MP only, right before PlayerData::SnapshotEquipment.
 void PlayerData::ResetTotalEarned() {
-    m_TotalEarned = PlayerData_TotalEquipmentValue(*this);
+    m_TotalEarned = TotalEquipmentValue();
 }
 
 static void LoadCheatMessage() {

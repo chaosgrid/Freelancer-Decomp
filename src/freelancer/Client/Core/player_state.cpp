@@ -686,8 +686,8 @@ void CharacterSelectReceiveCharacterInfo(CharacterSet const& set)
         copy->locationID = source->locationID;
         copy->voiceID = source->voiceID;
         copy->rank = source->rank;
-        CharacterInfoCopyCostume(copy->comCostume, source->comCostume);   // FUN_0053c250
-        CharacterInfoCopyCostume(copy->baseCostume, source->baseCostume); // FUN_0053c250
+        copy->comCostume.CopyFrom(&source->comCostume);   // FUN_0053c250
+        copy->baseCostume.CopyFrom(&source->baseCostume); // FUN_0053c250
         g_LoginMgr.m_Characters.Append(copy);
     }
 

@@ -62,13 +62,13 @@ unsigned short RPCPacketHeaderWord(unsigned int packetID) {
 // classes keep it (their vtables hold 06da13d0); the rest override it with their codec.
 unsigned int CDAPacket::Encode(unsigned char** bufferHolder, unsigned int capacity,
                                  unsigned int* outLength) {
-    return RPCEncodeWireEmptyInline(*this, bufferHolder, capacity, outLength);
+    return EncodeWireEmptyInline(bufferHolder, capacity, outLength);
 }
 
 // CDAPacket's own slot +0x08, 06da1470.
 unsigned int CDAPacket::Decode(const unsigned char* buffer, unsigned int size,
                                  unsigned int* outLength) {
-    return RPCDecodeWireEmptyInline(*this, buffer, size, outLength);
+    return DecodeWireEmptyInline(buffer, size, outLength);
 }
 
 // Slot +0x0c: the shared `RET 0x4` body 150 classes keep. Twelve override it.

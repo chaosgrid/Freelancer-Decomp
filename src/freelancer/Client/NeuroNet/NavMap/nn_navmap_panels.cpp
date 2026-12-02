@@ -10,7 +10,7 @@
 #include "Space/HUD/hud_target.h"              // NavMapSectorName (FUN_0048dc10)
 #include "Common/Fonts/ids_rdl.h"                 // AppendTextMaybeXMLRdl (FUN_0057e2c0)
 #include "Common/Fonts/ids_strings.h"             // GetIDsStringWWithRawFallback (FUN_004347e0)
-#include "Common/misc_util.h"               // FmtStrSprintf (FUN_0041c970)
+#include "Common/misc_util.h"               // FmtStr::Sprintf (FUN_0041c970)
 #include "NeuroNet/Controls/nn_text_scratch.h"         // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "NeuroNet/Controls/nn_ui_pulse.h"             // g_NNPaletteCyan
 #include "Space/player_spawn.h"            // GetPlayerWaypointCountRetail / GetPlayerWaypointRetail
@@ -253,9 +253,9 @@ void CNeuroNetNavMap::RefreshMissionInfo()
     }
 
     // The route's title and text (node +0x20 / +0x38).
-    FmtStrSprintf(&path->title, g_NNTextScratchB, g_NNTextScratchCapacity);
+    path->title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-    FmtStrSprintf(&path->text, g_NNTextScratchB, g_NNTextScratchCapacity);
+    path->text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoText->m_Flags = (unsigned char)(m_InfoText->m_Flags | WIN3D_VISIBLE);
 
     {
@@ -402,7 +402,7 @@ void CNeuroNetNavMap::RefreshObjectives()
         {
             GetIDsStringWWithRawFallback(0x331c, g_NNTextScratchB, g_NNTextScratchCapacity);
         }
-        FmtStrSprintf(&waypoint->m_Marker, g_NNTextScratchA, g_NNTextScratchCapacity);
+        waypoint->m_Marker.Sprintf(g_NNTextScratchA, g_NNTextScratchCapacity);
         wcscat(g_NNTextScratchB, g_NNTextScratchA);
         m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
         m_ObjectiveText[row]->Show();

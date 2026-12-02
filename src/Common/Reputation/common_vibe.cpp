@@ -280,57 +280,57 @@ namespace
             }
         }
     }
+}
 
-    // FUN_0631fdd0 (thiscall on the entry): the player-only auto-affiliation pass that ends
-    // Vibe::Set and Vibe::SetGroupFeelingsTowards. A player who still likes the current
-    // affiliation more than 0.65 keeps it; otherwise the new one is the group with the highest
-    // feeling strictly above 0.9 that is not a story faction, or none. The changed-affiliation
-    // map is written only outside SinglePlayer.
-    void UpdatePlayerAffiliation(Reputation::Vibe::VibeValue& v)
+// FUN_0631fdd0 (thiscall on the entry): the player-only auto-affiliation pass that ends
+// Vibe::Set and Vibe::SetGroupFeelingsTowards. A player who still likes the current
+// affiliation more than 0.65 keeps it; otherwise the new one is the group with the highest
+// feeling strictly above 0.9 that is not a story faction, or none. The changed-affiliation
+// map is written only outside SinglePlayer.
+void Reputation::Vibe::VibeValue::UpdatePlayerAffiliation()
+{
+    if (m_ClientID == 0)
+        return;
+
+    float bestFeeling = AFFILIATION_JOIN_FEELING;
+    unsigned newAffiliation = NO_AFFILIATION;
+    std::vector<Reputation::Vibe::GroupFeeling>::const_iterator it = m_GroupFeelings.begin();
+    for (; it != m_GroupFeelings.end(); ++it)
     {
-        if (v.m_ClientID == 0)
+        if (it->groupID == m_Affiliation && it->feeling > AFFILIATION_KEEP_FEELING)
             return;
+        if (!(it->feeling > bestFeeling))
+            continue;
 
-        float bestFeeling = AFFILIATION_JOIN_FEELING;
-        unsigned newAffiliation = NO_AFFILIATION;
-        std::vector<Reputation::Vibe::GroupFeeling>::const_iterator it = v.m_GroupFeelings.begin();
-        for (; it != v.m_GroupFeelings.end(); ++it)
+        EnsureStoryFactionIDs();
+        bool storyFaction = false;
+        std::size_t index = 0;
+        for (; index < g_StoryFactionIDs.size(); ++index)
         {
-            if (it->groupID == v.m_Affiliation && it->feeling > AFFILIATION_KEEP_FEELING)
-                return;
-            if (!(it->feeling > bestFeeling))
-                continue;
-
-            EnsureStoryFactionIDs();
-            bool storyFaction = false;
-            std::size_t index = 0;
-            for (; index < g_StoryFactionIDs.size(); ++index)
+            if (g_StoryFactionIDs[index] == it->groupID)
             {
-                if (g_StoryFactionIDs[index] == it->groupID)
-                {
-                    storyFaction = true;
-                    break;
-                }
+                storyFaction = true;
+                break;
             }
-            if (storyFaction)
-                continue;
-
-            newAffiliation = it->groupID;
-            bestFeeling = it->feeling;
         }
+        if (storyFaction)
+            continue;
 
-        unsigned const oldAffiliation = v.m_Affiliation;
-        if (newAffiliation == oldAffiliation)
-            return;
-        v.m_Affiliation = newAffiliation;
-        if (SinglePlayer())
-        {
-            v.m_AffiliationGroup = nullptr;
-            return;
-        }
-        g_ChangedAffiliationClientMap[v.m_ClientID] = oldAffiliation;
-        v.m_AffiliationGroup = nullptr;
+        newAffiliation = it->groupID;
+        bestFeeling = it->feeling;
     }
+
+    unsigned const oldAffiliation = m_Affiliation;
+    if (newAffiliation == oldAffiliation)
+        return;
+    m_Affiliation = newAffiliation;
+    if (SinglePlayer())
+    {
+        m_AffiliationGroup = nullptr;
+        return;
+    }
+    g_ChangedAffiliationClientMap[m_ClientID] = oldAffiliation;
+    m_AffiliationGroup = nullptr;
 }
 
 std::map<unsigned int, unsigned int>* __cdecl Reputation::GetChangedAffiliationClientMap()
@@ -741,7 +741,7 @@ int __cdecl Reputation::Vibe::SetGroupFeelingsTowards(int const& groupID, unsign
             return result;
         v->m_Affiliation = NO_AFFILIATION;
     }
-    UpdatePlayerAffiliation(*v);
+    v->UpdatePlayerAffiliation();
     return result;
 }
 
@@ -812,7 +812,7 @@ int __cdecl Reputation::Vibe::Set(int const& groupID, unsigned affiliation, unsi
     v->m_Name2 = name2;
     wcsncpy(v->m_DisplayName, displayName, 0x17);
     v->m_DisplayName[0x17] = L'\0';
-    UpdatePlayerAffiliation(*v);
+    v->UpdatePlayerAffiliation();
     return 0;
 }
 
@@ -906,21 +906,21 @@ namespace
             return (float)((double)(long)((v + halfStep) * step) / step + epsilon);
         return 0.0f;
     }
+}
 
-    // FUN_0631ff30, called only by AdjustAttitude: the same m_GroupFeelings (+0x7c) override
-    // lookup BlendAttitudeRaw inlines.
-    float FindGroupFeelingOverride(Reputation::Vibe::VibeValue const& owner, unsigned sourceAffiliation)
-    {
-        if (sourceAffiliation == NO_AFFILIATION)
-            return 0.0f;
-
-        for (std::size_t i = 0; i < owner.m_GroupFeelings.size(); ++i)
-        {
-            if (owner.m_GroupFeelings[i].groupID == sourceAffiliation)
-                return owner.m_GroupFeelings[i].feeling;
-        }
+// FUN_0631ff30, called only by AdjustAttitude: the same m_GroupFeelings (+0x7c) override
+// lookup BlendAttitudeRaw inlines.
+float Reputation::Vibe::VibeValue::FindGroupFeelingOverride(unsigned sourceAffiliation) const
+{
+    if (sourceAffiliation == NO_AFFILIATION)
         return 0.0f;
+
+    for (std::size_t i = 0; i < m_GroupFeelings.size(); ++i)
+    {
+        if (m_GroupFeelings[i].groupID == sourceAffiliation)
+            return m_GroupFeelings[i].feeling;
     }
+    return 0.0f;
 }
 
 namespace
@@ -1000,7 +1000,7 @@ int __cdecl Reputation::Vibe::AdjustAttitude(int const& fromGroupID, int const& 
         base = 0.0f;
 
     // override + Base stays on the x87 stack through the clamp.
-    double sum = (double)FindGroupFeelingOverride(*toAgain, fromAffiliation) + base;
+    double sum = (double)toAgain->FindGroupFeelingOverride(fromAffiliation) + base;
     if (1.0 < sum)
         sum = 1.0;
     if (-1.0 > sum)

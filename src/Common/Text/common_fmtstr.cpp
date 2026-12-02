@@ -128,7 +128,7 @@ FmtStr::Val::~Val()
 FmtStr::Val const& FmtStr::Val::operator=(const Val& other)
 {
     // FUN_0630d6c0. Next, TypeTag and Flags are copied shallowly; 0x21/0x4E payloads get a
-    // fresh deep copy, as CopyFmtStrChain does. No self-assignment guard, as retail.
+    // fresh deep copy, as CopyChain does. No self-assignment guard, as retail.
     m_Next = other.m_Next;
     value = other.value; // the raw payload dword, whatever the tag
     m_TypeTag = other.m_TypeTag;
@@ -352,44 +352,44 @@ namespace
         node->m_TypeTag = tag;
         LinkFmtStrTail(str, node);
     }
+}
 
-    // FUN_0630de20 (operator= and the (id, list) ctor): free Dest's chain, then copy Src node by
-    // node. Tag 0x4E gets a fresh block filled without a null test, tag 0x21 a new FmtStr (null
-    // on failure, else operator=); the source payload is not null-tested either. Retail quirk
-    // kept: a failed node malloc stores 0 into the current link, and the next node's link is
-    // then taken from that null node.
-    void CopyFmtStrChain(FmtStr& dest, FmtStr::Val const* src)
+// FUN_0630de20 (operator= and the (id, list) ctor): free this chain, then copy src node by
+// node. Tag 0x4E gets a fresh block filled without a null test, tag 0x21 a new FmtStr (null
+// on failure, else operator=); the source payload is not null-tested either. Retail quirk
+// kept: a failed node malloc stores 0 into the current link, and the next node's link is
+// then taken from that null node.
+void FmtStr::CopyChain(Val const* src)
+{
+    Destroy();
+    FmtStr::Val** link = &m_Head;
+    for (FmtStr::Val const* cur = src; cur != nullptr; cur = cur->m_Next)
     {
-        dest.Destroy();
-        FmtStr::Val** link = &dest.m_Head;
-        for (FmtStr::Val const* cur = src; cur != nullptr; cur = cur->m_Next)
+        FmtStr::Val* const node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
+        if (node != nullptr)
         {
-            FmtStr::Val* const node = static_cast<FmtStr::Val*>(malloc(sizeof(FmtStr::Val)));
-            if (node != nullptr)
+            node->m_Next = cur->m_Next;
+            node->value = cur->value; // the raw payload slot, whatever the tag
+            node->m_TypeTag = cur->m_TypeTag;
+            node->m_Flags = cur->m_Flags;
+            if (node->m_TypeTag == FmtStr::TAG_FMT_STR)
             {
-                node->m_Next = cur->m_Next;
-                node->value = cur->value; // the raw payload slot, whatever the tag
-                node->m_TypeTag = cur->m_TypeTag;
-                node->m_Flags = cur->m_Flags;
-                if (node->m_TypeTag == FmtStr::TAG_FMT_STR)
-                {
-                    // A null subtree (VC6 new, hence nothrow) skips the copy.
-                    FmtStr* const sub = new (std::nothrow) FmtStr();
-                    if (sub != nullptr)
-                        *sub = *cur->subtree;
-                    node->subtree = sub;
-                }
-                else if (node->m_TypeTag == FmtStr::TAG_NAV_MARKER)
-                {
-                    // Filled without a null test.
-                    FmtStr::NavMarker* const block = new (std::nothrow) FmtStr::NavMarker;
-                    *block = *cur->marker;
-                    node->marker = block;
-                }
+                // A null subtree (VC6 new, hence nothrow) skips the copy.
+                FmtStr* const sub = new (std::nothrow) FmtStr();
+                if (sub != nullptr)
+                    *sub = *cur->subtree;
+                node->subtree = sub;
             }
-            *link = node;
-            link = reinterpret_cast<FmtStr::Val**>(node); // &Node->Next (Next is at +0); null after a failed malloc
+            else if (node->m_TypeTag == FmtStr::TAG_NAV_MARKER)
+            {
+                // Filled without a null test.
+                FmtStr::NavMarker* const block = new (std::nothrow) FmtStr::NavMarker;
+                *block = *cur->marker;
+                node->marker = block;
+            }
         }
+        *link = node;
+        link = reinterpret_cast<FmtStr::Val**>(node); // &Node->Next (Next is at +0); null after a failed malloc
     }
 }
 
@@ -411,7 +411,7 @@ FmtStr::FmtStr(unsigned int inMadLibID, const Val* valueList)
     m_Head = nullptr;
     memset(m_ValueIndex, 0, sizeof(m_ValueIndex));
     m_MadLibID = inMadLibID;
-    CopyFmtStrChain(*this, valueList);
+    CopyChain(valueList);
 }
 
 FmtStr::~FmtStr()
@@ -428,7 +428,7 @@ const FmtStr& FmtStr::operator=(const FmtStr& other)
     if (this != &other)
     {
         m_MadLibID = other.m_MadLibID;
-        CopyFmtStrChain(*this, other.m_Head);
+        CopyChain(other.m_Head);
         memcpy(m_ValueIndex, other.m_ValueIndex, sizeof(m_ValueIndex));
     }
     return *this;

@@ -15,7 +15,7 @@
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/mirror_property_bucket.h"
 #include "GameFlow/nav_bar.h"                // NavBarCloseService (FUN_004424f0)
-#include "Common/misc_util.h"              // FmtStrSprintf (FUN_0041c970),
+#include "Common/misc_util.h"              // FmtStr::Sprintf (FUN_0041c970),
                                     // MiscUtilLoadMaterialLibrary (FUN_0041c850)
 #include "Space/player_spawn.h"           // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/rich_text_win.h"
@@ -95,7 +95,7 @@ namespace
             reward.BeginMadLib(0x741);
         }
         reward.EndMadLib();
-        FmtStrSprintf(&reward, buffer, 0x400);
+        reward.Sprintf(buffer, 0x400);
     }
 
     // The full-text idiom ShowSelected inlines twice (0x0048cd79 / 0x0048cfd4).
@@ -444,9 +444,9 @@ void CNNMissionVendor::RefreshRows()
         m_SummaryBoxes[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
         // The offer's +0x14 and +0x2c texts.
-        FmtStrSprintf(&offer.m_Title, buffer, 0x400);
+        offer.m_Title.Sprintf(buffer, 0x400);
         m_SummaryDests[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-        FmtStrSprintf(&offer.m_Description, buffer, 0x400);
+        offer.m_Description.Sprintf(buffer, 0x400);
         m_SummaryTitles[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         FormatReward(offer, buffer);
@@ -489,7 +489,7 @@ void CNNMissionVendor::ShowSelected()
         m_MissionDest->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         m_MissionTitle->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
         m_MissionReward->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-        FmtStrSprintf(&m_StatusText, buffer, 0x400);
+        m_StatusText.Sprintf(buffer, 0x400);
         SetFullText(m_FullText, buffer);
         return;
     }
@@ -497,14 +497,14 @@ void CNNMissionVendor::ShowSelected()
     // Selected is not range-checked (a click below the last offer selects past the array, as in
     // retail).
     MissionVendorProperties const& offer = m_Offers[m_Selected];
-    FmtStrSprintf(&offer.m_Title, buffer, 0x400);
+    offer.m_Title.Sprintf(buffer, 0x400);
     m_MissionDest->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
-    FmtStrSprintf(&offer.m_Description, buffer, 0x400);
+    offer.m_Description.Sprintf(buffer, 0x400);
     m_MissionTitle->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
     FormatReward(offer, buffer);
     m_MissionReward->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
     m_MissionReject->SetProperty(TEXT_PROP_SET_IDS, 0, 0);
-    FmtStrSprintf(&offer.m_Briefing, buffer, 0x400);
+    offer.m_Briefing.Sprintf(buffer, 0x400);
     SetFullText(m_FullText, buffer);
     UpdateVideo(); // FUN_0048d140
 }

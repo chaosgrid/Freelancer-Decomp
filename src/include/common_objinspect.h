@@ -78,6 +78,10 @@ struct EquipStatus
     unsigned char Pad02;
     unsigned char Pad03;
     unsigned equipFlags;        // +0x04  0x2 / 0x4 / 0x8 from CELauncher::GetStatus
+
+    // FUN_062e8270, retail's out-of-line default constructor: clears the low 3 bits of flags
+    // and the low 29 bits of equipFlags (common_iobjinspectimpl.cpp). Not called in the port.
+    void InitBits();
 };
 
 // Bit names are likewise the port's.

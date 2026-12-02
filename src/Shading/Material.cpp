@@ -335,6 +335,22 @@ static const unsigned long g_NebulaRs[] = {
     D3DRS_LIGHTING, FALSE, D3DRS_SPECULARENABLE, FALSE, D3DRS_ALPHABLENDENABLE, TRUE,
     D3DRS_SRCBLEND, D3DBLEND_SRCALPHA, D3DRS_DESTBLEND, D3DBLEND_ONE, 0, 0};
 
+// FUN_06eb2a60 clears only metadata, tags and first payload words.
+ShadingPropertyRecord* ShadingPropertyRecord::Construct()
+{
+    current.m_Type = 0;
+    current.m_Payload0 = 0;
+    minimum.m_Type = 0;
+    minimum.m_Payload0 = 0;
+    maximum.m_Type = 0;
+    maximum.m_Payload0 = 0;
+    flags = 0;
+    name = nullptr;
+    description = nullptr;
+    callback = nullptr;
+    return this;
+}
+
 namespace
 {
 // Shared contiguous property schemas; lazy initialization publishes the guard first.
@@ -364,26 +380,10 @@ bool g_NebulaPropertySchemaInitialized = false;
 ShadingPropertyRecord g_LightMapPropertySchema[4] = {};
 bool g_LightMapPropertySchemaInitialized = false;
 
-// FUN_06eb2a60 clears only metadata, tags and first payload words.
-ShadingPropertyRecord* ConstructPropertyRecord(ShadingPropertyRecord* record)
-{
-    record->current.m_Type = 0;
-    record->current.m_Payload0 = 0;
-    record->minimum.m_Type = 0;
-    record->minimum.m_Payload0 = 0;
-    record->maximum.m_Type = 0;
-    record->maximum.m_Payload0 = 0;
-    record->flags = 0;
-    record->name = nullptr;
-    record->description = nullptr;
-    record->callback = nullptr;
-    return record;
-}
-
 void ConstructPropertyRecords(ShadingPropertyRecord* records, unsigned long count)
 {
     for (unsigned long index = 0; index < count; ++index)
-        ConstructPropertyRecord(&records[index]);
+        records[index].Construct();
 }
 
 // All schema on-exit bodies clear the COM pointer before calling Release.
@@ -2804,34 +2804,34 @@ Genresult DACOM_API CMaterial::GetParameterCount(unsigned long* outCount)
     return GR_OK;
 }
 
-static void CopyPropertyValue(ShadingPropertyValue* destination, const ShadingPropertyValue* source)
+void ShadingPropertyValue::CopyFrom(const ShadingPropertyValue* source)
 {
     // FUN_06eb1d40: capture the tag, then release before reading the live source payload.
     const unsigned long type = source->m_Type;
-    destination->SetType(type);
+    SetType(type);
     switch (type)
     {
     case MATERIAL_PARAM_VECTOR4:
-        destination->m_Payload3 = source->m_Payload3;
+        m_Payload3 = source->m_Payload3;
         [[fallthrough]];
     case MATERIAL_PARAM_VECTOR3:
-        destination->m_Payload2 = source->m_Payload2;
-        destination->m_Payload1 = source->m_Payload1;
+        m_Payload2 = source->m_Payload2;
+        m_Payload1 = source->m_Payload1;
         [[fallthrough]];
     default:
-        destination->m_Payload0 = source->m_Payload0;
+        m_Payload0 = source->m_Payload0;
         break;
     case MATERIAL_PARAM_STRING:
     case MATERIAL_PARAM_TEXTURE_NAME:
     {
         const char* text = (const char*)(source->m_Payload0);
-        if (destination->m_Payload0 != 0)
-            HeapFree(GetProcessHeap(), 0, (void*)(destination->m_Payload0));
-        destination->m_Payload0 = 0;
+        if (m_Payload0 != 0)
+            HeapFree(GetProcessHeap(), 0, (void*)(m_Payload0));
+        m_Payload0 = 0;
         if (text != nullptr)
         {
             char* copy = (char*)(HeapAlloc(GetProcessHeap(), 0, std::strlen(text) + 1));
-            destination->m_Payload0 = (unsigned long)copy;
+            m_Payload0 = (unsigned long)copy;
             std::strcpy(copy, text);
         }
         break;
@@ -2839,8 +2839,8 @@ static void CopyPropertyValue(ShadingPropertyValue* destination, const ShadingPr
     case MATERIAL_PARAM_COMPONENT:
     {
         IDAComponent* component = reinterpret_cast<IDAComponent*>(source->m_Payload0);
-        IDAComponent* previous = reinterpret_cast<IDAComponent*>(destination->m_Payload0);
-        destination->m_Payload0 = (unsigned long)component;
+        IDAComponent* previous = reinterpret_cast<IDAComponent*>(m_Payload0);
+        m_Payload0 = (unsigned long)component;
         if (component != nullptr)
             component->AddRef();
         if (previous != nullptr)
@@ -2864,9 +2864,9 @@ Genresult DACOM_API CMaterial::GetParameterDescriptor(unsigned long index, void*
     destination->name = source->name;
     destination->description = source->description;
     destination->callback = source->callback;
-    CopyPropertyValue(&destination->current, &source->current);
-    CopyPropertyValue(&destination->minimum, &source->minimum);
-    CopyPropertyValue(&destination->maximum, &source->maximum);
+    destination->current.CopyFrom(&source->current);
+    destination->minimum.CopyFrom(&source->minimum);
+    destination->maximum.CopyFrom(&source->maximum);
     return GR_OK;
 }
 

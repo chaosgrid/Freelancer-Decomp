@@ -27,7 +27,7 @@
 #include "Interface/wincontrol_base.h"
 
 #include "common_goods.h" // BaseWatcher
-#include "common_cobject.h" // CEqObj::CreateParms (EqObjCreateParmsDefaults)
+#include "common_cobject.h" // CEqObj::CreateParms
 
 class INIReader;
 class Vector;
@@ -104,15 +104,6 @@ int HUDWaypointGetObjectCount();
 // FUN_004c83e0 (cdecl) -- object Index of that list: the waypoint Solar for 0, null otherwise.
 // Caller: the space draw.
 IObjRW* HUDWaypointGetObject(int objectIndex);
-
-// FUN_004f4930 (thiscall, returns this) -- freelancer.exe's own compiled default constructor of
-// CEqObj::CreateParms (0xb8 bytes in retail): the CSimple part (+0x0..+0x8 = 0, +0xc = -1.0f,
-// +0x10..+0x18 = 0, identity at +0x1c, +0x40..+0x54 = 0), +0x58 / +0x5c = 0, +0x60 = -1,
-// +0x64..+0x70 = 0, +0x94 / +0x98 = 0, the equipment vector and collision-group list empty.
-// +0x74..+0x90 are not written. The port runs it on a freshly constructed Parms, whose std
-// containers start empty as retail's inline construction does. Callers: SetWaypoint and the
-// multiplayer CREATESOLAR build FUN_0053ac10.
-void EqObjCreateParmsDefaults(CEqObj::CreateParms& parms);
 
 // FUN_004cef30 (cdecl) -- make best-path point Index the waypoint: target the object its
 // record names, else put the waypoint at the record's position. Retail keeps it with HUD_Comm;

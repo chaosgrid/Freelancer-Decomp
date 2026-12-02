@@ -47,9 +47,6 @@ int __cdecl PickVoiceLine(char const* name, char const* suffix, unsigned int voi
 FixedString<0x40> __cdecl MakeVoiceLineName(char const* name, char const* suffix,
                                         unsigned int voiceID);
 
-// FUN_06eec250 (thiscall on the TString, RET 4): Tail appended, clamped so the string keeps
-// at most 0x3f chars; a null Tail appends nothing.
-void AppendTString64(FixedString<0x40>* str, char const* tail);
 // FUN_06eec1f0 (thiscall ctor, RET 4): the TString copy of Str (null -> empty, clamp 0x3f).
 FixedString<0x40> MakeTString64(char const* str);
 

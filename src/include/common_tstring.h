@@ -56,4 +56,19 @@ struct FixedString  // retail: TString
         length = len;
         return *this;
     }
+
+    // Content.dll FUN_06eec250 (the N=64 instance, RET 4; Content's Gcs.cpp): tail appended,
+    // clamped so the string keeps at most N-1 chars; a null tail appends nothing.
+    void Append(char const* tail)
+    {
+        if (tail == nullptr)
+            return;
+        unsigned int const room = n - length;
+        unsigned int count = (unsigned int)strlen(tail);
+        if (count >= room)
+            count = room - 1;
+        memcpy(data + length, tail, count);
+        data[length + count] = '\0';
+        length += count;
+    }
 };

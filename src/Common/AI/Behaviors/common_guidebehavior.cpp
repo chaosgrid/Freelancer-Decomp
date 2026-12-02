@@ -9,7 +9,7 @@
 #include "AI/Behaviors/common_guidebehavior.h"
 #include "AI/Behaviors/common_gotobehavior.h"   // GotoKind
 #include "common_pathfind.h" // PathfindManager (IBehaviorManager+0x0C)
-#include "common_systemmanager.h" // SystemManager::Targeting / ExternalIface (NotifyManagerGuideEvent)
+#include "common_systemmanager.h" // SystemManager::Targeting / ExternalIface
 
 // ClampedDot3 (FUN_062e1630), GetIfacePositionOrZero (FUN_062e60e0),
 // GetInterceptClearanceOfIface (FUN_062e4bb0), GetSignedRadialClearanceToPoint (FUN_062e4ea0).
@@ -204,30 +204,9 @@ IObjRW const* CGuideBehavior::GetTarget()
 }
 
 // ===========================================================================
-// Slot 7 Update() (LAB_062cf5f0) and its notification path NotifyManagerGuideEvent
+// Slot 7 Update() (LAB_062cf5f0) and its notification path IBehaviorManager::NotifyGuideEvent
 // (FUN_062d2a70). The layout and per-step reasoning are in common_guidebehavior.h.
 // ===========================================================================
-
-// FUN_062d2a70. All four callers are in Update(); the receiver is the IBehaviorManager.
-bool CGuideBehavior::NotifyManagerGuideEvent(IBehaviorManager* behaviorMgr, unsigned selfID, unsigned watchedID,
-                                           int eventCode, float clearance, Vector const* point)
-{
-    // Only while attacking (+0x1434) and Guide (0xe) is the current behavior.
-    if (behaviorMgr->m_Sys->m_Targeting.m_AttackState == CTargetManager::ATTACK_STATE_ENGAGED || behaviorMgr->m_CurrentBehaviorIndex != BEHAVIOR_GUIDE)
-        return false;
-
-    // m_ContentCbPtr (+0x110) slot 2.
-    if (behaviorMgr->m_ContentCbPtr != nullptr)
-    {
-        behaviorMgr->m_ContentCbPtr->LeadObjectEvent(
-            selfID, watchedID, (pub::AI::CContentCallback::LeadProgressType)eventCode, clearance, *point);
-        return true;
-    }
-
-    // Retail still calls is_player() for effect before returning false.
-    (void)behaviorMgr->m_Sys->m_SelfTarget.m_Iface->IsPlayer();
-    return false;
-}
 
 // Shared body of Update()'s eight guide-event sites; only the event code differs.
 void CGuideBehavior::FireGuideEvent(IObjRW* watched, AITarget* navElem, int eventCode,
@@ -235,7 +214,7 @@ void CGuideBehavior::FireGuideEvent(IObjRW* watched, AITarget* navElem, int even
 {
     unsigned const selfID = navElem->m_Iface->GetID();   // fetched first
     unsigned const watchedID = watched->GetID();
-    NotifyManagerGuideEvent(m_BehaviorMgr, selfID, watchedID, eventCode, clearance, &m_GuideDestination);
+    m_BehaviorMgr->NotifyGuideEvent(selfID, watchedID, eventCode, clearance, &m_GuideDestination);
 }
 
 int CGuideBehavior::Update()

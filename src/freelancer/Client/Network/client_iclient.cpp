@@ -26,7 +26,7 @@
 #include "Space/HUD/hud_target.h"               // g_TradeRequested (DAT_00674b00)
 #include "Network/login_mgr.h"                // CLoginMgr g_LoginMgr (DAT_0067e7b8)
 #include "GameFlow/location_controller.h"       // LocationController setters (FUN_0043a5a0 ..)
-#include "Common/misc_util.h"                // FmtStrSprintf (FUN_0041c970)
+#include "Common/misc_util.h"                // FmtStr::Sprintf (FUN_0041c970)
 #include "NeuroNet/Missions/nn_mission_vendor.h"        // CNNMissionVendor, g_MissionVendorNoMissionsReason
 #include "NeuroNet/nn_modal.h"                 // NNMainButtonOnModalOpen (FUN_0045a460)
 #include "NeuroNet/Missions/nn_story_star.h"            // StoryStarOnMissionMessage (FUN_004b9c60, slot 70)
@@ -364,7 +364,7 @@ void IClientImpl::SendServerSetReputation(unsigned int /*ClientId*/, const Serve
     wchar_t printed[0x18];
     if (info.nameB.m_MadLibID != 0)
     {
-        FmtStrSprintf(&info.nameB, printed, 0x18);
+        info.nameB.Sprintf(printed, 0x18);
         displayName = printed;
     }
     // Retail quirk: Vibe::GetRank writes into the stack slot that held the Info pointer, so the

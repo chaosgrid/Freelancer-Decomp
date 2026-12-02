@@ -84,6 +84,9 @@ struct CRemoteServerImpl final : IServerImpl
     void DisConnect(unsigned int sessionID, FLConnection type) override;
     void SetActiveConnection(FLConnection connection) override;
     bool SwapConnections(FLConnection connA, FLConnection connB) override;
+    // 06bd9cd0 (thiscall on g_Server; the connection's OnReceive LAB_06bd98a0 tail-jumps
+    // here): decode a received block packet by packet and hand each to HandlePacket.
+    void DecodeReceivedPackets(const unsigned char* data, unsigned int size);
 
     CRemoteServerConnection* m_Connection = nullptr;
     CRITICAL_SECTION m_CriticalSection;
@@ -175,12 +178,49 @@ void CRemoteServerImpl::PushToServer(CDAPacket* packet)
     typedPacket->Release();
 }
 
+// 06bd9cd0 (no Ghidra function; LAB_06bd98a0 tail-jumps here). Retail skips only the 2-byte id
+// of a packet that fails Allocate or Decode (06bd9d1d, 06bd9d2f JNE 06bd9d47) and leaks a
+// packet whose Decode failed, then reads the rest of its body as ids. The wire carries no
+// packet length, so the port keeps the skip only for an id it has no type for: a client packet
+// id, a failed decode and a decode that reports more bytes than were left end the block, and
+// a packet that failed is released.
+void CRemoteServerImpl::DecodeReceivedPackets(const unsigned char* data, unsigned int size)
+{
+    const unsigned char* cursor = data;
+    unsigned int remaining = size;
+
+    while (remaining >= 2) {
+        unsigned short packetID = *(const unsigned short*)cursor;
+        unsigned int channel = packetID >> 8;
+        unsigned int opcode = packetID & 0xff;
+
+        cursor += 2;
+        remaining -= 2;
+
+        // Only a client sends client packets: RemoteClient allocates none for sending.
+        // Retail decodes them here and HandlePacket then ignores them; the port refuses them
+        // before Allocate.
+        if (channel == PACKET_CHANNEL_CLIENT)
+            return;
+        CDAPacket* packet = nullptr;
+        if (!m_PacketFactory || m_PacketFactory->Allocate(channel, opcode, &packet) != 0)
+            continue;
+        unsigned int bytesRead = 0;
+        if (packet->Decode(cursor, remaining, &bytesRead) != 0 || bytesRead > remaining) {
+            packet->Release();
+            return;
+        }
+        cursor += bytesRead;
+        remaining -= bytesRead;
+        HandlePacket(packet->AsRaw());
+    }
+}
+
 // LAB_06bd98a0 only accepts a nonnull DirectPlay buffer.
 void CRemoteServerConnection::OnReceive(unsigned char* data, unsigned long size)
 {
     if (data != nullptr) {
-        extern void RPCDecodeReceivedPackets(IServerImpl*, const unsigned char*, unsigned int);
-        RPCDecodeReceivedPackets(&g_Server, data, size);
+        g_Server.DecodeReceivedPackets(data, size);
     }
 }
 

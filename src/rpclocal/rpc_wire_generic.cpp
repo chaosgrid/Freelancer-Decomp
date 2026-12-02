@@ -63,21 +63,21 @@
 // ===========================================================================
 
 // 0x06da13d0 -- Encode. Header only, and it cannot fail; see PutHeaderUnchecked.
-unsigned int RPCEncodeWireEmptyInline(CDAPacket& packet, unsigned char** bufferHolder,
-                                      unsigned int capacity, unsigned int* outLength) {
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+unsigned int CDAPacket::EncodeWireEmptyInline(unsigned char** bufferHolder,
+                                              unsigned int capacity, unsigned int* outLength) {
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     *outLength = stream.Length();                                  // always 2
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06da1470 -- Decode. Consumes nothing.
-unsigned int RPCDecodeWireEmptyInline(CDAPacket& packet, const unsigned char* buffer,
-                                      unsigned int size, unsigned int* outLength) {
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+unsigned int CDAPacket::DecodeWireEmptyInline(const unsigned char* buffer,
+                                              unsigned int size, unsigned int* outLength) {
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     *outLength = stream.Length();                                  // always 0
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -87,26 +87,26 @@ unsigned int RPCDecodeWireEmptyInline(CDAPacket& packet, const unsigned char* bu
 // LAB_06dae0d0 / LAB_06dabad0, 3 .rdata slots each, all three registered:
 //   ch2 0x4c REVERT_CAMERA, ch2 0x58 CANCEL_MUSIC, ch3 0x2e DBGFREESYSTEM.
 // Same result as shape 0; it differs only in calling FUN_06da1380 rather than inlining
-// the header write (neither can fail).
+// the header write. FUN_06da1380 always returns 0, so neither can fail.
 // ===========================================================================
 
 // 0x06dae0d0 -- Encode.
-unsigned int RPCEncodeWireEmpty(CDAPacket& packet, unsigned char** bufferHolder,
-                                unsigned int capacity, unsigned int* outLength) {
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+unsigned int CDAPacket::EncodeWireEmpty(unsigned char** bufferHolder,
+                                        unsigned int capacity, unsigned int* outLength) {
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     if (stream.Failed()) {
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06dabad0 -- Decode.
-unsigned int RPCDecodeWireEmpty(CDAPacket& packet, const unsigned char* buffer,
-                                unsigned int size, unsigned int* outLength) {
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+unsigned int CDAPacket::DecodeWireEmpty(const unsigned char* buffer,
+                                        unsigned int size, unsigned int* outLength) {
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();                                      // 0x17
     }
@@ -114,7 +114,7 @@ unsigned int RPCDecodeWireEmpty(CDAPacket& packet, const unsigned char* buffer,
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -137,29 +137,29 @@ unsigned int RPCDecodeWireEmpty(CDAPacket& packet, const unsigned char* buffer,
 // ===========================================================================
 
 // 0x06db0310 -- Encode.
-unsigned int RPCEncodeWireDword(CDAPacket& packet, unsigned char** bufferHolder,
-                                unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireDword(unsigned char** bufferHolder,
+                                        unsigned int capacity, unsigned int* outLength) {
     const PayloadServerDword* wire =
-        packet.PayloadAs<PayloadServerDword>();
+        PayloadAs<PayloadServerDword>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     // 06db0357..06db0385: advance 4 and check, then `MOV ECX,[EDI+0x20] ; MOV [EAX],ECX`.
     stream.PutDword(wire->Field_0x00);
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06db03a2
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06db03f0 -- Decode.
-unsigned int RPCDecodeWireDword(CDAPacket& packet, const unsigned char* buffer,
-                                unsigned int size, unsigned int* outLength) {
-    PayloadServerDword* wire = packet.PayloadAs<PayloadServerDword>();
+unsigned int CDAPacket::DecodeWireDword(const unsigned char* buffer,
+                                        unsigned int size, unsigned int* outLength) {
+    PayloadServerDword* wire = PayloadAs<PayloadServerDword>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -172,7 +172,7 @@ unsigned int RPCDecodeWireDword(CDAPacket& packet, const unsigned char* buffer,
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -186,19 +186,19 @@ unsigned int RPCDecodeWireDword(CDAPacket& packet, const unsigned char* buffer,
 // ===========================================================================
 
 // 0x06db1cd0 -- Encode.
-unsigned int RPCEncodeWireFloat(CDAPacket& packet, unsigned char** bufferHolder,
-                                unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireFloat(unsigned char** bufferHolder,
+                                        unsigned int capacity, unsigned int* outLength) {
     const PayloadServerFloat* wire =
-        packet.PayloadAs<PayloadServerFloat>();
+        PayloadAs<PayloadServerFloat>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutFloat(wire->Field_0x00);
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06db1d62
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -210,28 +210,28 @@ unsigned int RPCEncodeWireFloat(CDAPacket& packet, unsigned char** bufferHolder,
 // ===========================================================================
 
 // 0x06da82e0 -- Encode.
-unsigned int RPCEncodeWireByte(CDAPacket& packet, unsigned char** bufferHolder,
-                               unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireByte(unsigned char** bufferHolder,
+                                       unsigned int capacity, unsigned int* outLength) {
     const PayloadServerByte* wire =
-        packet.PayloadAs<PayloadServerByte>();
+        PayloadAs<PayloadServerByte>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutByte(wire->Field_0x00);
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06da836e
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06da83c0 -- Decode.
-unsigned int RPCDecodeWireByte(CDAPacket& packet, const unsigned char* buffer,
-                               unsigned int size, unsigned int* outLength) {
-    PayloadServerByte* wire = packet.PayloadAs<PayloadServerByte>();
+unsigned int CDAPacket::DecodeWireByte(const unsigned char* buffer,
+                                       unsigned int size, unsigned int* outLength) {
+    PayloadServerByte* wire = PayloadAs<PayloadServerByte>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -245,7 +245,7 @@ unsigned int RPCDecodeWireByte(CDAPacket& packet, const unsigned char* buffer,
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -261,13 +261,13 @@ unsigned int RPCDecodeWireByte(CDAPacket& packet, const unsigned char* buffer,
 // ===========================================================================
 
 // 0x06da9110 -- Encode.
-unsigned int RPCEncodeWireDwordPair(CDAPacket& packet, unsigned char** bufferHolder,
-                                    unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireDwordPair(unsigned char** bufferHolder,
+                                            unsigned int capacity, unsigned int* outLength) {
     const PayloadServerDwordPair* wire =
-        packet.PayloadAs<PayloadServerDwordPair>();
+        PayloadAs<PayloadServerDwordPair>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(wire->Field_0x00);
     if (stream.Failed()) {
         return stream.GetError();
@@ -277,17 +277,17 @@ unsigned int RPCEncodeWireDwordPair(CDAPacket& packet, unsigned char** bufferHol
         return stream.GetError();                                      // / 06da91d7
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06d95d40 -- Decode.
-unsigned int RPCDecodeWireDwordPair(CDAPacket& packet, const unsigned char* buffer,
-                                    unsigned int size, unsigned int* outLength) {
+unsigned int CDAPacket::DecodeWireDwordPair(const unsigned char* buffer,
+                                            unsigned int size, unsigned int* outLength) {
     PayloadServerDwordPair* wire =
-        packet.PayloadAs<PayloadServerDwordPair>();
+        PayloadAs<PayloadServerDwordPair>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -304,7 +304,7 @@ unsigned int RPCDecodeWireDwordPair(CDAPacket& packet, const unsigned char* buff
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -319,13 +319,13 @@ unsigned int RPCDecodeWireDwordPair(CDAPacket& packet, const unsigned char* buff
 // ===========================================================================
 
 // 0x06dab0e0 -- Encode.
-unsigned int RPCEncodeWireDwordByte(CDAPacket& packet, unsigned char** bufferHolder,
-                                    unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireDwordByte(unsigned char** bufferHolder,
+                                            unsigned int capacity, unsigned int* outLength) {
     const PayloadServerDwordByte* wire =
-        packet.PayloadAs<PayloadServerDwordByte>();
+        PayloadAs<PayloadServerDwordByte>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(wire->Field_0x00);
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06dab17a
@@ -335,17 +335,17 @@ unsigned int RPCEncodeWireDwordByte(CDAPacket& packet, unsigned char** bufferHol
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06daf230 -- Decode.
-unsigned int RPCDecodeWireDwordByte(CDAPacket& packet, const unsigned char* buffer,
-                                    unsigned int size, unsigned int* outLength) {
+unsigned int CDAPacket::DecodeWireDwordByte(const unsigned char* buffer,
+                                            unsigned int size, unsigned int* outLength) {
     PayloadServerDwordByte* wire =
-        packet.PayloadAs<PayloadServerDwordByte>();
+        PayloadAs<PayloadServerDwordByte>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -363,7 +363,7 @@ unsigned int RPCDecodeWireDwordByte(CDAPacket& packet, const unsigned char* buff
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -379,13 +379,13 @@ unsigned int RPCDecodeWireDwordByte(CDAPacket& packet, const unsigned char* buff
 // ===========================================================================
 
 // 0x06db0160 -- Encode.
-unsigned int RPCEncodeWireThreeDwords(CDAPacket& packet, unsigned char** bufferHolder,
-                                      unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireThreeDwords(unsigned char** bufferHolder,
+                                              unsigned int capacity, unsigned int* outLength) {
     const PayloadServerThreeDwords* wire =
-        packet.PayloadAs<PayloadServerThreeDwords>();
+        PayloadAs<PayloadServerThreeDwords>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(wire->Field_0x00);
     if (stream.Failed()) {
         return stream.GetError();
@@ -399,17 +399,17 @@ unsigned int RPCEncodeWireThreeDwords(CDAPacket& packet, unsigned char** bufferH
         return stream.GetError();                                      // / 06db025c
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06da6e40 -- Decode.
-unsigned int RPCDecodeWireThreeDwords(CDAPacket& packet, const unsigned char* buffer,
-                                      unsigned int size, unsigned int* outLength) {
+unsigned int CDAPacket::DecodeWireThreeDwords(const unsigned char* buffer,
+                                              unsigned int size, unsigned int* outLength) {
     PayloadServerThreeDwords* wire =
-        packet.PayloadAs<PayloadServerThreeDwords>();
+        PayloadAs<PayloadServerThreeDwords>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -430,7 +430,7 @@ unsigned int RPCDecodeWireThreeDwords(CDAPacket& packet, const unsigned char* bu
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -445,13 +445,13 @@ unsigned int RPCDecodeWireThreeDwords(CDAPacket& packet, const unsigned char* bu
 // ===========================================================================
 
 // 0x06db14f0 -- Encode.
-unsigned int RPCEncodeWireDwordBlock12(CDAPacket& packet, unsigned char** bufferHolder,
-                                       unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireDwordBlock12(unsigned char** bufferHolder,
+                                               unsigned int capacity, unsigned int* outLength) {
     const PayloadServerFourDwords* wire =
-        packet.PayloadAs<PayloadServerFourDwords>();
+        PayloadAs<PayloadServerFourDwords>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(wire->Field_0x00);
     if (stream.Failed()) {
         return stream.GetError();
@@ -462,17 +462,17 @@ unsigned int RPCEncodeWireDwordBlock12(CDAPacket& packet, unsigned char** buffer
         return stream.GetError();                                      // / 06db15e4
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06dad820 -- Decode.
-unsigned int RPCDecodeWireDwordBlock12(CDAPacket& packet, const unsigned char* buffer,
-                                       unsigned int size, unsigned int* outLength) {
+unsigned int CDAPacket::DecodeWireDwordBlock12(const unsigned char* buffer,
+                                               unsigned int size, unsigned int* outLength) {
     PayloadServerFourDwords* wire =
-        packet.PayloadAs<PayloadServerFourDwords>();
+        PayloadAs<PayloadServerFourDwords>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -488,7 +488,7 @@ unsigned int RPCDecodeWireDwordBlock12(CDAPacket& packet, const unsigned char* b
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -506,13 +506,13 @@ unsigned int RPCDecodeWireDwordBlock12(CDAPacket& packet, const unsigned char* b
 // ===========================================================================
 
 // 0x06d97570 -- Encode.
-unsigned int RPCEncodeWireBlobSizeFirst(CDAPacket& packet, unsigned char** bufferHolder,
-                                        unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireBlobSizeFirst(unsigned char** bufferHolder,
+                                                unsigned int capacity, unsigned int* outLength) {
     const PayloadServerBlob* wire =
-        packet.PayloadAs<PayloadServerBlob>();
+        PayloadAs<PayloadServerBlob>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(wire->size);
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06d97612
@@ -523,16 +523,16 @@ unsigned int RPCEncodeWireBlobSizeFirst(CDAPacket& packet, unsigned char** buffe
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
 // 0x06d978f0 -- Decode.
-unsigned int RPCDecodeWireBlobSizeFirst(CDAPacket& packet, const unsigned char* buffer,
-                                        unsigned int size, unsigned int* outLength) {
-    PayloadServerBlob* wire = packet.PayloadAs<PayloadServerBlob>();
+unsigned int CDAPacket::DecodeWireBlobSizeFirst(const unsigned char* buffer,
+                                                unsigned int size, unsigned int* outLength) {
+    PayloadServerBlob* wire = PayloadAs<PayloadServerBlob>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -549,7 +549,7 @@ unsigned int RPCDecodeWireBlobSizeFirst(CDAPacket& packet, const unsigned char* 
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -568,13 +568,13 @@ unsigned int RPCDecodeWireBlobSizeFirst(CDAPacket& packet, const unsigned char* 
 // ===========================================================================
 
 // 0x06da6190 -- Encode.
-unsigned int RPCEncodeWireBlobBufferFirst(CDAPacket& packet, unsigned char** bufferHolder,
-                                          unsigned int capacity, unsigned int* outLength) {
+unsigned int CDAPacket::EncodeWireBlobBufferFirst(unsigned char** bufferHolder,
+                                                  unsigned int capacity, unsigned int* outLength) {
     const PayloadServerBlobReversed* wire =
-        packet.PayloadAs<PayloadServerBlobReversed>();
+        PayloadAs<PayloadServerBlobReversed>();
 
-    RPCMarshalStream stream(packet, *bufferHolder, capacity);
-    stream.PutHeaderUnchecked(RPCPacketHeaderWord(packet.m_PacketID));
+    RPCMarshalStream stream(*this, *bufferHolder, capacity);
+    stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(wire->size);
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06da6232
@@ -585,7 +585,7 @@ unsigned int RPCEncodeWireBlobBufferFirst(CDAPacket& packet, unsigned char** buf
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordEncodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordEncodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -656,12 +656,12 @@ unsigned int CClientDebugLoadSystemPacket::Decode(const unsigned char* buffer,
 //   * the allocation is skipped when the packet already holds a pointer;
 //   * a fresh allocation sets ownsBuffer = 1, as the channel-1 senders do, so the class
 //     destructor frees it (PayloadCommonBuffer).
-unsigned int RPCDecodeWireOwnedBuffer(CDAPacket& packet, const unsigned char* buffer,
-                                      unsigned int size, unsigned int* outLength) {
+unsigned int CDAPacket::DecodeWireOwnedBuffer(const unsigned char* buffer,
+                                              unsigned int size, unsigned int* outLength) {
     PayloadCommonBuffer* wire =
-        packet.PayloadAs<PayloadCommonBuffer>();
+        PayloadAs<PayloadCommonBuffer>();
 
-    RPCMarshalStream stream(packet, const_cast<unsigned char*>(buffer), size);
+    RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     if (stream.Failed()) {
         return stream.GetError();
     }
@@ -681,7 +681,7 @@ unsigned int RPCDecodeWireOwnedBuffer(CDAPacket& packet, const unsigned char* bu
         return stream.GetError();
     }
     *outLength = stream.Length();
-    RPCRecordDecodedPacket(packet.m_PacketID, stream.Length());
+    RPCRecordDecodedPacket(m_PacketID, stream.Length());
     return 0;
 }
 
@@ -927,7 +927,7 @@ unsigned int CRPCEquipListPacket::DecodeWireEquipList(const unsigned char* buffe
 //
 // Constructor FUN_06da08e0, header 0x30027, vtable 06db408c = { dtor FUN_06d9a7b0, Encode
 // LAB_06da9110, Decode LAB_06d9a660, GetServerStats }. The encoder is the shared
-// dword-pair body (RPCEncodeWireDwordPair); the decoder is its own.
+// dword-pair body (EncodeWireDwordPair); the decoder is its own.
 //
 // Retail bug, reproduced: the pair does not round-trip. The payload is PayloadClientBlob
 // { size, buffer } with buffer a packet-owned copy (sender IServerImpl::TradeResponse
@@ -941,8 +941,8 @@ unsigned int CRPCEquipListPacket::DecodeWireEquipList(const unsigned char* buffe
 // ===========================================================================
 
 // 0x06d9a660 -- ch3 0x27 TRADERESPONSE's own decoder. Its ENCODE side is the shared
-// RPCEncodeWireDwordPair (0x06da9110); the pair does not round-trip, see rpc_wire_generic.cpp.
-// 0x06d9a660 -- Decode. The encode side is RPCEncodeWireDwordPair (0x06da9110).
+// EncodeWireDwordPair (0x06da9110); the pair does not round-trip, see rpc_wire_generic.cpp.
+// 0x06d9a660 -- Decode. The encode side is EncodeWireDwordPair (0x06da9110).
 unsigned int CClientTradeResponsePacket::Decode(const unsigned char* buffer,
                                                            unsigned int size,
                                                            unsigned int* outLength) {

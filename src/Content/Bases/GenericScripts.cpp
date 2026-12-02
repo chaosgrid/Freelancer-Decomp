@@ -207,14 +207,13 @@ char const* __cdecl PickFidgetScript(int gender, int posture)
 }
 
 // FUN_06f01ab0 (06f01ab0-06f01ae1).
-void AppendBehaviorText(CharacterBehaviorDescription* behavior, char const* text,
-                        unsigned int value)
+void CharacterBehaviorDescription::AppendText(char const* text, unsigned int value)
 {
     if (text != nullptr && text[0] != '\0')
     {
-        behavior->stringArray2[behavior->stringArray2Count] = text;
-        behavior->stringArray2Dword[behavior->stringArray2Count] = value;
-        ++behavior->stringArray2Count;
+        stringArray2[stringArray2Count] = text;
+        stringArray2Dword[stringArray2Count] = value;
+        ++stringArray2Count;
     }
 }
 
@@ -287,10 +286,9 @@ namespace
     void AppendGenericScript(CharacterBehaviorDescription* behavior, int segment,
                              BarCharacter const* character, int posture, unsigned int value)
     {
-        AppendBehaviorText(behavior,
-                           PickGenericScript(segment, character->m_Gender, posture,
-                                             character->m_Voice),
-                           value);
+        behavior->AppendText(PickGenericScript(segment, character->m_Gender, posture,
+                                               character->m_Voice),
+                             value);
     }
 
     // FUN_06f019c0 (06f019c0-06f01a1c, cdecl): the bribe text -- mad-lib m_TextIDs with the

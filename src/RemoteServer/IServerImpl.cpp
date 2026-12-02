@@ -65,43 +65,6 @@ CPacketFactory::~CPacketFactory() {
     }
 }
 
-// 06bd9cd0 (no Ghidra function; LAB_06bd98a0 tail-jumps here). Retail skips only the 2-byte id
-// of a packet that fails Allocate or Decode (06bd9d1d, 06bd9d2f JNE 06bd9d47) and leaks a
-// packet whose Decode failed, then reads the rest of its body as ids. The wire carries no
-// packet length, so the port keeps the skip only for an id it has no type for: a client packet
-// id, a failed decode and a decode that reports more bytes than were left end the block, and
-// a packet that failed is released.
-void RPCDecodeReceivedPackets(IServerImpl* server, const unsigned char* data, unsigned int size) {
-    const unsigned char* cursor = data;
-    unsigned int remaining = size;
-
-    while (remaining >= 2) {
-        unsigned short packetID = *(const unsigned short*)cursor;
-        unsigned int channel = packetID >> 8;
-        unsigned int opcode = packetID & 0xff;
-
-        cursor += 2;
-        remaining -= 2;
-
-        // Only a client sends client packets: RemoteClient allocates none for sending.
-        // Retail decodes them here and HandlePacket then ignores them; the port refuses them
-        // before Allocate.
-        if (channel == PACKET_CHANNEL_CLIENT)
-            return;
-        CDAPacket* packet = nullptr;
-        if (!server->m_PacketFactory || server->m_PacketFactory->Allocate(channel, opcode, &packet) != 0)
-            continue;
-        unsigned int bytesRead = 0;
-        if (packet->Decode(cursor, remaining, &bytesRead) != 0 || bytesRead > remaining) {
-            packet->Release();
-            return;
-        }
-        cursor += bytesRead;
-        remaining -= bytesRead;
-        server->HandlePacket(packet->AsRaw());
-    }
-}
-
 // Retail remoteserver.dll FUN_06be1750, the same body as rpclocal's FUN_06d96300
 // (src/rpclocal/rpc_transport.cpp). The base constructor leaves m_PacketFactory null; the
 // concrete network Server's Startup creates it and installs the packet registries.

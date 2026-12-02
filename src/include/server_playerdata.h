@@ -433,6 +433,17 @@ struct PlayerData {
     // save refuses to run.
     bool CheckForCheats();
 
+    // The four detectors CheckForCheats runs, in its order (server_playerdb.cpp).
+    // FUN_06d50120: an equipped shield or gun outranks the hull's best special hardpoint.
+    bool EquipmentExceedsShipSpecs() const;
+    // FUN_06d4fd20: ship or equipment the current base does not sell.
+    bool EquipmentNotSoldOnBase() const;
+    // FUN_06d4faf0: cash plus the equipment and 0.8 of the hull priced at the current base,
+    // saturating at 999999999; 0 when not on a base.
+    int TotalEquipmentValue() const;
+    // FUN_06d4faa0: cargo over the hull's hold size.
+    bool HoldOverCapacity() const;
+
     // FUN_06d4b450. Drains the pending-visit queue (+0x3B8) into the committed map (+0x3A0),
     // ORing 8 into every entry's flags. FUN_06d4ccd0 inlines the same drain before
     // serializing the map.

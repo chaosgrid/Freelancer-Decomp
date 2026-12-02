@@ -64,7 +64,8 @@ class IVP_Controller_Phantom;
 class IVP_Event_Sim;
 
 // Retail's golem force controller, CObject+0x60. RTTI-confirmed global-scope class name (see
-// PhySys::GolemSetTargetPosition below for the COL trail). Defined in common_controllergolem.cpp.
+// the FLControllerGolem block in namespace PhySys below for the COL trail). Defined in
+// common_controllergolem.cpp.
 class CFLControllerGolem;
 
 // IVP_Controller -- PhySys::Controller's base (retail CHD: PhySys::Controller,
@@ -489,30 +490,13 @@ namespace PhySys
     // The class is a genuine IVP_Controller: its constructor registers itself into the body's
     // core via IVP_Core::register_controller (FUN_06349020 -> FUN_06349180) and its destructor
     // detaches via FUN_06349030 -> FUN_06349110. It therefore derives from IVP_Controller, and
-    // its full definition lives in common_controllergolem.cpp rather than here: this header is pulled
-    // into Server.dll and Freelancer.exe translation units (common_cobject.h, server_pub.h,
-    // space_app.cpp) that have no src/IVP include path, and dragging ivp_controller.h
-    // across that boundary is not worth it for three call sites. The three entry points below
-    // are port-local free functions standing in for retail's __thiscall methods. None of the
-    // four functions below is a retail export (all are FUN_ addresses), so none is COMMON_API.
-    // (The class itself is declared at global scope above -- ".?AVFLControllerGolem@@" has no
-    // namespace qualifier, so it is NOT PhySys::FLControllerGolem.)
-
-    // FUN_06343580 (.text:06343580-063435e9, __thiscall, RET 0xc).
-    // set_target_position(TargetPosition, TargetSpeed, Time).
-    void __cdecl GolemSetTargetPosition(CFLControllerGolem* golem,
-                                                  Vector const& targetPosition,
-                                                  Vector const& targetSpeed,
-                                                  IVP_Time const& time);
-
-    // FUN_06343670 (.text:06343670-063436f1, __thiscall, RET 0x10).
-    // set_target_quaternion(TargetQuat, Time, TargetRotQuatOrNull, DeltaTime). Both quaternion
-    // arguments are IVP_U_Quat, IVP's (X,Y,Z,W) order, NOT Quaternion's (W,X,Y,Z).
-    void __cdecl GolemSetTargetQuaternion(CFLControllerGolem* golem,
-                                                    IVP_U_Quat const* targetQuat,
-                                                    IVP_Time const& time,
-                                                    IVP_U_Quat const* targetRotQuatOrNull,
-                                                    float deltaTime);
+    // its full definition lives in common_controllergolem.cpp rather than here. Its two target
+    // setters, set_target_position (FUN_06343580, RET 0xc) and set_target_quaternion
+    // (FUN_06343670, RET 0x10), are members of the base IVP_Controller_Golem (ivp_controller.h);
+    // AnimDB::Update calls them on the controller directly. None of the functions below is a
+    // retail export (all are FUN_ addresses), so none is COMMON_API. (The class itself is
+    // declared at global scope above -- ".?AVFLControllerGolem@@" has no namespace qualifier,
+    // so it is NOT PhySys::FLControllerGolem.)
 
     // FUN_06343cc0 (.text:06343cc0-06343f63, __cdecl, 191 instructions). "Beam this body onto an absolute world pose by re-seating its
     // fixed offset inside its own IVP_Core" -- see the definition in common_controllergolem.cpp for the
@@ -528,7 +512,8 @@ namespace PhySys
     // world transform pre-multiplies the requested pose. It is the literal constant 0 at both
     // call sites (verified instruction-by-instruction, not inferred) -- see the definition.
     //
-    // WorldQuat is an IVP_U_Quat, IVP's (X,Y,Z,W) order, same convention as GolemSetTargetQuaternion.
+    // WorldQuat is an IVP_U_Quat, IVP's (X,Y,Z,W) order, same convention as
+    // IVP_Controller_Golem::set_target_quaternion.
     // Retail always returns 1 and neither call site inspects the result.
     bool __cdecl BeamBodyToWorldPose(IVP_Real_Object* referenceBodyOrNull,
                                      IVP_Real_Object* body,

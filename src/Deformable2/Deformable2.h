@@ -288,7 +288,6 @@ static_assert(sizeof(CVmeshWrapper) == 0x14, "VMesh wrapper must be 0x14");
 extern IEngine* g_Engine;                                        // DAT_06603134
 char* FormatDeformMessage(char* buffer, const char* format, ...); // FUN_065f28b0
 void MathTransformVec3(Vector* dest, const Matrix* rotation, const Vector* in); // FUN_065f7120
-void FillFileDesc(FileSystemDesc* desc, const char* path);      // FUN_065f3e80
 
 // Aggregate descriptor used to create the Deformable component.
 struct AggDesc18

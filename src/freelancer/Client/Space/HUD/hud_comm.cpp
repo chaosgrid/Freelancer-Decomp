@@ -236,27 +236,12 @@ CommInbox::CommInbox() : m_Count(0)
 {
 }
 
-void CommCopyCostume(Costume* to, Costume const* from)
-{
-    // FUN_0053c250.
-    to->m_PartIDs[0] = from->m_PartIDs[0];
-    to->m_PartIDs[1] = from->m_PartIDs[1];
-    to->m_PartIDs[2] = from->m_PartIDs[2];
-    to->m_PartIDs[3] = from->m_PartIDs[3];
-    to->m_AccessoryCount = from->m_AccessoryCount;
-    // A signed loop against the count just stored, with no bound.
-    for (int index = 0; index < (int)to->m_AccessoryCount; ++index)
-    {
-        to->m_AccessoryIDs[index] = from->m_AccessoryIDs[index];
-    }
-}
-
 void CommMessage::CopyFrom(CommMessage const* from)
 {
     // FUN_004ce810.
     m_Sender = from->m_Sender;
     m_Receiver = from->m_Receiver;
-    CommCopyCostume(&m_SenderCostume, &from->m_SenderCostume);
+    m_SenderCostume.CopyFrom(&from->m_SenderCostume);
     m_VoiceID = from->m_VoiceID;
     m_CaptionIDs = from->m_CaptionIDs;
     for (int index = 0; index < 16; ++index)
@@ -349,7 +334,7 @@ void ClientSendComm(unsigned playerID, unsigned sender, unsigned receiver, unsig
     ++inbox->m_Count;
     slot->m_Sender = record.m_Sender;
     slot->m_Receiver = record.m_Receiver;
-    CommCopyCostume(&slot->m_SenderCostume, &record.m_SenderCostume); // FUN_0053c250
+    slot->m_SenderCostume.CopyFrom(&record.m_SenderCostume); // FUN_0053c250
     slot->m_VoiceID = record.m_VoiceID;
     slot->m_CaptionIDs = record.m_CaptionIDs;
     for (int index = 0; index < 16; ++index)

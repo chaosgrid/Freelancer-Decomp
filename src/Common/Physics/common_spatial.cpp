@@ -797,18 +797,18 @@ private:
     void QuerySphereNode(SpatialNode* node, Geometry::Sphere const* sphere, SpatialQueryResult* result); // FUN_06331730
 };
 
+// FUN_063311c0.
+void SpatialQueryResult::Append(void* object)
+{
+    if (object != nullptr && count < capacity)
+    {
+        items[count] = object;
+        ++count;
+    }
+}
+
 namespace
 {
-    // FUN_063311c0 (thiscall on the result): append Object when set and there is room.
-    void AppendResult(SpatialQueryResult* result, void* object)
-    {
-        if (object != nullptr && result->count < result->capacity)
-        {
-            result->items[result->count] = object;
-            ++result->count;
-        }
-    }
-
     // FUN_063310c0 (cdecl): where the ray crosses the plane. *OutSide is the side the origin is
     // on (1 beyond, 2 otherwise) and is written before any failure.
     bool IntersectRayPlane(SpatialRay const* ray, SpatialPlane const* plane, Vector* outHit, int* outSide)
@@ -1433,7 +1433,7 @@ int CBspPartition::QuerySphere(Geometry::Sphere const* sphere, SpatialQueryResul
                                       (double)delta.z * delta.z;
                 if (reach * reach > distSq)
                 {
-                    AppendResult(result, slot.object);
+                    result->Append(slot.object);
                 }
             }
             break;
@@ -1478,7 +1478,7 @@ void CBspPartition::QuerySphereNode(SpatialNode* node, Geometry::Sphere const* s
                 double const distSq = (dz * dz + dx * dx) + dy * dy;
                 if (reach * reach > distSq)
                 {
-                    AppendResult(result, slot.object);
+                    result->Append(slot.object);
                 }
             }
             return;
@@ -1525,7 +1525,7 @@ int CBspPartition::QueryRay(SpatialRay const* ray, SpatialQueryResult* result)
             Vector const delta = Subtract(slot.position, ray->origin);
             if (RayHitsEntry(ray, slot, delta, Length(delta)))
             {
-                AppendResult(result, slot.object);
+                result->Append(slot.object);
             }
         }
         return (int)result->count;
@@ -1589,7 +1589,7 @@ void CBspPartition::QueryRayNode(SpatialNode* node, SpatialRay const* ray, Spati
                                               (double)delta.x * delta.x);
                 if (RayHitsEntry(ray, slot, delta, dist))
                 {
-                    AppendResult(result, slot.object);
+                    result->Append(slot.object);
                 }
             }
             return;

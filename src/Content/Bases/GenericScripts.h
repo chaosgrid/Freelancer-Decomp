@@ -112,11 +112,5 @@ char const* __cdecl PickGenericScript(int segment, int gender, int posture, unsi
 // FUN_06f020a0: PickGenericScript(GSEG_FIDGET, Gender, Posture, 0).
 char const* __cdecl PickFidgetScript(int gender, int posture);
 
-// FUN_06f01ab0 (thiscall on the description, RET 8; callers FUN_06f00b90, inlined seven
-// times in the bar scene creator FUN_06ea9640): Text is appended to the second string array
-// with Value when it is non-null and non-empty. No bound check (32 slots), as in retail.
-void AppendBehaviorText(CharacterBehaviorDescription* behavior, char const* text,
-                        unsigned int value);
-
 // FUN_06f00b60 (cdecl): a character on a placement gets the behavior built by FUN_06f00b90.
 void __cdecl StartBarCharacterScript(BarCharacterList::iterator character);

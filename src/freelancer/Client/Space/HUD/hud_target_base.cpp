@@ -16,7 +16,7 @@
 #include "Common/Fonts/ids_strings.h"            // GetIDsStringWWithRawFallback (FUN_004347e0)
 #include "Common/mouse.h"          // GetClientMouseCursorDrawFlag, GetClientSoftwareCursor
 #include "GameFlow/location_controller.h"     // IsClientLocationInTransition (DAT_00668761)
-#include "Common/misc_util.h"              // FmtStrSprintf (FUN_0041c970)
+#include "Common/misc_util.h"              // FmtStr::Sprintf (FUN_0041c970)
 #include "NeuroNet/nn_modal.h"               // g_NNScreenUp (DAT_0067dcc8)
 #include "NeuroNet/Controls/nn_text_scratch.h"        // g_NNTextScratchA/B (DAT_0066dc60 / DAT_0066fc60)
 #include "NeuroNet/Controls/nn_ui_pulse.h"            // g_HUDChromeColorRGBA (DAT_00679bb4)
@@ -1040,7 +1040,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
             {
                 if (!noName1)
                 {
-                    FmtStrSprintf(&name1, line, g_NNTextScratchCapacity); // FUN_0041c970
+                    name1.Sprintf(line, g_NNTextScratchCapacity); // FUN_0041c970
                 }
                 if (mode == CAPTION_NAME_AND_LOCATION && !noName1)
                 {
@@ -1069,7 +1069,7 @@ bool HUDBuildObjectCaption(CSimple const* object, HUDWideText* out, int mode,
                             wcscat(line, L" - "); // DAT_005d01f4
                         }
                     }
-                    FmtStrSprintf(&name2, scratch, g_NNTextScratchCapacity); // FUN_0041c970
+                    name2.Sprintf(scratch, g_NNTextScratchCapacity); // FUN_0041c970
                     wcscat(line, scratch);
                 }
             }

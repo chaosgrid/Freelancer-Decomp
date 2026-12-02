@@ -28,7 +28,7 @@
 #include "NeuroNet/Economy/infocard_map.h"           // InfocardMapFind (FUN_00458890)
 #include "GameFlow/location_controller.h"     // GetClientCurrentBaseStridName (FUN_0043bbe0)
 #include "Common/misc_util.h"              // FormatGroupedNumber (FUN_004779a0),
-                                    // FmtStrSprintf (FUN_0041c970)
+                                    // FmtStr::Sprintf (FUN_0041c970)
 #include "Space/Environment/mission_created_solars.h" // LoadMissionCreatedSolars (FUN_00476c40)
 #include "NeuroNet/Economy/nn_inventory.h"           // IsPlayerDockedRetail (FUN_004c4810)
 #include "NeuroNet/nn_modal.h"               // NNMainButtonOnModalOpen (FUN_0045a460)
@@ -737,7 +737,7 @@ void CNNHelp::ShowObjectInfo(IObjRW* object)
                     BestPathWaypoint* const waypoint = BestPathGetWaypoint(waypointIndex);
                     if (waypoint != nullptr)
                     {
-                        FmtStrSprintf(&waypoint->m_Marker, g_NNTextScratchA, capacity);
+                        waypoint->m_Marker.Sprintf(g_NNTextScratchA, capacity);
                         wcscat(g_NNTextScratchB, g_NNTextScratchA);
                         wcscat(g_NNTextScratchB, g_LineBreak);
                     }

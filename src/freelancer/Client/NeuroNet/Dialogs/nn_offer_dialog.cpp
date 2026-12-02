@@ -7,7 +7,7 @@
 
 #include "Common/Fonts/ids_rdl.h"         // RdlAppendNode, AppendTextMaybeXMLRdl (FUN_0057e2c0)
 #include "NeuroNet/Missions/knowledge_map.h"   // KnowledgeMapRevealFmtStr (FUN_00459950)
-#include "Common/misc_util.h"       // FmtStrSprintf (FUN_0041c970)
+#include "Common/misc_util.h"       // FmtStr::Sprintf (FUN_0041c970)
 #include "NeuroNet/nn_modal.h"        // g_NNScreenUp (DAT_0067dcc8), NNFloatBits
 #include "NeuroNet/Controls/nn_text_scratch.h" // g_NNTextScratchB (DAT_0066fc60), g_NNTextScratchCapacity
 #include "Interface/rich_text_win.h"
@@ -191,7 +191,7 @@ void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
     m_Callback = inCallback;
 
     // Retail's clone-into-list idiom: the list takes a clone of a clone, the first is deleted.
-    FmtStrSprintf(text, g_NNTextScratchB, g_NNTextScratchCapacity);
+    text->Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     RenderDisplayList body;
     {
         CStyleNode const style(TEXT_STYLE_BODY);

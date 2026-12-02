@@ -388,6 +388,22 @@ public:
     bool NotifyTetherEvent(Uint objectID1, Uint objectID2,
                            pub::AI::CContentCallback::TetherStatusType status, Vector const& position);
 
+    // FUN_062d2a70, `RET 0x14`. The lead-event sibling of NotifyFollowEvent: only while
+    // Sys->Targeting.m_AttackState (+0x1434) is nonzero and behaviour 0xe (Guide) is current;
+    // with a content callback, its slot 2 lead_object_event(the five arguments) and true;
+    // without one, Sys->ExternalIface->is_player() for effect and false. All four callers are
+    // in CGuideBehavior::Update (062cf9b3, 062cfa09, 062cfb1f, 062cfba2).
+    bool NotifyGuideEvent(unsigned selfID, unsigned watchedID, int eventCode, float clearance,
+                          Vector const* point);
+
+    // FUN_062d2830, `RET 4`. Stores objectDB at +0xEC, hands it to every
+    // m_BehaviorDispatchTable entry through Behavior slot 2 (+0x08), then to the SystemManager
+    // (FUN_062e68e0, SystemManager::SetSharedListHead) and to the PathfindManager
+    // (FUN_062db7c0, PathfindManager::SetObjectDB). Callers: CEqObj::connect (.text:062aa1b2,
+    // a tail JMP), CEqObj::disconnect (.text:062aa1e3, with 0) and
+    // CEqObj::create_behavior_interface (.text:062ac2ab).
+    void ConnectObjectDB(IObjDB* objectDB);
+
     // The one virtual of retail IBehaviorManager: vftable 063a037c holds a single entry,
     // LAB_062d3f90 (`RET 4`), installed by both ctors (.text:062d22bf / 062d2552). Retail
     // name not recovered. The only virtual (no virtual dtor), so the vptr sits at +0x00 as in
@@ -477,7 +493,7 @@ public:
     // in-sights test fails. Zeroed by the ctor (.text:062d24f6).
     unsigned int m_InSightsTargetID;      // +0xE8
     // +0xEC: the object database the owner is connected to. Zeroed by the ctor
-    // (.text:062d22e9); written only by ConnectBehaviorManagerObjectDB (FUN_062d2830,
+    // (.text:062d22e9); written only by ConnectObjectDB (FUN_062d2830,
     // .text:062d2840), which CEqObj::connect / disconnect / create_behavior_interface call
     // with the owner's CSimple+0xAC ObjectDb (or 0 on disconnect).
     IObjDB* m_ObjectDB;                   // +0xEC
@@ -570,15 +586,6 @@ static_assert(offsetof(IBehaviorManager, m_ObjectDB) == 0xEC,
 static_assert(sizeof(IBehaviorManager) == 0x1CC,
               "IBehaviorManager sizeof 0x1CC (CEqObj::create_behavior_interface, operator_new(0x1cc))");
 
-// FUN_062d2830, thiscall on the manager, `RET 4`.
-// Not exported and not a named retail method, so it is a free function here (a member of
-// this member-exported class would be one more export than retail has). Stores ObjectDb at
-// +0xEC, hands it to every m_BehaviorDispatchTable entry through Behavior slot 2 (+0x08), then
-// to the SystemManager (FUN_062e68e0, SystemManager::SetSharedListHead) and to the
-// PathfindManager (FUN_062db7c0, PathfindManager::SetObjectDB). Callers: CEqObj::connect
-// (.text:062aa1b2, a tail JMP), CEqObj::disconnect (.text:062aa1e3, with 0) and
-// CEqObj::create_behavior_interface (.text:062ac2ab).
-void ConnectBehaviorManagerObjectDB(IBehaviorManager* self, IObjDB* objectDB);
 static_assert(offsetof(IBehaviorManager, m_AttackOverrideTimer) == 0xE0,
               "IBehaviorManager+0xE0 AttackOverrideTimer");
 static_assert(offsetof(IBehaviorManager, m_AttackOverridePeriod) == 0xE4,

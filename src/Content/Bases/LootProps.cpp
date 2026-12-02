@@ -382,20 +382,20 @@ namespace
         str.m_MadLibID = 0;
         memset(str.m_ValueIndex, 0, sizeof(str.m_ValueIndex));
     }
+}
 
-    // FUN_06f04ab0 (06f04ab0-06f04b03, thiscall; runs after the three FmtStr default ctors).
-    void InitMissionVendorOfferDescription(MissionVendorOfferDescription* desc)
-    {
-        desc->baseID = 0;
-        desc->offerID = 0;
-        desc->offerKind = 0;
-        desc->missionClass = 0;
-        ResetVendorFmtStr(desc->title);
-        ResetVendorFmtStr(desc->description);
-        ResetVendorFmtStr(desc->briefing);
-        desc->iconTextureID = 0;
-        desc->filter = 0;
-    }
+// FUN_06f04ab0 (06f04ab0-06f04b03, thiscall; runs after the three FmtStr default ctors).
+void MissionVendorOfferDescription::Init()
+{
+    baseID = 0;
+    offerID = 0;
+    offerKind = 0;
+    missionClass = 0;
+    ResetVendorFmtStr(title);
+    ResetVendorFmtStr(description);
+    ResetVendorFmtStr(briefing);
+    iconTextureID = 0;
+    filter = 0;
 }
 
 // FUN_06f047e0 (06f047e0-06f04a21).
@@ -426,7 +426,7 @@ void __cdecl BuildMissionVendorOffers(CContentBase* base, BaseVisit* visit,
     {
         // Dtor ~MissionVendorOfferDescription = FUN_06f04b10 (common_goods.h).
         MissionVendorOfferDescription desc;
-        InitMissionVendorOfferDescription(&desc);
+        desc.Init();
 
         // Loader slot 6 fills the description from the mission.
         offer->loader->GetOfferDescription(offer->mission, &desc);

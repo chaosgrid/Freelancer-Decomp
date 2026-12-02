@@ -38,26 +38,12 @@ std::vector<NewsItem> g_NewsItems;
 
 namespace
 {
-    // FUN_06eb5f50 (06eb5f50-06eb5fa6): FmtStr::destroy then zero all 0x18 bytes.
+    // FmtStr::destroy then zero all 0x18 bytes (inlined three times in FUN_06eb5f50).
     void ResetNewsFmtStr(FmtStr& str)
     {
         str.Destroy();
         str.m_MadLibID = 0;
         memset(str.m_ValueIndex, 0, sizeof(str.m_ValueIndex));
-    }
-
-    void ResetNewsDescription(NewsBroadcastDescription& desc)
-    {
-        desc.baseID = 0;
-        desc.breaking = false;
-        desc.autoselect = false;
-        desc.icon = 0;
-        ResetNewsFmtStr(desc.categoryName);
-        ResetNewsFmtStr(desc.headline);
-        ResetNewsFmtStr(desc.text);
-        desc.logoTexture = nullptr;
-        desc.audioName = nullptr;
-        desc.filter = 0;
     }
 
     // The 43-entry stage table walk inlined twice in FUN_06eb40c0:
@@ -156,13 +142,28 @@ namespace
     }
 }
 
+// FUN_06eb5f50 (06eb5f50-06eb5fa6, thiscall; runs after the three FmtStr default ctors).
+void NewsBroadcastDescription::Init()
+{
+    baseID = 0;
+    breaking = false;
+    autoselect = false;
+    icon = 0;
+    ResetNewsFmtStr(categoryName);
+    ResetNewsFmtStr(headline);
+    ResetNewsFmtStr(text);
+    logoTexture = nullptr;
+    audioName = nullptr;
+    filter = 0;
+}
+
 // Inlined in the loader FUN_06eb44c0.
 NewsItem::NewsItem()
     : fromStage(0), toStage(0x2a)
 {
     audio.Clear();
     logo.Clear();
-    ResetNewsDescription(desc);
+    desc.Init();
 }
 
 // FUN_06eb4680 (06eb4680-06eb471f). The StringAlloc'd strings are not freed.

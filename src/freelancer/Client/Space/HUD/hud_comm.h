@@ -108,10 +108,6 @@ struct CommInbox
 extern CommInbox g_CommInboxPlayer;
 extern CommInbox g_CommInboxOther;
 
-// FUN_0053c250 (on To) -- the four parts, the count, and only the first Count
-// accessory ids; the rest of To keeps what it had.
-void CommCopyCostume(Costume* to, Costume const* from);
-
 // LAB_0053bfb0 -- IClient::SendServerSendComm (slot 68): the server's SendComm. PlayerId (the client id) and bUnused (the trailing byte argument) are not
 // read. SenderCostume is the costume IClient passes by value (13 of the 23 dwords). TextIds /
 // TextCount are copied, the rest go straight into the record. The record is queued in the

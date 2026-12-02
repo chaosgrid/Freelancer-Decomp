@@ -37,10 +37,10 @@ namespace
     char const* const g_FailedToLoadIDs = "%s(%d) : *** WARNING: Failed to load ids: %u";
 }
 
-FmtStr::Val const* FmtStrFindVal(FmtStr const* fmt, unsigned char index, unsigned short code)
+FmtStr::Val const* FmtStr::FindVal(unsigned char index, unsigned short code) const
 {
     // 0041c940.
-    for (FmtStr::Val const* node = fmt->m_Head; node != nullptr; node = node->m_Next)
+    for (FmtStr::Val const* node = m_Head; node != nullptr; node = node->m_Next)
     {
         if (node->m_TypeTag == code && node->m_Flags == index)
             return node;
@@ -162,7 +162,7 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
     Reputation::Vibe::GetName(repID, name1, name2, displayName);
     if (displayName == nullptr || displayName[0] == L'\0')
     {
-        FmtStrSprintf(&name2, rebuilt, 0x18);
+        name2.Sprintf(rebuilt, 0x18);
         Reputation::Vibe::SetName(repID, name1, name2, rebuilt);
         displayName = rebuilt;
     }
@@ -172,21 +172,21 @@ void MiscUtilAppendRepInstanceName(int repID, wchar_t** cursor, wchar_t* end)
     *cursor += length;
 }
 
-int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
+int FmtStr::Sprintf(wchar_t* dest, int destChars) const
 {
     // 0041c970.
     wchar_t* const end = dest + destChars;
     if (end == dest)
         return 0;
     *dest = L'\0';
-    if (fmt->m_MadLibID == 0)
+    if (m_MadLibID == 0)
         return 0;
 
     bool percent = false;
     wchar_t number[32];
     wchar_t digits[64];
     wchar_t templateObject[0x1000];
-    GetIDsStringWWithRawFallback(fmt->m_MadLibID, templateObject, 0x1000); // result unused
+    GetIDsStringWWithRawFallback(m_MadLibID, templateObject, 0x1000); // result unused
 
     wchar_t* cursor = dest;
     wchar_t const* source = templateObject;
@@ -196,7 +196,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
         {
             g_Fdump(FDUMP_WARNING,
                   "%s(%d) : *** WARNING: FmtStr::sprintf(): mad_lib %u (%S) was too long, please shorten",
-                  g_MiscUtilCpp, 0x1d3, fmt->m_MadLibID, dest);
+                  g_MiscUtilCpp, 0x1d3, m_MadLibID, dest);
             break;
         }
 
@@ -261,7 +261,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
         {
         case L's':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             unsigned const ids = val->value;
@@ -273,7 +273,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'd':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             FormatGroupedNumber(number, (int)val->value, 0x1f);
@@ -288,7 +288,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'S':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             Universe::ISystem const* system =
@@ -301,7 +301,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'B':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             Universe::IBase const* base =
@@ -316,7 +316,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'R':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             MiscUtilAppendRepInstanceName((int)val->value,
@@ -326,7 +326,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'F':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             unsigned const name =
@@ -348,7 +348,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'G':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             CGoodInfo const* good =
@@ -361,7 +361,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'N':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             FmtStr::NavMarker const* marker = val->marker;
@@ -373,7 +373,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'Z':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             unsigned const zoneID = val->value;
@@ -415,11 +415,10 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
 
         case L'!':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr || val->subtree == nullptr)
                 break;
-            int const written = FmtStrSprintf(val->subtree, cursor,
-                                              (int)(end - cursor));
+            int const written = val->subtree->Sprintf(cursor, (int)(end - cursor));
             cursor += written;
             break;
         }
@@ -427,7 +426,7 @@ int FmtStrSprintf(FmtStr const* fmt, wchar_t* dest, int destChars)
         case L'I':
         case L'L':
         {
-            FmtStr::Val const* val = FmtStrFindVal(fmt, index, code);
+            FmtStr::Val const* val = FindVal(index, code);
             if (val == nullptr)
                 break;
             unsigned const id = val->value;

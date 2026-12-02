@@ -25,6 +25,7 @@
 // Forward declarations
 struct IFileSystem;
 struct FmtStr;
+struct CullPlane;  // Common's zone culling plane (Geometry::Frustum::GetPlane)
 // Geometry::Sphere / Geometry::Frustum -- the argument types of SphereCull / FrustumCull
 // (exported) and of the zone spatial partition queries. Server.dll pub::System::InZones builds
 // both on its stack (FUN_06cfb640 / FUN_06cfb760), so they are public.
@@ -43,6 +44,10 @@ namespace Geometry
         float angleX;    // +0x30
         float angleY;    // +0x34
         float distance;  // +0x38
+
+        // FUN_0633cc20: side index (0 near, 1 far, 2 to 5 the sides) as a plane; Common's
+        // zone culling only (common_zone_cull.cpp).
+        CullPlane GetPlane(unsigned index) const;
     };
     static_assert(sizeof(Frustum) == 0x3C, "Geometry::Frustum size is 0x3C");
 }

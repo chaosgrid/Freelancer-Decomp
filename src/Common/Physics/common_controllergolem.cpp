@@ -499,27 +499,6 @@ int CFLControllerGolem::beam_to_target(IVP_Event_Sim const* eventSim, int reason
     return 0;
 }
 
-// ---- port-local entry points declared in common_physys.h ----
-// They stand for AnimDB::Update's direct calls on [CObject+0x60]; no null test of their own
-// (the caller tests).
-
-void __cdecl PhySys::GolemSetTargetPosition(CFLControllerGolem* golem,
-                                            Vector const& targetPosition,
-                                            Vector const& targetSpeed,
-                                            IVP_Time const& time)
-{
-    golem->set_target_position(targetPosition, targetSpeed, time);
-}
-
-void __cdecl PhySys::GolemSetTargetQuaternion(CFLControllerGolem* golem,
-                                              IVP_U_Quat const* targetQuat,
-                                              IVP_Time const& time,
-                                              IVP_U_Quat const* targetRotQuatOrNull,
-                                              float deltaTime)
-{
-    golem->set_target_quaternion(targetQuat, time, targetRotQuatOrNull, deltaTime);
-}
-
 // ============================================================================
 // PhySys::BeamBodyToWorldPose -- FUN_06343cc0
 //

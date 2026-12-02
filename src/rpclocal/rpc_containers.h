@@ -842,90 +842,6 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
                                     const RPCCharacterInfoWireRecord* wire);
 
-// ===========================================================================
-// The shape-only codec slots transcribed in rpc_wire_generic.cpp.
-//
-// These are NOT per-type codecs: retail folds the small packet classes onto twenty-four
-// shared Encode/Decode bodies, and one body serves up to thirty-three vtables. The
-// retail address is on each declaration; the type lists and the four pairs of
-// near-identical bodies that are NOT interchangeable are documented in the .cpp.
-// Between them they cover 86 of the 162 registered types.
-// ===========================================================================
-
-// 0x06da13d0 / 0x06da1470 -- no payload, header inlined, cannot fail.
-unsigned int RPCEncodeWireEmptyInline(CDAPacket& packet, unsigned char** bufferHolder,
-                                      unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireEmptyInline(CDAPacket& packet, const unsigned char* buffer,
-                                      unsigned int size, unsigned int* outLength);
-// 0x06dae0d0 / 0x06dabad0 -- no payload, out-of-line header, CAN return 0x16.
-unsigned int RPCEncodeWireEmpty(CDAPacket& packet, unsigned char** bufferHolder,
-                                unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireEmpty(CDAPacket& packet, const unsigned char* buffer,
-                                unsigned int size, unsigned int* outLength);
-// 0x06db0310 / 0x06db03f0 -- one dword at payload+0x00.
-unsigned int RPCEncodeWireDword(CDAPacket& packet, unsigned char** bufferHolder,
-                                unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDword(CDAPacket& packet, const unsigned char* buffer,
-                                unsigned int size, unsigned int* outLength);
-// 0x06db1cd0 -- the same four bytes moved through x87; decodes with RPCDecodeWireDword.
-unsigned int RPCEncodeWireFloat(CDAPacket& packet, unsigned char** bufferHolder,
-                                unsigned int capacity, unsigned int* outLength);
-// 0x06da82e0 / 0x06da83c0 -- one byte at payload+0x00.
-unsigned int RPCEncodeWireByte(CDAPacket& packet, unsigned char** bufferHolder,
-                               unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireByte(CDAPacket& packet, const unsigned char* buffer,
-                               unsigned int size, unsigned int* outLength);
-// 0x06da9110 / 0x06d95d40 -- two dwords.
-unsigned int RPCEncodeWireDwordPair(CDAPacket& packet, unsigned char** bufferHolder,
-                                    unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordPair(CDAPacket& packet, const unsigned char* buffer,
-                                    unsigned int size, unsigned int* outLength);
-// 0x06dab0e0 / 0x06daf230 -- a dword then a byte, five bytes on the wire.
-unsigned int RPCEncodeWireDwordByte(CDAPacket& packet, unsigned char** bufferHolder,
-                                    unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordByte(CDAPacket& packet, const unsigned char* buffer,
-                                    unsigned int size, unsigned int* outLength);
-// 0x06db0160 / 0x06da6e40 -- three dwords.
-unsigned int RPCEncodeWireThreeDwords(CDAPacket& packet, unsigned char** bufferHolder,
-                                      unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireThreeDwords(CDAPacket& packet, const unsigned char* buffer,
-                                      unsigned int size, unsigned int* outLength);
-// ===========================================================================
-// The plain field-list slots, transcribed in rpc_wire_fields.cpp. Seventeen more retail
-// bodies covering twenty-three types; the retail Encode/Decode addresses head each one.
-// Attribution is the constructor -> vtable -> slot scan described at the top of that file.
-// ===========================================================================
-// 0x06dae620 / 0x06da78d0 -- dword, word, dword. ch1 0x14, ch3 0x3d.
-unsigned int RPCEncodeWireDwordWordDword(CDAPacket& packet, unsigned char** bufferHolder,
-                                         unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordWordDword(CDAPacket& packet, const unsigned char* buffer,
-                                         unsigned int size, unsigned int* outLength);
-// 0x06daaf90 / 0x06dacea0 -- dword, dword, word. ch2 0x33, ch2 0x4a.
-unsigned int RPCEncodeWireDwordDwordWord(CDAPacket& packet, unsigned char** bufferHolder,
-                                         unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordDwordWord(CDAPacket& packet, const unsigned char* buffer,
-                                         unsigned int size, unsigned int* outLength);
-// 0x06db19b0 / 0x06dad690 -- dword, word, word. ch2 0x51, ch3 0x40.
-unsigned int RPCEncodeWireDwordWordWord(CDAPacket& packet, unsigned char** bufferHolder,
-                                        unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordWordWord(CDAPacket& packet, const unsigned char* buffer,
-                                        unsigned int size, unsigned int* outLength);
-// 0x06da8b50 / 0x06da8cd0 -- dword, dword, word, word. ch1 0x04, ch2 0x38.
-unsigned int RPCEncodeWireDwordDwordWordWord(CDAPacket& packet, unsigned char** bufferHolder,
-                                             unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordDwordWordWord(CDAPacket& packet, const unsigned char* buffer,
-                                             unsigned int size, unsigned int* outLength);
-// 0x06daffc0 / 0x06d9ab00 -- four flat dwords. ch3 0x12, ch3 0x37.
-unsigned int RPCEncodeWireFourDwords(CDAPacket& packet, unsigned char** bufferHolder,
-                                     unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireFourDwords(CDAPacket& packet, const unsigned char* buffer,
-                                     unsigned int size, unsigned int* outLength);
-// 0x06db1b60 / 0x06da6a50 -- dword, byte, byte. ch1 0x0e, ch3 0x44.
-unsigned int RPCEncodeWireDwordTwoBytes(CDAPacket& packet, unsigned char** bufferHolder,
-                                        unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordTwoBytes(CDAPacket& packet, const unsigned char* buffer,
-                                        unsigned int size, unsigned int* outLength);
-
 // --- rpc_wire_varlen.cpp: the two codec pairs whose length is read out of the packet ---
 // 0x06daf830 / 0x06daf970 -- { word length; char Text[length] }, the strlen of the
 // CHARACTER_ID at payload+0x00, shared outright by ch3 0x06 SELECTCHARACTER and ch3 0x3a
@@ -935,24 +851,6 @@ unsigned int RPCDecodeWireDwordTwoBytes(CDAPacket& packet, const unsigned char* 
 // RPCCollisionGroupList, shared outright by ch2 0x48 SETCOLLISIONGROUPS and ch3 0x36
 // REQCOLLISIONGROUPS (.rdata:06db52b0/06db5df8 and 06db52b4/06db5dfc):
 // CRPCCollisionGroupPacket's Encode / Decode (rpc_packet_classes.h).
-
-// 0x06db14f0 / 0x06dad820 -- a dword then one twelve-byte run (FUN_06d8f510).
-unsigned int RPCEncodeWireDwordBlock12(CDAPacket& packet, unsigned char** bufferHolder,
-                                       unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireDwordBlock12(CDAPacket& packet, const unsigned char* buffer,
-                                       unsigned int size, unsigned int* outLength);
-// 0x06d97570 / 0x06d978f0 -- {count, bytes}, payload {Size, Buffer}.
-unsigned int RPCEncodeWireBlobSizeFirst(CDAPacket& packet, unsigned char** bufferHolder,
-                                        unsigned int capacity, unsigned int* outLength);
-unsigned int RPCDecodeWireBlobSizeFirst(CDAPacket& packet, const unsigned char* buffer,
-                                        unsigned int size, unsigned int* outLength);
-// 0x06da6190 -- {count, bytes}, payload {Buffer, Size}. Four different decoders pair
-// with this one encoder; the differences between them are real, see the .cpp.
-unsigned int RPCEncodeWireBlobBufferFirst(CDAPacket& packet, unsigned char** bufferHolder,
-                                          unsigned int capacity, unsigned int* outLength);
-// 0x06da62d0 -- the 0x0c channel-1 buffer family: reuses a buffer already in the payload.
-unsigned int RPCDecodeWireOwnedBuffer(CDAPacket& packet, const unsigned char* buffer,
-                                      unsigned int size, unsigned int* outLength);
 
 // ===========================================================================
 // The hardpoint-name dictionary (FUN_06da2820 / FUN_06da2980 / FUN_06da2a80)
@@ -966,24 +864,6 @@ unsigned int RPCDecodeWireOwnedBuffer(CDAPacket& packet, const unsigned char* bu
 // ===========================================================================
 unsigned int RPCHardpointNameToCode(const char* name);
 const char* RPCHardpointCodeToName(unsigned int code);
-
-// ===========================================================================
-// ch2 0x04 CREATESHIP / 0x42 CREATESOLAR -- the shared 0x7c-byte header codec
-//
-// FUN_06da3720 (encode) and FUN_06da4020 (decode). NOT whole-packet codecs: the
-// concrete type's Encode/Decode slot sets the marshalling cursor up, deals with the
-// routing header, calls one of these for the shared header, and then writes its own
-// tail. Both stop at wire+0x6c -- the four-field wire tail belongs to the slot.
-//
-// Retail passes three stack dwords on top of the `this` in ECX and reads none of them:
-// the state is entirely the packet's own four marshalling dwords, which is what the
-// RPCMarshalStream view is. Return value is 0, or the direction's sticky error --
-// RPCMarshalStream::ENCODE_OVERFLOW / ::DECODE_OVERRUN.
-// ===========================================================================
-unsigned int RPCEncodeCreateObjectHeader(RPCMarshalStream& stream,
-                                         const RPCCreateObjectWire* wire);
-unsigned int RPCDecodeCreateObjectHeader(RPCMarshalStream& stream,
-                                         RPCCreateObjectWire* wire);
 
 // The type's constructor FUN_06da0e20 is CClientDebugCreateShipPacket's, with
 // its identity quaternion, in rpc_packet_registry.cpp.

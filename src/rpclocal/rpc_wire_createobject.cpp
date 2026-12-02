@@ -313,8 +313,8 @@ static bool RPCDecodeCreateObjectEquip(RPCMarshalStream& stream,
 
 // The decoder's collision-group node splice (06da4764) is RPCCollisionGroupListPushBack above.
 
-unsigned int RPCEncodeCreateObjectHeader(RPCMarshalStream& stream,
-                                         const RPCCreateObjectWire* wire) {
+unsigned int CRPCCreateObjectPacket::EncodeCreateObjectHeader(RPCMarshalStream& stream,
+                                                              const RPCCreateObjectWire* wire) {
     stream.PutDword(wire->objID);
     // The archetype id goes out narrowed to 16 bits and comes back through SmallIDToLargeID.
     stream.PutWord(Archetype::LargeIDToSmallID(wire->archetypeNickname));
@@ -402,8 +402,8 @@ unsigned int RPCEncodeCreateObjectHeader(RPCMarshalStream& stream,
     return stream.GetError();
 }
 
-unsigned int RPCDecodeCreateObjectHeader(RPCMarshalStream& stream,
-                                         RPCCreateObjectWire* wire) {
+unsigned int CRPCCreateObjectPacket::DecodeCreateObjectHeader(RPCMarshalStream& stream,
+                                                              RPCCreateObjectWire* wire) {
     if (!stream.GetDword(wire->objID)) {
         return stream.GetError();
     }
@@ -668,7 +668,7 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     // Retail DISCARDS the shared header's return value and lets the sticky error stop the
     // first field below.
-    RPCEncodeCreateObjectHeader(stream, &m_Wire.header);
+    EncodeCreateObjectHeader(stream, &m_Wire.header);
 
     unsigned char flags = 0;
     if (m_Wire.usingTradelane != 0) {                                          // byte test
@@ -754,7 +754,7 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
     // The buffer pointer is taken with no dereference; the header hook reads nothing.
     RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     // The shared header's return value is discarded, as on the encode side.
-    RPCDecodeCreateObjectHeader(stream, &m_Wire.header);
+    DecodeCreateObjectHeader(stream, &m_Wire.header);
 
     unsigned char flags = 0;
     if (!stream.GetByte(flags)) {
@@ -846,7 +846,7 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
                                                          unsigned int* outLength) {
     RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
-    RPCEncodeCreateObjectHeader(stream, &m_Wire.header);
+    EncodeCreateObjectHeader(stream, &m_Wire.header);
     if (!stream.PutByte(m_Wire.destructible)) {
         return stream.GetError();
     }
@@ -879,7 +879,7 @@ unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
                                                          unsigned int size, unsigned int* outLength) {
     RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
     // The shared header's result is discarded.
-    RPCDecodeCreateObjectHeader(stream, &m_Wire.header);
+    DecodeCreateObjectHeader(stream, &m_Wire.header);
     if (!stream.GetByte(m_Wire.destructible)) {
         return stream.GetError();
     }

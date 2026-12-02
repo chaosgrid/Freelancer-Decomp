@@ -24,7 +24,7 @@
                                     // GetClientLocationCurrentBase (DAT_0066873c)
 #include "GameFlow/mirror_property_bucket.h"
 #include "GameFlow/nav_bar.h"                // NavBarCloseService (FUN_004424f0)
-#include "Common/misc_util.h"              // FmtStrSprintf (FUN_0041c970),
+#include "Common/misc_util.h"              // FmtStr::Sprintf (FUN_0041c970),
                                     // MiscUtilLoadMaterialLibrary (FUN_0041c850)
 #include "NeuroNet/Controls/nn_montage_draw.h"        // NNMontageFlushButtons (FUN_00559c20)
 #include "NeuroNet/Controls/nn_text_control.h"        // CNNTextControl::GetFontString (FUN_0058a5d0)
@@ -415,7 +415,7 @@ void CNNNews::RefreshRows()
         m_HeadlineIcons[row]->SetProperty(WIN_PROP_MESH, PointerArg(path), 0);
         m_IconFrames[row]->SetProperty(WIN_PROP_TOOL_TIP, (uintptr_t)ids, 0);
 
-        FmtStrSprintf(&item.m_Headline, buffer, 0x400); // +0x28
+        item.m_Headline.Sprintf(buffer, 0x400); // +0x28
         m_Headlines[row]->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
         // A headline of fewer than two lines (unsigned) moves 0.016 down. For each of Create's
@@ -461,11 +461,11 @@ void CNNNews::ShowSelected()
 
     wchar_t buffer[0x1000];
     NewsBroadcastProperties const& item = m_News[m_Selected];
-    FmtStrSprintf(&item.m_Headline, buffer, 0x1000); // +0x28
+    item.m_Headline.Sprintf(buffer, 0x1000); // +0x28
     m_StoryHeadline->SetProperty(TEXT_PROP_SET_TEXT, PointerArg(buffer), 0);
 
     // +0x40 as the story.
-    FmtStrSprintf(&item.m_Text, buffer, 0x1000);
+    item.m_Text.Sprintf(buffer, 0x1000);
     {
         RenderDisplayList text;
         {
@@ -524,7 +524,7 @@ void CNNNews::BuildTicker()
             NewsBroadcastProperties const& item = m_News[index];
             if (!item.m_Breaking)
                 continue;
-            FmtStrSprintf(&item.m_Headline, part, 0x100);
+            item.m_Headline.Sprintf(part, 0x100);
             wcscpy(space, L" --- ");
             int const length = (int)wcslen(space) + (int)wcslen(part) + total;
             if (length >= 0x400)

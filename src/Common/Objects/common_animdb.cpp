@@ -14,7 +14,7 @@
 
 #include "common_cobject.h"
 #include "common_csys.h"  // Acquire3DMathEngine
-#include "common_physys.h"  // FLControllerGolem entry points, PhySys::GetCurrentTime
+#include "common_physys.h"  // IVP_Controller_Golem (through ivp_controller.h), PhySys::GetCurrentTime
 #include "ivp_physics/ivp_core.h"  // ::IVP_Time, GetCurrentTime's return type
 #include "common_animdb.h"
 #include "dacom.h"
@@ -466,8 +466,8 @@ void __cdecl Update(float dt)
             // Mode 1: tell the golem controller (+0x60) "be here, at rest" with the live
             // position, IVP-ordered orientation and one PhySys time; the controller's own tick
             // does the blending. Setters FUN_06343580 then FUN_06343670.
-            CFLControllerGolem* const golem =
-                reinterpret_cast<CFLControllerGolem*>(GetGolemController(obj));  // CObject+0x60
+            IVP_Controller_Golem* const golem =
+                static_cast<IVP_Controller_Golem*>(GetGolemController(obj));  // CObject+0x60
             if (golem == nullptr)
                 continue;
 
@@ -483,8 +483,8 @@ void __cdecl Update(float dt)
 
             Vector const golemZeroSpeed = {0.0f, 0.0f, 0.0f};
 
-            PhySys::GolemSetTargetPosition(golem, obj->m_WorldPosition, golemZeroSpeed, now);
-            PhySys::GolemSetTargetQuaternion(golem, &golemIvpQuat, now, nullptr, 0.0f);
+            golem->set_target_position(obj->m_WorldPosition, golemZeroSpeed, now);
+            golem->set_target_quaternion(&golemIvpQuat, now, nullptr, 0.0f);
             continue;
         }
         if (mode != PhySys::ANIM_TECHNIQUE_MERGED)

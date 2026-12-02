@@ -41,21 +41,6 @@ void RendCompFdumpAt(int flags, const char* file, int line, const char* message)
     g_Fdump(flags, format, file, line, message);
 }
 
-// FUN_06c24980 (thiscall on the desc).
-FileSystemDesc* FileSystemDesc::Init(const char* path, const char* componentName)
-{
-    std::memset(this, 0, sizeof(FileSystemDesc));
-    this->m_ComponentName = componentName;
-    m_Access = GENERIC_READ;
-    m_ShareMode = FILE_SHARE_READ;
-    m_Creation = OPEN_EXISTING;
-    m_Flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-    this->m_Path = path;
-    m_Size = 0x34;
-    m_FindHandle = 0xFFFFFFFF;
-    return this;
-}
-
 void ReleaseIf(IDAComponent* object)
 {
     if (object != nullptr)

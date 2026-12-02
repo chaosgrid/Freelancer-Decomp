@@ -138,57 +138,60 @@ namespace
         return MakeVector((float)(sumX - spin.x), (float)(sumY - spin.y),
                           (float)((double)(sumZ) - spin.z));
     }
+}
 
-    // FUN_0633cc20 (thiscall on the frustum): side Index of the frustum as a plane. 0 near,
-    // 1 far, 2 / 3 the sides turned about column 1 by angleX, 4 / 5 about column 0 by angleY;
-    // above 5 the point and normal are zero.
-    CullPlane FrustumPlane(Geometry::Frustum const& frustum, unsigned index)
+// FUN_0633cc20: side index of the frustum as a plane. 0 near,
+// 1 far, 2 / 3 the sides turned about column 1 by angleX, 4 / 5 about column 0 by angleY;
+// above 5 the point and normal are zero.
+CullPlane Geometry::Frustum::GetPlane(unsigned index) const
+{
+    Vector const& apex = xform.translation;
+    Vector point;
+    Vector normal;
+    switch (index)
     {
-        Vector const& apex = frustum.xform.translation;
-        Vector point;
-        Vector normal;
-        switch (index)
-        {
-        case 0:
-            point = apex;
-            normal = VecNegate(FrustumColumn(frustum, 2));
-            break;
-        case 1:
-        {
-            Vector const forward = FrustumColumn(frustum, 2);
-            point = Vec3Sub(apex, Vec3Scale(forward, frustum.distance));
-            normal = FrustumColumn(frustum, 2);
-            break;
-        }
-        case 2:
-        case 3:
-        case 4:
-        case 5:
-        {
-            point = apex;
-            bool const horizontal = (index == 2 || index == 3);
-            Vector const axis = FrustumColumn(frustum, horizontal ? 1 : 0);
-            Vector const back = VecNegate(FrustumColumn(frustum, 2));
-            double const halfAngle = (double)(horizontal ? frustum.angleX : frustum.angleY) * CULL_HALF;
-            float const angle = (index == 2 || index == 4)
-                ? (float)(halfAngle - CULL_HALF_PI)
-                : (float)(CULL_HALF_PI - halfAngle);
-            Quaternion quat;
-            CullQuatFromAxisAngle(quat, axis, angle);
-            normal = CullQuatRotate(quat, back);
-            break;
-        }
-        default:
-            point = MakeVector(0.0f, 0.0f, 0.0f);
-            normal = point;
-            break;
-        }
-
-        CullPlane plane;
-        plane.Set(point, normal);
-        return plane;
+    case 0:
+        point = apex;
+        normal = VecNegate(FrustumColumn(*this, 2));
+        break;
+    case 1:
+    {
+        Vector const forward = FrustumColumn(*this, 2);
+        point = Vec3Sub(apex, Vec3Scale(forward, distance));
+        normal = FrustumColumn(*this, 2);
+        break;
+    }
+    case 2:
+    case 3:
+    case 4:
+    case 5:
+    {
+        point = apex;
+        bool const horizontal = (index == 2 || index == 3);
+        Vector const axis = FrustumColumn(*this, horizontal ? 1 : 0);
+        Vector const back = VecNegate(FrustumColumn(*this, 2));
+        double const halfAngle = (double)(horizontal ? angleX : angleY) * CULL_HALF;
+        float const angle = (index == 2 || index == 4)
+            ? (float)(halfAngle - CULL_HALF_PI)
+            : (float)(CULL_HALF_PI - halfAngle);
+        Quaternion quat;
+        CullQuatFromAxisAngle(quat, axis, angle);
+        normal = CullQuatRotate(quat, back);
+        break;
+    }
+    default:
+        point = MakeVector(0.0f, 0.0f, 0.0f);
+        normal = point;
+        break;
     }
 
+    CullPlane plane;
+    plane.Set(point, normal);
+    return plane;
+}
+
+namespace
+{
     // The result of ZoneEllipsoid::PlaneSide, and the side a sphere is classified on in
     // FrustumCullsSphere.
     enum PlaneSide
@@ -434,7 +437,7 @@ bool __cdecl FrustumCull(Geometry::Frustum const& frustum, Universe::IZone const
     int sides[6];
     for (unsigned index = 0; index < 6; ++index)
     {
-        CullPlane const plane = FrustumPlane(frustum, index);
+        CullPlane const plane = frustum.GetPlane(index);
         sides[index] = ellipsoid.PlaneSide(plane);
         if (sides[index] == PLANE_SIDE_BEHIND)
             return true;

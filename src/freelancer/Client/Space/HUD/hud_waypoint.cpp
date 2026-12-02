@@ -386,7 +386,7 @@ void CHUD_Waypoint::SetWaypoint(Vector const* pos, bool newUser, int newIndex, i
     // CSolar::CreateParms on the stack: the CEqObj part through FUN_004f4930, then the CSolar
     // part cleared.
     CSolar::CreateParms parms;
-    EqObjCreateParmsDefaults(parms);
+    parms.SetDefaults();
     parms.nicknameSrc.Clear();
     parms.visitValue = 0;
     parms.parentNicknameID = 0;                                     // ID_String::clear
@@ -534,30 +534,30 @@ IObjRW* HUDWaypointGetObject(int objectIndex)
     return g_HUDWaypoint->GetWaypointObject();
 }
 
-void EqObjCreateParmsDefaults(CEqObj::CreateParms& parms)
+void CEqObj::CreateParms::SetDefaults()
 {
     // FUN_004f4930, in retail's store order.
-    parms.hitPts = -1.0f;                                           // +0xc
-    parms.id = 0;                                                   // +0x0
-    parms.objDB = nullptr;                                          // +0x4
-    parms.ownerPlayer = 0;                                          // +0x8
-    parms.pos.x = 0.0f;                                             // +0x10..+0x18
-    parms.pos.y = 0.0f;
-    parms.pos.z = 0.0f;
-    parms.velocity.x = 0.0f;                                        // +0x40..+0x54
-    parms.velocity.y = 0.0f;
-    parms.velocity.z = 0.0f;
-    parms.angularVelocity = {0.0f, 0.0f, 0.0f};
-    parms.Pad58 = 0;                                                // +0x58
-    Win3DIdentityRotation3X3(&parms.orient); // FUN_004215b0 on +0x1c
-    parms.dockingBaseID = 0;                                        // +0x5c
-    parms.vibeID = 0xffffffff;                                     // +0x60
-    parms.spaceCostume.m_PartIDs[0] = 0;                              // +0x64..+0x70
-    parms.spaceCostume.m_PartIDs[1] = 0;
-    parms.spaceCostume.m_PartIDs[2] = 0;
-    parms.spaceCostume.m_PartIDs[3] = 0;
-    parms.spaceCostume.m_AccessoryCount = 0;                          // +0x94
-    parms.voiceID = 0;                                              // +0x98
+    hitPts = -1.0f;                                                 // +0xc
+    id = 0;                                                         // +0x0
+    objDB = nullptr;                                                // +0x4
+    ownerPlayer = 0;                                                // +0x8
+    pos.x = 0.0f;                                                   // +0x10..+0x18
+    pos.y = 0.0f;
+    pos.z = 0.0f;
+    velocity.x = 0.0f;                                              // +0x40..+0x54
+    velocity.y = 0.0f;
+    velocity.z = 0.0f;
+    angularVelocity = {0.0f, 0.0f, 0.0f};
+    Pad58 = 0;                                                      // +0x58
+    Win3DIdentityRotation3X3(&orient); // FUN_004215b0 on +0x1c
+    dockingBaseID = 0;                                              // +0x5c
+    vibeID = 0xffffffff;                                            // +0x60
+    spaceCostume.m_PartIDs[0] = 0;                                  // +0x64..+0x70
+    spaceCostume.m_PartIDs[1] = 0;
+    spaceCostume.m_PartIDs[2] = 0;
+    spaceCostume.m_PartIDs[3] = 0;
+    spaceCostume.m_AccessoryCount = 0;                              // +0x94
+    voiceID = 0;                                                    // +0x98
     // Equipment (+0x9c) and archGroupDescs (+0xac) are already empty from their std
     // constructors. +0x74..+0x90 (m_AccessoryIDs) are not written.
 }

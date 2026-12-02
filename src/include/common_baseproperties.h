@@ -66,6 +66,10 @@ struct MissionVendorOfferDescription
     // `MOV EAX,[ESI+0x5c]`) and hands it to BaseDB as the record's session
     // filter (0 = every session). init() does not touch it.
     unsigned filter;
+
+    // Content.dll FUN_06f04ab0, run after the three FmtStr default constructors: every field
+    // zero, each FmtStr destroyed and its 0x18 bytes zeroed (Content's LootProps.cpp).
+    void Init();
 };
 
 struct NewsBroadcastDescription
@@ -85,6 +89,10 @@ struct NewsBroadcastDescription
     // +0x5c. pub::GF::NewsBroadcastCreate's session filter (.text:06d1846a
     // `MOV EAX,[ESI+0x5c]`); init() does not touch it.
     unsigned filter;
+
+    // Content.dll FUN_06eb5f50, run after the three FmtStr default constructors: every field
+    // zero, each FmtStr destroyed and its 0x18 bytes zeroed (Content's BaseSupport.cpp).
+    void Init();
 };
 
 struct CharacterDescription

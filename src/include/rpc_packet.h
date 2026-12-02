@@ -22,6 +22,8 @@
 #include <string>
 
 class CDAPacket;
+class RPCWireStream;                // RemoteCommon (remote_packet_codecs.h)
+struct RPCServerCreateObjectFields; // RemoteCommon (remote_server_channel_codecs.h)
 
 // ===========================================================================
 // Protocol packet ids (all 161 unique opcodes / 162 packet classes)
@@ -381,6 +383,131 @@ public:
     unsigned char* MarshalBuffer() const { return reinterpret_cast<unsigned char*>(m_MarshalPtr); }
     void SetMarshalBuffer(unsigned char* buffer) { m_MarshalPtr = reinterpret_cast<unsigned int>(buffer); }
 
+protected:
+    // The shared codec bodies: in the original one Encode / Decode body sits in the vtables
+    // of several packet classes (this = the packet); each class's own override calls the
+    // one it shares. Defined in rpclocal (rpc_wire_generic.cpp, rpc_wire_fields.cpp).
+
+    // =======================================================================================
+    // The shape-only codec slots transcribed in rpc_wire_generic.cpp: the fifteen below and
+    // the six after the field-list slots.
+    //
+    // These are NOT per-type codecs: retail folds the small packet classes onto shared
+    // Encode/Decode bodies, and one body serves up to thirty-three vtables. That file
+    // transcribes twenty-four of them: the twenty-one declared here and three decoders that
+    // one class each uses (0x06d97730, 0x06db10e0, 0x06da5bc0), declared with that class. The
+    // retail address is on each declaration; the type lists and the four pairs of
+    // near-identical bodies that are NOT interchangeable are documented in the .cpp.
+    // Between them they cover 86 of the 162 registered types.
+    // =======================================================================================
+
+    // 0x06da13d0 / 0x06da1470 -- no payload, header inlined, cannot fail.
+    unsigned int EncodeWireEmptyInline(unsigned char** bufferHolder,
+                                       unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireEmptyInline(const unsigned char* buffer,
+                                       unsigned int size, unsigned int* outLength);
+    // 0x06dae0d0 / 0x06dabad0 -- no payload, out-of-line header (FUN_06da1380, which always
+    // returns 0), cannot fail.
+    unsigned int EncodeWireEmpty(unsigned char** bufferHolder,
+                                 unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireEmpty(const unsigned char* buffer,
+                                 unsigned int size, unsigned int* outLength);
+    // 0x06db0310 / 0x06db03f0 -- one dword at payload+0x00.
+    unsigned int EncodeWireDword(unsigned char** bufferHolder,
+                                 unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDword(const unsigned char* buffer,
+                                 unsigned int size, unsigned int* outLength);
+    // 0x06db1cd0 -- the same four bytes moved through x87; decodes with DecodeWireDword.
+    unsigned int EncodeWireFloat(unsigned char** bufferHolder,
+                                 unsigned int capacity, unsigned int* outLength);
+    // 0x06da82e0 / 0x06da83c0 -- one byte at payload+0x00.
+    unsigned int EncodeWireByte(unsigned char** bufferHolder,
+                                unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireByte(const unsigned char* buffer,
+                                unsigned int size, unsigned int* outLength);
+    // 0x06da9110 / 0x06d95d40 -- two dwords.
+    unsigned int EncodeWireDwordPair(unsigned char** bufferHolder,
+                                     unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordPair(const unsigned char* buffer,
+                                     unsigned int size, unsigned int* outLength);
+    // 0x06dab0e0 / 0x06daf230 -- a dword then a byte, five bytes on the wire.
+    unsigned int EncodeWireDwordByte(unsigned char** bufferHolder,
+                                     unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordByte(const unsigned char* buffer,
+                                     unsigned int size, unsigned int* outLength);
+    // 0x06db0160 / 0x06da6e40 -- three dwords.
+    unsigned int EncodeWireThreeDwords(unsigned char** bufferHolder,
+                                       unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireThreeDwords(const unsigned char* buffer,
+                                       unsigned int size, unsigned int* outLength);
+    // =======================================================================================
+    // The plain field-list slots, transcribed in rpc_wire_fields.cpp: seventeen more retail
+    // slot pairs covering twenty-three types, of which the six below serve two types each;
+    // the retail Encode/Decode addresses head each one.
+    // Attribution is the constructor -> vtable -> slot scan described at the top of that file.
+    // =======================================================================================
+    // 0x06dae620 / 0x06da78d0 -- dword, word, dword. ch1 0x14, ch3 0x3d.
+    unsigned int EncodeWireDwordWordDword(unsigned char** bufferHolder,
+                                          unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordWordDword(const unsigned char* buffer,
+                                          unsigned int size, unsigned int* outLength);
+    // 0x06daaf90 / 0x06dacea0 -- dword, dword, word. ch2 0x33, ch2 0x4a.
+    unsigned int EncodeWireDwordDwordWord(unsigned char** bufferHolder,
+                                          unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordDwordWord(const unsigned char* buffer,
+                                          unsigned int size, unsigned int* outLength);
+    // 0x06db19b0 / 0x06dad690 -- dword, word, word. ch2 0x51, ch3 0x40.
+    unsigned int EncodeWireDwordWordWord(unsigned char** bufferHolder,
+                                         unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordWordWord(const unsigned char* buffer,
+                                         unsigned int size, unsigned int* outLength);
+    // 0x06da8b50 / 0x06da8cd0 -- dword, dword, word, word. ch1 0x04, ch2 0x38.
+    unsigned int EncodeWireDwordDwordWordWord(unsigned char** bufferHolder,
+                                              unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordDwordWordWord(const unsigned char* buffer,
+                                              unsigned int size, unsigned int* outLength);
+    // 0x06daffc0 / 0x06d9ab00 -- four flat dwords. ch3 0x12, ch3 0x37.
+    unsigned int EncodeWireFourDwords(unsigned char** bufferHolder,
+                                      unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireFourDwords(const unsigned char* buffer,
+                                      unsigned int size, unsigned int* outLength);
+    // 0x06db1b60 / 0x06da6a50 -- dword, byte, byte. ch1 0x0e, ch3 0x44.
+    unsigned int EncodeWireDwordTwoBytes(unsigned char** bufferHolder,
+                                         unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordTwoBytes(const unsigned char* buffer,
+                                         unsigned int size, unsigned int* outLength);
+
+    // The rest of rpc_wire_generic.cpp's shape-only slots.
+    // 0x06db14f0 / 0x06dad820 -- a dword then one twelve-byte run (FUN_06d8f510).
+    unsigned int EncodeWireDwordBlock12(unsigned char** bufferHolder,
+                                        unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireDwordBlock12(const unsigned char* buffer,
+                                        unsigned int size, unsigned int* outLength);
+    // 0x06d97570 / 0x06d978f0 -- {count, bytes}, payload {Size, Buffer}.
+    unsigned int EncodeWireBlobSizeFirst(unsigned char** bufferHolder,
+                                         unsigned int capacity, unsigned int* outLength);
+    unsigned int DecodeWireBlobSizeFirst(const unsigned char* buffer,
+                                         unsigned int size, unsigned int* outLength);
+    // 0x06da6190 -- {count, bytes}, payload {Buffer, Size}. Four different decoders pair
+    // with this one encoder; the differences between them are real, see the .cpp.
+    unsigned int EncodeWireBlobBufferFirst(unsigned char** bufferHolder,
+                                           unsigned int capacity, unsigned int* outLength);
+    // 0x06da62d0 -- the 0x0c channel-1 buffer family: reuses a buffer already in the payload.
+    unsigned int DecodeWireOwnedBuffer(const unsigned char* buffer,
+                                       unsigned int size, unsigned int* outLength);
+
+    // The object block that CREATESHIP's and CREATESOLAR's Encode / Decode write right after
+    // their header (RemoteCommon's remote_server_channel_codecs.cpp). RC 06b50e50 / RS
+    // 06c08640 (instruction-identical) and RC 06b51750 / RS 06c08f40 (the RC decoder checks
+    // the id array and a hardpoint text run before it allocates them, and returns 5 when that
+    // allocation fails; the port follows RC). Run on the packet's own marshal scratch; retail
+    // ignores the return and lets the sticky error stop the packet's next field. Encode
+    // returns 0 or 0x16, Decode 0 or the stream error (5 on an allocation failure).
+    unsigned int EncodeCreateObject(RPCWireStream& stream,
+                                    const RPCServerCreateObjectFields& fields);
+    unsigned int DecodeCreateObject(RPCWireStream& stream, RPCServerCreateObjectFields& fields);
+
+public:
     // --- layout of the original's CDAPacket (m_UsageCount +0x04 is CRPCRefObject's) ---
     // +0x08 -- every retail packet constructor zeroes it, but the connection queues (VC6
     // std::deque<CDAPacket*>, CPacketQueue in src/rpclocal/rpc_transport.h) do not use it.

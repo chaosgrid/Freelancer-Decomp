@@ -274,7 +274,7 @@ public:
     virtual bool SetContext(IObjRW* owner, IBehaviorManager* manager, SystemManager* sys) = 0;
     // 2 +0x08. `MOV [ECX+0x18],EAX; RET 4` (0x0629afd0, ICF fold labelled
     // CEquip::ConnectServerEquip): setter for +0x18, the behavior's IObjDB. Sole caller
-    // ConnectBehaviorManagerObjectDB (FUN_062d2830) hands every dispatch-table entry the
+    // IBehaviorManager::ConnectObjectDB (FUN_062d2830) hands every dispatch-table entry the
     // manager's IObjDB. No subclass overrides it.
     virtual void SetObjectDB(IObjDB* objectDB);
     // 3 +0x0c. FUN_062d20d0: `+0xc = 1; +0x10 = 1; +0x28 &= 0xfe; +0x1c = 0` (the ctor leaves

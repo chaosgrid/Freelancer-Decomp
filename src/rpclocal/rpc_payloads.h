@@ -427,7 +427,7 @@ static_assert(sizeof(PayloadServerBlobReversed) == 0x08, "ch2 reversed-blob payl
 // --- per-type shapes -----------------------------------------------------
 
 // ch2 0x49 FLPACKET_SERVER_SETHULLSTATUS, size 0x24 -> payload 0x04: the float shape
-// (PayloadServerFloat, the view of the shared codec RPCEncodeWireFloat) under the name of
+// (PayloadServerFloat, the view of the shared codec EncodeWireFloat) under the name of
 // IClient::SendServerSetHullStatus's argument.
 struct PayloadServerSetHullStatus {
     float hullStatus;           // +0x00
@@ -1406,7 +1406,7 @@ struct PayloadClientDword {
 static_assert(sizeof(PayloadClientDword) == 0x04, "ch3 single-dword payload 0x04");
 
 // payload 0x04: one float. ch3 0x3b REQHULLSTATUS, 0x46 REQDIFFICULTYSCALE (encoded through
-// x87 by RPCEncodeWireFloat, decoded as a dword).
+// x87 by EncodeWireFloat, decoded as a dword).
 struct PayloadClientFloat {
     float Field_0x00;
 };

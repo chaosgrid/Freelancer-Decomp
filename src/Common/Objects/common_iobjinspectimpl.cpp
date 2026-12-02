@@ -1,7 +1,7 @@
 // IObjInspectImpl: the CObject-backed implementation of the IObjInspect interface.
 //
 // Also its file-local class-mask helpers and ResolveLaneStart, the exported
-// std::vector<IObjInspect*> instantiation and InitEquipStatusBits.
+// std::vector<IObjInspect*> instantiation and EquipStatus::InitBits.
 //
 // Retail: Common.dll, Common\IObjImpl.cpp.
 
@@ -1471,15 +1471,15 @@ bool IObjInspectImpl::IsDying() const
 template class COMMON_API std::vector<IObjInspect*>;
 
 // ---------------------------------------------------------------------------
-// InitEquipStatusBits -- FUN_062e8270, EquipStatus's out-of-line default constructor: clears
+// EquipStatus::InitBits -- FUN_062e8270, EquipStatus's out-of-line default constructor: clears
 // the low 3 bits of the flag byte and the low 29 bits of the next dword. Inlined in
 // HasReadyWeaponSlot and SetWatcherActive, where the port zero-initialises instead. No port
 // caller: its one retail caller, FUN_062e7a30 (SystemManagerTimerTable::FindClosestObstacleToAvoid,
-// common_obstacleavoidance.cpp), does not call it in the port. A free function, not a ctor, so
-// those zero-init sites stay unchanged.
+// common_obstacleavoidance.cpp), does not call it in the port. A named member rather than a
+// constructor, so EquipStatus has no user-provided constructor.
 // ---------------------------------------------------------------------------
-void InitEquipStatusBits(EquipStatus* status)
+void EquipStatus::InitBits()
 {
-    status->flags = status->flags & 0xf8;
-    status->equipFlags &= 0xe0000000;
+    flags = flags & 0xf8;
+    equipFlags &= 0xe0000000;
 }

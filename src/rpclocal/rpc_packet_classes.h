@@ -85,6 +85,20 @@ protected:
 class CRPCCreateObjectPacket : public CDAPacket {
 protected:
     explicit CRPCCreateObjectPacket(unsigned int inPacketID) : CDAPacket(inPacketID) {}
+
+    // The shared 0x7c-byte header codec of ch2 0x04 CREATESHIP / 0x42 CREATESOLAR,
+    // FUN_06da3720 (encode) and FUN_06da4020 (decode), in rpc_wire_createobject.cpp. NOT
+    // whole-packet codecs: the concrete type's Encode/Decode slot sets the marshalling cursor
+    // up, deals with the routing header, calls one of these for the shared header, and then
+    // writes its own tail. Both stop at wire+0x6c -- the four-field wire tail belongs to the
+    // slot.
+    //
+    // Retail passes three stack dwords on top of the `this` in ECX and reads none of them:
+    // the state is entirely the packet's own four marshalling dwords, which is what the
+    // RPCMarshalStream view is. Return value is 0, or the direction's sticky error --
+    // RPCMarshalStream::ENCODE_OVERFLOW / ::DECODE_OVERRUN.
+    unsigned int EncodeCreateObjectHeader(RPCMarshalStream& stream, const RPCCreateObjectWire* wire);
+    unsigned int DecodeCreateObjectHeader(RPCMarshalStream& stream, RPCCreateObjectWire* wire);
 public:
     ~CRPCCreateObjectPacket() override = 0;
 };
@@ -259,11 +273,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da8b50
-        return RPCEncodeWireDwordDwordWordWord(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordDwordWordWord(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da8cd0
-        return RPCDecodeWireDwordDwordWordWord(*this, buffer, size, outLength);
+        return DecodeWireDwordDwordWordWord(buffer, size, outLength);
     }
     PayloadCommonSetTarget m_Wire;   // +0x20
 };
@@ -279,11 +293,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db1b60
-        return RPCEncodeWireDwordTwoBytes(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordTwoBytes(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6a50
-        return RPCDecodeWireDwordTwoBytes(*this, buffer, size, outLength);
+        return DecodeWireDwordTwoBytes(buffer, size, outLength);
     }
     PayloadCommonActivateCruise m_Wire;   // +0x20
 };
@@ -299,11 +313,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dab0e0
-        return RPCEncodeWireDwordByte(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06daf230
-        return RPCDecodeWireDwordByte(*this, buffer, size, outLength);
+        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadCommonActivateThrusters m_Wire;   // +0x20
 };
@@ -338,11 +352,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadCommonStopTradelane m_Wire;   // +0x20
 };
@@ -371,7 +385,7 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override;   // 06da5bc0
@@ -426,11 +440,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da62d0
-        return RPCDecodeWireOwnedBuffer(*this, buffer, size, outLength);
+        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -451,11 +465,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dae620
-        return RPCEncodeWireDwordWordDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordWordDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da78d0
-        return RPCDecodeWireDwordWordDword(*this, buffer, size, outLength);
+        return DecodeWireDwordWordDword(buffer, size, outLength);
     }
     PayloadCommonJettisonCargo m_Wire;   // +0x20
 };
@@ -482,11 +496,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da62d0
-        return RPCDecodeWireOwnedBuffer(*this, buffer, size, outLength);
+        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -515,11 +529,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da62d0
-        return RPCDecodeWireOwnedBuffer(*this, buffer, size, outLength);
+        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -581,11 +595,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da62d0
-        return RPCDecodeWireOwnedBuffer(*this, buffer, size, outLength);
+        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -614,11 +628,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da62d0
-        return RPCDecodeWireOwnedBuffer(*this, buffer, size, outLength);
+        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -647,11 +661,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da62d0
-        return RPCDecodeWireOwnedBuffer(*this, buffer, size, outLength);
+        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -680,11 +694,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da62d0
-        return RPCDecodeWireOwnedBuffer(*this, buffer, size, outLength);
+        return DecodeWireOwnedBuffer(buffer, size, outLength);
     }
     PayloadCommonBuffer m_Wire;   // +0x20
 };
@@ -740,11 +754,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     void Dump(std::ostream& out) const override;   // 06da8240
     PayloadServerConnectResponse m_Wire;   // +0x20
@@ -762,11 +776,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da82e0
-        return RPCEncodeWireByte(*this, bufferHolder, capacity, outLength);
+        return EncodeWireByte(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da83c0
-        return RPCDecodeWireByte(*this, buffer, size, outLength);
+        return DecodeWireByte(buffer, size, outLength);
     }
     void Dump(std::ostream& out) const override;   // 06da84a0
     PayloadServerByte m_Wire;   // +0x20
@@ -806,11 +820,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dab0e0
-        return RPCEncodeWireDwordByte(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06daf230
-        return RPCDecodeWireDwordByte(*this, buffer, size, outLength);
+        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadServerDestroyObject m_Wire;   // +0x20
 };
@@ -979,11 +993,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     ServerLandInfo m_Wire;   // +0x20
 };
@@ -999,11 +1013,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1019,11 +1033,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1039,11 +1053,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1059,11 +1073,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1079,11 +1093,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1099,11 +1113,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     ServerSystemSwitchOutInfo m_Wire;   // +0x20
 };
@@ -1141,11 +1155,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1223,11 +1237,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1243,11 +1257,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1263,11 +1277,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1283,11 +1297,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1303,11 +1317,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1323,11 +1337,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -1351,11 +1365,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06d97570
-        return RPCEncodeWireBlobSizeFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d978f0
-        return RPCDecodeWireBlobSizeFirst(*this, buffer, size, outLength);
+        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1380,7 +1394,7 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override;   // 06d97730
@@ -1399,11 +1413,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -1427,11 +1441,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06d97570
-        return RPCEncodeWireBlobSizeFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d978f0
-        return RPCDecodeWireBlobSizeFirst(*this, buffer, size, outLength);
+        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1456,11 +1470,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06d97570
-        return RPCEncodeWireBlobSizeFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d978f0
-        return RPCDecodeWireBlobSizeFirst(*this, buffer, size, outLength);
+        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1485,11 +1499,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06d97570
-        return RPCEncodeWireBlobSizeFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d978f0
-        return RPCDecodeWireBlobSizeFirst(*this, buffer, size, outLength);
+        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1506,11 +1520,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da82e0
-        return RPCEncodeWireByte(*this, bufferHolder, capacity, outLength);
+        return EncodeWireByte(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da83c0
-        return RPCDecodeWireByte(*this, buffer, size, outLength);
+        return DecodeWireByte(buffer, size, outLength);
     }
     PayloadServerByte m_Wire;   // +0x20
 };
@@ -1534,11 +1548,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06d97570
-        return RPCEncodeWireBlobSizeFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobSizeFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d978f0
-        return RPCDecodeWireBlobSizeFirst(*this, buffer, size, outLength);
+        return DecodeWireBlobSizeFirst(buffer, size, outLength);
     }
     PayloadServerBlob m_Wire;   // +0x20
 };
@@ -1648,7 +1662,7 @@ public:
                         unsigned int* outLength) override;   // 06daa0c0
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerAdjustAttitude m_Wire;   // +0x20
 };
@@ -1772,11 +1786,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db14f0
-        return RPCEncodeWireDwordBlock12(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordBlock12(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dad820
-        return RPCDecodeWireDwordBlock12(*this, buffer, size, outLength);
+        return DecodeWireDwordBlock12(buffer, size, outLength);
     }
     PayloadServerExplodeAsteroidMine m_Wire;   // +0x20
 };
@@ -1897,11 +1911,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da8b50
-        return RPCEncodeWireDwordDwordWordWord(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordDwordWordWord(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da8cd0
-        return RPCDecodeWireDwordDwordWordWord(*this, buffer, size, outLength);
+        return DecodeWireDwordDwordWordWord(buffer, size, outLength);
     }
     PayloadServerItemTractored m_Wire;   // +0x20
 };
@@ -1924,11 +1938,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadServerSetRemoveItem m_Wire;   // +0x20
 };
@@ -1970,11 +1984,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2019,11 +2033,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06daaf90
-        return RPCEncodeWireDwordDwordWord(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordDwordWord(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dacea0
-        return RPCDecodeWireDwordDwordWord(*this, buffer, size, outLength);
+        return DecodeWireDwordDwordWord(buffer, size, outLength);
     }
     PayloadServerSetMissionObjectiveState m_Wire;   // +0x20
 };
@@ -2055,11 +2069,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dab0e0
-        return RPCEncodeWireDwordByte(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06daf230
-        return RPCDecodeWireDwordByte(*this, buffer, size, outLength);
+        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadServerMarkObj m_Wire;   // +0x20
 };
@@ -2147,11 +2161,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2188,11 +2202,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dae0d0
-        return RPCEncodeWireEmpty(*this, bufferHolder, capacity, outLength);
+        return EncodeWireEmpty(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dabad0
-        return RPCDecodeWireEmpty(*this, buffer, size, outLength);
+        return DecodeWireEmpty(buffer, size, outLength);
     }
 };
 static_assert(sizeof(CServerRevertCameraPacket) == 0x20, "FLPACKET_SERVER_REVERT_CAMERA is operator new(0x20)");
@@ -2234,11 +2248,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     void Dump(std::ostream& out) const override;   // 06dac2b0
     PayloadServerRepairObject m_Wire;   // +0x20
@@ -2255,11 +2269,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2275,11 +2289,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2295,11 +2309,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2390,11 +2404,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db1cd0
-        return RPCEncodeWireFloat(*this, bufferHolder, capacity, outLength);
+        return EncodeWireFloat(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerSetHullStatus m_Wire;   // +0x20
 };
@@ -2413,11 +2427,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06daaf90
-        return RPCEncodeWireDwordDwordWord(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordDwordWord(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dacea0
-        return RPCDecodeWireDwordDwordWord(*this, buffer, size, outLength);
+        return DecodeWireDwordDwordWord(buffer, size, outLength);
     }
     PayloadServerSetGuidedTarget m_Wire;   // +0x20
 };
@@ -2467,11 +2481,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db19b0
-        return RPCEncodeWireDwordWordWord(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordWordWord(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dad690
-        return RPCDecodeWireDwordWordWord(*this, buffer, size, outLength);
+        return DecodeWireDwordWordWord(buffer, size, outLength);
     }
     PayloadServerUseItem m_Wire;   // +0x20
 };
@@ -2487,11 +2501,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadServerDwordPair m_Wire;   // +0x20
 };
@@ -2602,11 +2616,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db14f0
-        return RPCEncodeWireDwordBlock12(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordBlock12(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dad820
-        return RPCDecodeWireDwordBlock12(*this, buffer, size, outLength);
+        return DecodeWireDwordBlock12(buffer, size, outLength);
     }
     PayloadServerFormationUpdate m_Wire;   // +0x20
 };
@@ -2649,11 +2663,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2685,11 +2699,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dae0d0
-        return RPCEncodeWireEmpty(*this, bufferHolder, capacity, outLength);
+        return EncodeWireEmpty(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dabad0
-        return RPCDecodeWireEmpty(*this, buffer, size, outLength);
+        return DecodeWireEmpty(buffer, size, outLength);
     }
 };
 static_assert(sizeof(CServerCancelMusicPacket) == 0x20, "FLPACKET_SERVER_CANCEL_MUSIC is operator new(0x20)");
@@ -2703,11 +2717,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadServerDword m_Wire;   // +0x20
 };
@@ -2727,11 +2741,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -2747,11 +2761,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -2773,11 +2787,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientReqRemoveItem m_Wire;   // +0x20
 };
@@ -2874,11 +2888,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -2943,11 +2957,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dae620
-        return RPCEncodeWireDwordWordDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordWordDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da78d0
-        return RPCDecodeWireDwordWordDword(*this, buffer, size, outLength);
+        return DecodeWireDwordWordDword(buffer, size, outLength);
     }
     PayloadClientBadLandsObjCollision m_Wire;   // +0x20
 };
@@ -3016,11 +3030,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientScanCargo m_Wire;   // +0x20
 };
@@ -3036,11 +3050,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     void Dump(std::ostream& out) const override;   // 06daf370
     PayloadClientDword m_Wire;   // +0x20
@@ -3089,11 +3103,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06daffc0
-        return RPCEncodeWireFourDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireFourDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d9ab00
-        return RPCDecodeWireFourDwords(*this, buffer, size, outLength);
+        return DecodeWireFourDwords(buffer, size, outLength);
     }
     PayloadClientCommComplete m_Wire;   // +0x20
 };
@@ -3165,11 +3179,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3185,11 +3199,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dab0e0
-        return RPCEncodeWireDwordByte(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06daf230
-        return RPCDecodeWireDwordByte(*this, buffer, size, outLength);
+        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadClientInfoRequest m_Wire;   // +0x20
 };
@@ -3205,11 +3219,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dab0e0
-        return RPCEncodeWireDwordByte(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordByte(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06daf230
-        return RPCDecodeWireDwordByte(*this, buffer, size, outLength);
+        return DecodeWireDwordByte(buffer, size, outLength);
     }
     PayloadClientInfoRequest m_Wire;   // +0x20
 };
@@ -3235,11 +3249,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3255,11 +3269,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3275,11 +3289,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3295,11 +3309,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3325,11 +3339,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3346,11 +3360,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3366,11 +3380,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3386,11 +3400,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientLaunchComplete m_Wire;   // +0x20
 };
@@ -3408,11 +3422,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d95d40
-        return RPCDecodeWireDwordPair(*this, buffer, size, outLength);
+        return DecodeWireDwordPair(buffer, size, outLength);
     }
     PayloadClientJumpInComplete m_Wire;   // +0x20
 };
@@ -3431,11 +3445,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadClientHail m_Wire;   // +0x20
 };
@@ -3451,11 +3465,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06daffc0
-        return RPCEncodeWireFourDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireFourDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06d9ab00
-        return RPCDecodeWireFourDwords(*this, buffer, size, outLength);
+        return DecodeWireFourDwords(buffer, size, outLength);
     }
     PayloadClientGFGoodBuy m_Wire;   // +0x20
 };
@@ -3471,11 +3485,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadClientDwordTriple m_Wire;   // +0x20
 };
@@ -3491,11 +3505,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadClientDwordTriple m_Wire;   // +0x20
 };
@@ -3511,11 +3525,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3597,7 +3611,7 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da9110
-        return RPCEncodeWireDwordPair(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordPair(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override;   // 06d9a660
@@ -3678,7 +3692,7 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06da6190
-        return RPCEncodeWireBlobBufferFirst(*this, bufferHolder, capacity, outLength);
+        return EncodeWireBlobBufferFirst(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override;   // 06db10e0
@@ -3701,11 +3715,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06dae0d0
-        return RPCEncodeWireEmpty(*this, bufferHolder, capacity, outLength);
+        return EncodeWireEmpty(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dabad0
-        return RPCDecodeWireEmpty(*this, buffer, size, outLength);
+        return DecodeWireEmpty(buffer, size, outLength);
     }
 };
 static_assert(sizeof(CClientDebugFreeSystemPacket) == 0x20, "FLPACKET_CLIENT_DBGFREESYSTEM is operator new(0x20)");
@@ -3719,11 +3733,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3775,11 +3789,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db14f0
-        return RPCEncodeWireDwordBlock12(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordBlock12(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dad820
-        return RPCDecodeWireDwordBlock12(*this, buffer, size, outLength);
+        return DecodeWireDwordBlock12(buffer, size, outLength);
     }
     PayloadServerFourDwords m_Wire;   // +0x20
 };
@@ -3798,11 +3812,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0160
-        return RPCEncodeWireThreeDwords(*this, bufferHolder, capacity, outLength);
+        return EncodeWireThreeDwords(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6e40
-        return RPCDecodeWireThreeDwords(*this, buffer, size, outLength);
+        return DecodeWireThreeDwords(buffer, size, outLength);
     }
     PayloadClientDwordTriple m_Wire;   // +0x20
 };
@@ -3831,11 +3845,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db1cd0
-        return RPCEncodeWireFloat(*this, bufferHolder, capacity, outLength);
+        return EncodeWireFloat(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientFloat m_Wire;   // +0x20
 };
@@ -3854,11 +3868,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db19b0
-        return RPCEncodeWireDwordWordWord(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordWordWord(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06dad690
-        return RPCDecodeWireDwordWordWord(*this, buffer, size, outLength);
+        return DecodeWireDwordWordWord(buffer, size, outLength);
     }
     PayloadClientUseItem m_Wire;   // +0x20
 };
@@ -3877,11 +3891,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db1b60
-        return RPCEncodeWireDwordTwoBytes(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDwordTwoBytes(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06da6a50
-        return RPCDecodeWireDwordTwoBytes(*this, buffer, size, outLength);
+        return DecodeWireDwordTwoBytes(buffer, size, outLength);
     }
     PayloadClientInvincibility m_Wire;   // +0x20
 };
@@ -3897,11 +3911,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db0310
-        return RPCEncodeWireDword(*this, bufferHolder, capacity, outLength);
+        return EncodeWireDword(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientDword m_Wire;   // +0x20
 };
@@ -3918,11 +3932,11 @@ public:
     }
     unsigned int Encode(unsigned char** bufferHolder, unsigned int capacity,
                         unsigned int* outLength) override {   // 06db1cd0
-        return RPCEncodeWireFloat(*this, bufferHolder, capacity, outLength);
+        return EncodeWireFloat(bufferHolder, capacity, outLength);
     }
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override {   // 06db03f0
-        return RPCDecodeWireDword(*this, buffer, size, outLength);
+        return DecodeWireDword(buffer, size, outLength);
     }
     PayloadClientFloat m_Wire;   // +0x20
 };

@@ -832,7 +832,7 @@ IBehaviorManager* CEqObj::CreateBehaviorInterface(IObjRW* owner, int graphID)
     // FUN_062d2830(m_ObjectDB +0xAC) and set_state_graph on both paths.
     if (m_BehaviorMgr == nullptr)
         m_BehaviorMgr = new IBehaviorManager(owner);
-    ConnectBehaviorManagerObjectDB(m_BehaviorMgr, m_ObjectDB);
+    m_BehaviorMgr->ConnectObjectDB(m_ObjectDB);
     m_BehaviorMgr->SetStateGraph(graphID, false);
     return m_BehaviorMgr;
 }
@@ -1379,7 +1379,7 @@ void CEqObj::Connect(IObjDB* objDB)
     CSimple::Connect(objDB);
     // Tail jump to FUN_062d2830 on the behavior manager.
     if (m_BehaviorMgr != nullptr)
-        ConnectBehaviorManagerObjectDB(m_BehaviorMgr, m_ObjectDB);
+        m_BehaviorMgr->ConnectObjectDB(m_ObjectDB);
 }
 
 // FUN_062aa1c0 (the IObjDB overload).
@@ -1389,7 +1389,7 @@ void CEqObj::Disconnect(IObjDB* objDB)
         return;
 
     if (m_BehaviorMgr != nullptr)
-        ConnectBehaviorManagerObjectDB(m_BehaviorMgr, nullptr);
+        m_BehaviorMgr->ConnectObjectDB(nullptr);
     CSimple::Disconnect(objDB);
 
     // The first scanner's scan and cargo results are emptied (storage kept). Retail uses

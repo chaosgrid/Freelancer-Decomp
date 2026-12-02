@@ -37,9 +37,9 @@
 #include "dacom.h"                    // FDUMP
 #include "Core/game_options.h"             // AssignGameSessionFlags (FUN_004c8190)
 #include "Space/HUD/hud_comm.h"                 // ClientSendComm / HUDCommPreloadCostume
-#include "Space/HUD/hud_waypoint.h"             // EqObjCreateParmsDefaults (FUN_004f4930, slot 46)
+#include "Space/HUD/hud_waypoint.h"             // slot 46
 #include "Space/HUD/hud_weapon_groups.h"        // g_WeaponGroups (DAT_00674c0c)
-#include "Common/misc_util.h"                // FmtStrSprintf (FUN_0041c970, slot 47)
+#include "Common/misc_util.h"                // FmtStr::Sprintf (FUN_0041c970, slot 47)
 #include "Common/Audio/sound_arch.h"          // LookupClientSoundArch / PlayClientSoundArch
 #include "Space/player_group.h"          // RetailU32QueueClear / PushBack (slot 120)
 #include "NeuroNet/Chat/chat_init.h"                // ChatSetServerMotd (slot 115), player info (117..119)
@@ -345,7 +345,7 @@ namespace
 
         // FUN_004f4930 (the CEqObj part), then the CSolar tail.
         CSolar::CreateParms parms;
-        EqObjCreateParmsDefaults(parms);
+        parms.SetDefaults();
         parms.nicknameSrc.Clear();
         parms.visitValue = 0;
         reinterpret_cast<IDString&>(parms.parentNicknameID).Clear();
@@ -628,7 +628,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
     if (name2.m_MadLibID != 0)
     {
         wchar_t printed[0x18];
-        FmtStrSprintf(&name2, printed, 0x18);
+        name2.Sprintf(printed, 0x18);
         Reputation::Vibe::SetName(info.m_VibeGroupID, name1, name2, printed);
     }
 }

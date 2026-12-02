@@ -996,13 +996,13 @@ int CContentBase::CreateBarScene(CharacterEncounter const* script, unsigned int 
 
     // greet..offer (1, 0, 2, 3) paired with 0, then decision 1, accept 2, decline 3 --
     // seven inlined copies of FUN_06f01ab0 in retail.
-    AppendBehaviorText(&behavior, script->FindActionText(ENCOUNTER_ACTION_WALKUP), 0);            // FUN_06ed4470
-    AppendBehaviorText(&behavior, script->FindActionText(ENCOUNTER_ACTION_GREET), 0);
-    AppendBehaviorText(&behavior, script->FindActionText(ENCOUNTER_ACTION_ACTION), 0);
-    AppendBehaviorText(&behavior, script->FindActionText(ENCOUNTER_ACTION_OFFER), 0);
-    AppendBehaviorText(&behavior, script->FindActionText(ENCOUNTER_ACTION_DECISION), 1);
-    AppendBehaviorText(&behavior, script->FindActionText(ENCOUNTER_ACTION_ACCEPT), 2);
-    AppendBehaviorText(&behavior, script->FindActionText(ENCOUNTER_ACTION_DECLINE), 3);
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_WALKUP), 0);            // FUN_06ed4470
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_GREET), 0);
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_ACTION), 0);
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_OFFER), 0);
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_DECISION), 1);
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_ACCEPT), 2);
+    behavior.AppendText(script->FindActionText(ENCOUNTER_ACTION_DECLINE), 3);
 
     behavior.startRoomLocationID = script->m_StartRoomLocationID;
     behavior.idArrayCount = 0;
