@@ -46,7 +46,7 @@ struct ButtonScaleEntry
     CWinControl* control; // +0x08
 };
 
-class CButtonMover
+class CButtonMover  // retail: ButtonMover
 {
 public:
     // FUN_0055dec0 -- empty list, inactive; elapsed and duration are left unwritten.
@@ -81,7 +81,7 @@ protected:
     float m_Duration;                        // +0x1c
 };
 
-class CButtonScaler
+class CButtonScaler  // retail: ButtonScaler
 {
 public:
     // FUN_0055e340 -- empty list, inactive.

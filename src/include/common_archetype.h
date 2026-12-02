@@ -55,7 +55,7 @@ static_assert(sizeof(CollisionGroupDesc) == 8, "CollisionGroupDesc sizeof 8");
 // SubObjectID: ID generation and classification for equipment/shields/collision groups.
 namespace SubObjectID
 {
-    class COMMON_API CollGroupIDMaker
+    class COMMON_API CollGroupIDMaker  // retail: CollGroupIdMaker
     {
     public:
         // User-declared so that no implicit move members are generated and exported:
@@ -70,7 +70,7 @@ namespace SubObjectID
         unsigned short m_NextID;  // +0x00
     };
 
-    class COMMON_API EquipIDMaker
+    class COMMON_API EquipIDMaker  // retail: EquipIdMaker
     {
     public:
         // User-declared so that no implicit move members are generated and exported:
@@ -85,7 +85,7 @@ namespace SubObjectID
         unsigned short m_NextID;  // +0x00
     };
 
-    class COMMON_API ShieldIDMaker
+    class COMMON_API ShieldIDMaker  // retail: ShieldIdMaker
     {
     public:
         // User-declared so that no implicit move members are generated and exported:
@@ -128,7 +128,7 @@ struct CacheString
 {
     char const* m_Value;
 
-    COMMON_API void Clear();
+    COMMON_API void Clear();  // retail: clear
 };
 
 static_assert(sizeof(CacheString) == 4, "CacheString is a single pointer");
@@ -142,7 +142,7 @@ static_assert(sizeof(CacheString) == 4, "CacheString is a single pointer");
 // out-of-range arm of every get_hp_type_by_index 0, Commodity 1, the internally mounted
 // family (Power, Engine, Armor, Scanner, Tractor, RepairDroid, RepairKit, ShieldBattery) 2,
 // Munition / Mine 3.
-enum HPAttachmentType
+enum HPAttachmentType  // retail: HpAttachmentType
 {
     HP_TYPE_NONE = 0x00,
     HP_TYPE_COMMODITY = 0x01,
@@ -298,7 +298,7 @@ namespace Archetype
     // ?EnumShips@Archetype@@YAXPAUArchEnumerator@1@@Z -- retail passes a callback object
     // whose slot 0 (thiscall, record argument) is called per record (062f3329). The slot name
     // is not in the binary; Enumerate is the port's.
-    struct CArchEnumeratorArchetype
+    struct CArchEnumeratorArchetype  // retail: ArchEnumerator
     {
         virtual bool Enumerate(CRootArchetype* record) = 0;
     };
@@ -330,7 +330,7 @@ namespace Archetype
     unsigned long CliObjLoad(ICliObj* companion, int loadMode);       // slot 8 +0x20
 
     // sizeof 0x5C. Phy map at +0x48 is VC6 std::map — opaque, not constructed.
-    struct COMMON_API CRootArchetype
+    struct COMMON_API CRootArchetype  // retail: Root
     {
     public:
         explicit CRootArchetype(ICliObj* companion = nullptr);
@@ -348,30 +348,30 @@ namespace Archetype
         CRootArchetype const& operator=(CRootArchetype const& other);
 
         // Slot 1. INI_Reader API is the ported text/BINI reader (common_ini.h).
-        virtual bool Read(INIReader& reader);
+        virtual bool Read(INIReader& reader);  // retail: read
 
         // Slot 2.
-        virtual void Redefine(CRootArchetype const& other);
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
 
         // Slot 3. Mesh via Archetype::Load(m_DAArchetype) → EngineIndex, then PhyArch::LoadSurfaces
         // unless ext is .sph. Increments m_LoadCount (retail +0x3C).
-        virtual bool Load();
+        virtual bool Load();  // retail: load
 
         // Slot 4. Ghidra mislabels Root's thunk as RDLNode; map name is get_class_type.
-        virtual AClassType GetClassType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        bool IsLoaded() const;
-        long GetEngineIndex() const { return m_EngineIndex; }
-        int GetScriptIndex() const { return m_AnimIndex; }
-        unsigned GetID() const { return m_Nickname.m_ID; }
+        bool IsLoaded() const;  // retail: is_loaded
+        long GetEngineIndex() const { return m_EngineIndex; }  // retail: get_engine_index
+        int GetScriptIndex() const { return m_AnimIndex; }  // retail: get_script_index
+        unsigned GetID() const { return m_Nickname.m_ID; }  // retail: get_id
         void AddRef();
         int Release();
         int GetRef() const;
-        PhyArch::Part const* GetPhyPart(unsigned partID) const;
+        PhyArch::Part const* GetPhyPart(unsigned partID) const;  // retail: get_phy_part
         // Listing 0x905d0. IEngine+0x5C(EngineIndex, IEngineInstance*).
         // Pass EngineObject* (stdcall IEngineInstance); nullptr = CNonPhys owned identity.
         // Mesh not loaded → FDUMP, -1.
-        long CreateInstance(IEngineInstance* engineInstance) const;
+        long CreateInstance(IEngineInstance* engineInstance) const;  // retail: create_instance
 
         ICliObj* m_Companion;                 // +0x04
         IDString m_Nickname;                 // +0x08
@@ -401,13 +401,13 @@ namespace Archetype
         // Retail 0x90be0: distinct from load() -- returns false if not yet loaded (does NOT
         // call Load()/the engine mesh loader itself), otherwise (re)loads the .sur surfaces
         // map, skipped for a .sph mesh path.
-        bool InitPhysicalRepresentation();
+        bool InitPhysicalRepresentation();  // retail: init_physical_representation
 
         // Slot 5.
-        virtual void FreeResources();
+        virtual void FreeResources();  // retail: free_resources
         // Retail 0x90c90: walks/frees the +0x48 surfaces map directly (does not touch
         // EngineIndex/AnimIndex/Companion like free_resources() does).
-        void FreePhysicalRepresentation();
+        void FreePhysicalRepresentation();  // retail: free_physical_representation
     };
 
     static_assert(sizeof(CRootArchetype) == 0x5C, "Root sizeof 0x5C");
@@ -600,7 +600,7 @@ namespace Archetype
 
     // sizeof 0x94. fuse stays swallowed (init does not read). docking_sphere is parsed into
     // m_DockingSpheres (see that struct). CollisionGroup parsed.
-    struct COMMON_API CEqObjArchetype : public CRootArchetype
+    struct COMMON_API CEqObjArchetype : public CRootArchetype  // retail: EqObj
     {
     public:
         explicit CEqObjArchetype(ICliObj* companion = nullptr);
@@ -617,20 +617,23 @@ namespace Archetype
         // objects). Returns EqObj const&, as retail's mangled name does.
         CEqObjArchetype const& operator=(CEqObjArchetype const& other);
 
-        virtual bool Read(INIReader& reader);
+        virtual bool Read(INIReader& reader);  // retail: read
         // 0x91c60: a single `JMP Archetype::Root::redefine`.
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
+        // retail: get_group_by_id
         CollisionGroup const* GetGroupByID(unsigned short groupID) const;
+        // retail: get_group_by_name
         CollisionGroup const* GetGroupByName(CacheString const& name) const;
-        bool TraverseGroups(CollisionGroup const*& cursor) const;
-        bool DockTerminalValid(int index) const;
+        bool TraverseGroups(CollisionGroup const*& cursor) const;  // retail: traverse_groups
+        bool DockTerminalValid(int index) const;  // retail: dock_terminal_valid
         // 0x06291f00. Archetype-level (not per-instance) group list: clears
         // OutDescs then appends one CollisionGroupDesc per CollisionGroup in the +0x5C
         // chain, each with Health forced to 1.0f -- the archetype has no damage state, so
         // "undamaged" just means every group at full health. See CEqObj::get_collision_
         // group_description (common_cobject.h) for the per-instance, real-health version.
+        // retail: get_undamaged_collision_group_list
         bool GetUndamagedCollisionGroupList(std::list<CollisionGroupDesc>& outDescs) const;
 
         CollisionGroup* m_CollisionGroups;              // +0x5C linked CollisionGroup*
@@ -688,15 +691,15 @@ namespace Archetype
     static_assert(offsetof(CEqObjArchetype, m_DockingCamera) == 0x81, "EqObj+0x81 docking_camera");
 
     // Thin: extra fields from Solar ctor 0x93380 / read 0x93470. sizeof 0xAC.
-    struct COMMON_API CSolarArchetype : public CEqObjArchetype
+    struct COMMON_API CSolarArchetype : public CEqObjArchetype  // retail: Solar
     {
     public:
         explicit CSolarArchetype(ICliObj* companion = nullptr);
         virtual ~CSolarArchetype();
 
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
 
         bool m_Destructible;       // +0x94
@@ -728,6 +731,7 @@ namespace Archetype
     // HasVoiceInfo/GetMsgIdPrefix/read_comm_ini_data). Ship::read reaches msg_id_prefix through the
     // CommReferrable subobject's slot 2 (.text:062f2531), and Server.dll
     // pub::TranslateShipToMsgIdPrefix calls its slot 1 at +0x94 (.text:06d5e0e8).
+    // retail: Ship
     struct COMMON_API CShipArchetype : public CEqObjArchetype, public CCommReferrable
     {
     public:
@@ -737,15 +741,16 @@ namespace Archetype
         // .rdata:063a08ac, ?MAX_EXHAUST_NOZZLES@Ship@Archetype@@2HB = 9.
         static int const MAX_EXHAUST_NOZZLES;
 
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
 
         // 0x929a0 ?get_legal_hps@Ship@Archetype@@QBEPBV?$vector@UCacheString@@V?$allocator@UCacheString@@@std@@@std@@W4HpAttachmentType@@@Z
         // (.text:062f29a0): linear scan of the hp_type table for Type, null when the hull declares
         // no hardpoint of that class. Server.dll imports it (IAT .rdata:06d64954) for the
         // "equipment exceeds ship specs" cheat check and for .text:06d5fa41.
+        // retail: get_legal_hps
         std::vector<CacheString> const* GetLegalHps(HPAttachmentType type) const;
 
         CacheString m_BayDoorAnim;                // +0xDC
@@ -785,7 +790,7 @@ namespace Archetype
     static_assert(offsetof(CShipArchetype, m_MaxBankAngle) == 0x12C, "Ship+0x12C max_bank_angle");
 
     // Thin: Root + equipment scalars. sizeof 0x70. Leaf classes for alloc_equip switch.
-    struct COMMON_API CEquipmentArchetype : public CRootArchetype
+    struct COMMON_API CEquipmentArchetype : public CRootArchetype  // retail: Equipment
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -794,18 +799,18 @@ namespace Archetype
 
         explicit CEquipmentArchetype(ICliObj* companion = nullptr);
 
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
         // Base default 0 (unnamed HpAttachmentType value). Overridden by many leaves.
-        virtual HPAttachmentType GetHPType() const;
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         // Slots 7-9 of retail's Equipment vftable (.rdata:0639988c..06399894).
         // Slot 7 (+0x1c). Base 0x1260 (ICF body `MOV EAX,ECX; RET`): the item is its own loot.
-        virtual CEquipmentArchetype* GetLootAppearance();
+        virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
         // Slot 8 (+0x20). Base 0xc5390 (ICF body `XOR EAX,EAX; RET`): no cargo pod.
-        virtual CCargoPodArchetype* GetPodAppearance();
+        virtual CCargoPodArchetype* GetPodAppearance();  // retail: get_pod_appearance
         // Slot 9 (+0x24). Base 0x3ba00 (ICF body `XOR AL,AL; RET`); AttachedEquipment says true.
-        virtual bool IsAttached() const;
+        virtual bool IsAttached() const;  // retail: is_attached
 
         float m_Volume;                 // +0x5C
         bool m_UseCount;               // +0x60 default true
@@ -823,7 +828,7 @@ namespace Archetype
 
     // sizeof 0x70 same as Equipment. listing ctor 0x94460 / LoadEquipment 0x97c50:
     // Equipment::Equipment then LootCrate vtable; get_class_type 8. No read/load override.
-    struct COMMON_API CLootCrateArchetype : public CEquipmentArchetype
+    struct COMMON_API CLootCrateArchetype : public CEquipmentArchetype  // retail: LootCrate
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -831,20 +836,21 @@ namespace Archetype
         CLootCrateArchetype& operator=(CLootCrateArchetype const&) = default;
 
         explicit CLootCrateArchetype(ICliObj* companion = nullptr);
-        virtual AClassType GetClassType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
     static_assert(sizeof(CLootCrateArchetype) == 0x70, "CLootCrateArchetype sizeof 0x70");
 
     // sizeof 0x88. LoadEquipment operator_new / ctor 0x95310. listing AttachedEquipment::read 0x953b0.
+    // retail: AttachedEquipment
     struct COMMON_API CAttachedEquipmentArchetype : public CEquipmentArchetype
     {
     public:
         explicit CAttachedEquipmentArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual bool IsAttached() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual bool IsAttached() const;  // retail: is_attached
 
         // Retail Archetype::AttachedEquipment::operator=, one of the "inherit=" shape-copy
         // family driven by Equipment::InheritFrom (FUN_062f3ea0's dispatch).
@@ -865,13 +871,13 @@ namespace Archetype
     static_assert(offsetof(CAttachedEquipmentArchetype, m_Toughness) == 0x84, "CAttachedEquipmentArchetype+0x84 toughness");
 
     // sizeof 0xa0. ctor 0x96010. Parent of Gun / MineDropper / CMDropper. listing read 0x960f0.
-    struct COMMON_API CLauncherArchetype : public CAttachedEquipmentArchetype
+    struct COMMON_API CLauncherArchetype : public CAttachedEquipmentArchetype  // retail: Launcher
     {
     public:
         explicit CLauncherArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
         // Retail Archetype::Launcher::operator=, part of the "inherit=" shape-copy family;
         // see Equipment::InheritFrom.
@@ -892,7 +898,7 @@ namespace Archetype
     static_assert(offsetof(CLauncherArchetype, m_UseAnimation) == 0x9c, "Launcher+0x9c use_animation");
 
     // sizeof 0x80. CEPower reads Capacity @ +0x70 / m_ThrustCapacity @ +0x78.
-    struct COMMON_API CPowerArchetype : public CEquipmentArchetype
+    struct COMMON_API CPowerArchetype : public CEquipmentArchetype  // retail: Power
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -900,10 +906,10 @@ namespace Archetype
         CPowerArchetype& operator=(CPowerArchetype const&) = default;
 
         explicit CPowerArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float m_Capacity;            // +0x70
         float m_ChargeRate;          // +0x74
@@ -915,7 +921,7 @@ namespace Archetype
     static_assert(offsetof(CPowerArchetype, m_Capacity) == 0x70, "Power+0x70 capacity");
     static_assert(offsetof(CPowerArchetype, m_ThrustCapacity) == 0x78, "Power+0x78 thrust_capacity");
 
-    struct COMMON_API CEngineArchetype : public CEquipmentArchetype
+    struct COMMON_API CEngineArchetype : public CEquipmentArchetype  // retail: Engine
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -923,10 +929,10 @@ namespace Archetype
         CEngineArchetype& operator=(CEngineArchetype const&) = default;
 
         explicit CEngineArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         // INI keys from Engine::read (0x062950b0).
         float m_ThrustMultiplier;           // +0x70  max_force; GetThrust multiplies by this
@@ -948,14 +954,14 @@ namespace Archetype
     static_assert(offsetof(CEngineArchetype, m_Indestructible) == 0x84, "Engine+0x84 indestructible");
     static_assert(offsetof(CEngineArchetype, m_ReverseFraction) == 0x88, "Engine+0x88 reverse_fraction");
 
-    struct COMMON_API CArmorArchetype : public CEquipmentArchetype
+    struct COMMON_API CArmorArchetype : public CEquipmentArchetype  // retail: Armor
     {
     public:
         explicit CArmorArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         // Retail Archetype::Armor::operator=, part of the
         // "inherit=" shape-copy family -- reused verbatim for RepairDroid/RepairKit/
@@ -968,7 +974,7 @@ namespace Archetype
     static_assert(sizeof(CArmorArchetype) == 0x74, "Armor sizeof 0x74");
     static_assert(offsetof(CArmorArchetype, m_HitPtsScale) == 0x70, "Armor+0x70 hit_pts_scale");
 
-    struct COMMON_API CShieldArchetype : public CAttachedEquipmentArchetype
+    struct COMMON_API CShieldArchetype : public CAttachedEquipmentArchetype  // retail: Shield
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -976,11 +982,12 @@ namespace Archetype
         CShieldArchetype& operator=(CShieldArchetype const&) = default;
 
         explicit CShieldArchetype(ICliObj* companion = nullptr);
-        virtual AClassType GetClassType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
     static_assert(sizeof(CShieldArchetype) == 0x88, "Shield sizeof 0x88");
 
+    // retail: ShieldGenerator
     struct COMMON_API CShieldGeneratorArchetype : public CAttachedEquipmentArchetype
     {
     public:
@@ -992,13 +999,13 @@ namespace Archetype
         // the hp_shield_type array (capacity kept when it suffices).
         CShieldGeneratorArchetype& operator=(CShieldGeneratorArchetype const& other);
         virtual ~CShieldGeneratorArchetype();
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        int GetNumberOfHPTypes() const;
-        HPAttachmentType GetHPTypeByIndex(int index) const;
+        int GetNumberOfHPTypes() const;  // retail: get_number_of_hp_types
+        HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
 
         unsigned m_HPType;              // +0x88  hp_type (single), default 5 = HP_TYPE_SHIELD_GENERATOR
         IDString m_ShieldType;         // +0x8c  shield_type
@@ -1032,7 +1039,7 @@ namespace Archetype
     static_assert(offsetof(CShieldGeneratorArchetype, m_HPShieldTypesCap) == 0xb4,
                   "CShieldGeneratorArchetype+0xb4 hp_shield_type array cap");
 
-    struct COMMON_API CThrusterArchetype : public CAttachedEquipmentArchetype
+    struct COMMON_API CThrusterArchetype : public CAttachedEquipmentArchetype  // retail: Thruster
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1040,10 +1047,10 @@ namespace Archetype
         CThrusterArchetype& operator=(CThrusterArchetype const&) = default;
 
         explicit CThrusterArchetype(ICliObj* companion = nullptr);
-        virtual AClassType GetClassType() const;
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual HPAttachmentType GetHPType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float m_PowerUsage; // +0x88
         float m_MaxThrust;  // +0x8C
@@ -1053,7 +1060,7 @@ namespace Archetype
     static_assert(offsetof(CThrusterArchetype, m_PowerUsage) == 0x88, "Thruster+0x88 power");
     static_assert(offsetof(CThrusterArchetype, m_MaxThrust) == 0x8C, "Thruster+0x8C thrust");
 
-    struct COMMON_API CGunArchetype : public CLauncherArchetype
+    struct COMMON_API CGunArchetype : public CLauncherArchetype  // retail: Gun
     {
     public:
         explicit CGunArchetype(ICliObj* companion = nullptr);
@@ -1064,14 +1071,14 @@ namespace Archetype
         // hp_gun_type array (capacity kept when it suffices), then +0xcc / +0xd0.
         CGunArchetype& operator=(CGunArchetype const& other);
         ~CGunArchetype();
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
-        virtual HPAttachmentType GetHPType() const;
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        float GetMunitionRange() const;
-        int GetNumberOfHPTypes() const;
+        float GetMunitionRange() const;  // retail: get_munition_range
+        int GetNumberOfHPTypes() const;  // retail: get_number_of_hp_types
 
         float m_DispersionAngle;            // +0xa0  degrees * 0.01745329
         float m_TurnRate;                   // +0xa4  ctor 15 deg in rad
@@ -1095,7 +1102,7 @@ namespace Archetype
         unsigned char m_PadCD[3];
         mutable float m_CachedMunitionRange;      // +0xd0  get_munition_range() cached result
 
-        HPAttachmentType GetHPTypeByIndex(int index) const;
+        HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
     };
 
     static_assert(sizeof(CGunArchetype) == 0xd4, "Gun sizeof 0xd4");
@@ -1108,7 +1115,7 @@ namespace Archetype
     static_assert(offsetof(CGunArchetype, m_RangeCached) == 0xcc, "Gun+0xcc range cached flag");
     static_assert(offsetof(CGunArchetype, m_CachedMunitionRange) == 0xd0, "Gun+0xd0 cached munition range");
 
-    struct COMMON_API CMineDropperArchetype : public CLauncherArchetype
+    struct COMMON_API CMineDropperArchetype : public CLauncherArchetype  // retail: MineDropper
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1116,12 +1123,13 @@ namespace Archetype
         CMineDropperArchetype& operator=(CMineDropperArchetype const&) = default;
 
         explicit CMineDropperArchetype(ICliObj* companion = nullptr);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
     };
 
     static_assert(sizeof(CMineDropperArchetype) == 0xa0, "CMineDropperArchetype sizeof 0xa0");
 
+    // retail: CounterMeasureDropper
     struct COMMON_API CCounterMeasureDropperArchetype : public CLauncherArchetype
     {
     public:
@@ -1130,10 +1138,10 @@ namespace Archetype
         CCounterMeasureDropperArchetype& operator=(CCounterMeasureDropperArchetype const&) = default;
 
         explicit CCounterMeasureDropperArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float m_AIRangeSq;   // +0xa0  ai_range, squared on read; default 0
     };
@@ -1142,7 +1150,7 @@ namespace Archetype
     static_assert(offsetof(CCounterMeasureDropperArchetype, m_AIRangeSq) == 0xa0,
                   "CCounterMeasureDropperArchetype+0xa0 ai_range^2");
 
-    struct COMMON_API CScannerArchetype : public CEquipmentArchetype
+    struct COMMON_API CScannerArchetype : public CEquipmentArchetype  // retail: Scanner
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1150,10 +1158,10 @@ namespace Archetype
         CScannerArchetype& operator=(CScannerArchetype const&) = default;
 
         explicit CScannerArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float m_PowerThreshold;         // +0x70  power_usage, cargo scan power check
         float m_RadarRange;             // +0x74  range, GetRadarRange scan range multiplier
@@ -1162,7 +1170,7 @@ namespace Archetype
 
     static_assert(sizeof(CScannerArchetype) == 0x7c, "Scanner sizeof 0x7c");
 
-    struct COMMON_API CLightArchetype : public CEquipmentArchetype
+    struct COMMON_API CLightArchetype : public CEquipmentArchetype  // retail: Light
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1170,8 +1178,8 @@ namespace Archetype
         CLightArchetype& operator=(CLightArchetype const&) = default;
 
         explicit CLightArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
         bool m_AlwaysOn;       // +0x70  always_on, default true
         bool m_DockingLight;   // +0x71  docking_light, default false
@@ -1182,7 +1190,7 @@ namespace Archetype
     static_assert(offsetof(CLightArchetype, m_AlwaysOn) == 0x70, "Light+0x70 always_on");
     static_assert(offsetof(CLightArchetype, m_DockingLight) == 0x71, "Light+0x71 docking_light");
 
-    struct COMMON_API CTractorArchetype : public CEquipmentArchetype
+    struct COMMON_API CTractorArchetype : public CEquipmentArchetype  // retail: Tractor
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1190,10 +1198,10 @@ namespace Archetype
         CTractorArchetype& operator=(CTractorArchetype const&) = default;
 
         explicit CTractorArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float m_MaxLength;   // +0x70  max_length, default 0
         float m_ReachSpeed;  // +0x74  reach_speed, default 100.0
@@ -1203,7 +1211,7 @@ namespace Archetype
     static_assert(offsetof(CTractorArchetype, m_MaxLength) == 0x70, "Tractor+0x70 max_length");
     static_assert(offsetof(CTractorArchetype, m_ReachSpeed) == 0x74, "Tractor+0x74 reach_speed");
 
-    struct COMMON_API CCargoPodArchetype : public CAttachedEquipmentArchetype
+    struct COMMON_API CCargoPodArchetype : public CAttachedEquipmentArchetype  // retail: CargoPod
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1211,17 +1219,18 @@ namespace Archetype
         CCargoPodArchetype& operator=(CCargoPodArchetype const&) = default;
 
         explicit CCargoPodArchetype(ICliObj* companion = nullptr);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
     };
 
     static_assert(sizeof(CCargoPodArchetype) == 0x88, "CargoPod sizeof 0x88");
 
+    // retail: AttachedFXEquip
     struct COMMON_API CAttachedFXEquipArchetype : public CEquipmentArchetype
     {
     public:
         explicit CAttachedFXEquipArchetype(ICliObj* companion = nullptr);
-        virtual AClassType GetClassType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
         // Retail Archetype::AttachedFXEquip::operator=, part of the "inherit=" shape-copy
         // family -- reused verbatim for LootCrate too (same bare-Equipment shape); see
@@ -1231,6 +1240,7 @@ namespace Archetype
 
     static_assert(sizeof(CAttachedFXEquipArchetype) == 0x70, "CAttachedFXEquipArchetype sizeof 0x70");
 
+    // retail: InternalFXEquip
     struct COMMON_API CInternalFXEquipArchetype : public CEquipmentArchetype
     {
     public:
@@ -1239,9 +1249,9 @@ namespace Archetype
         CInternalFXEquipArchetype& operator=(CInternalFXEquipArchetype const&) = default;
 
         explicit CInternalFXEquipArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
         CacheString m_UseAnimation;   // +0x70  use_animation
     };
@@ -1249,7 +1259,7 @@ namespace Archetype
     static_assert(sizeof(CInternalFXEquipArchetype) == 0x74, "CInternalFXEquipArchetype sizeof 0x74");
     static_assert(offsetof(CInternalFXEquipArchetype, m_UseAnimation) == 0x70, "CInternalFXEquipArchetype+0x70 use_animation");
 
-    struct COMMON_API CRepairDroidArchetype : public CEquipmentArchetype
+    struct COMMON_API CRepairDroidArchetype : public CEquipmentArchetype  // retail: RepairDroid
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1257,10 +1267,10 @@ namespace Archetype
         CRepairDroidArchetype& operator=(CRepairDroidArchetype const&) = default;
 
         explicit CRepairDroidArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         float m_RepairRate;   // +0x70  repair_rate, default 0
     };
@@ -1268,13 +1278,14 @@ namespace Archetype
     static_assert(sizeof(CRepairDroidArchetype) == 0x74, "RepairDroid sizeof 0x74");
     static_assert(offsetof(CRepairDroidArchetype, m_RepairRate) == 0x70, "RepairDroid+0x70 repair_rate");
 
+    // retail: CloakingDevice
     struct COMMON_API CCloakingDeviceArchetype : public CAttachedEquipmentArchetype
     {
     public:
         explicit CCloakingDeviceArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
         // Retail Archetype::CloakingDevice::operator=, part of the "inherit=" shape-copy
         // family; see Equipment::InheritFrom.
@@ -1292,7 +1303,7 @@ namespace Archetype
     static_assert(offsetof(CCloakingDeviceArchetype, m_CloakOutFX) == 0x98, "CCloakingDeviceArchetype+0x98 cloakout_fx");
 
     // sizeof 0x7c. listing read 0x94550. get_class_type 0xa.
-    struct COMMON_API CCommodityArchetype : public CEquipmentArchetype
+    struct COMMON_API CCommodityArchetype : public CEquipmentArchetype  // retail: Commodity
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1300,16 +1311,16 @@ namespace Archetype
         CCommodityArchetype& operator=(CCommodityArchetype const&) = default;
 
         explicit CCommodityArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
-        float GetDecayPerSecond() const;
+        float GetDecayPerSecond() const;  // retail: get_decay_per_second
         // Slot 7, 0x94720: m_LootAppearance (+0x74), or this when there is none.
-        virtual CEquipmentArchetype* GetLootAppearance();
+        virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
         // Slot 8, 0x94730: m_PodAppearance (+0x78) as stored.
-        virtual CCargoPodArchetype* GetPodAppearance();
+        virtual CCargoPodArchetype* GetPodAppearance();  // retail: get_pod_appearance
 
         float m_DecayPerSecond;             // +0x70
         CEquipmentArchetype* m_LootAppearance;        // +0x74  GetEquipmentByName; miss → 0
@@ -1322,7 +1333,7 @@ namespace Archetype
     static_assert(offsetof(CCommodityArchetype, m_PodAppearance) == 0x78, "Commodity+0x78 pod_appearance");
 
     // sizeof 0x74. listing read 0x94d60 shared with ShieldBattery.
-    struct COMMON_API CRepairKitArchetype : public CEquipmentArchetype
+    struct COMMON_API CRepairKitArchetype : public CEquipmentArchetype  // retail: RepairKit
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1330,12 +1341,12 @@ namespace Archetype
         CRepairKitArchetype& operator=(CRepairKitArchetype const&) = default;
 
         explicit CRepairKitArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         // Slot 7, 0x94e30 (one body for RepairKit and ShieldBattery): m_LootAppearance (+0x70),
         // or this when there is none.
-        virtual CEquipmentArchetype* GetLootAppearance();
+        virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         CEquipmentArchetype* m_LootAppearance;        // +0x70
     };
@@ -1343,7 +1354,7 @@ namespace Archetype
     static_assert(sizeof(CRepairKitArchetype) == 0x74, "RepairKit sizeof 0x74");
     static_assert(offsetof(CRepairKitArchetype, m_LootAppearance) == 0x70, "RepairKit+0x70 loot_appearance");
 
-    struct COMMON_API CShieldBatteryArchetype : public CEquipmentArchetype
+    struct COMMON_API CShieldBatteryArchetype : public CEquipmentArchetype  // retail: ShieldBattery
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1351,12 +1362,12 @@ namespace Archetype
         CShieldBatteryArchetype& operator=(CShieldBatteryArchetype const&) = default;
 
         explicit CShieldBatteryArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
         // Slot 7, 0x94e30 (one body for RepairKit and ShieldBattery): m_LootAppearance (+0x70),
         // or this when there is none.
-        virtual CEquipmentArchetype* GetLootAppearance();
+        virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         CEquipmentArchetype* m_LootAppearance;        // +0x70
     };
@@ -1366,6 +1377,7 @@ namespace Archetype
                   "ShieldBattery+0x70 loot_appearance");
 
     // sizeof 0x70 same as Equipment; get_class_type 0x1d.
+    // retail: TradeLaneEquip
     struct COMMON_API CTradeLaneEquipArchetype : public CEquipmentArchetype
     {
     public:
@@ -1374,21 +1386,21 @@ namespace Archetype
         CTradeLaneEquipArchetype& operator=(CTradeLaneEquipArchetype const&) = default;
 
         explicit CTradeLaneEquipArchetype(ICliObj* companion = nullptr);
-        virtual AClassType GetClassType() const;
+        virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
     static_assert(sizeof(CTradeLaneEquipArchetype) == 0x70, "CTradeLaneEquipArchetype sizeof 0x70");
 
     // sizeof 0x80. Base of Munition / Mine / CounterMeasure. listing read 0x96de0.
-    struct COMMON_API CProjectileArchetype : public CEquipmentArchetype
+    struct COMMON_API CProjectileArchetype : public CEquipmentArchetype  // retail: Projectile
     {
     public:
         explicit CProjectileArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
         // Slot 7, 0x96f90: m_LootAppearance (+0x7c), or this when there is none.
-        virtual CEquipmentArchetype* GetLootAppearance();
+        virtual CEquipmentArchetype* GetLootAppearance();  // retail: get_loot_appearance
 
         // Retail Archetype::Projectile::operator=. Not used by FUN_062f3ea0's dispatch
         // (Munition/Mine/CounterMeasure::operator= each inline it), but a real retail symbol.
@@ -1408,15 +1420,15 @@ namespace Archetype
     static_assert(offsetof(CProjectileArchetype, m_LootAppearance) == 0x7c, "Projectile+0x7c loot_appearance");
 
     // sizeof 0xb0. listing read 0x97090. load 0x97450 (empty DA_archetype → BEAM_ARCH).
-    struct COMMON_API CMunitionArchetype : public CProjectileArchetype
+    struct COMMON_API CMunitionArchetype : public CProjectileArchetype  // retail: Munition
     {
     public:
         explicit CMunitionArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual bool Load();
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual bool Load();  // retail: load
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         // BEAM_ARCH_INDEX (protected, below; export ordinal 1223, .data 0x063ecd20, initially
         // -1) is the lazily-filled, non-const cache of the "BEAM_ARCH" compound archetype
@@ -1432,7 +1444,7 @@ namespace Archetype
             SEEKER_LOCK = 2,
         };
 
-        bool IsGuided() const { return m_Seeker != SEEKER_NONE; }
+        bool IsGuided() const { return m_Seeker != SEEKER_NONE; }  // retail: is_guided
 
         // Retail Archetype::Munition::operator=, part of the "inherit=" shape-copy family;
         // see Equipment::InheritFrom.
@@ -1455,8 +1467,8 @@ namespace Archetype
     protected:
         // Protected in retail: ?free_resources@Munition@Archetype@@MAEXXZ (MAE) and
         // ?BEAM_ARCH_INDEX@Munition@Archetype@@1JA (1 = protected static).
-        virtual void FreeResources();
-        static long s_BeamArchIndex;
+        virtual void FreeResources();  // retail: free_resources
+        static long s_BeamArchIndex;  // retail: BEAM_ARCH_INDEX
 
         // ShieldGenerator::get_hp_type_by_index (062f5e40) reads its default table
         // DAT_063ecc98[0..0x22]; entry 0x22 is one past the 34-dword table and lands on
@@ -1469,14 +1481,14 @@ namespace Archetype
     static_assert(offsetof(CMunitionArchetype, m_Seeker) == 0x90, "Munition+0x90 seeker");
     static_assert(offsetof(CMunitionArchetype, m_HPType) == 0xa8, "Munition+0xa8 hp_type");
 
-    struct COMMON_API CMineArchetype : public CProjectileArchetype
+    struct COMMON_API CMineArchetype : public CProjectileArchetype  // retail: Mine
     {
     public:
         explicit CMineArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         // Retail Archetype::Mine::operator=, part of the "inherit=" shape-copy family; see
         // Equipment::InheritFrom.
@@ -1493,14 +1505,15 @@ namespace Archetype
     static_assert(offsetof(CMineArchetype, m_LinearDrag) == 0x80, "Mine+0x80 linear_drag");
     static_assert(offsetof(CMineArchetype, m_TopSpeed) == 0x90, "Mine+0x90 top_speed");
 
+    // retail: CounterMeasure
     struct COMMON_API CCounterMeasureArchetype : public CProjectileArchetype
     {
     public:
         explicit CCounterMeasureArchetype(ICliObj* companion = nullptr);
-        virtual bool Read(INIReader& reader);
-        virtual void Redefine(CRootArchetype const& other);
-        virtual AClassType GetClassType() const;
-        virtual HPAttachmentType GetHPType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual void Redefine(CRootArchetype const& other);  // retail: redefine
+        virtual AClassType GetClassType() const;  // retail: get_class_type
+        virtual HPAttachmentType GetHPType() const;  // retail: get_hp_type
 
         // Retail Archetype::CounterMeasure::operator=, part of the "inherit=" shape-copy
         // family; see Equipment::InheritFrom.
@@ -1517,7 +1530,7 @@ namespace Archetype
                   "CounterMeasure+0x88 diversion_pctg");
 
     // Root + 3 floats. listing LoadAsteroids operator_new(0x68). Not Equipment.
-    struct COMMON_API CAsteroidArchetype : public CRootArchetype
+    struct COMMON_API CAsteroidArchetype : public CRootArchetype  // retail: Asteroid
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1526,13 +1539,13 @@ namespace Archetype
 
         explicit CAsteroidArchetype(ICliObj* companion = nullptr);
 
-        virtual bool Read(INIReader& reader);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual AClassType GetClassType() const;  // retail: get_class_type
 
 
-        float GetDetectRadius() const { return m_DetectRadius; }
-        float GetRechargeTime() const { return m_RechargeTime; }
-        float GetOffsetDist() const { return m_ExplosionOffset; }
+        float GetDetectRadius() const { return m_DetectRadius; }  // retail: get_detect_radius
+        float GetRechargeTime() const { return m_RechargeTime; }  // retail: get_recharge_time
+        float GetOffsetDist() const { return m_ExplosionOffset; }  // retail: get_offset_dist
 
         float m_DetectRadius;       // +0x5C default 25
         float m_ExplosionOffset;    // +0x60 default 0
@@ -1545,7 +1558,7 @@ namespace Archetype
     static_assert(offsetof(CAsteroidArchetype, m_RechargeTime) == 0x64, "Asteroid+0x64 recharge_time");
 
     // Root only. ctor 0x9a090 sets m_ObjectType 0x40000000. sizeof 0x5C.
-    struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype
+    struct COMMON_API CDynamicAsteroidArchetype : public CRootArchetype  // retail: DynamicAsteroid
     {
     public:
         // User-declared so that no implicit move assignment is generated and exported (VC6
@@ -1554,8 +1567,8 @@ namespace Archetype
 
         explicit CDynamicAsteroidArchetype(ICliObj* companion = nullptr);
         // 0x9a0b0: `return Root::read(Reader) != false`.
-        virtual bool Read(INIReader& reader);
-        virtual AClassType GetClassType() const;
+        virtual bool Read(INIReader& reader);  // retail: read
+        virtual AClassType GetClassType() const;  // retail: get_class_type
     };
 
     static_assert(sizeof(CDynamicAsteroidArchetype) == 0x5C, "DynamicAsteroid sizeof 0x5C");
@@ -1601,7 +1614,7 @@ namespace Archetype
         // User-declared so that no implicit move members are generated and exported: VC6 had
         // none, and retail exports exactly the memberwise copy ctor, dtor and this.
         Explosion& operator=(Explosion const&) = default;
-        void Reset();
+        void Reset();  // retail: reset
 
         // Process values, from the "process" key's tokens (Explosion::read).
         enum : unsigned
@@ -1610,7 +1623,7 @@ namespace Archetype
             PROCESS_DISAPPEAR = 1,
             PROCESS_NONE = 2,
         };
-        bool Read(INIReader& reader);
+        bool Read(INIReader& reader);  // retail: read
 
         IDString m_Nickname;                          // +0x00
         float m_Radius;                                // +0x04
@@ -1824,8 +1837,8 @@ namespace Archetype
     COMMON_API void __cdecl EnumDynamicAsteroids(CArchEnumeratorArchetype* enumerator);
 
     // ID allocation helpers.
-    COMMON_API unsigned __cdecl GetID(AClassType classType, unsigned index);
-    COMMON_API unsigned __cdecl GetIDCount(AClassType classType);
+    COMMON_API unsigned __cdecl GetID(AClassType classType, unsigned index);  // retail: GetId
+    COMMON_API unsigned __cdecl GetIDCount(AClassType classType);  // retail: GetIdCount
 
     // Max hit points for an archetype by large ID. Retail (0x99570) checks only
     // Ship, then Solar, then Equipment (in that order) via ArchDB::Get (FDUMP on
@@ -1835,7 +1848,9 @@ namespace Archetype
 
     // Mesh bind — Common.dll listing 0x8fd80 (IFileSystem*) / 0x8fe40 (path).
     // CRC hit → IEngine+0x44; miss → open FS + IEngine+0x30. PhyArch surfaces not here.
+    // retail: Load
     COMMON_API bool __cdecl LoadMesh(char const* path, long* engineIndex, int* animIndex);
+    // retail: Load
     COMMON_API bool __cdecl LoadMesh(IFileSystem* filesys, long* engineIndex, int* animIndex);
 
     // Table loaders (common_archetypeloader.cpp). int = ArchDB insert delta (0 = open fail /

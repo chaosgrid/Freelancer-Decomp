@@ -17,10 +17,10 @@
 
 namespace Timing
 {
-    COMMON_API void __cdecl Init();
-    COMMON_API long long __cdecl ReadTicks();
-    COMMON_API double __cdecl Seconds(const long long& ticks);
-    COMMON_API double __cdecl Read();
+    COMMON_API void __cdecl Init();  // retail: init
+    COMMON_API long long __cdecl ReadTicks();  // retail: read_ticks
+    COMMON_API double __cdecl Seconds(const long long& ticks);  // retail: seconds
+    COMMON_API double __cdecl Read();  // retail: read
     COMMON_API void __cdecl UpdateGlobalTime(double dt);
     COMMON_API double __cdecl GetGlobalTime();
 
@@ -41,12 +41,12 @@ namespace Timing
 
         Delta();
 
-        void Init();
-        void Start();
-        void Stop();
+        void Init();  // retail: init
+        void Start();  // retail: start
+        void Stop();  // retail: stop
         void swap();
-        double CalcDt();
-        double ReadDt();
+        double CalcDt();  // retail: calc_dt
+        double ReadDt();  // retail: read_dt
 
         double m_Dt;                      // +0x00  last calc_dt / read_dt
         long long m_StartTicks;           // +0x08  QPC start

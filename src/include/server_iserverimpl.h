@@ -178,4 +178,4 @@ private:
 #pragma warning(pop)
 
 // Server.dll's data export `Server` (undecorated, hence extern "C" and no G prefix).
-extern "C" SERVER_API IServerImpl g_Server;
+extern "C" SERVER_API IServerImpl g_Server;  // retail: Server

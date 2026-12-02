@@ -42,7 +42,7 @@ enum DrasticEvadeMode
     DRASTIC_EVADE_REVERSE = 1,   // full reverse throttle for Duration seconds
 };
 
-class CDrasticEvadeBehavior : public CBehavior
+class CDrasticEvadeBehavior : public CBehavior  // retail: DrasticEvadeBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (18, "DrasticEvade"), pushed by the factory out of

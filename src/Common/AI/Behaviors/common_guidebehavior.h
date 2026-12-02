@@ -28,7 +28,7 @@
 // LootBehavior).
 // ============================================================================
 
-class CGuideBehavior : public CBehavior
+class CGuideBehavior : public CBehavior  // retail: GuideBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (14, "Guide"), pushed by the factory out of

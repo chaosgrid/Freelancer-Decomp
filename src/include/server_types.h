@@ -45,7 +45,7 @@ static_assert(sizeof(RetailVector<unsigned int>) == 0x10, "FRetailVector: VC6 ve
 // rpclocal's IServerImpl::Startup (0x06d8f1e0), which strncpy's the first 0x104 bytes.
 // ---------------------------------------------------------------------------
 #pragma pack(push, 1)
-struct StartupInfo {
+struct StartupInfo {  // retail: SStartupInfo
     // +0x000: path of the module that owns GetClientInterface (the caller's own
     //         module; rpclocal overwrites this with its own path before forwarding).
     char modulePath[0x104];
@@ -80,7 +80,7 @@ static_assert(sizeof(StartupInfo) == 0x214, "SStartupInfo size mismatch");
 // SLoginInfo — passed to IServer::Login and PlayerDB::login; 0xC8 bytes. The flag at +0xC0
 // is checked in load_user_data before create_account.
 #pragma pack(push, 1)
-struct LoginInfo {
+struct LoginInfo {  // retail: SLoginInfo
     // rpclocal's IServerImpl::Login (0x06d8cc70) copies a wide string from +0x00 and one
     // from +0xA0, then reads +0xC0; the receiver caps them at 0x28 and 0x10 characters.
     wchar_t accountName[40];    // +0x00: account/character name (wide), 0x50 bytes
@@ -112,7 +112,7 @@ static_assert(sizeof(LoginInfo) == 0xC8, "SLoginInfo size mismatch");
 // members everywhere: the ctor sets ObjectId 0, TargetPos to FLT_MAX x3 and an empty
 // vector; copy is a deep element copy; the dtor frees the vector -- what the implicit
 // members do.
-struct FireWeaponInfo {
+struct FireWeaponInfo {  // retail: XFireWeaponInfo
     FireWeaponInfo()
         : objectID(0)
     {
@@ -125,7 +125,7 @@ struct FireWeaponInfo {
 };
 
 // XActivateEquip — 8 bytes. Slot 1.
-struct ActivateEquipInfo {
+struct ActivateEquipInfo {  // retail: XActivateEquip
     unsigned int objectID;   // +0x00
     unsigned short equipID;  // +0x04
     bool activate;          // +0x06
@@ -134,7 +134,7 @@ struct ActivateEquipInfo {
 static_assert(sizeof(ActivateEquipInfo) == 0x8, "ActivateEquipInfo sizeof 0x8");
 
 // XActivateCruise — 8 bytes. Slot 2.
-struct ActivateCruiseInfo {
+struct ActivateCruiseInfo {  // retail: XActivateCruise
     unsigned int objectID;      // +0x00
     bool activate;             // +0x04
     unsigned char disruptCruise; // +0x05  2nd arg of IObjAffect::slot_50 (ToggleCruise)
@@ -143,7 +143,7 @@ struct ActivateCruiseInfo {
 static_assert(sizeof(ActivateCruiseInfo) == 0x8, "ActivateCruiseInfo sizeof 0x8");
 
 // XActivateThrusters — 8 bytes. Slot 3.
-struct ActivateThrustersInfo {
+struct ActivateThrustersInfo {  // retail: XActivateThrusters
     unsigned int objectID;      // +0x00
     bool activate;             // +0x04
     unsigned char Pad_0x05[3];  // +0x05
@@ -151,7 +151,7 @@ struct ActivateThrustersInfo {
 static_assert(sizeof(ActivateThrustersInfo) == 0x8, "ActivateThrustersInfo sizeof 0x8");
 
 // XSetTarget — 0x10 bytes. Slot 4.
-struct SetTargetInfo {
+struct SetTargetInfo {  // retail: XSetTarget
     unsigned int objectID;          // +0x00
     unsigned short subObjID;        // +0x04  compared against the SUBOBJ_ID_NONE export
     unsigned short Pad_0x06;        // +0x06
@@ -163,7 +163,7 @@ static_assert(sizeof(SetTargetInfo) == 0x10, "SetTargetInfo sizeof 0x10");
 
 // XTractorObjects — IServer slot 5. Retail's VC6 vector at +0x08 owns its ids; the port
 // uses a modern std::vector.
-struct TractorObjectsInfo {
+struct TractorObjectsInfo {  // retail: XTractorObjects
     unsigned int objectID;                  // +0x00
     unsigned short tractorEquipID;          // +0x04
     unsigned short Pad_0x06;                // +0x06
@@ -171,7 +171,7 @@ struct TractorObjectsInfo {
 };
 
 // XGoTradelane — 0x10 bytes. Slot 6.
-struct GoTradelaneInfo {
+struct GoTradelaneInfo {  // retail: XGoTradelane
     unsigned int objectID;        // +0x00  compared against the player's ship id (player+0x3e4)
     unsigned int tradelaneRing1;  // +0x04
     unsigned int tradelaneRing2;  // +0x08
@@ -184,7 +184,7 @@ struct GoTradelaneInfo {
 static_assert(sizeof(GoTradelaneInfo) == 0x10, "GoTradelaneInfo sizeof 0x10");
 
 // XJettisonCargo — 0x0c bytes. Slot 8.
-struct JettisonCargoInfo {
+struct JettisonCargoInfo {  // retail: XJettisonCargo
     unsigned int objectID;    // +0x00
     unsigned short itemID;    // +0x04
     unsigned short Pad_0x06;  // +0x06
@@ -193,7 +193,7 @@ struct JettisonCargoInfo {
 static_assert(sizeof(JettisonCargoInfo) == 0xc, "JettisonCargoInfo sizeof 0xc");
 
 // SSPUseItem — 8 bytes. Slot 56.
-struct SPUseItem {
+struct SPUseItem {  // retail: SSPUseItem
     unsigned int objectID;   // +0x00
     unsigned short itemID;   // +0x04
     unsigned short count;    // +0x06
@@ -201,7 +201,7 @@ struct SPUseItem {
 static_assert(sizeof(SPUseItem) == 0x8, "SSPUseItem sizeof 0x8");
 
 // SGFGoodBuyInfo — 0x10 bytes (rpclocal 0x06d8d5a0, Server 0x06d17bb0, ClientMarketRequestBuy).
-struct GFGoodBuyInfo {
+struct GFGoodBuyInfo {  // retail: SGFGoodBuyInfo
     unsigned int baseID;   // +0x00
     unsigned int null04;   // +0x04  always 0 from client
     unsigned int goodID;   // +0x08
@@ -211,7 +211,7 @@ static_assert(sizeof(GFGoodBuyInfo) == 0x10, "SGFGoodBuyInfo sizeof 0x10");
 
 // SGFGoodSellInfo — size unproven. Three dwords are serialized (rpclocal 0x06d8d600 /
 // Server 0x06d17bf0 / ClientMarketRequestSell); no reader touches past +0x08.
-struct GFGoodSellInfo {
+struct GFGoodSellInfo {  // retail: SGFGoodSellInfo
     unsigned int baseID;   // +0x00
     unsigned int goodID;   // +0x04
     unsigned int count;    // +0x08
@@ -221,7 +221,7 @@ struct GFGoodSellInfo {
 // Size not proven.
 // Server.dll copies the three dwords unread, with the session id, into controller message
 // 0x1e (GFGoodVaporized); no reader of them identified.
-struct GFGoodVaporizedInfo {
+struct GFGoodVaporizedInfo {  // retail: SGFGoodVaporizedInfo
     unsigned int Field_0x00; // +0x00 relayed unread into controller message 0x1e; no client sender of IServer slot 42
                              // found
     unsigned int Field_0x04; // +0x04 relayed unread into controller message 0x1e; no client sender of IServer slot 42
@@ -231,7 +231,7 @@ struct GFGoodVaporizedInfo {
 };
 
 // SSPObjUpdateInfo — 0x30 bytes. Slot 52.
-struct SPObjUpdateInfo {
+struct SPObjUpdateInfo {  // retail: SSPObjUpdateInfo
     unsigned int objectID;       // +0x00
     Quaternion orientation;      // +0x04  4 floats (rpclocal FUN_06d8f4f0)
     Vector position;             // +0x14  3 floats (rpclocal FUN_06d8f510)
@@ -245,7 +245,7 @@ static_assert(sizeof(SPObjUpdateInfo) == 0x30, "SSPObjUpdateInfo sizeof 0x30");
 // SSPMunitionCollisionInfo — 0x1c bytes. Slot 53. Semantics from the consumer, Server.dll
 // StarSystem::MunitionCollision (FUN_06d0d500); the hit position stays raw float bits
 // because rpclocal's wire marshalling copies dwords.
-struct SPMunitionCollisionInfo {
+struct SPMunitionCollisionInfo {  // retail: SSPMunitionCollisionInfo
     unsigned int projectileArchID; // +0x00  munition archetype id (Archetype::GetEquipment)
     unsigned int attackerID;       // +0x04  shooter object id (MunitionImpact::ShooterId, DamageList inflictor)
     unsigned int objectID;         // +0x08  Server.dll looks the object up by THIS field
@@ -258,7 +258,7 @@ struct SPMunitionCollisionInfo {
 static_assert(sizeof(SPMunitionCollisionInfo) == 0x1c, "SSPMunitionCollisionInfo sizeof 0x1c");
 
 // SSPObjCollisionInfo — 0x14 bytes. Slot 55.
-struct SPObjCollisionInfo {
+struct SPObjCollisionInfo {  // retail: SSPObjCollisionInfo
     unsigned int targetObjectID;    // +0x00
     unsigned short targetSubObjID;  // +0x04
     unsigned short Pad_0x06;        // +0x06
@@ -270,7 +270,7 @@ struct SPObjCollisionInfo {
 static_assert(sizeof(SPObjCollisionInfo) == 0x14, "SSPObjCollisionInfo sizeof 0x14");
 
 // SSPBadLandsObjCollisionInfo — 0x0c bytes. Slot 54.
-struct SPBadLandsObjCollisionInfo {
+struct SPBadLandsObjCollisionInfo {  // retail: SSPBadLandsObjCollisionInfo
     // +0x00: StarSystem::BadlandsCollision (FUN_06d0d6e0) passes it as the killer of
     // destroy(1, Id) on the object; the name is the port's.
     unsigned int badLandsObjID;
@@ -315,7 +315,7 @@ enum class CommResult : int {
 };
 
 // EFLConnection enum
-enum class FLConnection : int {
+enum class FLConnection : int {  // retail: EFLConnection
     NONE = 0,
     LOCAL = 1,
     REMOTE = 2
@@ -323,7 +323,7 @@ enum class FLConnection : int {
 
 // XSetManeuver — 0x0c bytes. HUD_Maneuvers::RequestManeuver fills
 // {shipFrom (watched player ship), ObjectId (target), Flag (behavior id)}.
-struct SetManeuverInfo {
+struct SetManeuverInfo {  // retail: XSetManeuver
     unsigned int shipFrom;    // +0x00  player ship id (packet+0x20)
     unsigned int objectID;    // +0x04  target object id (FUN_06d006c0)
     unsigned int flag;        // +0x08  behavior/maneuver id (packet+0x28)
@@ -349,14 +349,14 @@ struct EquipDesc;
 //   operator= 0xce720 (strcpy), operator< / == / != 0xce740 / 0xce760 / 0xce780 (stricmp).
 // Server.dll imports operator= by name, so all seven are COMMON_API and defined out of line
 // in src/Common/common_id.cpp.
-struct CharacterID {
+struct CharacterID {  // retail: CHARACTER_ID
     char m_Buffer[0x200];
 
     // Deviation: retail only zeroes Buffer[0]; the port zeroes the whole buffer.
     COMMON_API CharacterID();
 
-    COMMON_API bool IsValid() const;
-    COMMON_API void Invalidate();
+    COMMON_API bool IsValid() const;  // retail: is_valid
+    COMMON_API void Invalidate();  // retail: invalidate
 
     // Retail returns a const reference.
     COMMON_API CharacterID const& operator=(CharacterID const& other);
@@ -377,7 +377,7 @@ COMMON_API bool operator!=(CharacterID const& lhs, CharacterID const& rhs);
 // 0x40 (safe only because of the terminator). TODO: the exact Name capacity is unproven, so
 // there is no size assert. (The serialized payload is 0x90 bytes, the packet's size.)
 // ---------------------------------------------------------------------------
-struct CreateCharacterInfo {
+struct CreateCharacterInfo {  // retail: SCreateCharacterInfo
     wchar_t name[24];         // +0x00 .. +0x2f
     // Server.dll FUN_06d4b790 looks each one up in NewChar::TheDB:
     unsigned int factionID;  // [Faction] nickname id -- slot 0, faction tree +0x04
@@ -410,7 +410,7 @@ static_assert(sizeof(ServerStats) == 0x2c, "ServerStats sizeof 0x2c");
 
 // CHAT_ID — 4-byte chat identifier, passed by value (?SubmitChat@IServerImpl@@UAEXUCHAT_ID@@...).
 // Low 16 bits = player/session ID, upper bits = flags/channel info.
-struct ChatID {
+struct ChatID {  // retail: CHAT_ID
     unsigned int m_ID;
 
     ChatID() : m_ID(0) {}

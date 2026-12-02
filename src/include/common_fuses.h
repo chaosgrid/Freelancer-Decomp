@@ -77,7 +77,7 @@ struct FuseBurn
 //   3 Load                              9 ShouldRandomize() const
 //   4 UnLoad                           10 Randomize()
 //   5 IsTriggered(unsigned short) const 11 CopyArchProperties(FuseAction const&)
-class COMMON_API CFuseAction
+class COMMON_API CFuseAction  // retail: FuseAction
 {
 public:
     CFuseAction();
@@ -125,7 +125,7 @@ protected:
 };
 
 // ??_7Fuse@@6B@ (.rdata:0639ef00): scalar deleting dtor, FreeActions.
-class COMMON_API CFuse
+class COMMON_API CFuse  // retail: Fuse
 {
 public:
     // Retail has no separate default ctor: ??_FFuse@@QAEXXZ (.text:062bd280) is the default
@@ -191,7 +191,7 @@ public:
     static void __cdecl Shutdown();
 
 protected:
-    static std::list<FixedString<260>> s_FuseINIFiles;
+    static std::list<FixedString<260>> s_FuseINIFiles;  // retail: m_FuseINIFiles
 };
 
 #include "common_petaldb.h"

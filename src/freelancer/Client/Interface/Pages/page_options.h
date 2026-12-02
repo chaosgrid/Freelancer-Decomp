@@ -29,7 +29,7 @@ enum OptionsCommand
     OPTIONS_CMD_MAIN_MENU = 0x300c
 };
 
-class CPageOptions : public UIPage::CMasterWin
+class CPageOptions : public UIPage::CMasterWin  // retail: PageOptions
 {
 public:
     // FUN_005735d0.

@@ -26,7 +26,7 @@
 // Retail size 0x180.
 // ============================================================================
 
-class CLargeShipBehavior : public CBehavior
+class CLargeShipBehavior : public CBehavior  // retail: LargeShipBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (11, "Large Ship (move)"), pushed by the factory out of

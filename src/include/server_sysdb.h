@@ -130,7 +130,7 @@ struct ServerCreateGuidedInfo;     // server_createinfo.h
 // FUN_06d112d0, which re-stamps MetaList<GameObject>'s vtable and does
 // MetaList::free() then FreeHeap() -- MetaList<T>'s own destructor.
 // ---------------------------------------------------------------------------
-struct CObjectList : public CMetaList<CSrvGameObject> {
+struct CObjectList : public CMetaList<CSrvGameObject> {  // retail: ObjectList
     CObjectList() : CMetaList<CSrvGameObject>(true) {}
     CObjectList(CObjectList const& other) : CMetaList<CSrvGameObject>(false) { (void)other; }
 
@@ -317,7 +317,7 @@ struct ObserverTrackedList {
 // The node is a raw heap block in both retail and this port (operator new
 // 0x50 in retail), and the element is placement-constructed into it, exactly as
 // MSVC6's std::list<Observer> constructs its value into _Buynode's storage.
-class CObserver {
+class CObserver {  // retail: Observer
 public:
     // FUN_06cf51e0 (.text:06cf51e0, `RET 0x4`) -- builds the tracked-object
     // list's sentinel and the pending-damage set, zeroes the rest; the only value
@@ -660,7 +660,7 @@ static_assert(sizeof(SystemDockNode) == 0x20, "SystemDockNode is retail's 0x20-b
 //   +0x00 vptr   +0x04 m_SystemInfo   +0x08 player list   +0x14 dock queue
 //   +0x20 Spatial   +0x24 a std::vector of 0xC-byte elements
 //   +0x34 .. +0xFB ten ObjectLists   +0xFC m_Loaded
-class CStarSystem : public IObjDB {
+class CStarSystem : public IObjDB {  // retail: StarSystem
 public:
     // .text:06d06ce0. Only caller: SysDB's build loop (.text:06d0fb8e), which
     // builds a temporary and inserts a copy of it.
@@ -776,7 +776,7 @@ public:
     // Iterates the player list at this+0x0C, counting entries where node[0x10] != ExcludeId.
     // The ONLY StarSystem member Server.dll exports (?count_players@StarSystem@@QBEII@Z),
     // so it carries SERVER_API itself rather than the class.
-    SERVER_API unsigned int CountPlayers(unsigned int excludeID) const;
+    SERVER_API unsigned int CountPlayers(unsigned int excludeID) const;  // retail: count_players
 
     // ------------------------------------------------------------------
     // RemovePlayer — retail FUN_06d08740(this, SessionId), the first half of
@@ -1679,7 +1679,7 @@ typedef CStarSystem CStarSystem;
 // so its decorated name differs from retail's on purpose.
 namespace SysDB {
     typedef std::map<unsigned int, CStarSystem> SysMapType;
-    extern SERVER_API SysMapType g_SysMap;
+    extern SERVER_API SysMapType g_SysMap;  // retail: SysMap
 }
 
 // SysDB lookup — equivalent of retail FUN_06d00280

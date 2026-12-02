@@ -673,7 +673,7 @@ namespace
 // LinearPartition (RTTI .?AULinearPartition@@, vftable .rdata:063a48ec, 0x14 bytes):
 // every entry in one array, every query a full scan.
 // ============================================================================
-struct CLinearPartition : public ISpatialPartition
+struct CLinearPartition : public ISpatialPartition  // retail: LinearPartition
 {
     // +0x04 allocator byte, +0x08 begin / +0x0c end / +0x10 capacity.
     std::vector<SpatialEntry> m_Entries;
@@ -751,7 +751,7 @@ struct CLinearPartition : public ISpatialPartition
 // ============================================================================
 // BspPartition (RTTI .?AUBspPartition@@, vftable .rdata:063a4920, 0x0c bytes).
 // ============================================================================
-struct CBspPartition : public ISpatialPartition
+struct CBspPartition : public ISpatialPartition  // retail: BspPartition
 {
     SpatialNode* m_Root; // +0x04
     int m_EntryCount;     // +0x08 entries stored in the leaves

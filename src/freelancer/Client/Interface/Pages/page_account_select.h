@@ -31,7 +31,7 @@ enum AccountSelectCommand
     ACCOUNT_CMD_SELECT_SERVER = 0x3ea
 };
 
-class CPageAccountSelect : public UIPage::CMasterWin
+class CPageAccountSelect : public UIPage::CMasterWin  // retail: PageAccountSelect
 {
 public:
     // FUN_005726c0.

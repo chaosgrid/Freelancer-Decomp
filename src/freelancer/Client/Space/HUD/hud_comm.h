@@ -328,7 +328,7 @@ void CommDrawStatic(int const* rect);
 // ============================================================================================
 // HUD_Receiver
 // ============================================================================================
-class CHUD_Receiver : public CWin3D, public CHUDItem
+class CHUD_Receiver : public CWin3D, public CHUDItem  // retail: HUD_Receiver
 {
 public:
     // FUN_004cd350.

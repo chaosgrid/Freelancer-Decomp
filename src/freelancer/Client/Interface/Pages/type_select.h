@@ -24,7 +24,7 @@
 #include <stddef.h>
 #include <windows.h>
 
-class CTextMsgButton : public CTextWin
+class CTextMsgButton : public CTextWin  // retail: TextMsgButton
 {
 public:
     // FUN_00566380.
@@ -49,7 +49,7 @@ public:
 static_assert(sizeof(CTextMsgButton) == 0xf0, "retail CTextMsgButton is 0xf0 bytes");
 static_assert(offsetof(CTextMsgButton, m_Command) == 0xec, "CTextMsgButton +0xec command");
 
-class CTypeSelect : public CWin3D, public CEventHandler
+class CTypeSelect : public CWin3D, public CEventHandler  // retail: TypeSelect
 {
 public:
     // FUN_005662a0

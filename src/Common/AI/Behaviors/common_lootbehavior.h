@@ -35,7 +35,7 @@ struct IObjRW;
 //    7  LAB_062ceb50  OnUpdate
 //   10  FUN_062cedd0  OnApplyDirective
 // ============================================================================
-class CLootBehavior : public CBehavior
+class CLootBehavior : public CBehavior  // retail: LootBehavior
 {
 public:
     // The +0x174 record FUN_062ce870 receives by pointer: the loot object being collected and

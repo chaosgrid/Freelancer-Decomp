@@ -59,7 +59,7 @@ private:
     ChatBackground& operator=(ChatBackground const&) = delete;
 };
 
-class CChatTextInputDisplay : public CRichTextEditWin
+class CChatTextInputDisplay : public CRichTextEditWin  // retail: ChatTextInputDisplay
 {
 public:
     // FUN_0046be40

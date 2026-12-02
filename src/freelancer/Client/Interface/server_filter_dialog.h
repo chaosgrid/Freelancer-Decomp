@@ -53,7 +53,7 @@ struct ServerFilterDialogRow
     CRichTextEditWin* m_Data = nullptr;  // +0x8 -- null unless the row description has one
 };
 
-class CServerFilterDialog : public CWinControl
+class CServerFilterDialog : public CWinControl  // retail: ServerFilterDialog
 {
 public:
     // Inlined into FUN_00563900.

@@ -415,30 +415,33 @@ namespace Universe
 
     COMMON_API void __cdecl Shutdown();
 
-    COMMON_API unsigned __cdecl NumSystems();
-    COMMON_API unsigned __cdecl GetSystemID(char const* nickname);
-    COMMON_API ISystem const* __cdecl GetSystem(unsigned nicknameID);
+    COMMON_API unsigned __cdecl NumSystems();  // retail: num_systems
+    COMMON_API unsigned __cdecl GetSystemID(char const* nickname);  // retail: get_system_id
+    COMMON_API ISystem const* __cdecl GetSystem(unsigned nicknameID);  // retail: get_system
     // listing 0xdc650 — IFS GUniverseDirFs +0x84 + _makepath; else memcpy RelPath.
-    COMMON_API void __cdecl GetFilename(char* dest, char const* relPath);
+    COMMON_API void __cdecl GetFilename(char* dest, char const* relPath);  // retail: get_filename
     COMMON_API ISystem* __cdecl GetFirstSystem();
     COMMON_API ISystem* __cdecl GetNextSystem();
 
-    COMMON_API unsigned __cdecl NumBases();
-    COMMON_API unsigned __cdecl GetBaseID(char const* nickname);
-    COMMON_API IBase* __cdecl GetBase(unsigned nicknameID);
+    COMMON_API unsigned __cdecl NumBases();  // retail: num_bases
+    COMMON_API unsigned __cdecl GetBaseID(char const* nickname);  // retail: get_base_id
+    COMMON_API IBase* __cdecl GetBase(unsigned nicknameID);  // retail: get_base
     COMMON_API IBase* __cdecl GetFirstBase();
     COMMON_API IBase* __cdecl GetNextBase();
 
     // listing 0633c310 / 0633c380. Global map by zone CreateID (system id unused).
-    COMMON_API IZone const* __cdecl GetZone(unsigned nicknameID);
+    COMMON_API IZone const* __cdecl GetZone(unsigned nicknameID);  // retail: get_zone
+    // retail: get_zone
     COMMON_API IZone const* __cdecl GetZone(unsigned systemID, char const* nickname);
+    // retail: get_non_const_zone
     COMMON_API IZone* __cdecl GetNonConstZone(unsigned systemID, char const* nickname);
+    // retail: get_non_const_zone
     COMMON_API IZone* __cdecl GetNonConstZone(unsigned systemID, unsigned nicknameID);
-    COMMON_API IZone const* __cdecl FirstZone(unsigned systemID);
-    COMMON_API IZone const* __cdecl NextZone(IZone const* current);
+    COMMON_API IZone const* __cdecl FirstZone(unsigned systemID);  // retail: first_zone
+    COMMON_API IZone const* __cdecl NextZone(IZone const* current);  // retail: next_zone
 
     // listing 0633b5e0. Gate map: object CreateID → goto system CreateID.
-    COMMON_API unsigned __cdecl GetGateSystem(unsigned nicknameID);
+    COMMON_API unsigned __cdecl GetGateSystem(unsigned nicknameID);  // retail: get_gate_system
 }
 
 // ISpatialPartition, SpatialEntry, SpatialQueryResult, NewSpatial / FreeSpatial and the

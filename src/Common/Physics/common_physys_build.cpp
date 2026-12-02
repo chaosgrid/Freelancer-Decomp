@@ -25,7 +25,7 @@ using namespace CmnPhySys;
 // data is its part id, and a ledge survives only while Owner->part_to_inst(part id) != -1.
 namespace PhySys
 {
-    class CPhySurfaceManager : public IVP_SurfaceManager_Polygon
+    class CPhySurfaceManager : public IVP_SurfaceManager_Polygon  // retail: PhySurfaceManager
     {
     public:
         CPhySurfaceManager(const IVP_Compact_Surface* surface, CObject* inOwner)
@@ -51,7 +51,7 @@ namespace PhySys
     static_assert(sizeof(CPhySurfaceManager) == 0x0c, "PhySys::CPhySurfaceManager is operator new(0xc)");
 
     // vtable .rdata:0639baec, one slot. Built on the stack by insert_all_ledges_hitting_ray.
-    class CRaySolverMaskedSurface : public IVP_Ray_Solver_Os
+    class CRaySolverMaskedSurface : public IVP_Ray_Solver_Os  // retail: RaySolver_MaskedSurface
     {
     public:
         CRaySolverMaskedSurface(IVP_Ray_Solver* raySolver, IVP_Real_Object* objectValue, CPhySurfaceManager* inManager)

@@ -23,15 +23,16 @@ struct RTCSliderSetting
 
 namespace RtcSlider
 {
-    COMMON_API void __cdecl Load(char const* path);
-    COMMON_API bool __cdecl IsEnabled(char const* name);
-    COMMON_API bool __cdecl IsEnabled(unsigned long nameCRC);
-    COMMON_API void __cdecl SetSlider(float value);
-    COMMON_API float __cdecl GetSlider();
-    COMMON_API float __cdecl GetFpsCap();
-    COMMON_API float __cdecl GetDefaultFpsCap();
+    COMMON_API void __cdecl Load(char const* path);  // retail: load
+    COMMON_API bool __cdecl IsEnabled(char const* name);  // retail: is_enabled
+    COMMON_API bool __cdecl IsEnabled(unsigned long nameCRC);  // retail: is_enabled
+    COMMON_API void __cdecl SetSlider(float value);  // retail: set_slider
+    COMMON_API float __cdecl GetSlider();  // retail: get_slider
+    COMMON_API float __cdecl GetFpsCap();  // retail: get_fps_cap
+    COMMON_API float __cdecl GetDefaultFpsCap();  // retail: get_default_fps_cap
     // 0x0627a710 ?validate_setting@RtcSlider@@YA_NPBD0@Z: `MOV AL,1; RET` (ICF-folded with
     // AttachedEquipment::is_attached and four Directive*Op::validate). Both arguments are
     // ignored. RoomData's loaders call it on every priority token before CreateID.
+    // retail: validate_setting
     COMMON_API bool __cdecl ValidateSetting(char const* name, char const* fileName);
 }

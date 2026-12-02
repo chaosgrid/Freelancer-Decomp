@@ -20,7 +20,7 @@
 #include "NeuroNet/Chat/chat_init.h"
 #include "Interface/rich_text_win.h"
 
-class CMsgWin : public CRichTextWin
+class CMsgWin : public CRichTextWin  // retail: MsgWin
 {
 public:
     CMsgWin();

@@ -119,7 +119,7 @@ protected:
 // every { dword, std::string } type). The closing destructor FUN_06d48c20
 // belongs to CSaveFileBuffer below, not to SaveGame.
 // ---------------------------------------------------------------------------
-struct CSaveGame {
+struct CSaveGame {  // retail: SaveGame
     // FUN_06d4eac0 (.text:06d4eac0 .. .text:06d4ead8, plain RET): the string's
     // allocator byte at +4 (the `MOV CL,[ESP+3]` uninitialised-byte idiom),
     // _Ptr/_Len/_Res = 0 at +8/+0xc/+0x10, then FILE* = 0 at +0.
@@ -150,7 +150,7 @@ struct CSaveGame {
 //
 // Open() is retail's .text:06d4cf7a fopen; Close() is retail's .text:06d4eb00.
 // ---------------------------------------------------------------------------
-struct CSaveGameWriter : public CSaveGame, public ISave {
+struct CSaveGameWriter : public CSaveGame, public ISave {  // retail: SaveGame_Writer
 public:
     CSaveGameWriter();
 

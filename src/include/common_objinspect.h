@@ -131,7 +131,7 @@ struct EquipmentVal
 // pub::SpaceObj::GetTerminalInfo answers the same value. pub::AI::DirectiveLaunchOp::
 // m_TerminalType takes Content's [ObjList] Launch keywords: NONE 0, BERTH 1, PAD 2, MOOR_* 3..5,
 // RING 6, JUMP_GATE 7.
-enum TerminalType
+enum TerminalType  // retail: TERMINAL_TYPE
 {
     TERM_NONE = 0,
     TERM_BERTH = 1,
@@ -192,7 +192,7 @@ struct IObjInspect
     // Nested enumerator callback types. Both are confirmed by the mangled names of the slots
     // that take them: `PAUCargoEnumerator@IObjInspect@@` (41) and
     // `PAUSubtargetEnumerator@IObjInspect@@` (73).
-    struct CCargoEnumerator
+    struct CCargoEnumerator  // retail: CargoEnumerator
     {
         // IObjInspectImpl::enumerate_cargo (.text:062c0bc0-062c0bdb) pushes, right to left,
         // [CEquip+0x28] (CECargo::Count), [CEquip+0x0C] (the archetype pointer, not its id)
@@ -201,7 +201,7 @@ struct IObjInspect
         // through the reference and calls Arch->get_class_type().
         virtual bool Enumerate(unsigned short const& id, Archetype::CEquipmentArchetype const* arch, int count) = 0;
     };
-    struct CSubtargetEnumerator
+    struct CSubtargetEnumerator  // retail: SubtargetEnumerator
     {
         virtual bool EnumerateEquip(unsigned short id, unsigned type) = 0;
         virtual bool EnumerateSubpart(unsigned short id, unsigned collisionGroup) = 0;

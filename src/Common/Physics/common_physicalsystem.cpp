@@ -20,7 +20,7 @@ using namespace CmnPhySys;
 // ============================================================================
 namespace PhySys
 {
-    class CPhyPerfCounter : public IVP_PerformanceCounter
+    class CPhyPerfCounter : public IVP_PerformanceCounter  // retail: PhyPerfCounter
     {
     public:
         // FUN_06285df0

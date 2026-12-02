@@ -34,7 +34,7 @@
 
 #include "common_goods.h"   // HotspotBehavior (RoomButtonInfo::Behavior)
 
-class CRoomButton
+class CRoomButton  // retail: RoomButton
 {
 public:
     // FUN_0044d2c0 -- vftable 0x005cc084, +0x04 = +0x08 = 0.
@@ -63,7 +63,7 @@ private:
 // operator_new(0x18). An exit door: Activate fades to black and starts the location's audio;
 // once the fade has run its duration Update snaps to black and changes location (Mode 0) or
 // plays the player ship's launch script (Mode 1, LaunchButton).
-class CExitDoorButton : public CRoomButton
+class CExitDoorButton : public CRoomButton  // retail: ExitDoorButton
 {
 public:
     // Inlined in FUN_0044ced0: FUN_0044d2c0, vftable 0x005cc068, +0x10 = +0x0c = 0.
@@ -80,7 +80,7 @@ public:
     float m_Elapsed; // +0x14 the fade time run so far (not written by the ctor)
 };
 
-class CLaunchButton : public CExitDoorButton
+class CLaunchButton : public CExitDoorButton  // retail: LaunchButton
 {
 public:
     // Inlined in FUN_0044ced0: FUN_0044d2c0, +0x0c = 0, vftable 0x005cc058, +0x10 = 1.
@@ -88,7 +88,7 @@ public:
 };
 
 // operator_new(0xc). Opens NN_News (a fresh one each time); the destructor closes it.
-class CNewsVendorButton : public CRoomButton
+class CNewsVendorButton : public CRoomButton  // retail: NewsVendorButton
 {
 public:
     // FUN_0044d410 -- +0x04 = +0x08 = 0, vftable 0x005cc094.
@@ -100,7 +100,7 @@ public:
 };
 
 // operator_new(0xc). Opens NN_MissionVendor; the destructor closes it.
-class CMissionVendorButton : public CRoomButton
+class CMissionVendorButton : public CRoomButton  // retail: MissionVendorButton
 {
 public:
     // FUN_0044d540 -- +0x04 = +0x08 = 0, vftable 0x005cc0a4.

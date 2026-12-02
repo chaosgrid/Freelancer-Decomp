@@ -30,7 +30,7 @@
 //   10  FUN_062cd3d0  OnApplyDirective          27  LAB_062ccd30  UpdateFollowerSteering
 //   28  LAB_062cd4c0  GetRotatedOffset
 // ============================================================================
-class CFollowBehavior : public CBaseFollowerBehavior
+class CFollowBehavior : public CBaseFollowerBehavior  // retail: FollowBehavior
 {
 public:
     // FUN_062ccaf0 (RET 4): FUN_062cb2b0(TypeId); +0x281 = +0x280 = 0; vptr 0639fbe4;

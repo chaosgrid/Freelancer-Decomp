@@ -97,7 +97,7 @@ enum PopUpButton
 // pub::SpaceObj::Dock (06cfa6e0) switches the docking lights on for 3 and 4 and stops after
 // the lights for 3; Ship::RequestReturned (FUN_06d01e80) keeps a dock request (type 0)
 // answered 3 pending (m_DockInUse).
-enum DockHostResponse {
+enum DockHostResponse {  // retail: DOCK_HOST_RESPONSE
     DOCK_HOST_RESPONSE_DENIED_HOSTILE = 0,      // the target's attitude to the ship is hostile
     DOCK_HOST_RESPONSE_ACCESS_DENIED = 1,       // gate locked for the ship / docking not allowed
     DOCK_HOST_RESPONSE_NO_FITTING_TERMINAL = 2, // no terminal fits the ship's class
@@ -139,7 +139,7 @@ class WeightedVector;
 // IObjInspect::CargoEnumerator (common_iface.h), whose order is (Id, ArchId, Count).
 // ---------------------------------------------------------------------------
 namespace pub {
-struct CCargoEnumerator {
+struct CCargoEnumerator {  // retail: CargoEnumerator
     virtual void NotifyCargo(unsigned int const& goodID, int count, unsigned short id) = 0;
 };
 } // namespace pub
@@ -152,7 +152,7 @@ namespace pub {
 namespace Reputation {
 // One virtual in slot 0: retail's adapter thunk (0x06d5f940) dereferences the group id and
 // tail-calls the sink's slot 0 with it by value.
-struct CEnumerator {
+struct CEnumerator {  // retail: Enumerator
     virtual char Execute(unsigned int groupID) = 0;
 };
 
@@ -319,13 +319,13 @@ struct SysObj {
 static_assert(sizeof(SysObj) == 0x64, "FSysObj size is 0x64");
 
 // One virtual in slot 0; the enumeration stops when it returns false.
-struct CSysObjEnumerator {
+struct CSysObjEnumerator {  // retail: SysObjEnumerator
     virtual bool OnObject(SysObj const* object) = 0;
 };
 
 // One virtual in slot 0, called with the reader already set_state'd to the zone's [Zone]
 // section. The return value is not read; retail's name/return type are not exported.
-struct CZoneEnumerator {
+struct CZoneEnumerator {  // retail: ZoneEnumerator
     virtual void OnZone(unsigned int const* zoneID, INIReader* reader) = 0;
 };
 
@@ -423,11 +423,11 @@ namespace SrvAsteroid {
         ~SrvAsteroidSystem();
         SrvAsteroidSystem& operator=(const SrvAsteroidSystem& other);
 
-        void Load(const char* path);
-        void Update();
-        void SetSysID(unsigned int systemID);
-        void SetCmnSystem(CmnAsteroid::AsteroidSystem* sys);
-        void MapAsteroidFields();
+        void Load(const char* path);  // retail: load
+        void Update();  // retail: update
+        void SetSysID(unsigned int systemID);  // retail: set_sys_id
+        void SetCmnSystem(CmnAsteroid::AsteroidSystem* sys);  // retail: set_cmn_system
+        void MapAsteroidFields();  // retail: map_asteroid_fields
         int AddRef();
         int Release();
 
@@ -487,7 +487,7 @@ namespace BaseGroupMessage {
 // Defined in server_chat.cpp.
 void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param);
 
-struct MissionObjectives {
+struct MissionObjectives {  // retail: CMissionObjectives
     void* data;
 };
 
@@ -540,7 +540,7 @@ protected:
     // name differs on purpose.
     typedef std::map<unsigned int, CPlayerGroup*> GroupMapType;
     static GroupMapType s_GroupIDToGroupPtrMap;
-    static unsigned int s_UIGroupID;
+    static unsigned int s_UIGroupID;  // retail: s_uiGroupID
 };
 
 // ============================================================================
@@ -585,12 +585,15 @@ SERVER_API int __cdecl GetLocations(const unsigned int& baseID, unsigned int* co
 SERVER_API unsigned int __cdecl GetLocationNickname(char* outBuffer, unsigned int maxLen, const unsigned int& roomID);
 SERVER_API int __cdecl GetBases(const unsigned int& systemID, unsigned int* const outBases, unsigned int maxCount, unsigned int& outCount);
 SERVER_API int __cdecl GetSystem(unsigned int& outSystemID, const unsigned int& baseID);
-SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname);
+SERVER_API unsigned int __cdecl GetNicknameID(const char* nickname);  // retail: GetNicknameId
 // Server.dll 0x7e160.
+// retail: TranslateSystemToMsgIdPrefix
 SERVER_API int __cdecl TranslateSystemToMsgIDPrefix(unsigned int systemID, FixedString<64>& outPrefix);
 // Server.dll 0x7e0d0: the ship archetype's msg_id_prefix.
+// retail: TranslateShipToMsgIdPrefix
 SERVER_API int __cdecl TranslateShipToMsgIDPrefix(unsigned int shipArchID, FixedString<64>& outPrefix);
 // Server.dll 0x7e050: the good's msg_id_prefix.
+// retail: TranslateGoodToMsgIdPrefix
 SERVER_API int __cdecl TranslateGoodToMsgIDPrefix(unsigned int goodID, FixedString<64>& outPrefix);
 // Server.dll 0x7e330: the ship archetype's Root::m_ObjectType.
 SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& outType);
@@ -598,11 +601,11 @@ SERVER_API int __cdecl GetType(const unsigned int& shipArchID, unsigned int& out
 SERVER_API int __cdecl GetShipArchSTRID(const unsigned int& shipArchID, unsigned int& outStrid);
 // Server.dll ordinal 211. 0 success, -2 solar missing, -4 bad id.
 SERVER_API int __cdecl GetMaxHitPoints(unsigned int const& objID, int& outHP);
-SERVER_API unsigned short __cdecl MakeID(const char* nickname);
+SERVER_API unsigned short __cdecl MakeID(const char* nickname);  // retail: MakeId
 SERVER_API void __cdecl DebugPrint(const char* msg, int level);
 SERVER_API int __cdecl GetNavMapScale(unsigned int systemID, float& outScale);
 SERVER_API int __cdecl ReportFreeTerminal(unsigned int p1, int p2);
-SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);
+SERVER_API HINSTANCE __cdecl DLLLoadLibrary(const char* dllPath);  // retail: DLL_LoadLibrary
 
 namespace Market {
     SERVER_API int __cdecl GetMinInventory(unsigned int baseID, unsigned int goodID, int& outInv);
@@ -650,21 +653,29 @@ namespace Phantom {
 namespace AI {
     SERVER_API OpRtype __cdecl SubmitState(unsigned int flid, CBaseOp* op);
     SERVER_API OpRtype __cdecl SubmitDirective(unsigned int flid, CBaseOp* op);
+    // retail: set_directive_priority
     SERVER_API OpRtype __cdecl SetDirectivePriority(unsigned int flid, DirectivePriority priority);
-    SERVER_API int __cdecl GetBehaviorID(unsigned int flid);
-    SERVER_API int __cdecl GetStateGraphID(unsigned int flid);
+    SERVER_API int __cdecl GetBehaviorID(unsigned int flid);  // retail: get_behavior_id
+    SERVER_API int __cdecl GetStateGraphID(unsigned int flid);  // retail: get_state_graph_id
+    // retail: get_personality
     SERVER_API bool __cdecl GetPersonality(unsigned int flid, Personality& outPersonality);
+    // retail: enable_maneuver
     SERVER_API bool __cdecl EnableManeuver(unsigned int flid, int maneuverID, bool enable);
-    SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid);
-    SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock);
+    SERVER_API bool __cdecl EnableAllManeuvers(unsigned int flid);  // retail: enable_all_maneuvers
+    SERVER_API bool __cdecl LockManeuvers(unsigned int flid, bool lock);  // retail: lock_maneuvers
+    // retail: get_scan_response
     SERVER_API ScanResponse __cdecl GetScanResponse(unsigned int scannerFlid, unsigned int targetFlid, unsigned int goodID);
+    // retail: submit_forced_target
     SERVER_API int __cdecl SubmitForcedTarget(unsigned int flid, unsigned int targetFlid);
+    // retail: remove_forced_target
     SERVER_API int __cdecl RemoveForcedTarget(unsigned int flid, unsigned int targetFlid);
+    // retail: set_player_enemy_clamp
     SERVER_API bool __cdecl SetPlayerEnemyClamp(unsigned int flid, int minClamp, int maxClamp);
     // .text:06d5d7a0: ShipFlid is the ship whose IObjAffect +0x10/+0x14 get the new
     // leader/offset.
+    // retail: update_formation_state
     SERVER_API FormationRtype __cdecl UpdateFormationState(unsigned int shipFlid, unsigned int leaderFlid, const Vector& offset);
-    SERVER_API void __cdecl RefreshStateGraph(unsigned int flid);
+    SERVER_API void __cdecl RefreshStateGraph(unsigned int flid);  // retail: refresh_state_graph
 }
 
 namespace Player {

@@ -15,7 +15,7 @@
 
 struct FlidCRCState;
 
-class COMMON_API FLIDMaker
+class COMMON_API FLIDMaker  // retail: CFLIDMaker
 {
 public:
     static FLIDMaker* __cdecl GetInstance();
@@ -26,7 +26,7 @@ public:
     unsigned int AllocateObjectID();
 
     // Retail export ?m_pTheMaker@CFLIDMaker@@2PAV1@A (public static, data 0x063fcf68).
-    static FLIDMaker* s_TheMaker;
+    static FLIDMaker* s_TheMaker;  // retail: m_pTheMaker
 
 protected:
     FLIDMaker();
@@ -44,17 +44,17 @@ COMMON_API unsigned int __cdecl CreateID(char const* name);
 
 // 4-byte nickname-id holder. Not a string: get_string formats Id as "0x"+hex into a rotating scratch.
 // Retail exports only these three members (no class-level export: no operator=).
-struct IDString
+struct IDString  // retail: ID_String
 {
 public:
     unsigned int m_ID;
 
-    COMMON_API void Clear();
+    COMMON_API void Clear();  // retail: clear
     COMMON_API bool IsEmpty() const;
-    COMMON_API char const* GetString() const;
+    COMMON_API char const* GetString() const;  // retail: get_string
 };
 
 static_assert(sizeof(IDString) == 4, "IDString is a single uint");
 
 COMMON_API unsigned int __cdecl MakeLocationID(unsigned int baseID, char const* name);
-COMMON_API unsigned short __cdecl MakeID(char const* name);
+COMMON_API unsigned short __cdecl MakeID(char const* name);  // retail: MakeId

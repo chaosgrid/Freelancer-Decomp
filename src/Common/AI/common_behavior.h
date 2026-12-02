@@ -260,7 +260,7 @@ enum AvoidanceMask
 //
 // Slots 8, 9, 11, 21, 22, 25 keep port-chosen names (retail gives no name evidence); their
 // signatures come from `RET n` and the return register.
-class CBehavior
+class CBehavior  // retail: Behavior
 {
 public:
     // 0 +0x00. LAB_062d2060, the scalar-deleting destructor around FUN_062d2080 -- the pair
@@ -437,7 +437,7 @@ static_assert(sizeof(CBehavior) == 0x2c, "Behavior size (CCruiseBehavior, which 
 //                 returned EAX to FUN_062c50c0, which copies three dwords out of it)
 // All four _purecall slots are `= 0` below; both subclasses override every one of them.
 // ============================================================================
-class CBaseFollowerBehavior : public CBehavior
+class CBaseFollowerBehavior : public CBehavior  // retail: BaseFollowerBehavior
 {
 public:
     // FUN_062cb2b0 (RET 4): FUN_062d2020(TypeId); m_LeadWatcher zeroed; the five Ideas at
@@ -548,7 +548,7 @@ static_assert(sizeof(CBaseFollowerBehavior) == 0x2a0, "CBaseFollowerBehavior siz
 //   10  LAB_062cd630  OnApplyDirective        12  LAB_062cc990  SetDirection
 //   27  LAB_062cc470  UpdateFollowerSteering        28  LAB_062cc8f0  GetRotatedOffset
 // ============================================================================
-class CFormationBehavior : public CBaseFollowerBehavior
+class CFormationBehavior : public CBaseFollowerBehavior  // retail: FormationBehavior
 {
 public:
     // FUN_062cbfe0 (RET 4): FUN_062cb2b0(TypeId); +0x280 = +0x281 = +0x2a8 = 0; vptr;

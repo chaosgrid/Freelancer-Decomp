@@ -94,7 +94,7 @@ static_assert(offsetof(IVP_Event_Sim, environment) == 0x08, "IVP_Event_Sim+0x08"
 // The leaf. Its constructor is inlined into FUN_06288e60 (vftable stamped right after
 // FUN_06343050 returns); the scalar deleting destructor FUN_062890d0 jumps into FUN_06343120,
 // so the leaf destructor adds nothing.
-class CFLControllerGolem : public IVP_Controller_Golem
+class CFLControllerGolem : public IVP_Controller_Golem  // retail: FLControllerGolem
 {
 public:
     CFLControllerGolem(IVP_Real_Object* inBody, FLControllerGolemParms const& parms)

@@ -43,13 +43,13 @@ struct ChatControlEntry
     ChatPlayerInfo* info;      // +0x8 the player-info value, or the shared zero record
 };
 
-class CChatControl : public CWinControl
+class CChatControl : public CWinControl  // retail: ChatControl
 {
 public:
     // Retail ChatControl::RowData (RTTI .?AVRowData@ChatControl@@ : UIFastTable::RefCounter),
     // vftable 0x005cfc98 = {FUN_0056ae70} (scalar deleting around the RefCounter dtor
     // FUN_00467ee0). Construction is inlined in Create. 0xc bytes.
-    class CRowData : public CUIFastTableRefCounter
+    class CRowData : public CUIFastTableRefCounter  // retail: RowData
     {
     public:
         CRowData()

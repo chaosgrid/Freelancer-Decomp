@@ -22,7 +22,7 @@ class INIReader;       // common_ini.h
 
 struct BaseWatcher; // defined below
 
-struct COMMON_API CWatchable
+struct COMMON_API CWatchable  // retail: Watchable
 {
     BaseWatcher* m_Head; // +0x00 — first BaseWatcher of the chain watching this object (linked by BaseWatcher::Next)
 
@@ -30,7 +30,7 @@ struct COMMON_API CWatchable
     ~CWatchable();
     CWatchable& operator=(const CWatchable& other);
     // 0x063415e0 ?unwatch@Watchable@@QAEIXZ: detach every watcher, return how many.
-    unsigned int Unwatch();
+    unsigned int Unwatch();  // retail: unwatch
 };
 
 static_assert(sizeof(CWatchable) == 0x04, "Watchable size");
@@ -43,7 +43,7 @@ static_assert(sizeof(CWatchable) == 0x04, "Watchable size");
 // destructor, and retail exports no ??1 at all.
 // ---------------------------------------------------------------------------
 
-struct COMMON_API CCommReferrable
+struct COMMON_API CCommReferrable  // retail: CommReferrable
 {
     CCommReferrable();
     CCommReferrable(const CCommReferrable& other);
@@ -53,10 +53,10 @@ struct COMMON_API CCommReferrable
     virtual bool HasVoiceInfo() const;
 
     // Slot 1. .text:0632e7a0 (`LEA EAX,[ECX+4]; RET`, ICF-folded with unrelated getters).
-    virtual FixedString<64> const& GetMsgIDPrefix() const;
+    virtual FixedString<64> const& GetMsgIDPrefix() const;  // retail: GetMsgIdPrefix
 
     // Slot 2. .text:0632e7b0: "msg_id_prefix" -> m_MsgIDPrefix; false for any other key.
-    virtual bool ReadCommINIData(INIReader& reader);
+    virtual bool ReadCommINIData(INIReader& reader);  // retail: read_comm_ini_data
 
     FixedString<64> m_MsgIDPrefix;    // +0x04
 };
@@ -85,7 +85,7 @@ struct BaseWatcher
     COMMON_API ~BaseWatcher();
     COMMON_API BaseWatcher& operator=(BaseWatcher const& other);
 
-    COMMON_API void Set(CWatchable const* target);
+    COMMON_API void Set(CWatchable const* target);  // retail: set
     CWatchable const* Target() const { return m_Watched; }
     // FUN_062c2ab0: 0 if nothing watched, else the watched
     // IObjRW's unique id (vtable slot +0x20, the same "GetId" slot used throughout
@@ -93,7 +93,7 @@ struct BaseWatcher
     unsigned int GetWatchedID() const;
 
 protected:
-    COMMON_API void SetPointer(CWatchable const* target);
+    COMMON_API void SetPointer(CWatchable const* target);  // retail: set_pointer
 
 private:
     // Watchable::unwatch (.text:063415e0) walks the chain and clears both fields of every node.

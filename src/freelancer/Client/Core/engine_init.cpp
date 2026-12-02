@@ -101,7 +101,7 @@ namespace
 
     // RTTI .?AUDataConfigPump@@ : DataConfig::ProgressCB, vftable 0x005e6ab8 = {LAB_005b1fe0}.
     // No data members; InitializeEngine keeps one on the stack for DataConfig::startup.
-    struct CDataConfigPump : public DataConfig::CProgressCB
+    struct CDataConfigPump : public DataConfig::CProgressCB  // retail: DataConfigPump
     {
         // LAB_005b1fe0 (thiscall, RET 4): the value string is not read. The same loop as
         // PumpInitMessages; WM_QUIT returns 1, an empty queue 0.

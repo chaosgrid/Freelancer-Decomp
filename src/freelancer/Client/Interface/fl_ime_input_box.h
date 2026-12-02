@@ -15,7 +15,7 @@ class CFontStringChild;
 class CRichTextEditWin;
 
 // Retail vftable 0x005e2250, operator new(0xa0).
-struct CFLIMEInputBox : public IMEInputBox
+struct CFLIMEInputBox : public IMEInputBox  // retail: FLImeInputBox
 {
 public:
     // FUN_00564280 (RET 4)

@@ -40,7 +40,7 @@ struct COMMON_API IAction
     static void operator delete(void* ptr);
 
     // Slot 0. .text:0629ff10: returns "" (.rdata:063997b0).
-    virtual char const* GetID() const;
+    virtual char const* GetID() const;  // retail: get_id
 
     // Slot 1, pure. ActionDB::update() calls it every tick; false removes the action.
     // LaneAction, CLaunchAction and CJumpInAction override it.
@@ -66,12 +66,12 @@ public:
     ~ActionDB();
     ActionDB& operator=(ActionDB const& other);
 
-    void Add(IAction* action);
-    void Update(float dt);
-    bool Remove(IAction* action);
-    IAction* Find(char const* name) const;
-    int GetActionCount() const;
-    void Free();
+    void Add(IAction* action);  // retail: add
+    void Update(float dt);  // retail: update
+    bool Remove(IAction* action);  // retail: remove
+    IAction* Find(char const* name) const;  // retail: find
+    int GetActionCount() const;  // retail: get_action_count
+    void Free();  // retail: free
 
     IAction* m_Head; // +0x00
     IAction* m_Tail; // +0x04
@@ -98,7 +98,7 @@ static_assert(offsetof(LaneRingTransform, pos) == 0x28, "LaneRingTransform+0x28 
 
 // LaneAction — tradelane transit action controller (0x51960 / 0x62c1220)
 // Not exported by retail (no LaneAction name in its export table).
-class CLaneAction : public PhySys::CController, public IAction
+class CLaneAction : public PhySys::CController, public IAction  // retail: LaneAction
 {
 public:
     CLaneAction(IObjInspect const* inEntranceRing, IObjInspect const* inExitRing, IObjRW* inTradelaneObj,
@@ -225,8 +225,8 @@ static_assert(offsetof(CLaneAction, m_OpaqueF8) == 0xf8, "CLaneAction+0xf8 Opaqu
 // 062b05ca..062b0614).
 namespace LaunchActionVars
 {
-    extern COMMON_API float const LAUNCH_COAST_TIME;
-    extern COMMON_API float const LAUNCH_DECEL_TIME;
+    extern COMMON_API float const LAUNCH_COAST_TIME;  // retail: launch_coast_time
+    extern COMMON_API float const LAUNCH_DECEL_TIME;  // retail: launch_decel_time
 }
 
 // CLaunchAction — ship launch action controller (ctor FUN_062afda0). Bases IAction (0x08) +

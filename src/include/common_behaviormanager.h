@@ -17,7 +17,7 @@
 class SystemManager;
 class PathfindManager; // common_pathfind.h -- IBehaviorManager+0x0C
 class CBehavior;
-COMMON_API CBehavior* __cdecl CreateBehavior(int typeID);
+COMMON_API CBehavior* __cdecl CreateBehavior(int typeID);  // retail: CREATE_BEHAVIOR
 
 // ============================================================================
 // IBehaviorManager — AI behavior control interface
@@ -244,27 +244,30 @@ public:
     ~IBehaviorManager();
 
     // Exported methods (41 exports)
-    COMMON_API bool AllowHeadTracking();
-    COMMON_API bool CancelBehavior(CancelRequestType request);
-    COMMON_API bool EnableAllManeuvers();
-    COMMON_API bool EnableManeuver(int maneuver, bool enable);
+    COMMON_API bool AllowHeadTracking();  // retail: allow_head_tracking
+    COMMON_API bool CancelBehavior(CancelRequestType request);  // retail: cancel_behavior
+    COMMON_API bool EnableAllManeuvers();  // retail: enable_all_maneuvers
+    COMMON_API bool EnableManeuver(int maneuver, bool enable);  // retail: enable_maneuver
+    // retail: external_player_evaluate
     COMMON_API EvaluateResult ExternalPlayerEvaluate(int playerIndex);
-    COMMON_API bool GetCameraLevelStatus();
-    COMMON_API float GetClosestTrailingShip() const;
-    COMMON_API IDirectiveInfo const* GetCurrentDirective();
-    COMMON_API IObjRW const* GetDebuggerTarget() const;
+    COMMON_API bool GetCameraLevelStatus();  // retail: get_camera_level_status
+    COMMON_API float GetClosestTrailingShip() const;  // retail: get_closest_trailing_ship
+    COMMON_API IDirectiveInfo const* GetCurrentDirective();  // retail: get_current_directive
+    COMMON_API IObjRW const* GetDebuggerTarget() const;  // retail: get_debugger_target
+    // retail: get_docking_port
     COMMON_API bool GetDockingPort(IObjRW const*& outPort, int& outIndex);
-    COMMON_API unsigned GetParentID();
+    COMMON_API unsigned GetParentID();  // retail: get_parent_id
+    // retail: get_personality
     COMMON_API void GetPersonality(pub::AI::Personality& outPersonality);
-    COMMON_API pub::AI::ScanResponse GetScanResponse(Uint type);
+    COMMON_API pub::AI::ScanResponse GetScanResponse(Uint type);  // retail: get_scan_response
     // ?get_ship_up_direction@IBehaviorManager@@QAE?BVVector@@XZ -- a const Vector by value.
-    COMMON_API const Vector GetShipUpDirection();
-    COMMON_API IStateGraph const* GetStateGraph();
-    COMMON_API SystemManager* GetSys();
-    COMMON_API bool GetUserTurningInputState();
-    COMMON_API bool LockManeuvers(bool lock);
-    COMMON_API void RefreshStateGraph();
-    COMMON_API void ResetCurrentBehaviorDirection();
+    COMMON_API const Vector GetShipUpDirection();  // retail: get_ship_up_direction
+    COMMON_API IStateGraph const* GetStateGraph();  // retail: get_state_graph
+    COMMON_API SystemManager* GetSys();  // retail: get_sys
+    COMMON_API bool GetUserTurningInputState();  // retail: get_user_turning_input_state
+    COMMON_API bool LockManeuvers(bool lock);  // retail: lock_maneuvers
+    COMMON_API void RefreshStateGraph();  // retail: refresh_state_graph
+    COMMON_API void ResetCurrentBehaviorDirection();  // retail: reset_current_behavior_direction
     // ?set_camera_mode@IBehaviorManager@@QAEXW4IBehaviorCameraMode@1@@Z -- nested enum.
     enum IBehaviorCameraMode
     {
@@ -272,9 +275,12 @@ public:
         CAMERA_MODE_LEVEL = 1
     };
 
-    COMMON_API void SetCameraMode(IBehaviorCameraMode mode);
+    COMMON_API void SetCameraMode(IBehaviorCameraMode mode);  // retail: set_camera_mode
+    // retail: set_content_callback
     COMMON_API void SetContentCallback(pub::AI::CContentCallback* callback);
+    // retail: set_current_directive
     COMMON_API bool SetCurrentDirective(IDirectiveInfo const& dir, pub::AI::CBaseOp const* op);
+    // retail: set_directive_callback
     COMMON_API void SetDirectiveCallback(pub::AI::CDirectiveCallback* callback);
 
     // Retail 0x62d3f10 (FUN_062d3f10). Not the mirror-image of
@@ -284,27 +290,37 @@ public:
     // before being freed, so a still-registered m_DirectiveCallbacks[] slot can't
     // later dispatch into freed memory.
     void ClearDirectiveCallback(pub::AI::CDirectiveCallback* callback);
+    // retail: set_directive_priority
     COMMON_API pub::AI::OpRtype SetDirectivePriority(pub::AI::DirectivePriority priority);
+    // retail: set_personality
     COMMON_API void SetPersonality(pub::AI::Personality const& personality);
-    COMMON_API void SetShipUpDirection(Vector const& dir);
-    COMMON_API void SetStateGraph(int graphID, bool force);
-    COMMON_API void SetTurnSensitivity(float sensitivity);
+    COMMON_API void SetShipUpDirection(Vector const& dir);  // retail: set_ship_up_direction
+    COMMON_API void SetStateGraph(int graphID, bool force);  // retail: set_state_graph
+    COMMON_API void SetTurnSensitivity(float sensitivity);  // retail: set_turn_sensitivity
     // Not an export: internal getter for the value set_turn_sensitivity stores
     // at +0x164 (0x062d4b20, `FLD [ECX+0x164]; RET`).
     // Retail stores 1.0 - clamp(Sensitivity, 0, 0.9), not the raw sensitivity.
     float GetTurnSensitivityFactor() const;
-    COMMON_API void SetUserTurningInputState(bool state);
-    COMMON_API void SubmitCameraUp(Vector const& up);
+    COMMON_API void SetUserTurningInputState(bool state);  // retail: set_user_turning_input_state
+    COMMON_API void SubmitCameraUp(Vector const& up);  // retail: submit_camera_up
+    // retail: update_current_behavior_afterburner
     COMMON_API void UpdateCurrentBehaviorAfterburner(bool on);
+    // retail: update_current_behavior_auto_avoidance
     COMMON_API void UpdateCurrentBehaviorAutoAvoidance(bool on);
+    // retail: update_current_behavior_auto_level
     COMMON_API void UpdateCurrentBehaviorAutoLevel(bool on);
+    // retail: update_current_behavior_brake_reverse
     COMMON_API void UpdateCurrentBehaviorBrakeReverse(bool on);
-    COMMON_API void UpdateCurrentBehaviorCruise(bool on);
+    COMMON_API void UpdateCurrentBehaviorCruise(bool on);  // retail: update_current_behavior_cruise
+    // retail: update_current_behavior_direction
     COMMON_API void UpdateCurrentBehaviorDirection(Vector const& dir);
+    // retail: update_current_behavior_engage_engine
     COMMON_API void UpdateCurrentBehaviorEngageEngine(bool on);
+    // retail: update_current_behavior_slide_strafe_burst
     COMMON_API void UpdateCurrentBehaviorSlideStrafeBurst(StrafeDir dir);
+    // retail: update_current_behavior_throttle
     COMMON_API void UpdateCurrentBehaviorThrottle(float throttle);
-    COMMON_API void UpdateLevelCamera(bool enable);
+    COMMON_API void UpdateLevelCamera(bool enable);  // retail: update_level_camera
 
     // Notification / delayed-callback queue (not exported). FUN_062d4450 ->
     // UpdateNotificationQueue; FUN_062d4520 / FUN_062d4750 (the two delayed ops a
@@ -588,8 +604,8 @@ static_assert(offsetof(IBehaviorManager, m_ScanState) == 0xF8,
 // YA, so free functions in a NAMESPACE, not statics on a class.
 namespace BehaviorTypes
 {
-    COMMON_API int __cdecl GetBehaviorID(char const* name);
-    COMMON_API char const* __cdecl GetBehaviorName(int id);
+    COMMON_API int __cdecl GetBehaviorID(char const* name);  // retail: get_behavior_id
+    COMMON_API char const* __cdecl GetBehaviorName(int id);  // retail: get_behavior_name
 }
 
 // The behavior type ids get_behavior_id / get_behavior_name, IBehaviorManager::get_behavior_id

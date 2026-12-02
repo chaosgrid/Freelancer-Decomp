@@ -59,7 +59,7 @@ namespace
     // Static init LAB_00573790: ctor FUN_00573840 (the CHARACTER_ID ctor at +0x0c, the Image
     // ctor at +0x210, then the IntroFocus vptr), atexit LAB_005737b0 -> dtor FUN_005737c0 (the
     // Image dtor on +0x210 only). Both are the compiler-generated special members of this struct.
-    struct CIntroFocus : public IEnvironment
+    struct CIntroFocus : public IEnvironment  // retail: IntroFocus
     {
         MenuNavState m_Nav;
 

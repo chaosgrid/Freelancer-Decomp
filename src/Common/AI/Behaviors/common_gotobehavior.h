@@ -64,7 +64,7 @@ static_assert(sizeof(ProximityWatcher) == 0x1c, "FProximityWatcher size");
 // +0x40 (Move.Watcher), then FUN_062d2080.
 // ============================================================================
 
-class CGotoBehavior : public CBehavior
+class CGotoBehavior : public CBehavior  // retail: GotoBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (2, "Goto"), forwarded to Behavior's ctor.

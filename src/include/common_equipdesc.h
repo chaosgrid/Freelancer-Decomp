@@ -48,8 +48,8 @@ struct COMMON_API EquipDesc
     bool operator<(EquipDesc const& other) const { return m_ID < other.m_ID; }
     bool operator>(EquipDesc const& other) const { return m_ID > other.m_ID; }
 
-    unsigned short GetID() const;
-    CacheString const& GetHardpoint() const;
+    unsigned short GetID() const;  // retail: get_id
+    CacheString const& GetHardpoint() const;  // retail: get_hardpoint
     // Retail exports these by name; each is a single load or store at the offset given:
     //   ?get_arch_id@EquipDesc@@QBEIXZ    0xa9ad0 -> [this+0x04]
     //   ?is_equipped@EquipDesc@@QBE_NXZ   0x3b90  -> [this+0x0c] (byte)
@@ -58,33 +58,33 @@ struct COMMON_API EquipDesc
     //   ?get_owner@EquipDesc@@QBEHXZ      0x29e0  -> [this+0x1c]
     //   ?set_owner@EquipDesc@@QAEXH@Z     (same one-line shape)
     // Several addresses are /OPT:ICF folds; the mangled name binds each to EquipDesc.
-    unsigned GetArchID() const;
-    unsigned char IsEquipped() const;
-    int GetCount() const;
-    void SetTemporary(bool on);
-    int GetOwner() const;
-    void SetOwner(int newOwner);
-    void SetID(unsigned short newID);
-    void SetArchID(unsigned arch);
+    unsigned GetArchID() const;  // retail: get_arch_id
+    unsigned char IsEquipped() const;  // retail: is_equipped
+    int GetCount() const;  // retail: get_count
+    void SetTemporary(bool on);  // retail: set_temporary
+    int GetOwner() const;  // retail: get_owner
+    void SetOwner(int newOwner);  // retail: set_owner
+    void SetID(unsigned short newID);  // retail: set_id
+    void SetArchID(unsigned arch);  // retail: set_arch_id
     // 0xdbad0 ?set_count@EquipDesc@@QAEXH@Z -- `MOV EAX,[ESP+4] ; MOV [ECX+0x14],EAX ;
     // RET 4`, ICF-folded onto several other one-line "[this+0x14] = arg" setters.
     // rpclocal.dll imports it for ch2 op 0x55 FLPACKET_SERVER_OBJECTCARGOUPDATE (IAT
     // .rdata:06db3084).
-    void SetCount(int newCount);
-    void SetHardpoint(CacheString const& hp);
-    void SetEquipped(unsigned char on);
-    float GetStatus() const;
-    void SetStatus(float healthValue);
-    void MakeInternal();
-    bool IsInternal() const;
-    bool GetTemporary() const;
+    void SetCount(int newCount);  // retail: set_count
+    void SetHardpoint(CacheString const& hp);  // retail: set_hardpoint
+    void SetEquipped(unsigned char on);  // retail: set_equipped
+    float GetStatus() const;  // retail: get_status
+    void SetStatus(float healthValue);  // retail: set_status
+    void MakeInternal();  // retail: make_internal
+    bool IsInternal() const;  // retail: is_internal
+    bool GetTemporary() const;  // retail: get_temporary
     // 0xa9b90 ?get_cargo_space_occupied@EquipDesc@@QBEMXZ (Common.dll). Only counts
     // toward cargo space when the item sits in the internal cargo-bay hardpoint;
     // externally-mounted equipment (guns, shields, etc.) always returns 0. Returns double
     // (retail mangling M = float): the FILD Count * FMUL Volume product is left unrounded
     // in ST0 and freelancer.exe's callers consume it there (0x0047dd88 ftol, 0x004c1ca7
     // FSTP double).
-    double GetCargoSpaceOccupied() const;
+    double GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
     unsigned short m_Cached;          // +0x00
     unsigned short m_ID;              // +0x02
@@ -144,7 +144,7 @@ struct COMMON_API EquipDescVector
 
     // 0xa9be0 -- appends a copy of every element of Other after this vector's
     // existing elements (reallocating if needed).
-    void Append(EquipDescVector const& other);
+    void Append(EquipDescVector const& other);  // retail: append
 
     // 0xaa0b0. When bCombinable and an existing element matches Desc's
     // m_ArchID+bMission+Owner+Hardpoint, folds Desc into it (Health-aware: a
@@ -152,7 +152,7 @@ struct COMMON_API EquipDescVector
     // Health; otherwise Health/Count are summed, rolling over into "-1 count,
     // -Health 1.0" once combined Health reaches 1.0) and returns 1. Otherwise
     // appends Desc as a new element and returns 0.
-    int AddEquipmentItem(EquipDesc const& desc, bool combinable);
+    int AddEquipmentItem(EquipDesc const& desc, bool combinable);  // retail: add_equipment_item
 
     // 0xaa350 ?traverse_equipment_type@EquipDescVector@@QAEPAUEquipDesc@@IPBU2@@Z.
     // Linear scan for the element whose m_ArchID == Type. Pass Prev == nullptr to get
@@ -160,6 +160,7 @@ struct COMMON_API EquipDescVector
     // match after it (retail: once the scan reaches the element == Prev, it clears
     // its internal "looking for this one" flag and keeps scanning for the next hit).
     // Returns nullptr once no further match exists.
+    // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
 
     unsigned m_AllocPad;   // +0x00
@@ -205,24 +206,26 @@ public:
     // rule as EquipDescVector::add_equipment_item) and returns 1; otherwise
     // appends a copy of Desc verbatim (retail does NOT assign it a fresh Id
     // here -- Desc.Id is copied as-is) and returns 0. Does not touch m_NextID.
-    int AddEquipmentItem(EquipDesc const& desc, bool combinable);
+    int AddEquipmentItem(EquipDesc const& desc, bool combinable);  // retail: add_equipment_item
 
     // Linear search by Id; returns nullptr if not found.
-    EquipDesc* FindEquipmentItem(unsigned short id);
-    EquipDesc const* FindEquipmentItem(unsigned short id) const;
+    EquipDesc* FindEquipmentItem(unsigned short id);  // retail: find_equipment_item
+    EquipDesc const* FindEquipmentItem(unsigned short id) const;  // retail: find_equipment_item
 
     // 0xaa6e0 ?find_equipment_item@EquipDescList@@Q[AB]EP[AB]UEquipDesc@@ABUCacheString@@@Z
     // (const/non-const overloads ICF-folded onto one retail body). Linear search by
     // Hardpoint identity: retail compares the node's Hardpoint pointer directly
     // against Hp.Value (CacheString values are interned), unlike add_equipment_item's
     // _stricmp match.
-    EquipDesc* FindEquipmentItem(CacheString const& hp);
-    EquipDesc const* FindEquipmentItem(CacheString const& hp) const;
+    EquipDesc* FindEquipmentItem(CacheString const& hp);  // retail: find_equipment_item
+    EquipDesc const* FindEquipmentItem(CacheString const& hp) const;  // retail: find_equipment_item
 
     // 0xaa710 (non-const) / 0xaa750 (const) ?traverse_equipment_type@EquipDescList@@...
     // Same "first match, or next match after Prev" semantics as
     // EquipDescVector::traverse_equipment_type, over Items instead of a raw buffer.
+    // retail: traverse_equipment_type
     EquipDesc* TraverseEquipmentType(unsigned type, EquipDesc const* prev);
+    // retail: traverse_equipment_type
     EquipDesc const* TraverseEquipmentType(unsigned type, EquipDesc const* prev) const;
 
     // 0xaa790 ?find_matching_cargo@EquipDescList@@QBEPBUEquipDesc@@IHM@Z. Looks for
@@ -232,21 +235,22 @@ public:
     //  - otherwise: returns the non-mission, non-equipped item of Type whose Health
     //    is closest to (but not over) TargetHealth (smallest TargetHealth - Health,
     //    capped at retail's 2.0f "nothing found yet" sentinel), or nullptr.
+    // retail: find_matching_cargo
     EquipDesc const* FindMatchingCargo(unsigned type, int needCount, float targetHealth) const;
 
     // 0xaa660 ?remove_equipment_item@EquipDescList@@QAEHGH@Z. CountToRemove == -1
     // removes the whole item; otherwise Count -= CountToRemove and Health resets
     // to a full 1.0. Returns -1 if Id isn't found, 0 if Count reached 0 (item
     // erased), 1 if the item still has Count left.
-    int RemoveEquipmentItem(unsigned short id, int countToRemove);
+    int RemoveEquipmentItem(unsigned short id, int countToRemove);  // retail: remove_equipment_item
 
     // 0xaa8e0 ?get_cargo_space_occupied@EquipDescList@@QBEMXZ (Common.dll). Sum of
     // EquipDesc::get_cargo_space_occupied() over every item (retail walks its VC6
     // list inline; the port just folds over Items).
-    float GetCargoSpaceOccupied() const;
+    float GetCargoSpaceOccupied() const;  // retail: get_cargo_space_occupied
 
     // 0xaa460 -- appends a copy of every element of Other, in Other's order.
-    void Append(EquipDescList const& other);
+    void Append(EquipDescList const& other);  // retail: append
 
     // 0xaa380 -- builds a list holding a copy of every item in a Vector, in the
     // vector's order.

@@ -24,7 +24,7 @@
 
 #include <stddef.h>
 
-class CBlockingDialog : public CWinControl
+class CBlockingDialog : public CWinControl  // retail: BlockingDialog
 {
 public:
     // Inlined into FUN_004747c0.

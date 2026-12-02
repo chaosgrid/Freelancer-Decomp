@@ -40,8 +40,8 @@ public:
 
     // 0x06304780 ?lock@MPCritSec@@QAEXXZ / 0x063047b0 ?unlock@MPCritSec@@QAEXXZ.
     // Both are no-ops while DAT_063ed17c (single-player flag) is set.
-    void Lock();
-    void Unlock();
+    void Lock();  // retail: lock
+    void Unlock();  // retail: unlock
 
 private:
     CRITICAL_SECTION m_CriticalSection; // +0x00, initialised on the first lock()
@@ -71,78 +71,80 @@ public:
     MarshalBuffer();
     MarshalBuffer& operator=(const MarshalBuffer& other);
 
-    void Clear();
+    void Clear();  // retail: clear
 
     // Buffer setup
-    void UseDefault();
-    void UseReadBuffer(const unsigned char* data, int size);
-    void UseWriteBuffer(unsigned char* data, int size);
+    void UseDefault();  // retail: use_default
+    void UseReadBuffer(const unsigned char* data, int size);  // retail: use_read_buffer
+    void UseWriteBuffer(unsigned char* data, int size);  // retail: use_write_buffer
 
     // Primitive read/write
-    void PutVoid(const void* src, int count);
-    void GetVoid(void* dst, int count);
-    void SkipOver(int count);
+    void PutVoid(const void* src, int count);  // retail: put_void
+    void GetVoid(void* dst, int count);  // retail: get_void
+    void SkipOver(int count);  // retail: skip_over
 
-    void PutU8(unsigned char value);
-    unsigned char GetU8();
+    void PutU8(unsigned char value);  // retail: put_U8
+    unsigned char GetU8();  // retail: get_U8
 
-    void PutU16(unsigned short value);
-    unsigned short GetU16();
+    void PutU16(unsigned short value);  // retail: put_U16
+    unsigned short GetU16();  // retail: get_U16
 
-    void PutU32(unsigned long value);
-    unsigned long GetU32();
+    void PutU32(unsigned long value);  // retail: put_U32
+    unsigned long GetU32();  // retail: get_U32
 
-    void PutInt(int value);
-    int GetInt();
+    void PutInt(int value);  // retail: put_int
+    int GetInt();  // retail: get_int
 
-    void PutFloat(float value);
-    float GetFloat();
+    void PutFloat(float value);  // retail: put_float
+    float GetFloat();  // retail: get_float
 
-    void PutBool(bool value);
-    bool GetBool();
+    void PutBool(bool value);  // retail: put_bool
+    bool GetBool();  // retail: get_bool
 
     // String serialization (length-prefixed; -1 = null)
-    void PutString(const char* str);
-    char* GetString();                              // malloc'd — caller frees
-    void GetStringToBuffer(char* buf, int maxLen);
+    void PutString(const char* str);  // retail: put_string
+    char* GetString();                              // malloc'd — caller frees; retail: get_string
+    void GetStringToBuffer(char* buf, int maxLen);  // retail: get_string_to_buffer
 
     // Retail put_wstring/get_wstring (PBG/PAG = VC6 wchar_t); wchar_t here.
-    void PutWstring(const wchar_t* str);
-    wchar_t* GetWstring();                          // malloc'd — caller frees
+    void PutWstring(const wchar_t* str);  // retail: put_wstring
+    wchar_t* GetWstring();                          // malloc'd — caller frees; retail: get_wstring
 
     // Image helpers (trivial wrappers around put/get_void)
-    void PutImage(const unsigned char& v);
-    void GetImage(unsigned char* v);
-    void PutImage(const unsigned short& v);
-    void GetImage(unsigned short* v);
-    void PutImage(const int& v);
-    void GetImage(int* v);
-    void PutImage(const unsigned long& v);
-    void GetImage(unsigned long* v);
-    void PutImage(const float& v);
-    void GetImage(float* v);
+    void PutImage(const unsigned char& v);  // retail: put_image
+    void GetImage(unsigned char* v);  // retail: get_image
+    void PutImage(const unsigned short& v);  // retail: put_image
+    void GetImage(unsigned short* v);  // retail: get_image
+    void PutImage(const int& v);  // retail: put_image
+    void GetImage(int* v);  // retail: get_image
+    void PutImage(const unsigned long& v);  // retail: put_image
+    void GetImage(unsigned long* v);  // retail: get_image
+    void PutImage(const float& v);  // retail: put_image
+    void GetImage(float* v);  // retail: get_image
 
     // FL_ID (same as U32 but semantically distinct)
-    void PutFLID(unsigned int id);
-    unsigned int GetFLID();
+    void PutFLID(unsigned int id);  // retail: put_FL_ID
+    unsigned int GetFLID();  // retail: get_FL_ID
 
     // Complex types (common_marshalbuffer.cpp)
-    void PutFmtStr(const FmtStr& fmt);
-    FmtStr GetFmtStr();
+    void PutFmtStr(const FmtStr& fmt);  // retail: put_FmtStr
+    FmtStr GetFmtStr();  // retail: get_FmtStr
 
-    void PutEquipDescList(const EquipDescList& list);
-    EquipDescList GetEquipDescList();
+    void PutEquipDescList(const EquipDescList& list);  // retail: put_EquipDescList
+    EquipDescList GetEquipDescList();  // retail: get_EquipDescList
 
-    void PutGoodDescList(const CGoodDescList& list);
-    CGoodDescList GetGoodDescList();
+    void PutGoodDescList(const CGoodDescList& list);  // retail: put_GoodDescList
+    CGoodDescList GetGoodDescList();  // retail: get_GoodDescList
 
-    void PutCostume(const Costume& c);
-    Costume GetCostume();
+    void PutCostume(const Costume& c);  // retail: put_Costume
+    Costume GetCostume();  // retail: get_Costume
 
     // Status
-    bool IsEmpty() const;
-    int  GetNumWritten() const;
+    bool IsEmpty() const;  // retail: is_empty
+    int  GetNumWritten() const;  // retail: get_num_written
+    // retail: get_buffer
     unsigned char const* GetBuffer() const;    // .text:06261d90 (ICF fold): m_BufferBase
+    // retail: get_buffer_size
     int  GetBufferSize() const;               // .text:062d1ad0 (ICF fold): BufferSize
 
 private:

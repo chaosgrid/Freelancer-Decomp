@@ -34,7 +34,7 @@ enum DestroyType {
 // EQUIPMENT_RTYPE -- return type for ActivateEquipment, also GLOBAL:
 //   ?ActivateEquipment@SpaceObj@pub@@YA?AW4EQUIPMENT_RTYPE@@ABIPAUEQInfo@12@@Z
 // (EQInfo, by contrast, is pub::SpaceObj's -- the `@12@` back-reference.)
-enum EquipmentRtype {
+enum EquipmentRtype {  // retail: EQUIPMENT_RTYPE
     EQUIPMENT_RTYPE_OK = 0,
     EQUIPMENT_RTYPE_INVALID = -1,
     EQUIPMENT_RTYPE_NOT_FOUND = -2,

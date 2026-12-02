@@ -14,7 +14,7 @@ struct CUIImage;
 // LoadingProgressBar vftable 0x005e44a4.
 // 0x384 bytes: a WinControl with a "LoadingProgressText" TextControl and the
 // FRONT_loadingbar.cmp StaticControl whose material animation the phase drives.
-class CLoadingProgressBar : public CWinControl
+class CLoadingProgressBar : public CWinControl  // retail: LoadingProgressBar
 {
 public:
     // Inlined in FUN_00578d50. Also clears DAT_0067c3e0; +0x330 is not written.
@@ -50,7 +50,7 @@ static_assert(sizeof(void*) != 4 || sizeof(CLoadingProgressBar) == 0x384,
               "retail CLoadingProgressBar is 0x384 bytes");
 
 // DAT_0067c3b8.
-class CLoadingScreen : public ILoadingScreen
+class CLoadingScreen : public ILoadingScreen  // retail: LoadingScreen
 {
 public:
     // LAB_00579110 (static init).

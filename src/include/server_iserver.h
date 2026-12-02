@@ -367,8 +367,11 @@ public:
 // chat text and a player or system id -- see src/Server/server_chat.cpp.
 // FLServer.exe's chat dialogs install them (universe: .text:00418249..0041825a).
 // Retail mangles the text as `unsigned short*` (VC6 wchar); the port uses wchar_t.
+// retail: g_pPrivateChatHook
 extern SERVER_API void (__cdecl* g_PrivateChatHook)(wchar_t* text, int playerID);
+// retail: g_pSystemChatHook
 extern SERVER_API void (__cdecl* g_SystemChatHook)(wchar_t* text, int systemID);
+// retail: g_pUniverseChatHook
 extern SERVER_API void (__cdecl* g_UniverseChatHook)(wchar_t* text, int playerID);
 
 // Export functions (C API)

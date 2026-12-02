@@ -102,7 +102,7 @@ enum Win3DMessage : unsigned
     WIN_MSG_HIDE = 0xef02,             // WinControl: hidden; the NeuroNet panels close on it
 };
 
-struct CWin3D : public LinkTree<CWin3D>
+struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
 {
     // FUN_004b6790
     CWin3D();

@@ -21,7 +21,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-class CCargoBarControl : public CWinControl
+class CCargoBarControl : public CWinControl  // retail: CargoBarControl
 {
 public:
     // FUN_0055e930

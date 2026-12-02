@@ -71,7 +71,7 @@ extern template class COMMON_API CMetaList<GoodDesc>;
 extern template class COMMON_API COwnerList<GoodDesc>;
 #endif
 
-struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>
+struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>  // retail: GoodDescList
 {
     // .text:0627be30: OwnerList<GoodDesc>() inlined, then the GoodDescList vptr.
     CGoodDescList();
@@ -88,12 +88,14 @@ struct COMMON_API CGoodDescList : public COwnerList<GoodDesc>
 // 0xaa9d0. Adds a GoodDesc{GoodId, Count, Price, Field0C} to List, merging into an
 // existing entry with the same GoodId (accumulating Count) when bCombinable is set
 // and a match exists. Returns 1 on merge, 0 on a fresh append.
+// retail: add_good_item
 COMMON_API int __cdecl AddGoodItem(unsigned int goodID, int count, float price, float field0C,
                                      bool combinable, CGoodDescList* list);
 // 0xaaab0. Finds the entry with GoodId in List and subtracts Count from it (Count
 // of -1 zeroes it outright); once its count reaches zero the entry is unlinked and
 // freed. Returns -1 if not found, 1 if the entry survives with a reduced count, 0
 // if it was removed.
+// retail: remove_good_item
 COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescList* list);
 
 // 0xaa990. Finds the entry with GoodId in List. Retail keeps overwriting its result on
@@ -101,6 +103,7 @@ COMMON_API int __cdecl RemoveGoodItem(unsigned int goodID, int count, CGoodDescL
 // this returns the LAST matching node/GoodDesc, not the first. Optionally reports the
 // owning node via OutNode (left untouched if List has no match and OutNode is null;
 // set to nullptr on no match otherwise). Does not null-check List, matching retail.
+// retail: find_good_item
 COMMON_API GoodDesc* __cdecl FindGoodItem(CGoodDescList* list, unsigned int goodID,
                                             MetaNode<GoodDesc>** outNode);
 
@@ -142,7 +145,7 @@ public:
 
     // .text:0627c1e0 -- retail's clear() is surprisingly shallow: it only resets
     // Field00/bFlag08 and does NOT touch the goods lists or Field04.
-    void Clear()
+    void Clear()  // retail: clear
     {
         m_Field00 = 0;
         m_Flag08 = false;
@@ -150,15 +153,15 @@ public:
 
     // .text:0627c1f0 -- OwnerList<GoodDesc>::free() on both lists (inlined), then
     // clear() (Field00 = 0, bFlag08 = 0). Field04 is left alone.
-    void Destroy()
+    void Destroy()  // retail: destroy
     {
         m_OfferedGoods.Free();
         m_RequestedGoods.Free();
         Clear();
     }
 
-    void Marshal(class MarshalBuffer* buf) const;
-    void Unmarshal(class MarshalBuffer* buf);
+    void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
+    void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
 
     int m_Field00;                    // +0x00 default 0; marshaled and forwarded (Server TradeResponse 06d45840, message
                                     // 0x3f), never read
@@ -188,12 +191,13 @@ enum GoodCategory
 // CommReferrable's then GoodInfo's vptr, ??_7GoodInfo@@6B@ (.rdata:063993f8) is CommReferrable's
 // three slots unchanged, read_Good_block's last fallback is its slot 2 (.text:06270d5f), and
 // Server.dll pub::TranslateGoodToMsgIdPrefix calls slot 1 on the GoodInfo* (.text:06d5e068).
-struct COMMON_API CGoodInfo : public CCommReferrable
+struct COMMON_API CGoodInfo : public CCommReferrable  // retail: GoodInfo
 {
     CGoodInfo();
     ~CGoodInfo();
 
     // .text:06270230: true when m_AttachmentArchetype (+0x84) is a non-empty string.
+    // retail: has_visual_attachment
     bool HasVisualAttachment() const { return m_AttachmentArchetype.m_Value[0] != '\0'; }
 
     unsigned m_ID;                    // nickname CreateID
@@ -242,40 +246,42 @@ public:
     GoodInfoList(GoodInfoList const& other) = default;
     GoodInfoList& operator=(GoodInfoList const& other) = default;
 
-    void Load(char const* relPath);
-    void Destroy();
+    void Load(char const* relPath);  // retail: load
+    void Destroy();  // retail: destroy
 
-    CGoodInfo const* FindByID(unsigned id) const;
+    CGoodInfo const* FindByID(unsigned id) const;  // retail: find_by_id
     // 0x06271290 ?find_by_name@GoodInfoList@@QBEPBUGoodInfo@@PBD@Z: CreateID(Name), then
     // the m_ByID lookup of find_by_id.
-    CGoodInfo const* FindByName(char const* name) const;
-    CGoodInfo const* FindByArchetype(unsigned archID) const;
-    CGoodInfo const* FindByShipArch(unsigned archID) const;
+    CGoodInfo const* FindByName(char const* name) const;  // retail: find_by_name
+    CGoodInfo const* FindByArchetype(unsigned archID) const;  // retail: find_by_archetype
+    CGoodInfo const* FindByShipArch(unsigned archID) const;  // retail: find_by_ship_arch
 
     // 0x06261260 ?get_list@GoodInfoList@@QBEPBV?$list@PAUGoodInfo@@...@std@@XZ:
     // `MOV EAX,ECX ; RET` -- the list sits at offset 0.
-    std::list<CGoodInfo*> const* GetList() const;
+    std::list<CGoodInfo*> const* GetList() const;  // retail: get_list
 
 private:
     // ?read_Good_block@GoodInfoList@@AAEXPAVINI_Reader@@PAUGoodInfo@@@Z (0x06270620).
-    void ReadGoodBlock(INIReader* reader, CGoodInfo* info);
+    void ReadGoodBlock(INIReader* reader, CGoodInfo* info);  // retail: read_Good_block
 
     std::list<CGoodInfo*> m_Goods;             // +0x00
     std::map<unsigned, CGoodInfo*> m_ByID;     // +0x0c
     std::map<unsigned, CGoodInfo*> m_ByArch;   // +0x20
 };
 
-COMMON_API void __cdecl GoodListLoad(char const* relPath);
-COMMON_API void __cdecl GoodListDestroy();
-COMMON_API GoodInfoList* __cdecl GoodListGet();
+COMMON_API void __cdecl GoodListLoad(char const* relPath);  // retail: GoodList_load
+COMMON_API void __cdecl GoodListDestroy();  // retail: GoodList_destroy
+COMMON_API GoodInfoList* __cdecl GoodListGet();  // retail: GoodList_get
 
 namespace GoodList
 {
-    COMMON_API CGoodInfo const* __cdecl FindByID(unsigned id);
+    COMMON_API CGoodInfo const* __cdecl FindByID(unsigned id);  // retail: find_by_id
+    // retail: find_by_nickname
     COMMON_API CGoodInfo const* __cdecl FindByNickname(char const* name);
+    // retail: find_by_archetype
     COMMON_API CGoodInfo const* __cdecl FindByArchetype(unsigned archID);
 }
 
 COMMON_API unsigned int __cdecl Good2Arch(unsigned int goodID);
 COMMON_API unsigned int __cdecl Arch2Good(unsigned int archID);
-COMMON_API bool __cdecl ArchIsCombinable(unsigned int archID);
+COMMON_API bool __cdecl ArchIsCombinable(unsigned int archID);  // retail: arch_is_combinable

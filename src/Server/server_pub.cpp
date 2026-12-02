@@ -71,13 +71,13 @@ namespace pub {
 namespace Zone {
 
 // pub::Zone::VerifyId -- retail 0x1b920.
-SERVER_API bool __cdecl VerifyID(unsigned int zoneID) {
+SERVER_API bool __cdecl VerifyID(unsigned int zoneID) {  // retail: VerifyId
     Universe::IZone const* zone = Universe::GetZone(zoneID);
     return zone != nullptr;
 }
 
 // pub::Zone::GetId -- retail 0x1b940.
-SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) {
+SERVER_API unsigned int __cdecl GetID(unsigned int systemID, const char* name) {  // retail: GetId
     Universe::IZone const* zone = Universe::GetZone(systemID, name);
     if (zone != nullptr) {
         return zone->m_NicknameID;

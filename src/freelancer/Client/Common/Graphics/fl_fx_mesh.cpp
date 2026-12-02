@@ -88,7 +88,7 @@ namespace
         }
     };
 
-    struct CFLFXMesh : IFxMesh, CMeshHolder
+    struct CFLFXMesh : IFxMesh, CMeshHolder  // retail: FLFxMesh
     {
         ~CFLFXMesh() override;
 
@@ -210,7 +210,7 @@ namespace
         return GR_GENERIC;
     }
 
-    struct CFLFXMeshFactory : IFxMeshFactory
+    struct CFLFXMeshFactory : IFxMeshFactory  // retail: FLFxMeshFactory
     {
         virtual ~CFLFXMeshFactory() {} // FUN_004f6bf0; private implementation slot 4.
 

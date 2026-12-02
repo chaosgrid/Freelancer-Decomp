@@ -72,7 +72,7 @@ enum ShipViewFlags
     SHIP_VIEW_SHOW_WIREFRAME = 0x08,  // ini key show_wireframe; also WIN_PROP_RENDER_FLAGS
 };
 
-class CShipViewControl : public CWinControl
+class CShipViewControl : public CWinControl  // retail: ShipViewControl
 {
 public:
     // FUN_005836a0

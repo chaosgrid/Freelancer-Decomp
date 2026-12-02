@@ -113,29 +113,30 @@ public:
     ~BaseData();
     BaseData& operator=(BaseData const& other) = default;
 
-    unsigned GetBaseID() const;
-    float GetPriceVariance() const;
-    float GetShipRepairCost() const;
-    unsigned GetStartLocation() const;
+    unsigned GetBaseID() const;  // retail: get_base_id
+    float GetPriceVariance() const;  // retail: get_price_variance
+    float GetShipRepairCost() const;  // retail: get_ship_repair_cost
+    unsigned GetStartLocation() const;  // retail: get_start_location
     // .text:06261dc0: LEA EAX,[this+0x10] -- the market map.
-    std::map<unsigned, MarketGoodInfo> const* GetMarket() const;
+    std::map<unsigned, MarketGoodInfo> const* GetMarket() const;  // retail: get_market
     // .text:06261dd0 (both names, ICF): LEA EAX,[this+0x24] -- the room list.
-    std::list<RoomData*>* GetRoomDataList();
-    std::list<RoomData*> const* GetConstRoomDataList() const;
-    void ReadFromINI(char const* relPath, unsigned baseID);
+    std::list<RoomData*>* GetRoomDataList();  // retail: get_room_data_list
+    std::list<RoomData*> const* GetConstRoomDataList() const;  // retail: get_const_room_data_list
+    void ReadFromINI(char const* relPath, unsigned baseID);  // retail: read_from_ini
     // 0x06264b60 ?set_market_good@BaseData@@QAEXIHHW4TransactionType@@MMM@Z.
     // Parameter order read off the record writes: param 5 is the price multiplier
     // (.text:06264bdb FMUL [ESP+param_5]), param 6 lands at record+0x14 (.text:06264c71)
     // and param 7 at record+0x18 (.text:06264c35).
+    // retail: set_market_good
     void SetMarketGood(unsigned goodID, int minInventory, int maxInventory,
                          TransactionType type, float priceMult, float minLevel,
                          float minRep);
 
 private:
     // 0x06264d80 -- [Base]/[BaseInfo] block: start_room, price_variance, ship_repair_cost.
-    void ReadBaseBlock(INIReader* reader);
+    void ReadBaseBlock(INIReader* reader);  // retail: read_Base_block
     // 0x06264ea0 -- [Room] block: allocates and appends one RoomData from nickname/file.
-    void ReadRoomBlock(INIReader* reader);
+    void ReadRoomBlock(INIReader* reader);  // retail: read_Room_block
 
 public:
 
@@ -159,14 +160,14 @@ public:
     ~BaseDataList();
     BaseDataList& operator=(BaseDataList const& other) = default;
 
-    void Load();
-    void LoadMarketData(char const* relPath);
-    BaseData* GetBaseData(unsigned baseID) const;
-    RoomData* GetRoomData(unsigned roomID) const;
-    RoomData* GetUnloadedRoomData(unsigned roomID) const;
+    void Load();  // retail: load
+    void LoadMarketData(char const* relPath);  // retail: load_market_data
+    BaseData* GetBaseData(unsigned baseID) const;  // retail: get_base_data
+    RoomData* GetRoomData(unsigned roomID) const;  // retail: get_room_data
+    RoomData* GetUnloadedRoomData(unsigned roomID) const;  // retail: get_unloaded_room_data
     // .text:06261260 (both names, ICF): MOV EAX,this -- the base list sits at +0x00.
-    std::list<BaseData*>* GetBaseDataList();
-    std::list<BaseData*> const* GetConstBaseDataList() const;
+    std::list<BaseData*>* GetBaseDataList();  // retail: get_base_data_list
+    std::list<BaseData*> const* GetConstBaseDataList() const;  // retail: get_const_base_data_list
 
 private:
     // Retail +0x00: std::list<BaseData*> (the mangled return type of get_base_data_list).
@@ -175,7 +176,8 @@ private:
     std::map<unsigned, RoomData*> m_RoomByID;  // +0x20
 };
 
-COMMON_API void __cdecl BaseDataListLoad();
+COMMON_API void __cdecl BaseDataListLoad();  // retail: BaseDataList_load
+// retail: BaseDataList_load_market_data
 COMMON_API void __cdecl BaseDataListLoadMarketData(char const* relPath);
-COMMON_API void __cdecl BaseDataListDestroy();
-COMMON_API BaseDataList* __cdecl BaseDataListGet();
+COMMON_API void __cdecl BaseDataListDestroy();  // retail: BaseDataList_destroy
+COMMON_API BaseDataList* __cdecl BaseDataListGet();  // retail: BaseDataList_get

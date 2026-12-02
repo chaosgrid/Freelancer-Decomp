@@ -23,7 +23,7 @@ class CClientGameobj;
 struct CObject;
 struct DebrisArch;
 
-class CAction_Explode : public IAction
+class CAction_Explode : public IAction  // retail: Action_Explode
 {
 public:
     // FUN_005361e0: IAction::operator new(0x28), the fields, the lifetime roll, the

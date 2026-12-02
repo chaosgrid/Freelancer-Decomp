@@ -216,7 +216,7 @@ enum WinPositionFlag
     WIN_POSITION_ADD_OFFSET = 0x1,   // the instance is placed at Position + Offset (the ctor sets it)
 };
 
-class CWinControl : public CWin3D, public IDataViewOwner
+class CWinControl : public CWin3D, public IDataViewOwner  // retail: WinControl
 {
 public:
     // FUN_0059f860

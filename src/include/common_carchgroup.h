@@ -22,7 +22,7 @@ struct CEqObj;
 // SubObjectID and CollisionGroupDesc are declared in common_archetype.h, so that PlayerData
 // (server_playerdata.h) can hold them by value without this header.
 
-class COMMON_API ArchGroup
+class COMMON_API ArchGroup  // retail: CArchGroup
 {
     // Destroy is protected in retail (?Destroy@CArchGroup@@IAEXXZ), yet its only four callers
     // are CArchGroupManager::DestroyGroups / DestroyDeadGroups / DestroyLowerGroups /
@@ -164,7 +164,7 @@ static_assert(offsetof(ArchGroup, m_BoundCenter) == 0x28, "CArchGroup+0x28 cache
 // export a copy ctor, a dtor and move members that retail does not have. Retail exports
 // exactly ??0 (default), ??4 (copy assignment) and Restart; the defaulted copy assignment
 // below keeps the implicit move members from being declared.
-class COMMON_API ArchGrpTraverser
+class COMMON_API ArchGrpTraverser  // retail: CArchGrpTraverser
 {
 public:
     ArchGrpTraverser();  // .text:06280ec0
@@ -180,7 +180,7 @@ private:
 // sizeof 0x18 at CEqObj+0x144. Retail embeds a VC6 std::map at +0x04 (allocator and
 // key_compare bytes, head node at +0x08, the tree's own nil node at +0x0c, _Multi at +0x10,
 // size at +0x14; ctor .text:06280b60). The port keeps a heap std::map* in the head slot.
-class COMMON_API ArchGroupManager
+class COMMON_API ArchGroupManager  // retail: CArchGroupManager
 {
 public:
     ArchGroupManager();

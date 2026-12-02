@@ -263,25 +263,26 @@ struct COMMON_API ICRSplineSegment
     // 0x063327f0. Uniform Catmull-Rom basis at T (0 == m_P1, 1 == m_P2):
     //   0.5 * ( 2*m_P1 + T*(m_P2-m_P0) + T^2*(2*m_P0-5*m_P1+4*m_P2-m_P3) + T^3*(-m_P0+3*m_P1-3*m_P2+m_P3) )
     // Terms in retail's order and stores (common_crspline.cpp).
-    Vector CalculateSplineVector(float t);
+    Vector CalculateSplineVector(float t);  // retail: calculate_spline_vector
 
     // 0x06332bb0. Central-difference tangent: normalize(calculate_spline_vector(T+eps) -
     // calculate_spline_vector(T-eps)), eps == 0.001 (double at .rdata:0639c9f0).
-    Vector CalculateSplineTangent(float t);
+    Vector CalculateSplineTangent(float t);  // retail: calculate_spline_tangent
 
     // 0x06332c60. Sums m_SampleCount chord lengths (T = i/m_SampleCount, i in [1, m_SampleCount])
     // into m_ArcLength. Retail quirk kept: the first chord starts from the raw control point
     // m_P0, not from calculate_spline_vector(0) == m_P1 (compare get_spline_length).
-    void CalculateArclength();
+    void CalculateArclength();  // retail: calculate_arclength
 
     // 0x06332d30. Same integration as calculate_arclength, but the running chord starts
     // from m_P1 and the sum is returned rather than stored.
-    float GetSplineLength();
+    float GetSplineLength();  // retail: get_spline_length
 
     // 0x06332df0. A coarse one-directional line search, not a closest-point solve:
     // from T = StartT step by StepT while the squared distance to Point does not get
     // worse, and return the last accepted T. Like retail, it can loop indefinitely if
     // the distance never stops decreasing.
+    // retail: get_t_from_point
     float GetTFromPoint(Vector const& point, float startT, float stepT);
 };
 
@@ -868,6 +869,7 @@ static_assert(sizeof(ICRSplineSegment) == 0x40, "ICRSplineSegment sizeof 0x40");
 // DAT_0639c430=0.0 (double), DAT_0639d208=+pi, DAT_0639d2a0=-pi, DAT_0639c9e8=2*pi (floats).
 namespace TurnHelper
 {
+    // retail: get_angular_throttle
     COMMON_API Vector __cdecl GetAngularThrottle(Matrix const& a, Matrix const& b, float* outAngle);
 }
 

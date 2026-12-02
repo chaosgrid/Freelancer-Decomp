@@ -41,7 +41,7 @@ enum LaunchState
     LAUNCH_STATE_TURN_AROUND = 6,     // faces m_LaunchBasis, then leaves
 };
 
-class CLaunchBehavior : public CBehavior
+class CLaunchBehavior : public CBehavior  // retail: LaunchBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (8, "Launch"), pushed by the factory out of

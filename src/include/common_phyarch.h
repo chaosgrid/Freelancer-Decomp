@@ -41,7 +41,7 @@ namespace PhyArch
         Part& operator=(Part const& other);
         // .text:0627fa30 (?clear@Part@PhyArch@@QAEXXZ). Inlined by LoadSurfaces for a duplicate
         // part id (.text:0627ff6c-0627ff9b).
-        void Clear();
+        void Clear();  // retail: clear
 
         // +0x00: 1 from the ctor and clear(), 0 from a '!fxd' chunk (.text:06280095).
         unsigned char m_NotFixed;

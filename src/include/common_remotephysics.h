@@ -163,7 +163,7 @@ public:
     // FUN_06291bb0: gated on m_Logging. Writes to c:\flservertrace.txt (MP server, fopen "wt"
     // once, handle kept open) or appends to c:\client.updates (otherwise, fopen "a+" per call).
 
-    void Tracef(char const* format, ...);
+    void Tracef(char const* format, ...);  // retail: tracef
 
 public:
     // Data members are public: PhySys::GetVelocity (.text:06285823) reads m_Velocity

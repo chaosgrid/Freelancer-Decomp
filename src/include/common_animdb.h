@@ -18,7 +18,7 @@ namespace AnimDB {
 // Add(VChannel*) calls slot 1 (.text:0627d4df). No virtual destructor: retail never deletes a channel through this type. Known derived
 // classes: CEGun::JointChannel (Common, vftable .rdata:0639d200); freelancer.exe carries one
 // more (its RTTI base list at .rdata:005eda74).
-struct CVChannel
+struct CVChannel  // retail: VChannel
 {
     virtual void Tick(float dt) = 0;   // slot 0 (+0x00)
     virtual int GetID() const = 0;     // slot 1 (+0x04): engine instance, -1 when unbound

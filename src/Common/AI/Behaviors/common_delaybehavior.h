@@ -24,7 +24,7 @@
 // in IdleBehavior), then the vtable. IdleBehavior's shape plus two floats at +0x40/+0x44.
 // ============================================================================
 
-class CDelayBehavior : public CBehavior
+class CDelayBehavior : public CBehavior  // retail: DelayBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (20, "Delay"), pushed by the factory out of

@@ -28,7 +28,7 @@
 // Slot 6 (LAB_062d1730) is `return 1`, shared with 0639f5f4 and 063a0258.
 // ============================================================================
 
-class CCruiseBehavior : public CBehavior
+class CCruiseBehavior : public CBehavior  // retail: CruiseBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (12, "Cruise"), pushed by the factory out of

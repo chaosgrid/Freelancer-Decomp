@@ -117,13 +117,14 @@ public:
     ~MissionVendorProperties();
     MissionVendorProperties& operator=(MissionVendorProperties const& other);
 
-    void Clear();
-    void Destroy();
-    void Init(MissionVendorOfferDescription const& desc);
-    void Marshal(class MarshalBuffer* buf) const;
-    void Unmarshal(class MarshalBuffer* buf);
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    void Init(MissionVendorOfferDescription const& desc);  // retail: init
+    void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
+    void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
+    // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
-    char const* GetIconTexture() const;
+    char const* GetIconTexture() const;  // retail: get_icon_texture
 
     // Public: Server.dll's BaseDB stamps the handle into Key (FUN_06d13070 .text:06d131c3)
     // and keys the offer by BaseId; retail has no setter or getter for either.
@@ -149,7 +150,7 @@ static_assert(sizeof(MissionVendorProperties) == 0x60, "MissionVendorProperties 
 // unrelated free function pub::GF::MissionVendorAcceptance (server_pub.cpp), which sends
 // this same data (handle/accepted/reason/session) over the wire but does not use this
 // class's marshal format directly.
-class COMMON_API MissionVendorAcceptanceInfo
+class COMMON_API MissionVendorAcceptanceInfo  // retail: MissionVendorAcceptance
 {
 public:
     MissionVendorAcceptanceInfo();
@@ -157,13 +158,13 @@ public:
     ~MissionVendorAcceptanceInfo();
     MissionVendorAcceptanceInfo& operator=(MissionVendorAcceptanceInfo const& other);
 
-    void Clear();
-    void Destroy();
-    void Marshal(class MarshalBuffer* buf) const;
-    void Unmarshal(class MarshalBuffer* buf);
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
+    void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
     // 0x06261d90 ?get_key@MissionVendorAcceptance@@QBEKXZ: MOV EAX,[ECX] / RET (ICF-shared
     // with AmbientScriptProperties::get_key and other "return the first dword" getters).
-    unsigned long GetKey() const;
+    unsigned long GetKey() const;  // retail: get_key
 
     // Public: Server.dll's FUN_06d13270 fills a local one field by field (.text:06d1329f)
     // before marshalling it.
@@ -183,13 +184,14 @@ public:
     ~NewsBroadcastProperties();
     NewsBroadcastProperties& operator=(NewsBroadcastProperties const& other);
 
-    void Clear();
-    void Destroy();
-    void Init(NewsBroadcastDescription const& desc);
-    void Marshal(class MarshalBuffer* buf) const;
-    void Unmarshal(class MarshalBuffer* buf);
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    void Init(NewsBroadcastDescription const& desc);  // retail: init
+    void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
+    void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
+    // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
-    char const* GetLogoTexture() const;
+    char const* GetLogoTexture() const;  // retail: get_logo_texture
 
     // Public: Server.dll's BaseDB stamps Key (FUN_06d13350 .text:06d134a3) and keys the
     // broadcast by BaseId.
@@ -214,10 +216,11 @@ public:
     ~CharacterProperties();
     CharacterProperties& operator=(CharacterProperties const& other);
 
-    void Destroy();
-    void Init(CharacterDescription const& desc);
-    void Marshal(class MarshalBuffer* buf) const;
-    void Unmarshal(class MarshalBuffer* buf);
+    void Destroy();  // retail: destroy
+    void Init(CharacterDescription const& desc);  // retail: init
+    void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
+    void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
+    // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
     // Public: Server.dll's BaseDB writes these directly (FUN_06d11ee0 / FUN_06d120b0 /
@@ -282,11 +285,12 @@ public:
     ~AmbientScriptProperties();
     AmbientScriptProperties& operator=(AmbientScriptProperties const& other);
 
-    void Clear();
-    void Destroy();
-    void Init(AmbientScriptDescription const& desc);
-    void Marshal(class MarshalBuffer* buf) const;
-    void Unmarshal(class MarshalBuffer* buf);
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    void Init(AmbientScriptDescription const& desc);  // retail: init
+    void Marshal(class MarshalBuffer* buf) const;  // retail: marshal
+    void Unmarshal(class MarshalBuffer* buf);  // retail: unmarshal
+    // retail: get_key
     unsigned long GetKey() const;  // retail ?get_key@...@@QBEKXZ (K = unsigned long)
 
     // Key defaults to -1; init() resets it to 0 (retail quirk). The registration helper
@@ -337,8 +341,8 @@ struct COMMON_API AmbientScriptInfo
     // (absent from dumpbin bin\Common.dll), so it is left as is.
     AmbientScriptInfo& operator=(AmbientScriptInfo const&) = delete;
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
 
     int m_Type;               // +0x00  1 = ambient, 2 = traffic (obsolete), 3 = once
     char* m_Path;             // +0x04  the .thn script (malloc_strcpy; malloc_strfree in destroy)
@@ -353,7 +357,7 @@ static_assert(sizeof(AmbientScriptInfo) == 0x0c, "AmbientScriptInfo sizeof 0x0c"
 // 0xb11e0/0xb11f0: BaseHint's ctor/copy-ctor touch only the vptr and the dword at +0x04,
 // and CostumeHint's copy ctor (0xb1280) copies that dword before its own 13 at +0x08, so
 // BaseHint is sizeof 8.
-struct COMMON_API CBaseHint
+struct COMMON_API CBaseHint  // retail: BaseHint
 {
     CBaseHint();
     CBaseHint(CBaseHint const& other);
@@ -377,7 +381,7 @@ struct COMMON_API CBaseHint
 static_assert(sizeof(CBaseHint) == 0x08, "CBaseHint sizeof 0x08 (vtable + Kind)");
 static_assert(offsetof(CBaseHint, m_Kind) == 0x04, "CBaseHint+0x04 kind");
 
-struct COMMON_API CCostumeHint : public CBaseHint
+struct COMMON_API CCostumeHint : public CBaseHint  // retail: CostumeHint
 {
     CCostumeHint();
     CCostumeHint(CCostumeHint const& other);
@@ -412,11 +416,11 @@ struct COMMON_API CBase
     virtual ~CBase();
     CBase& operator=(CBase const& other);
 
-    void Advise(bool flag);
-    void Cobject(CObject* obj);
-    CObject* Cobject() const;
-    long GetIndex() const;  // retail ?get_index@CBase@@QBEJXZ (J = long)
-    void NotifyOfDestruction(void* ptr);
+    void Advise(bool flag);  // retail: advise
+    void Cobject(CObject* obj);  // retail: cobject
+    CObject* Cobject() const;  // retail: cobject
+    long GetIndex() const;  // retail ?get_index@CBase@@QBEJXZ (J = long); retail: get_index
+    void NotifyOfDestruction(void* ptr);  // retail: notify_of_destruction
 
     CObject* m_Object;            // +0x04
 };

@@ -26,7 +26,7 @@
 // below exports exactly retail's members: three ctors, the dtor, both operator= (returning
 // `const&`), GetSumOfWeights and both Pick overloads (one ICF body in retail).
 template <typename T>
-class WeightedVector
+class WeightedVector  // retail: weighted_vector
 {
 public:
     // 0x06266310: empty vector.

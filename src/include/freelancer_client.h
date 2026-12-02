@@ -210,4 +210,4 @@ static_assert(sizeof(IClientImpl) == 0x0c, "retail Client spans .data:0067ea64..
 #define FREELANCER_CLIENT_DATA_API __declspec(dllimport)
 #endif
 
-extern "C" FREELANCER_CLIENT_DATA_API IClientImpl g_Client;
+extern "C" FREELANCER_CLIENT_DATA_API IClientImpl g_Client;  // retail: Client

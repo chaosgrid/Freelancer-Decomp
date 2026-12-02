@@ -52,7 +52,7 @@ public:
 //   4 LAB_0054a450  5 0x00401e90 (empty)  6 0x0053e4a0 (empty)  7 0x004b5010 (returns 0)
 //   8 0x00401e90  9 FUN_0054ab20  10 0x00401e90  11 LAB_0054a540  12 FUN_0054ab40
 //   13 FUN_0054aec0  14 LAB_0054b000.
-struct CSpaceApp : public IEnvironment
+struct CSpaceApp : public IEnvironment  // retail: SpaceApp
 {
     // FUN_00549300 / FUN_00548f30.
     CSpaceApp();

@@ -33,7 +33,7 @@
 // retail's carry G. The only member retail's code shows is compare, inlined by
 // basic_string::compare for the two account maps (_wcsnicmp / _strnicmp over the shorter
 // length; equal -> shorter is less).
-struct CiCharTraits : public std::char_traits<char>
+struct CiCharTraits : public std::char_traits<char>  // retail: ci_char_traits
 {
     static int compare(const char* lhs, const char* rhs, size_t count)
     {
@@ -41,7 +41,7 @@ struct CiCharTraits : public std::char_traits<char>
     }
 };
 
-struct CiWcharTraits : public std::char_traits<wchar_t>
+struct CiWcharTraits : public std::char_traits<wchar_t>  // retail: ci_wchar_traits
 {
     static int compare(const wchar_t* lhs, const wchar_t* rhs, size_t count)
     {
@@ -126,21 +126,22 @@ public:
     ~PlayerDB();
     PlayerDB& operator=(const PlayerDB& other);
 
-    void Init(unsigned int maxPlayers, bool allowNewPlayers);
-    void Free();
-    void Cleanup(unsigned int sessionID);
+    void Init(unsigned int maxPlayers, bool allowNewPlayers);  // retail: init
+    void Free();  // retail: free
+    void Cleanup(unsigned int sessionID);  // retail: cleanup
     unsigned int GetMaxPlayerCount();
     unsigned int GetServerID();
     const char* GetServerSig();
-    bool IsValid(const unsigned int& id);
+    bool IsValid(const unsigned int& id);  // retail: is_valid
     // 0x06ce1a40: the first reference is the player id (range-checked against MaxPlayers
     // and the slot's client id), the second the ship flid.
+    // retail: is_valid_ship_owner
     bool IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid);
     PlayerData& operator[](const unsigned int& id);
-    PlayerData* TraverseActive(PlayerData* current) const;
-    unsigned char Login(const LoginInfo& info, unsigned int sessionID);
-    void Logout(unsigned int sessionID);
-    void LogoutAll();
+    PlayerData* TraverseActive(PlayerData* current) const;  // retail: traverse_active
+    unsigned char Login(const LoginInfo& info, unsigned int sessionID);  // retail: login
+    void Logout(unsigned int sessionID);  // retail: logout
+    void LogoutAll();  // retail: logout_all
     const wchar_t* GetActiveCharacterName(unsigned int sessionID) const;
     unsigned int CountPlayersInSystem(int systemID);
     unsigned int GetGroupID(unsigned int playerID);
@@ -149,7 +150,8 @@ public:
     void BuildLocalUserDir();
     bool MakeLocalUserPath(char* outPath, const char* fileName);
     CAccount* FindAccountFromClientID(unsigned int clientID);
-    bool CreateRestartFile(const char* fileName);
+    bool CreateRestartFile(const char* fileName);  // retail: create_restart_file
+    // retail: create_new_character
     bool CreateNewCharacter(const CreateCharacterInfo& info, unsigned int sessionID);
 
     // Name/id parameters are non-const references, exactly as retail mangles
@@ -178,9 +180,10 @@ public:
 private:
     // Retail marks these three `private:` (?create_account@PlayerDB@@AAE...,
     // ?load_user_data@PlayerDB@@AAE..., ?to_index@PlayerDB@@AAE...).
-    int CreateAccount(const LoginInfo& info);
+    int CreateAccount(const LoginInfo& info);  // retail: create_account
+    // retail: load_user_data
     unsigned char LoadUserData(const LoginInfo& info, unsigned int sessionID);
-    unsigned int ToIndex(unsigned int sessionID);
+    unsigned int ToIndex(unsigned int sessionID);  // retail: to_index
 
 protected:
     // Member order follows retail's, from the ctor (0x06d50b10) and init (0x06d510c0):
@@ -218,4 +221,4 @@ public:
 // (the slot array base, first member) and its method calls as
 // `MOV ECX,.data:Players` (the object's address) -- for example 0x06ce904b/
 // 0x06ce9057, which is `Players.operator[](...)`.
-extern SERVER_API PlayerDB g_Players;
+extern SERVER_API PlayerDB g_Players;  // retail: Players

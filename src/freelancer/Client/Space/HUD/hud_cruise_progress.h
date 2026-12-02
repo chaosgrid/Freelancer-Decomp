@@ -24,7 +24,7 @@
 class INIReader;
 class CNNTextControl;
 
-class CHUD_CruiseProgress : public CHUDItem, public CWinControl
+class CHUD_CruiseProgress : public CHUDItem, public CWinControl  // retail: HUD_CruiseProgress
 {
 public:
     // FUN_004d5bd0 (thiscall, RET 4) -- the reader is not read.

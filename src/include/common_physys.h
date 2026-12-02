@@ -81,38 +81,71 @@ class CFLControllerGolem;
 namespace PhySys
 {
     // ---- Constants (defined in common_constants.cpp ReadConstants) ----
+    // retail: PHYSICAL_SIM_RATE
     COMMON_API extern float g_PhysicalSimRate;                       // 0x18B318
+    // retail: MAX_SPAWNED_MINDIST_COUNT
     COMMON_API extern int g_MaxSpawnedMindistCount;                 // 0x18B31C
+    // retail: ANOM_LIMITS_MAX_VELOCITY
     COMMON_API extern float g_AnomLimitsMaxVelocity;                // 0x18B320
+    // retail: ANOM_LIMITS_MAX_ANGULAR_VELOCITY_PER_PSI
     COMMON_API extern float g_AnomLimitsMaxAngularVelocityPerPsi;// 0x18B324
+    // retail: MATERIAL_FRICTION
     COMMON_API extern double g_MaterialFriction;                      // 0x18B328
+    // retail: MATERIAL_ELASTICITY
     COMMON_API extern double g_MaterialElasticity;                    // 0x18B330
+    // retail: MIN_TIME_BETWEEN_COLLISIONS
     COMMON_API extern double g_MinTimeBetweenCollisions;            // 0x18B338
+    // retail: RMGR_LOOK_AHEAD_TIME_WORLD
     COMMON_API extern float g_RmgrLookAheadTimeWorld;              // 0x18B340
+    // retail: RMGR_LOOK_AHEAD_MAX_RADIUS_WORLD
     COMMON_API extern float g_RmgrLookAheadMaxRadiusWorld;        // 0x18B344
+    // retail: RMGR_LOOK_AHEAD_MIN_DISTANCE_WORLD
     COMMON_API extern float g_RmgrLookAheadMinDistanceWorld;      // 0x18B348
+    // retail: RMGR_LOOK_AHEAD_MAX_DISTANCE_WORLD
     COMMON_API extern float g_RmgrLookAheadMaxDistanceWorld;      // 0x18B34C
+    // retail: RMGR_LOOK_AHEAD_MIN_SECONDS_WORLD
     COMMON_API extern float g_RmgrLookAheadMinSecondsWorld;       // 0x19C0F8
+    // retail: RMGR_LOOK_AHEAD_TIME_INTRA
     COMMON_API extern float g_RmgrLookAheadTimeIntra;              // 0x18B350
+    // retail: RMGR_LOOK_AHEAD_MAX_RADIUS_INTRA
     COMMON_API extern float g_RmgrLookAheadMaxRadiusIntra;        // 0x18B354
+    // retail: RMGR_LOOK_AHEAD_MIN_DISTANCE_INTRA
     COMMON_API extern float g_RmgrLookAheadMinDistanceIntra;      // 0x18B358
+    // retail: RMGR_LOOK_AHEAD_MAX_DISTANCE_INTRA
     COMMON_API extern float g_RmgrLookAheadMaxDistanceIntra;      // 0x18B35C
+    // retail: RMGR_LOOK_AHEAD_MIN_SECONDS_INTRA
     COMMON_API extern float g_RmgrLookAheadMinSecondsIntra;       // 0x19C0F4
+    // retail: DEFAULT_LINEAR_DAMPING
     COMMON_API extern float g_DefaultLinearDamping;                  // 0x18B360
+    // retail: DEFAULT_ANGULAR_DAMPING
     COMMON_API extern Vector g_DefaultAngularDamping;                // 0x19C0E8
+    // retail: GOLEM_CHILD_MASS
     COMMON_API extern float g_GolemChildMass;                        // 0x18B364
+    // retail: GOLEM_CHILD_LINEAR_DAMP
     COMMON_API extern float g_GolemChildLinearDamp;                 // 0x18B368
+    // retail: GOLEM_CHILD_ANGULAR_DAMP
     COMMON_API extern Vector g_GolemChildAngularDamp;               // 0x19C0DC
+    // retail: GOLEM_MAX_DELTA_POSITION
     COMMON_API extern float g_GolemMaxDeltaPosition;                // 0x18B36C
+    // retail: GOLEM_DELTA_ORIENTATION
     COMMON_API extern float g_GolemDeltaOrientation;                 // 0x18B370
+    // retail: GOLEM_MAX_TORQUE
     COMMON_API extern float g_GolemMaxTorque;                        // 0x18B374
+    // retail: GOLEM_FORCE_FACTOR
     COMMON_API extern float g_GolemForceFactor;                      // 0x18B378
+    // retail: GOLEM_DAMP_FACTOR
     COMMON_API extern float g_GolemDampFactor;                       // 0x18B37C
+    // retail: GOLEM_TORQUE_FACTOR
     COMMON_API extern float g_GolemTorqueFactor;                     // 0x18B380
+    // retail: GOLEM_ANGULAR_DAMP_FACTOR
     COMMON_API extern float g_GolemAngularDampFactor;               // 0x18B384
+    // retail: RC_MAX_DELTA_POSITION
     COMMON_API extern float g_RcMaxDeltaPosition;                   // 0x18B388
+    // retail: RC_MAX_DELTA_ORIENTATION
     COMMON_API extern float g_RcMaxDeltaOrientation;                // 0x18B38C
+    // retail: GOLEM_MAX_TRANSLATION_FORCE
     COMMON_API extern Vector g_GolemMaxTranslationForce;            // 0x19C0D0
+    // retail: BULLET_LENGTH_FUDGE
     COMMON_API extern float g_BulletLengthFudge;                     // 0x19C0FC
 
     // Global collision filter function pointer (0x19C0C0).
@@ -120,7 +153,7 @@ namespace PhySys
     // not part of the port, so the two types are declared but never defined -- enough for the
     // pointer to have retail's exact type, which is all the ABI needs.
     typedef IVP_BOOL(__cdecl* CollisionFilterFn)(IVP_Real_Object* a, IVP_Real_Object* b);
-    COMMON_API extern CollisionFilterFn g_CollisionFilter;
+    COMMON_API extern CollisionFilterFn g_CollisionFilter;  // retail: m_pCollisionFilter
 
     // CObject+0x74 and CreateParms+0x18 values; retail calls the field "anim_technique"
     // ("PhySys::GetRadiusR(): Unknown anim_technique!", "Unknown anim_technique in
@@ -335,7 +368,7 @@ namespace PhySys
     // symbol either, only PhySys::Controller's own members.
 #pragma warning(push)
 #pragma warning(disable : 4275)
-    struct COMMON_API CController : public IVP_Controller_Dependent
+    struct COMMON_API CController : public IVP_Controller_Dependent  // retail: Controller
     {
     public:
         CController();
@@ -348,8 +381,8 @@ namespace PhySys
         static void __cdecl Register(CController* ctrl, CObject* object);
         static void __cdecl UnRegister(CController* ctrl);
 
-        void Push(Vector const& force, float dt);
-        void Rotate(Vector const& torque, float dt);
+        void Push(Vector const& force, float dt);  // retail: push
+        void Rotate(Vector const& torque, float dt);  // retail: rotate
 
     protected:
         // All four are protected in retail (M = protected virtual, I = protected non-virtual).
@@ -371,7 +404,7 @@ namespace PhySys
         void do_simulation_controller(IVP_Event_Sim* eventSim,
                                       IVP_U_Vector<IVP_Core>* coreList) override = 0;  // +0x10
         IVP_CONTROLLER_PRIORITY get_controller_priority() override;                    // +0x14
-        void Wakeup();
+        void Wakeup();  // retail: wakeup
 
     public:
         // +0x04: the controlled cores (memsize +0x04, n_elems +0x06, elems +0x08), the vector
@@ -392,6 +425,7 @@ namespace PhySys
     // 062816e0 / 06281740 / 062ed730 and no destructor slot.
 #pragma warning(push)
 #pragma warning(disable : 4275)
+    // retail: PhyCollisionStateManager
     class COMMON_API CPhyCollisionStateManager : public IVP_Listener_Phantom
     {
     public:
@@ -401,12 +435,13 @@ namespace PhySys
 
         CPhyCollisionStateManager& operator=(CPhyCollisionStateManager const& other);
 
-        void EnableCollisions(bool enable, bool immediate);
-        bool GetDesiredCollisionState() const;
-        bool GetActualCollisionState() const;
-        void Update(float dt);
+        void EnableCollisions(bool enable, bool immediate);  // retail: enable_collisions
+        bool GetDesiredCollisionState() const;  // retail: get_desired_collision_state
+        bool GetActualCollisionState() const;  // retail: get_actual_collision_state
+        void Update(float dt);  // retail: update
         // .text:062817c0 (thiscall, RET 8): the CObjects (or, with bRoot, their roots) behind
         // every mindist inside this object's phantom, added to Out; returns Out's count.
+        // retail: get_intruding_cobjs
         int GetIntrudingCobjs(bool root, CheapSet<CObject*, std::less<CObject*>>& out);
 
         // IVP_Listener_Phantom slots 0 / 1 / 2.
@@ -415,8 +450,8 @@ namespace PhySys
         void phantom_is_going_to_be_deleted_event(IVP_Controller_Phantom* phantomCtrl) override;
 
     protected:
-        IVP_Real_Object* GetOtherObject(IVP_Mindist_Base* mindistBase);
-        CObject* MindistToCobject(IVP_Mindist_Base* mindistBase);
+        IVP_Real_Object* GetOtherObject(IVP_Mindist_Base* mindistBase);  // retail: get_other_object
+        CObject* MindistToCobject(IVP_Mindist_Base* mindistBase);  // retail: mindist_to_cobject
 
     private:
         CObject* m_OwnerObject;         // +0x04
@@ -440,7 +475,9 @@ namespace PhySys
     COMMON_API void __cdecl Update(unsigned systemID, float dt);
 
     // ---- Build hulls ----
+    // retail: BuildIVP_Real
     COMMON_API void __cdecl BuildIVPReal(CObject* object, CreateParms const& parms);
+    // retail: BuildIVP_Sphere
     COMMON_API void __cdecl BuildIVPSphere(CObject* object, float radius, CreateParms const& parms);
 
     // ---- FLControllerGolem (CObject+0x60) ----
@@ -607,7 +644,7 @@ namespace Collision
 // the vftable .rdata:063a4964 (added / deleted), +0x04 a VC6 std::list<CObject*> (allocator
 // byte +0x04, head +0x08, size +0x0c), sizeof 0x10. The port holds a current std::list (No
 // retail ABI); no other module allocates the class.
-class COMMON_API CSphereIntruderChecker : public PhySys::CObjectCB
+class COMMON_API CSphereIntruderChecker : public PhySys::CObjectCB  // retail: SphereIntruderChecker
 {
 public:
     // 06332470: the list's default constructor, then the vftable.
@@ -623,13 +660,14 @@ public:
 
     // 06332660 (RET 0x10): clear the list, probe a sphere phantom of Radius at Center in system
     // SystemId with this as its listener, drop adjacent duplicates, copy the result into Out.
+    // retail: check_sphere
     void CheckSphere(unsigned systemID, Vector const& center, float radius, std::list<CObject*>& out);
 
 protected:
     // Retail: ?added@SphereIntruderChecker@@MAEXPAUCObject@@@Z / ?deleted@... (M = protected
     // virtual), CObjectCB's two slots.
-    virtual void Added(CObject* object) override;
-    virtual void Deleted(CObject* object) override;
+    virtual void Added(CObject* object) override;  // retail: added
+    virtual void Deleted(CObject* object) override;  // retail: deleted
 
 private:
     std::list<CObject*> m_Intruders;  // +0x04

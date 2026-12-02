@@ -46,7 +46,7 @@ enum FaceKind
     FACE_KIND_AHEAD = 4,         // keep facing the ship's own forward axis
 };
 
-class CFaceBehavior : public CBehavior
+class CFaceBehavior : public CBehavior  // retail: FaceBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (15, "Face"), pushed by the factory out of

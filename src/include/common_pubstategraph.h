@@ -39,9 +39,12 @@ namespace pub
         // Not exported by retail (see the FUN_062df5d0 / FUN_062df7a0 note above).
         void __cdecl LoadFromFile(char const* path);
         void __cdecl Free();
-        COMMON_API void __cdecl RefreshStateGraph();
+        COMMON_API void __cdecl RefreshStateGraph();  // retail: refresh_state_graph
+        // retail: get_state_graph
         COMMON_API int __cdecl GetStateGraph(char const* name, Type graphType);
+        // retail: get_state_graph
         COMMON_API int __cdecl GetStateGraph(int graphID, Type graphType);
+        // retail: get_state_graph_internal
         COMMON_API IStateGraph const* __cdecl GetStateGraphInternal(int graphID);
     }
 }

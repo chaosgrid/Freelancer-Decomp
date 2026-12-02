@@ -364,7 +364,7 @@ namespace
     //   5 LAB_00437260  6 0x0053e4a0    7 LAB_0051ca40  8 LAB_00437270  9 LAB_00437290
     //   10 0x00401e90   11 LAB_00437400 12 LAB_004372a0 13 FUN_004372c0 14 LAB_004372e0
     // --------------------------------------------------------------------------------------
-    struct CGF : public IEnvironment
+    struct CGF : public IEnvironment  // retail: GF
     {
         bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
         bool Slot01(unsigned a, unsigned b, unsigned c) override;

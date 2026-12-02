@@ -20,7 +20,7 @@
 
 #include "../../include/common_universe.h"
 
-struct CZone : Universe::IZone
+struct CZone : Universe::IZone  // retail: ZONE
 {
     CZone();
     // FUN_0633e3f0: member-wise copy (common_zone.cpp).

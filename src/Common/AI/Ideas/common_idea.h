@@ -68,7 +68,7 @@ class IBehaviorManager; // BaseIdea::Context (pointer only)
 // MoveIdea's / FaceIdea's own first field.
 // ============================================================================
 
-class CBaseIdea
+class CBaseIdea  // retail: BaseIdea
 {
 public:
     CBaseIdea();
@@ -124,7 +124,7 @@ static_assert(sizeof(CBaseIdea) == 0x14, "CBaseIdea size (own data ends at +0x14
 // Slot 0 LAB_062d76a0 `MOV AL,1; RET 0xc` (ICF-shared with NullBehavior::SetContext);
 // slot 3 LAB_062da560 returns 2; slot 4 is an ICF-folded no-op.
 // ============================================================================
-class CStopIdea : public CBaseIdea
+class CStopIdea : public CBaseIdea  // retail: StopIdea
 {
 public:
     CStopIdea();
@@ -146,7 +146,7 @@ public:
 // fields); also embedded as DockBehavior::GotoDirectiveHandle::Idea.
 // Slot 0 is BaseIdea's default; slot 3 (LAB_062da560) is StopIdea's, returning 2.
 // ============================================================================
-class CAfterburnerIdea : public CBaseIdea
+class CAfterburnerIdea : public CBaseIdea  // retail: AfterburnerIdea
 {
 public:
     CAfterburnerIdea();
@@ -170,7 +170,7 @@ public:
 //   2 062ed730 `RET 4`                        3 LAB_062d9be0 `MOV AX,0x12; RET`
 //   4 062a8920 bare `RET` (Commit)           5 0632c0c0 `XOR AL,AL; RET 8`
 // ============================================================================
-class CIdleIdea : public CBaseIdea
+class CIdleIdea : public CBaseIdea  // retail: IdleIdea
 {
 public:
     CIdleIdea();
@@ -258,7 +258,7 @@ enum MoveStopStyle
 //   .text:062d88b0 `MOV [ECX+0x44],EAX; RET 4`  21 call sites, linker glue
 //   .text:062d5a10 `MOV [ECX+0x58],AL;  RET 4`
 // ============================================================================
-class CMoveIdea : public CBaseIdea
+class CMoveIdea : public CBaseIdea  // retail: MoveIdea
 {
 public:
     CMoveIdea();
@@ -431,7 +431,7 @@ static_assert(sizeof(CMoveIdea) == 0x78, "CMoveIdea size 0x78");
 // SetWatchAndDistance, FUN_062d6700..062d6740 the five one-store setters, and
 // BaseIdea::PublishTargetID (FUN_062d4e50, called on TrailBehavior+0x2c).
 // ============================================================================
-class CMatchThrottle2Idea : public CBaseIdea
+class CMatchThrottle2Idea : public CBaseIdea  // retail: MatchThrottle2Idea
 {
 public:
     // FUN_062d5aa0 (.text:062d5aa0-062d5b48).
@@ -554,7 +554,7 @@ enum FaceTargetKind
 // offsets); the call sites at .text:062c84dd/062c84ee/062c84ff are probably
 // BreakAwayIdea's. Each caller has to prove its own receiver.
 // ============================================================================
-class CFaceIdea : public CBaseIdea
+class CFaceIdea : public CBaseIdea  // retail: FaceIdea
 {
 public:
     CFaceIdea();
@@ -713,7 +713,7 @@ static_assert(sizeof(CFaceIdea) == 0xc0, "CFaceIdea size 0xc0");
 // MoveIdea's (this+0x14+N): Move.Handle / Context / Mode / m_MaxThrustBearing (restored to
 // its ctor default pi) / Throttle / m_StopStyle / m_TargetKind48.
 // ============================================================================
-class CSplineMoveIdea : public CBaseIdea
+class CSplineMoveIdea : public CBaseIdea  // retail: SplineMoveIdea
 {
 public:
     CSplineMoveIdea();
@@ -909,7 +909,7 @@ enum DodgeStyle
 //   4 LAB_062d8830  Commit
 //   2 / 5           BaseIdea's shared stubs
 // ============================================================================
-class CDodgeIdea : public CBaseIdea
+class CDodgeIdea : public CBaseIdea  // retail: DodgeIdea
 {
 public:
     CDodgeIdea();
@@ -1055,7 +1055,7 @@ enum BreakStyle
 //                   IObjInspect::is_player() (vt+0xbc, .text:062d9434) is true
 //   2 / 5           BaseIdea's shared stubs
 // ============================================================================
-class CBreakAwayIdea : public CBaseIdea
+class CBreakAwayIdea : public CBaseIdea  // retail: BreakAwayIdea
 {
 public:
     CBreakAwayIdea();
@@ -1194,7 +1194,7 @@ enum DodgeMissileMode
 // direction is normalize(DirToMissile x Axis), Axis being the ship's up or forward
 // column depending on how head-on the missile is.
 // ============================================================================
-class CDodgeMissileIdea : public CBaseIdea
+class CDodgeMissileIdea : public CBaseIdea  // retail: DodgeMissileIdea
 {
 public:
     CDodgeMissileIdea();

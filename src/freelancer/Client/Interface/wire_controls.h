@@ -88,7 +88,7 @@ enum WireButtonState
     WIRE_BUTTON_ENABLED = 0x04,
 };
 
-class CWireStaticControl : public CWinControl
+class CWireStaticControl : public CWinControl  // retail: WireStaticControl
 {
 public:
     // FUN_005a3210
@@ -146,7 +146,7 @@ static_assert(offsetof(CWireStaticControl, m_WireState) == 0x35c, "CWireStaticCo
 static_assert(offsetof(CWireStaticControl, m_BlinkTimer) == 0x360, "CWireStaticControl +0x360");
 static_assert(offsetof(CWireStaticControl, m_ToolTipAux) == 0x364, "CWireStaticControl +0x364");
 
-class CWireButtonControl : public CWireStaticControl
+class CWireButtonControl : public CWireStaticControl  // retail: WireButtonControl
 {
 public:
     // Inlined in the factory Creates FUN_005a4e10 / FUN_005a4f40.
@@ -185,7 +185,7 @@ private:
     CWireButtonControl& operator=(CWireButtonControl const&) = delete;
 };
 
-class CRichTextWireButtonControl : public CWireButtonControl
+class CRichTextWireButtonControl : public CWireButtonControl  // retail: RichTextWireButtonControl
 {
 public:
     // Inlined in the factory Create FUN_005a4f40.

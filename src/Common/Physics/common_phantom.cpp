@@ -24,7 +24,7 @@ using namespace CmnPhySys;
 
 namespace PhySys
 {
-    struct CPhantom : public IVP_Listener_Set_Active<IVP_Real_Object>
+    struct CPhantom : public IVP_Listener_Set_Active<IVP_Real_Object>  // retail: Phantom
     {
         CPhantom()
             : m_Body(nullptr)

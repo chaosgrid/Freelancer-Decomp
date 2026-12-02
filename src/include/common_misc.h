@@ -55,7 +55,7 @@ struct CObject;
 
 // Retail exports only ??4option_spec@@QAEAAU0@ABU0@@Z (ord 882, .text:06280ee0, the
 // two-dword copy ICF-shared with ActionDB/CollisionGroupDesc/... operator=).
-struct COMMON_API OptionSpec
+struct COMMON_API OptionSpec  // retail: option_spec
 {
     // User-declared so that no implicit move members are generated and exported:
     // VC6 had none, and retail exports exactly the copy assignment.
@@ -65,20 +65,22 @@ struct COMMON_API OptionSpec
     unsigned long value;  // +0x04
 };
 
+// retail: select_option_from_string
 COMMON_API unsigned long __cdecl SelectOptionFromString(char* string, OptionSpec const* const options, int count, char const* defaultName);
 
 // ?malloc_strcpy@@YAPBDPAPADPBD@Z  RVA 0xd4400
-COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);
+COMMON_API char const* __cdecl MallocStrcpy(char** dest, char const* src);  // retail: malloc_strcpy
 
 // ?malloc_strfree@@YAXPAPAD@Z  RVA 0xd4430
-COMMON_API void __cdecl MallocStrfree(char** str);
+COMMON_API void __cdecl MallocStrfree(char** str);  // retail: malloc_strfree
 
 // Retail ?malloc_wstrcpy@@YAPBGPAPAGPBG@Z  RVA 0xd4450 (VC6 spells wchar_t `unsigned short`, G;
 // ours is the same function over wchar_t, _W).
+// retail: malloc_wstrcpy
 COMMON_API wchar_t const* __cdecl MallocWstrcpy(wchar_t** dest, wchar_t const* src);
 
 // Retail ?malloc_wstrfree@@YAXPAPAG@Z  RVA 0xd4430 (ICF-folded)
-COMMON_API void __cdecl MallocWstrfree(wchar_t** str);
+COMMON_API void __cdecl MallocWstrfree(wchar_t** str);  // retail: malloc_wstrfree
 
 // ============================================================================
 // Client/server run-permission handshake (0x0631d970 .. 0x0631da4c)
@@ -118,6 +120,7 @@ COMMON_API void __cdecl WideToHex(wchar_t const* src, char* dst);
 // Retail ?filetime_to_wstring@@YAPBGABU_FILETIME@@@Z  RVA 0xa3360. Short date, a space, the
 // 24-hour time, in one shared static buffer (DAT_063fcc78) that every call overwrites.
 struct _FILETIME;
+// retail: filetime_to_wstring
 COMMON_API wchar_t const* __cdecl FiletimeToWstring(_FILETIME const& time);
 
 // ?ParseGUID@@YAPAU_GUID@@PBDPAU1@@Z  RVA 0xbb980. Parses "{xxxxxxxx-xxxx-xxxx-xxxx-xxxxxxxxxxxx}"
@@ -165,23 +168,26 @@ public:
     // Name (unbounded in retail), fopen(Name, "rb"), and on success Length = file size,
     // Offset = 0. A handle already open is overwritten, not closed (as retail).
     // Returns Handle != null.
-    bool Open(char const* path);
-    void Close();                                         // 0630cd40
+    bool Open(char const* path);  // retail: open
+    void Close();                                         // 0630cd40; retail: close
+    // retail: read
     int Read(void* buffer, int bytes);                    // 0630cec0: fread, no Offset update
     // 06262de0: seek(OffsetFromStart), then read(Buffer, Bytes) - the offset is the
     // SECOND parameter (?read@File@@QAEHPAXHH@Z, param_2 goes to seek).
-    int Read(void* buffer, int offsetFromStart, int bytes);
-    int ReadLine(char* line, int maxLen);                // 0630cef0
-    bool IsOpen();                                       // 06262d80
-    int Eof();                                            // 06262d60: Offset >= Length
-    int Tell() const;                                     // 06262dd0: Offset
+    int Read(void* buffer, int offsetFromStart, int bytes);  // retail: read
+    int ReadLine(char* line, int maxLen);                // 0630cef0; retail: read_line
+    bool IsOpen();                                       // 06262d80; retail: is_open
+    int Eof();                                            // 06262d60: Offset >= Length; retail: eof
+    int Tell() const;                                     // 06262dd0: Offset; retail: tell
     // 0630ce50: -1 is a pure query; otherwise Offset changes only for a different value in
     // [0, Length]; then fseek to Offset, returning Offset, or 0 without a handle or on failure.
-    int Seek(int newOffset);
-    int GetLength();                                     // 06262d50: Length
-    void GetInfo();                                      // 0630cd70
+    int Seek(int newOffset);  // retail: seek
+    int GetLength();                                     // 06262d50: Length; retail: get_length
+    void GetInfo();                                      // 0630cd70; retail: get_info
+    // retail: set_name
     void SetName(char const* newName);                   // 06262d90: copy into Name
-    int SetOffset(int newOffset);                        // 06262db0
+    int SetOffset(int newOffset);                        // 06262db0; retail: set_offset
+    // retail: get_name
     char const* GetName() const;                         // 06261260: returns this (Name)
 
     char m_Name[0x80];    // +0x00  path; open() fopen()s this buffer
@@ -355,19 +361,20 @@ struct COMMON_API DamageList
     DamageList& operator=(DamageList const&);
     ~DamageList();
 
+    // retail: add_damage_entry
     void AddDamageEntry(unsigned short subObjID, float hitPts, DamageEntry::SubObjFate fate);
-    float GetHitPtsLeft(unsigned short subObjID) const;
-    DamageCause GetCause() const;
-    void SetCause(DamageCause cause);
+    float GetHitPtsLeft(unsigned short subObjID) const;  // retail: get_hit_pts_left
+    DamageCause GetCause() const;  // retail: get_cause
+    void SetCause(DamageCause cause);  // retail: set_cause
     // Retail: ?get_inflictor_id@DamageList@@QBEIXZ, ?set_inflictor_id@DamageList@@QAEXI@Z and
     // the owner-player pair alike -- unsigned int (I), not unsigned long.
-    unsigned int GetInflictorID() const;
-    void SetInflictorID(unsigned int id);
-    unsigned int GetInflictorOwnerPlayer() const;
-    void SetInflictorOwnerPlayer(unsigned int player);
-    bool IsDestroyed() const;
-    void SetDestroyed(bool destroyed);
-    bool IsInflictorAPlayer() const;
+    unsigned int GetInflictorID() const;  // retail: get_inflictor_id
+    void SetInflictorID(unsigned int id);  // retail: set_inflictor_id
+    unsigned int GetInflictorOwnerPlayer() const;  // retail: get_inflictor_owner_player
+    void SetInflictorOwnerPlayer(unsigned int player);  // retail: set_inflictor_owner_player
+    bool IsDestroyed() const;  // retail: is_destroyed
+    void SetDestroyed(bool destroyed);  // retail: set_destroyed
+    bool IsInflictorAPlayer() const;  // retail: is_inflictor_a_player
 
     static char const* DmgCauseToString(DamageCause cause);
 
@@ -390,7 +397,7 @@ COMMON_API extern float g_CollisionDamageFactor;   // DAT_063ed184
 COMMON_API extern int g_CommConflictPriorityCutoff; // DAT_063ed1b0
 COMMON_API extern float g_CommPlayerFarDist;      // DAT_063ed19c
 COMMON_API extern float g_CommPlayerFarDistAtten;// DAT_063ed1a0
-COMMON_API extern double g_DaysPerSecond;            // DAT_063edb78
+COMMON_API extern double g_DaysPerSecond;            // DAT_063edb78; retail: DaysPerSecond
 COMMON_API extern float g_FireFailedDelay;         // DAT_063ed1c8
 COMMON_API extern float g_JettisonedCargoVelocity; // DAT_063ed194
 COMMON_API extern float g_LootOwnerSafeTime;      // DAT_063ed188
@@ -412,15 +419,15 @@ COMMON_API extern float g_WallaStartAtten;         // DAT_063ed1bc
 // the SinglePlayer family read it directly, as retail does).
 extern bool g_SinglePlayer;
 #endif
-COMMON_API extern bool g_PlayerTrailAvailable; // DAT_063ece0d
+COMMON_API extern bool g_PlayerTrailAvailable; // DAT_063ece0d; retail: PlayerTrailAvailable
 
 // ID_String constants. The real definition, not a local forward declaration: these four are
 // ?<name>@@3UID_String@@A in retail, and a bare "struct ID_String;" here would disagree with
 // common_id.h's dllimport-decorated one (C2371).
-COMMON_API extern IDString g_DeathCommFuse;
-COMMON_API extern IDString g_FireFailedSound;
-COMMON_API extern IDString g_SndCargoJettisoned;
-COMMON_API extern IDString g_SpaceflightLocationID;
+COMMON_API extern IDString g_DeathCommFuse;  // retail: DEATH_COMM_FUSE
+COMMON_API extern IDString g_FireFailedSound;  // retail: FIRE_FAILED_SOUND
+COMMON_API extern IDString g_SndCargoJettisoned;  // retail: SND_CARGO_JETTISONED
+COMMON_API extern IDString g_SpaceflightLocationID;  // retail: SpaceflightLocationID
 
 // Constants
 // Values: NONE=0, ROOT=1, POWER=2 -- see common_misc.cpp for the retail-address verification note.
@@ -443,23 +450,29 @@ COMMON_API extern unsigned const SMM_CHANGE_STATE;       // .data:0640a768 (assi
 
 // Random generation
 COMMON_API Vector __cdecl RandomVector(float radius);
-COMMON_API Vector __cdecl RandomOnUnitSphere();
-COMMON_API Vector __cdecl RandomInsideSphere(float radius);
-COMMON_API Vector __cdecl RandomInsideBox(float x, float y, float z);
+COMMON_API Vector __cdecl RandomOnUnitSphere();  // retail: random_on_unit_sphere
+COMMON_API Vector __cdecl RandomInsideSphere(float radius);  // retail: random_inside_sphere
+COMMON_API Vector __cdecl RandomInsideBox(float x, float y, float z);  // retail: random_inside_box
+// retail: random_inside_cylinder
 COMMON_API Vector __cdecl RandomInsideCylinder(float radius, float halfHeight);   // axis y
+// retail: random_inside_ellipsoid
 COMMON_API Vector __cdecl RandomInsideEllipsoid(float a, float b, float c);
+// retail: random_inside_ring
 COMMON_API Vector __cdecl RandomInsideRing(float outer, float inner, float halfHeight); // axis y
+// retail: random_sphere_constrained
 COMMON_API Vector __cdecl RandomSphereConstrained(Vector const& dir, float angle);
+// retail: random_sphere_constrained_2
 COMMON_API Vector __cdecl RandomSphereConstrained2(Vector const& dir, float minAngle, float maxAngle);
 
 // Safe string ops. Size is sizeof(Dest) in BYTES for all three (safe_wcscpy divides by 2
 // internally to get a wchar_t count, matching 0x06304840's `Size >> 1`).
-COMMON_API char* __cdecl SafeStrcpy(char* dest, int size, char const* src);
-COMMON_API char* __cdecl SafeStrcat(char* dest, int size, char const* src);
+COMMON_API char* __cdecl SafeStrcpy(char* dest, int size, char const* src);  // retail: safe_strcpy
+COMMON_API char* __cdecl SafeStrcat(char* dest, int size, char const* src);  // retail: safe_strcat
+// retail: safe_wcscpy
 COMMON_API wchar_t* __cdecl SafeWcscpy(wchar_t* dest, int size, wchar_t const* src);
 
 // String equality
-COMMON_API bool __cdecl Strequal(char const* a, char const* b);
+COMMON_API bool __cdecl Strequal(char const* a, char const* b);  // retail: strequal
 
 // Build directory helper
 COMMON_API void __cdecl BuildDirectory(char const* path);
@@ -497,8 +510,10 @@ COMMON_API bool __cdecl GetScreenShotPath(char* const dest);
 // Common.dll.c DAEngine_create_filesystem @ 0xa3140 / release @ 0x1ba10
 // ?DAEngine_create_filesystem@@YAXPBDPAPAUIFileSystem@@0@Z
 // ?DAEngine_release_filesystem@@YAXPAPAUIFileSystem@@@Z
+// retail: DAEngine_create_filesystem
 COMMON_API void __cdecl DAEngineCreateFilesystem(char const* path, IFileSystem** out,
                                         char const* implementation);
+// retail: DAEngine_release_filesystem
 COMMON_API void __cdecl DAEngineReleaseFilesystem(IFileSystem** filesys);
 
 // The answers of ICamera::ClassifySphere (FSpaceCamera FUN_0040ffe0 answers 1, 3 and 4; the
@@ -578,8 +593,10 @@ struct ICamera : IDAComponent
 
 // Common.dll 06304320: the intersection volume of two spheres whose centres are Dist apart.
 COMMON_API float __cdecl GetSphereIntersectVol(float dist, float radiusA, float radiusB);
+// retail: get_projected_bounding_sphere
 COMMON_API long __cdecl GetProjectedBoundingSphere(ICamera* camera, Vector const& center, float radius, float& out1, float& out2, float& out3, float& out4);
 struct ViewRect;
+// retail: get_projected_bounding_box
 COMMON_API long __cdecl GetProjectedBoundingBox(ICamera* camera, Vector const& center, float radius, ViewRect* rect, float& outZ);
 COMMON_API void __cdecl ComputeExplosiveImpulses(long engineHandle, Vector& outLinear, Vector& outAngular1, Vector& outAngular2);
 

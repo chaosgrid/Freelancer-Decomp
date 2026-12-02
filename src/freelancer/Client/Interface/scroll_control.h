@@ -44,7 +44,7 @@ static_assert(sizeof(ScrollControlPart) == 0xa4, "CScrollControl part stride 0xa
 static_assert(offsetof(ScrollControlPart, xform) == 0x34, "part +0x34 transform");
 static_assert(offsetof(ScrollControlPart, hp) == 0x74, "part +0x74 hardpoint transform");
 
-class CScrollControl : public CWinControl
+class CScrollControl : public CWinControl  // retail: ScrollControl
 {
 public:
     // FUN_0057fd50

@@ -19,7 +19,7 @@
 #include <stddef.h>
 
 // Base of UIListBox (0x005e5cb4).
-class CUIListBoxBase : public CWin3D
+class CUIListBoxBase : public CWin3D  // retail: ListBox
 {
 public:
     // FUN_005a2100

@@ -55,7 +55,7 @@ enum DockState
 
 // Behavior (0x2c bytes) comes first, so the RequestCB vptr lands at +0x2c and the
 // sub-objects start at +0x30.
-class CDockBehavior : public CBehavior, public IObjAffect::CRequestCB
+class CDockBehavior : public CBehavior, public IObjAffect::CRequestCB  // retail: DockBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (7, "Dock"), forwarded to Behavior's ctor.

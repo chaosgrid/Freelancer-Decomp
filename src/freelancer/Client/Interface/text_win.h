@@ -23,7 +23,7 @@
 
 #include <stddef.h>
 
-class CTextWin : public CWin3D
+class CTextWin : public CWin3D  // retail: TextWin
 {
 public:
     CTextWin();

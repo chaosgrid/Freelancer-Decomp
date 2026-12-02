@@ -24,7 +24,7 @@ class CClientGameobj;
 class CClientShipGameobj;
 struct CEqObj;
 
-struct CAction_Land : public IAction, public PhySys::CController
+struct CAction_Land : public IAction, public PhySys::CController  // retail: Action_Land
 {
 public:
     // FUN_00542b70. Dock is the dock's object narrowed to a CEqObj by the caller.

@@ -60,7 +60,7 @@ protected:
     CMD5Hash* m_HashName;      // +0x04 (heap, sizeof 0xDC)
     CMD5Hash* m_HashVerify;    // +0x08 (heap, sizeof 0xDC)
 
-    static unsigned long s_AccountIndex;
+    static unsigned long s_AccountIndex;  // retail: g_dwAccountIndex
 };
 
 static_assert(sizeof(CPlayerAccount) == 0x0C, "CPlayerAccount size");

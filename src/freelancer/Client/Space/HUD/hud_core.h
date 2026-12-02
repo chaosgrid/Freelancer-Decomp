@@ -50,7 +50,7 @@ extern CHUDTarget* g_HUDTargetPanel;
 // FUN_004d5a80, atexit LAB_004d4b20 -> FUN_004cf010), Create FUN_004d5af0.
 // -------------------------------------------------------------------------------------------
 
-class CHUD_Core : public CHUDItem, public CWinControl, public CEventHandler
+class CHUD_Core : public CHUDItem, public CWinControl, public CEventHandler  // retail: HUD_Core
 {
 public:
     // FUN_004d4db0 (thiscall, RET 4) -- the reader is not read.

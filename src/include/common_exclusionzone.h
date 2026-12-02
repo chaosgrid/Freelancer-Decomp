@@ -71,10 +71,10 @@ struct COMMON_API AsteroidExclusionZone
     AsteroidExclusionZone();
     // .text:062a8920: an empty RET shared with ~NebulaExclusionZone; retail exports it.
     ~AsteroidExclusionZone();
-    void UpdateDist(const Vector& pos);
-    bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);
+    void UpdateDist(const Vector& pos);  // retail: update_dist
+    bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
     // .text:06261d90 (ICF fold): MOV EAX,[this]; RET.
-    Universe::IZone const* GetZone();
+    Universe::IZone const* GetZone();  // retail: get_zone
 };
 
 static_assert(sizeof(AsteroidExclusionZone) == 0x14, "AsteroidExclusionZone size");
@@ -105,17 +105,17 @@ struct COMMON_API NebulaExclusionZone
     NebulaExclusionZone();
     // .text:062a8920: an empty RET shared with ~AsteroidExclusionZone; retail exports it.
     ~NebulaExclusionZone();
-    void UpdateDist(const Vector& pos);
-    bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);
+    void UpdateDist(const Vector& pos);  // retail: update_dist
+    bool SetZone(Universe::IZone const* zone, Universe::IZone const* parent);  // retail: set_zone
     // .text:06261d90 (ICF fold): MOV EAX,[this]; RET.
-    Universe::IZone const* GetZone();
-    float GetFogFar();
-    void SetFogFar(float farValue);
+    Universe::IZone const* GetZone();  // retail: get_zone
+    float GetFogFar();  // retail: get_fog_far
+    void SetFogFar(float farValue);  // retail: set_fog_far
 
     // .text:062a2db0 returns the ID_String at +0x0C by value; .text:062bcd50 stores
     // CreateID(Name) into it.
-    IDString GetZoneShellName();
-    void SetZoneShellName(const char* name);
+    IDString GetZoneShellName();  // retail: get_zone_shell_name
+    void SetZoneShellName(const char* name);  // retail: set_zone_shell_name
 };
 
 static_assert(sizeof(NebulaExclusionZone) == 0x10, "NebulaExclusionZone size");
@@ -126,7 +126,7 @@ static_assert(sizeof(NebulaExclusionZone) == 0x10, "NebulaExclusionZone size");
 // (.text:062a2b98 / 062a2dc8) before their own table. No destructor slot, and the destructor
 // is not virtual (both managers' are QAE). Retail exports nothing of this class, so it carries
 // no COMMON_API (C4275 on the exported managers is expected).
-class CExclusionZoneMgr
+class CExclusionZoneMgr  // retail: ExclusionZoneMgr
 {
 public:
     virtual void push_back(Universe::IZone const* zone, Universe::IZone const* parent) = 0; // +0x00
@@ -146,6 +146,7 @@ protected:
 // Layout: vtable+0, field_4+4, begin+8, end+0xC, capacity+0x10,
 //         max_cli_dist+0x14, max_dyn_dist+0x18
 // sizeof == 0x1C
+// retail: AsteroidExclusionZoneMgr
 class COMMON_API CAsteroidExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
@@ -156,18 +157,21 @@ public:
     // slot 0 push_back 0x5bde0, slot 1 is_excluded 0x5be70, slot 2 sort 0x5bfe0. Freelancer.exe
     // calls is_excluded as slot +0x4 (FUN_0054e900 0x0054ef7d / 0x0054f1cd).
     void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
+    // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
     // update_dist(*Observer) on every zone (no null test), then the zones sorted by MaxDistSq.
-    void Sort(Vector const* observer) override;
+    void Sort(Vector const* observer) override;  // retail: sort
 
     CAsteroidExclusionZoneMgr();
     CAsteroidExclusionZoneMgr(const CAsteroidExclusionZoneMgr& other);
     CAsteroidExclusionZoneMgr& operator=(const CAsteroidExclusionZoneMgr& other);
 
     AsteroidExclusionZone* back();
-    int  GetMaxBillboardCount();
-    void NormalizeBillboardDensity(int count);
+    int  GetMaxBillboardCount();  // retail: get_max_billboard_count
+    void NormalizeBillboardDensity(int count);  // retail: normalize_billboard_density
+    // retail: set_max_cliasteroid_exclusion_distance
     void SetMaxCliasteroidExclusionDistance(float dist);
+    // retail: set_max_dynamicasteroid_exclusion_distance
     void SetMaxDynamicasteroidExclusionDistance(float dist);
 
 private:
@@ -179,10 +183,13 @@ private:
     friend struct ::CliAsteroidExclusionInline;
 
     // Private in retail (AAE): ?is_cliasteroid_excluded@...@AAE_NABVVector@@PAM@Z etc.
+    // retail: is_cliasteroid_excluded
     bool IsCliasteroidExcluded(const Vector& pos, float* outFrequency);
+    // retail: is_cmnasteroid_excluded
     bool IsCmnasteroidExcluded(const Vector& pos, float* outFrequency);
+    // retail: is_billboard_excluded
     bool IsBillboardExcluded(const Vector& pos, float* outDensity);
-    bool IsDynamicAsteroidExcluded(const Vector& pos);
+    bool IsDynamicAsteroidExcluded(const Vector& pos);  // retail: is_dynamic_asteroid_excluded
 
     unsigned char           m_ZonesAllocator;       // +0x04 VC6 vector allocator byte, never read
     AsteroidExclusionZone** m_Begin;                // +0x08
@@ -200,6 +207,7 @@ static_assert(sizeof(CAsteroidExclusionZoneMgr) == 0x1C, "CAsteroidExclusionZone
 // NebulaExclusionZoneMgr — same shape as AsteroidExclusionZoneMgr but only
 // ONE distance float (+0x14) — copy ctor 0x42dc0 copies through +0x14 only.
 // sizeof == 0x18
+// retail: NebulaExclusionZoneMgr
 class COMMON_API CNebulaExclusionZoneMgr : public CExclusionZoneMgr
 {
 public:
@@ -209,19 +217,21 @@ public:
     // Retail vftable ??_7NebulaExclusionZoneMgr (.rdata:0639dd00): slot 0 push_back 0x5c720,
     // slot 1 is_excluded 0x5c840, slot 2 sort 0x5c890.
     void push_back(Universe::IZone const* zone, Universe::IZone const* parent) override;
+    // retail: is_excluded
     bool IsExcluded(const Vector& pos, ExcludeObjectType type, float* outValue) override;
     // update_dist inlined on every zone with a m_ZonePtr (no null test of Observer), then the
     // zones sorted by MaxDistSq.
-    void Sort(Vector const* observer) override;
+    void Sort(Vector const* observer) override;  // retail: sort
 
     CNebulaExclusionZoneMgr();
     CNebulaExclusionZoneMgr(const CNebulaExclusionZoneMgr& other);
     CNebulaExclusionZoneMgr& operator=(const CNebulaExclusionZoneMgr& other);
 
     NebulaExclusionZone* back();
+    // retail: is_in_exclusion_zone
     bool IsInExclusionZone(const Vector& pos, NebulaExclusionZone** outZone,
                               float* outImmersion, bool nearOnly);
-    void SetMaxDistance(float dist);
+    void SetMaxDistance(float dist);  // retail: set_max_distance
 
 private:
     unsigned char         m_ZonesAllocator;         // +0x04 VC6 vector allocator byte, never read

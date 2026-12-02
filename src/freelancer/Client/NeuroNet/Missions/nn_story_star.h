@@ -50,7 +50,7 @@ class CRichTextWin;
 // vftable 0x005d5a8c -- WinControl's 0x005e5e44 with four overrides:
 //   0 FUN_004bb1c0 (scalar deleting dtor around FUN_004bb1e0), 9 FUN_004bb270 Create,
 //   11 LAB_004bb390 Update, 13 FUN_004bb680 Draw.
-class CMissionObjectiveWindow : public CWinControl
+class CMissionObjectiveWindow : public CWinControl  // retail: MissionObjectiveWindow
 {
 public:
     // Inlined into FUN_004bd170 (0x004bd1a8).
@@ -107,7 +107,7 @@ static_assert(sizeof(void*) != 4 || offsetof(CMissionObjectiveWindow, m_Text) ==
 // close button and, in single player, the Mission / Log toggles over the history text; when
 // the flag is up (the player died) the load-game / main-menu buttons (single player) or respawn
 // / new player / new server (multiplayer) instead, with the game paused.
-class CNeuroNetStoryStar : public CWinControl
+class CNeuroNetStoryStar : public CWinControl  // retail: NeuroNetStoryStar
 {
 public:
     // Inlined into FUN_004bd030 (0x004bd068).
@@ -189,6 +189,7 @@ static_assert(sizeof(void*) != 4 || offsetof(CNeuroNetStoryStar, m_PausedGame) =
 // vftable 0x005d5dd4: 0 FUN_004bd4f0 (scalar deleting dtor around FUN_004bd510),
 // 9 FUN_004bcd30 Create, 11 FUN_004bce50 Update. The ButtonMover face 0x005d5e8c keeps
 // ButtonMover's two slots (LAB_00401e90 / LAB_0043d8a0).
+// retail: MissionLogMoveToNNWindow
 class CMissionLogMoveToNNWindow : public CWinControl, public CButtonMover
 {
 public:
@@ -212,6 +213,7 @@ private:
 // MissionLogMoveFromNNWindow (RTTI .?AVMissionLogMoveFromNNWindow@@ :
 // MissionLogMoveToNNWindow), 0x350 bytes. The same icon sliding back out of the button.
 // vftable 0x005d5eac: 0 FUN_004bd4f0, 9 FUN_004bceb0 Create, 11 FUN_004bce50 Update.
+// retail: MissionLogMoveFromNNWindow
 class CMissionLogMoveFromNNWindow : public CMissionLogMoveToNNWindow
 {
 public:

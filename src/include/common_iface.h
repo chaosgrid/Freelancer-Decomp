@@ -115,7 +115,7 @@ struct IObjAffect
     //
     // Not COMMON_API: retail exports no RequestCB member. No virtual destructor: the
     // secondary vtables have one slot.
-    struct CRequestCB
+    struct CRequestCB  // retail: RequestCB
     {
         virtual bool OnResult(int requestType, int response, int arg3) = 0;
     };
@@ -322,108 +322,143 @@ struct COMMON_API IObjInspectImpl : public IObjRW, public CBase
     IObjInspectImpl& operator=(IObjInspectImpl const& other);
 
     // IObjInspect implementation — delegates to CObject at +0x10
-    int GetToughness() const override;
-    Vector const& GetPosition() const override;
-    Vector GetVelocity() const override;
-    Vector GetAngularVelocity() const override;
-    Transform const& GetTransform() const override;
-    Matrix const& GetOrientation() const override;
-    long GetIndex() const override;
-    unsigned int const GetID() const override;
-    int GetGoodID(unsigned& outID) const override;
+    int GetToughness() const override;  // retail: get_toughness
+    Vector const& GetPosition() const override;  // retail: get_position
+    Vector GetVelocity() const override;  // retail: get_velocity
+    Vector GetAngularVelocity() const override;  // retail: get_angular_velocity
+    Transform const& GetTransform() const override;  // retail: get_transform
+    Matrix const& GetOrientation() const override;  // retail: get_orientation
+    long GetIndex() const override;  // retail: get_index
+    unsigned int const GetID() const override;  // retail: get_id
+    int GetGoodID(unsigned& outID) const override;  // retail: get_good_id
+    // retail: get_archetype_extents
     int GetArchetypeExtents(Vector& minimum, Vector& maximum) const override;
-    float GetMass() const override;
+    float GetMass() const override;  // retail: get_mass
+    // retail: get_physical_radius
     int GetPhysicalRadius(float& radius, Vector& center) const override;
-    int GetStatus(float& health) const override;
-    int GetStatus(float& hitPts, float& maxHitPts) const override;
-    int GetShieldStatus(float& health, bool& active) const override;
+    int GetStatus(float& health) const override;  // retail: get_status
+    int GetStatus(float& hitPts, float& maxHitPts) const override;  // retail: get_status
+    int GetShieldStatus(float& health, bool& active) const override;  // retail: get_shield_status
+    // retail: get_shield_status
     int GetShieldStatus(float& curHealth, float& maxHealth, bool& active) const override;
-    int GetData(void const*& outData) const override;
+    int GetData(void const*& outData) const override;  // retail: get_data
+    // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float from, float to, float dt,
                                  ThrustEquipType type) const override;
+    // retail: get_distance_travelled
     float GetDistanceTravelled(float speed, float dt, float accel,
                                  ThrustEquipType type) const override;
+    // retail: get_initial_speed_to_coast_distance
     float GetInitialSpeedToCoastDistance(float speed, bool stop) const override;
-    float GetSpeed(float throttle, ThrustEquipType type) const override;
+    float GetSpeed(float throttle, ThrustEquipType type) const override;  // retail: get_speed
+    // retail: get_projected_throttle
     float GetProjectedThrottle(float speed, ThrustEquipType type) const override;
+    // retail: get_time_to_accelerate_angularly
     float GetTimeToAccelerateAngularly(float from, float to, float dt) const override;
+    // retail: get_time_to_accelerate_angularly
     float GetTimeToAccelerateAngularly(float from, float to, float dt,
                                             float maxSpeed) const override;
+    // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float from, float to, float dt) const override;
+    // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float from, float to, float dt,
                                           float maxSpeed) const override;
+    // retail: get_angular_speed_XY
     float GetAngularSpeedXY(float speed, float maxSpeed) const override;
+    // retail: get_projected_axis_throttle_XY
     float GetProjectedAxisThrottleXY(float speed) const override;
+    // retail: get_projected_axis_throttle_Z
     float GetProjectedAxisThrottleZ(float speed) const override;
-    float GetAngularSpeedZ(float speed) const override;
-    float GetMaxBankAngle() const override;
-    int GetThrottle(float& outThrottle) const override;
-    int GetAxisThrottle(Vector& outThrottle) const override;
-    int GetNudgeVec(Vector& outVec) const override;
-    int GetStrafeDir(StrafeDir& outDir) const override;
-    int AreThrustersActive(bool& outActive) const override;
-    int IsCruiseActive(bool& outActive) const override;
+    float GetAngularSpeedZ(float speed) const override;  // retail: get_angular_speed_Z
+    float GetMaxBankAngle() const override;  // retail: get_max_bank_angle
+    int GetThrottle(float& outThrottle) const override;  // retail: get_throttle
+    int GetAxisThrottle(Vector& outThrottle) const override;  // retail: get_axis_throttle
+    int GetNudgeVec(Vector& outVec) const override;  // retail: get_nudge_vec
+    int GetStrafeDir(StrafeDir& outDir) const override;  // retail: get_strafe_dir
+    int AreThrustersActive(bool& outActive) const override;  // retail: are_thrusters_active
+    int IsCruiseActive(bool& outActive) const override;  // retail: is_cruise_active
+    // retail: is_cruise_active
     int IsCruiseActive(bool& outCruise, bool& outCharging) const override;
-    int GetTarget(IObjRW*& outTarget) const override;
-    int GetRank(Uint& outRank) const override;
-    int GetAffiliation(Uint& outAffil) const override;
-    int GetType(Uint& outType) const override;
-    int GetBase(Uint& outBase) const override;
-    int GetDockTarget(Uint& outDock) const override;
-    int GetZoneProps(unsigned long& outProps) const override;
-    float GetScannerInterference() const override;
-    int GetPower(float& outPower) const override;
-    int GetReputation(float& outRep, Uint const& groupID) const override;
+    int GetTarget(IObjRW*& outTarget) const override;  // retail: get_target
+    int GetRank(Uint& outRank) const override;  // retail: get_rank
+    int GetAffiliation(Uint& outAffil) const override;  // retail: get_affiliation
+    int GetType(Uint& outType) const override;  // retail: get_type
+    int GetBase(Uint& outBase) const override;  // retail: get_base
+    int GetDockTarget(Uint& outDock) const override;  // retail: get_dock_target
+    int GetZoneProps(unsigned long& outProps) const override;  // retail: get_zone_props
+    float GetScannerInterference() const override;  // retail: get_scanner_interference
+    int GetPower(float& outPower) const override;  // retail: get_power
+    int GetReputation(float& outRep, Uint const& groupID) const override;  // retail: get_reputation
+    // retail: get_attitude_towards
     int GetAttitudeTowards(float& outAtt, IObjInspect const* other) const override;
+    // retail: get_attitude_towards_symmetrical
     int GetAttitudeTowardsSymmetrical(float& outAtt, IObjInspect const* other,
                                           float& outReverse) const override;
-    bool IsPlayer() const override;
+    bool IsPlayer() const override;  // retail: is_player
+    // retail: get_hardpoint
     int GetHardpoint(char const* name, Vector* pos, Matrix* orient) const override;
     // Not a slot of IObjInspect: exported as
     // `?find_equipment@IObjInspectImpl@@ABEHAAPBVCEquip@@ABG@Z` (`ABE`: private, non-virtual).
 private:
+    // retail: find_equipment
     int FindEquipment(CEquip const*& outEquip, unsigned short const& equipID) const;
 
 public:
+    // retail: find_equipment
     int FindEquipment(unsigned short* const buf, Uint maxCount, Uint typeMask) const override;
+    // retail: get_equipment_status
     int GetEquipmentStatus(EquipStatus& outStatus, unsigned short const& id) const override;
+    // retail: get_equipment_val
     int GetEquipmentVal(EquipmentVal& outVal, unsigned short const& id,
                            EquipmentValType type, float param) const override;
+    // retail: can_point_at
     int CanPointAt(bool& outCanPoint, unsigned short const& equipID,
                       Vector const& point, float angle) const override;
+    // retail: is_pointing_at
     int IsPointingAt(bool& outIsPointing, unsigned short const& equipID,
                        float angle) const override;
+    // retail: get_tgt_lead_fire_pos
     int GetTgtLeadFirePos(unsigned short const& equipID, Vector& outPos) const override;
-    int GetSubtarget(unsigned short& outSub) const override;
+    int GetSubtarget(unsigned short& outSub) const override;  // retail: get_subtarget
+    // retail: get_subtarget_center_of_mass
     int GetSubtargetCenterOfMass(Vector& outCenter) const override;
-    Vector GetCenterOfMass() const override;
+    Vector GetCenterOfMass() const override;  // retail: get_center_of_mass
+    // retail: get_sub_obj_center_of_mass
     int GetSubObjCenterOfMass(unsigned short subID, Vector& outCenter) const override;
-    bool IsTargetable() const override;
+    bool IsTargetable() const override;  // retail: is_targetable
+    // retail: get_scanlist
     int GetScanlist(ScanList const*& outList, Uint type, bool flag) const override;
-    int GetHoldLeft(float& outHold) const override;
-    CObject const* Cobject() const override;
-    bool HasDockHardpoints() const override;
+    int GetHoldLeft(float& outHold) const override;  // retail: get_hold_left
+    CObject const* Cobject() const override;  // retail: cobject
+    bool HasDockHardpoints() const override;  // retail: has_dock_hardpoints
+    // retail: get_dock_hardpoints
     int GetDockHardpoints(int index, TerminalType* type, Transform* xformA,
                              Transform* xformB, Transform* xformC,
                              float* distance) const override;
+    // retail: enumerate_subtargets
     int EnumerateSubtargets(CSubtargetEnumerator* subtargetEnumerator) const override;
+    // retail: enumerate_cargo
     int EnumerateCargo(CCargoEnumerator* cargoEnumerator) const override;
-    int ScanCargo(IObjRW* scanner, EquipDescVector& outCargo) const override;
-    int GetFormationOffset(Vector& outOffset) const override;
-    int GetFormationLeader(IObjRW*& outLeader) const override;
-    int GetFollowOffset(Vector& outOffset) const override;
-    int GetFollowLeader(IObjRW*& outLeader) const override;
+    int ScanCargo(IObjRW* scanner, EquipDescVector& outCargo) const override;  // retail: scan_cargo
+    int GetFormationOffset(Vector& outOffset) const override;  // retail: get_formation_offset
+    int GetFormationLeader(IObjRW*& outLeader) const override;  // retail: get_formation_leader
+    int GetFollowOffset(Vector& outOffset) const override;  // retail: get_follow_offset
+    int GetFollowLeader(IObjRW*& outLeader) const override;  // retail: get_follow_leader
+    // retail: generate_follow_offset
     bool GenerateFollowOffset(IObjInspect const* leader, Transform& outXform) const override;
-    int GetBehaviorID() const override;
+    int GetBehaviorID() const override;  // retail: get_behavior_id
+    // retail: get_formation_followers
     int GetFormationFollowers(IObjRW** const outFollowers, Uint maxCount) const override;
-    int GetAtmosphereRange(float& outRange) const override;
-    int IsUsingTradelane(bool* outUsing) const override;
+    int GetAtmosphereRange(float& outRange) const override;  // retail: get_atmosphere_range
+    int IsUsingTradelane(bool* outUsing) const override;  // retail: is_using_tradelane
+    // retail: get_lane_start
     int GetLaneStart(IObjInspect const* self, IObjInspect const*& outLane,
                        Vector& outStart, Vector& outEnd) const override;
+    // retail: get_lane_direction
     int GetLaneDirection(Transform const& xform, bool* outDir) const override;
-    int GetRingSide(Transform const& xform, bool* outSide) const override;
-    int TraverseRings(Uint& outRing, bool forward) const override;
-    bool IsDying() const override;
+    int GetRingSide(Transform const& xform, bool* outSide) const override;  // retail: get_ring_side
+    int TraverseRings(Uint& outRing, bool forward) const override;  // retail: traverse_rings
+    bool IsDying() const override;  // retail: is_dying
 
     // The port's delegate-cast helpers (CSimple / CShip / CEqObj by m_ObjectClass mask) are
     // file-local functions in common_iobjinspectimpl.cpp: retail inlines those tests and exports no

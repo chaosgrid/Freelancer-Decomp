@@ -47,7 +47,7 @@ class CSrvEqObj;
 // ServerFuse -- vftable .rdata:06d65724: [.text:06cec7c0 scalar deleting dtor (Fuse::~Fuse +
 // delete), Fuse::FreeActions]. sizeof 0x3c = Fuse (0x34) + Owner +0x34 + m_HasDestroyRoot +0x38.
 // ---------------------------------------------------------------------------
-class CServerFuse : public CFuse
+class CServerFuse : public CFuse  // retail: ServerFuse
 {
 public:
     // FUN_06cfd4e0 .text:06cfd583-06cfd5aa: Fuse(ID_String{CreateID("")}, -1.0f), +0x34 = 0,
@@ -75,7 +75,7 @@ public:
 // _purecall x2, every other slot the Common.dll FuseAction body. Only adds the owner pointer at
 // +0x24. Abstract, like FuseAction.
 // ---------------------------------------------------------------------------
-class CServerFuseAction : public CFuseAction
+class CServerFuseAction : public CFuseAction  // retail: ServerFuseAction
 {
 public:
     // Inlined at every construction site (e.g. .text:06cfc6cd-06cfc6d8): FuseAction(),
@@ -97,7 +97,7 @@ public:
 // ---------------------------------------------------------------------------
 // IgniteFuseAction -- vftable .rdata:06d66e70, sizeof 0x30 ([ignite_fuse]).
 // ---------------------------------------------------------------------------
-class CIgniteFuseAction : public CServerFuseAction
+class CIgniteFuseAction : public CServerFuseAction  // retail: IgniteFuseAction
 {
 public:
     CIgniteFuseAction();
@@ -121,7 +121,7 @@ public:
 // DestroyRootAction -- vftable .rdata:06d66e2c, sizeof 0x28 ([destroy_root]). No slot 12: the
 // clone copies through CopyArchProperties (slot 11) directly.
 // ---------------------------------------------------------------------------
-class CDestroyRootAction : public CServerFuseAction
+class CDestroyRootAction : public CServerFuseAction  // retail: DestroyRootAction
 {
 public:
     CDestroyRootAction();
@@ -134,7 +134,7 @@ public:
 // ---------------------------------------------------------------------------
 // DamageRootAction -- vftable .rdata:06d66de8, sizeof 0x30 ([damage_root]).
 // ---------------------------------------------------------------------------
-class CDamageRootAction : public CServerFuseAction
+class CDamageRootAction : public CServerFuseAction  // retail: DamageRootAction
 {
 public:
     CDamageRootAction();
@@ -155,7 +155,7 @@ public:
 // ---------------------------------------------------------------------------
 // DestroyGroupAction -- vftable .rdata:06d66da0, sizeof 0x30 ([DestroyGroup]).
 // ---------------------------------------------------------------------------
-class CDestroyGroupAction : public CServerFuseAction
+class CDestroyGroupAction : public CServerFuseAction  // retail: DestroyGroupAction
 {
 public:
     CDestroyGroupAction();
@@ -176,7 +176,7 @@ public:
 // ---------------------------------------------------------------------------
 // DamageGroupAction -- vftable .rdata:06d66d58, sizeof 0x34 ([DamageGroup]).
 // ---------------------------------------------------------------------------
-class CDamageGroupAction : public CServerFuseAction
+class CDamageGroupAction : public CServerFuseAction  // retail: DamageGroupAction
 {
 public:
     CDamageGroupAction();
@@ -199,6 +199,7 @@ public:
 // DestroyHardpointAttachmentAction -- vftable .rdata:06d66d08, sizeof 0x30
 // ([destroy_hp_attachment]).
 // ---------------------------------------------------------------------------
+// retail: DestroyHardpointAttachmentAction
 class CDestroyHardpointAttachmentAction : public CServerFuseAction
 {
 public:
@@ -221,6 +222,7 @@ public:
 // DamageHardpointAttachmentAction -- vftable .rdata:06d66cb8, sizeof 0x34
 // ([damage_hp_attachment]).
 // ---------------------------------------------------------------------------
+// retail: DamageHardpointAttachmentAction
 class CDamageHardpointAttachmentAction : public CServerFuseAction
 {
 public:
@@ -243,7 +245,7 @@ public:
 // ---------------------------------------------------------------------------
 // ImpulseAction -- vftable .rdata:06d66c78, sizeof 0x44 ([impulse]).
 // ---------------------------------------------------------------------------
-class CImpulseAction : public CServerFuseAction
+class CImpulseAction : public CServerFuseAction  // retail: ImpulseAction
 {
 public:
     CImpulseAction();
@@ -267,7 +269,7 @@ public:
 // ---------------------------------------------------------------------------
 // TumbleAction -- vftable .rdata:06d66c38, sizeof 0x50 ([tumble]).
 // ---------------------------------------------------------------------------
-class CTumbleAction : public CServerFuseAction
+class CTumbleAction : public CServerFuseAction  // retail: TumbleAction
 {
 public:
     CTumbleAction();
@@ -293,7 +295,7 @@ public:
 // ---------------------------------------------------------------------------
 // MakeInvincibleAction -- vftable .rdata:06d66bf0, sizeof 0x2c ([make_invincible]).
 // ---------------------------------------------------------------------------
-class CMakeInvincibleAction : public CServerFuseAction
+class CMakeInvincibleAction : public CServerFuseAction  // retail: MakeInvincibleAction
 {
 public:
     CMakeInvincibleAction();
@@ -313,7 +315,7 @@ public:
 // ---------------------------------------------------------------------------
 // DumpCargoAction -- vftable .rdata:06d66bac, sizeof 0x2c ([DumpCargo]).
 // ---------------------------------------------------------------------------
-class CDumpCargoAction : public CServerFuseAction
+class CDumpCargoAction : public CServerFuseAction  // retail: DumpCargoAction
 {
 public:
     CDumpCargoAction();

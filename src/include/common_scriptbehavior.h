@@ -99,13 +99,13 @@ public:
     ~ScriptBehavior();
     ScriptBehavior& operator=(ScriptBehavior const& other);
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
     // ?get_key@ScriptBehavior@@QBEKXZ -- returns `unsigned long` (K), not `unsigned int`.
-    unsigned long GetKey() const;
-    void Init(CharacterBehaviorDescription const& desc);
-    void Marshal(MarshalBuffer* buf) const;
-    void Unmarshal(MarshalBuffer* buf);
+    unsigned long GetKey() const;  // retail: get_key
+    void Init(CharacterBehaviorDescription const& desc);  // retail: init
+    void Marshal(MarshalBuffer* buf) const;  // retail: marshal
+    void Unmarshal(MarshalBuffer* buf);  // retail: unmarshal
 
 public:
     int m_BehaviorID;               // +0x00  default -1

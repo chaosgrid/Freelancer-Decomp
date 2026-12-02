@@ -42,13 +42,13 @@ enum ServerSelectCommand
     SERVER_CMD_CONNECT = 0x3003
 };
 
-class CPageServerSelect : public UIPage::CMasterWin
+class CPageServerSelect : public UIPage::CMasterWin  // retail: PageServerSelect
 {
 public:
     // RTTI .?AVServerRowData@PageServerSelect@@ : UIFastTable::RefCounter, vftable 0x005e2e64
     // (slot 0 the scalar deleting destructor FUN_00572370). 0xa4 bytes. FillRow makes one per
     // row; ProcessMessage reads the copy back through the row payload.
-    class CServerRowData : public CUIFastTableRefCounter
+    class CServerRowData : public CUIFastTableRefCounter  // retail: ServerRowData
     {
     public:
         // FUN_00571280 (RET 4).

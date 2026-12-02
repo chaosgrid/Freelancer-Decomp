@@ -95,11 +95,11 @@ public:
     explicit PathfindManager(IBehaviorManager* newOwner);
 
     // 0x062db820 ?clear_user_zone@PathfindManager@@QAEXXZ
-    COMMON_API void ClearUserZone();
+    COMMON_API void ClearUserZone();  // retail: clear_user_zone
     // 0x062db800 ?submit_user_zone@PathfindManager@@QAEXABUUserZone@1@@Z
-    COMMON_API void SubmitUserZone(UserZone const& zone);
+    COMMON_API void SubmitUserZone(UserZone const& zone);  // retail: submit_user_zone
     // 0x062c5ac0 ?get_user_zone@PathfindManager@@QAE_NAAUUserZone@1@@Z (non-const: QAE)
-    COMMON_API bool GetUserZone(UserZone& outZone);
+    COMMON_API bool GetUserZone(UserZone& outZone);  // retail: get_user_zone
 
     // FUN_062de160, not exported, fastcall on `this`, 16 instructions:
     //   AL = (byte [ECX+0x574] == 1);                        // Avoidance.m_HasContact

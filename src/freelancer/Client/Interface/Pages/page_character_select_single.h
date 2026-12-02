@@ -52,7 +52,7 @@ enum CharSelectSingleCommand
     CHAR_SELECT_SINGLE_CMD_MAIN_MENU = 0x300c
 };
 
-class CPageCharacterSelectSingle : public UIPage::CMasterWin
+class CPageCharacterSelectSingle : public UIPage::CMasterWin  // retail: PageCharacterSelectSingle
 {
 public:
     // FUN_0056b050.

@@ -40,9 +40,10 @@ namespace ErrorHandler
     // is not below the flags' low nibble. A non-null AssertHandler is stored into
     // PTR_LAB_063ed214 (common_errorhandler.cpp g_ErrorAssertHandler, default = the
     // MessageBoxA wrapper LAB_0630ab90); retail Common never reads that pointer back.
+    // retail: activate
     COMMON_API void __cdecl Activate(char const* iniPath,
                                       int (__cdecl* assertHandler)(char const*, char const*, bool));
-    COMMON_API void __cdecl Deactivate();
+    COMMON_API void __cdecl Deactivate();  // retail: deactivate
 
     // 0x0630b320. Name[0]=='$' selects a virtual sink
     // ("$Text"/"$Window") instead of opening a real file for write ("wb"). Returns an
@@ -51,18 +52,19 @@ namespace ErrorHandler
     // severity nibble is above it (the exe passes 7). Retail's insertion rule is
     // asymmetric: non-$Window channels are pushed to the front of the internal list,
     // $Window channels are appended at the back.
+    // retail: new_log
     COMMON_API void* __cdecl NewLog(char const* name, int logID, int severityLimit,
                                       bool text, bool window);
 
     // 0x0630b460 / 0x0630b4b0. LogId == -1 means "all channels".
-    COMMON_API void __cdecl LogEnable(int logID);
-    COMMON_API void __cdecl LogDisable(int logID);
+    COMMON_API void __cdecl LogEnable(int logID);  // retail: log_enable
+    COMMON_API void __cdecl LogDisable(int logID);  // retail: log_disable
     // 0x0630b4e0. Unlike log_enable/log_disable, -1 is NOT special here --
     // it only matches a channel literally registered with LogId == -1.
-    COMMON_API bool __cdecl IsLogEnabled(int logID);
+    COMMON_API bool __cdecl IsLogEnabled(int logID);  // retail: is_log_enabled
     // 0x0630b540. Formats once, writes the (newline-terminated) result to
     // the file of every active channel whose LogId equals LogId (LogId -1: every channel).
-    COMMON_API void __cdecl LogComment(int logID, char const* format, ...);
+    COMMON_API void __cdecl LogComment(int logID, char const* format, ...);  // retail: log_comment
 
     // 0x0630b680. Win32 GetLastError()-style helper: formats
     // ErrorCode via FormatMessageA (FORMAT_MESSAGE_ALLOCATE_BUFFER|FROM_SYSTEM|
@@ -74,6 +76,7 @@ namespace ErrorHandler
     // signature is ?log_last_error@ErrorHandler@@YAXPBDHW4SeverityLevel@@PADK@Z: the
     // severity is the global enum SeverityLevel (only ever masked with & 0xf) and the
     // format is a non-const char*.
+    // retail: log_last_error
     COMMON_API void __cdecl LogLastError(char const* source, int line, SeverityLevel severity,
                                             char* format, unsigned long errorCode);
 }

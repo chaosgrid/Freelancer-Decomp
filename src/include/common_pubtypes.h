@@ -22,7 +22,7 @@ typedef unsigned int Uint;
 // FORMATION_RTYPE is a global enum in retail (mangled without scope, e.g.
 // ?add_formation_follower@CShip@@QAE?AW4FORMATION_RTYPE@@PAUIObjRW@@@Z). Enumerator names
 // are the port's; the values are those CShip::add/remove_formation_follower return.
-enum FormationRtype
+enum FormationRtype  // retail: FORMATION_RTYPE
 {
     FORMATION_RTYPE_OK = 0,
     FORMATION_RTYPE_SELF = -1,
@@ -61,7 +61,7 @@ namespace pub { namespace AI {
 
 // OP_TYPE: the literal each BaseOp-derived default ctor stores at +4 (e.g.
 // DirectiveGotoOp::DirectiveGotoOp @ 0x7AE20 sets 3); 0-21, no gaps.
-enum OpType
+enum OpType  // retail: OP_TYPE
 {
     OP_TYPE_SET_PERSONALITY_PARAMS          = 0,
     OP_TYPE_SET_ZONE_BEHAVIOR_PARAMS         = 1,
@@ -99,7 +99,7 @@ enum OpType
 //      exit -- mixed meaning, so unnamed.
 //   5  SubmitDirective: op failed validate(), no object, not a CSimple, or no behavior
 //      for this op.
-enum OpRtype
+enum OpRtype  // retail: OP_RTYPE
 {
     OP_R_TYPE_SUCCESS = 0,
     OP_R_TYPE_ACCEPTED = 1,

@@ -14,7 +14,7 @@
 
 // Retail TString<N>: length at +0, chars at +4. Mangle ?$TString@$0BA@ for N=16.
 template <unsigned n>
-struct FixedString
+struct FixedString  // retail: TString
 {
     unsigned length;
     char data[n];

@@ -57,23 +57,23 @@ struct COMMON_API Rect
     Rect();
     Rect(int inLeft, int inTop, int inWidth, int inHeight);
 
-    void Clear();
-    void Init(int inLeft, int inTop, int inWidth, int inHeight);
-    void InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom);
+    void Clear();  // retail: clear
+    void Init(int inLeft, int inTop, int inWidth, int inHeight);  // retail: init
+    void InitFromLtrb(int inLeft, int inTop, int inRight, int inBottom);  // retail: init_from_ltrb
 
-    int Rightmost() const;
-    int Bottommost() const;
-    int Area() const;
-    bool Null() const;
-    bool Nonnull() const;
+    int Rightmost() const;  // retail: rightmost
+    int Bottommost() const;  // retail: bottommost
+    int Area() const;  // retail: area
+    bool Null() const;  // retail: null
+    bool Nonnull() const;  // retail: nonnull
 
-    int Leftmost() const;
-    int Topmost() const;
-    int Width() const;
-    int Height() const;
+    int Leftmost() const;  // retail: leftmost
+    int Topmost() const;  // retail: topmost
+    int Width() const;  // retail: width
+    int Height() const;  // retail: height
 
-    void GetCenter(int* outX, int* outY) const;
-    bool PointIsInside(int x, int y) const;
+    void GetCenter(int* outX, int* outY) const;  // retail: get_center
+    bool PointIsInside(int x, int y) const;  // retail: point_is_inside
 };
 static_assert(sizeof(Rect) == 0x10, "Rect must be 0x10");
 
@@ -98,12 +98,12 @@ struct ViewRect
 static_assert(sizeof(ViewRect) == 0x10, "ViewRect must be 0x10");
 
 // 0631e5f0 / 0631e620. Extents <-> inclusive edges; both are pure arithmetic.
-COMMON_API ViewRect __cdecl RectToViewRect(Rect const& in);
-COMMON_API Rect __cdecl ViewRectToRect(ViewRect const& in);
-COMMON_API tagRECT __cdecl RectToRECT(Rect const& in);
-COMMON_API Rect __cdecl RECTToRect(tagRECT const& in);
-COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b);
-COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b);
+COMMON_API ViewRect __cdecl RectToViewRect(Rect const& in);  // retail: Rect_to_ViewRect
+COMMON_API Rect __cdecl ViewRectToRect(ViewRect const& in);  // retail: ViewRect_to_Rect
+COMMON_API tagRECT __cdecl RectToRECT(Rect const& in);  // retail: Rect_to_RECT
+COMMON_API Rect __cdecl RECTToRect(tagRECT const& in);  // retail: RECT_to_Rect
+COMMON_API Rect __cdecl RectIntersect(Rect const& a, Rect const& b);  // retail: rect_intersect
+COMMON_API Rect __cdecl RectUnion(Rect const& a, Rect const& b);  // retail: rect_union
 
 // The mission-log blob PackMissionLogData writes: this 8-byte header, then Count flattened
 // FmtStrs (ExtractMissionLogData reads one; Freelancer.exe's StoryStarLoadHistory,
@@ -129,6 +129,7 @@ class RenderDisplayList;
 // trim when the ellipsis itself does not fit and the meaning of the return value are judgment
 // calls (see common_renderdisplaylist.cpp).
 COMMON_API bool __cdecl LayoutRichText(CTextRenderContext& ctx, RenderDisplayList const& rdl, int maxWidth, RenderDisplayList& outRdl, int originH, int originV, bool singleLine, int* outHeight, bool wordWrap);
+// retail: lex_compare
 COMMON_API int __cdecl LexCompare(RenderDisplayList const& a, RenderDisplayList const& b, bool caseSensitive);
 
 // ============================================================================
@@ -183,8 +184,8 @@ struct FmtStr
         static void* operator new(size_t size);
         static void operator delete(void* ptr);
 
-        unsigned int Flatten(void* dest, unsigned int maxSize) const;
-        unsigned int GetFlattenedSize() const;
+        unsigned int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten
+        unsigned int GetFlattenedSize() const;  // retail: get_flattened_size
 
     private:
         // Private in retail. Also called by FmtStr::append_void and FmtStr::unflatten, so
@@ -274,32 +275,32 @@ struct FmtStr
     COMMON_API const FmtStr& operator=(const FmtStr& other);
     COMMON_API bool operator==(const FmtStr& other) const;
 
-    COMMON_API void Destroy();
+    COMMON_API void Destroy();  // retail: destroy
 
     // 06309b30 (folded with a pile of other one-line setters) / 062a8920 (an empty function).
-    COMMON_API void BeginMadLib(unsigned int id);
-    COMMON_API void EndMadLib();
+    COMMON_API void BeginMadLib(unsigned int id);  // retail: begin_mad_lib
+    COMMON_API void EndMadLib();  // retail: end_mad_lib
 
     // Takes ownership of an already-built node.
-    COMMON_API void Append(Val* node);
-    COMMON_API void AppendFmtStr(const FmtStr& other);
-    COMMON_API void AppendNavMarker(const NavMarker& marker);
-    COMMON_API int AppendVoid(void* data);
+    COMMON_API void Append(Val* node);  // retail: append
+    COMMON_API void AppendFmtStr(const FmtStr& other);  // retail: append_fmt_str
+    COMMON_API void AppendNavMarker(const NavMarker& marker);  // retail: append_nav_marker
+    COMMON_API int AppendVoid(void* data);  // retail: append_void
 
-    COMMON_API void AppendBase(const unsigned int& id);
-    COMMON_API void AppendGood(const unsigned int& id);
-    COMMON_API void AppendInstallation(int id);
-    COMMON_API void AppendInt(unsigned int value);
-    COMMON_API void AppendLoot(int id);
-    COMMON_API void AppendRepGroup(const unsigned int& id);
-    COMMON_API void AppendRepInstance(const int& id);
-    COMMON_API void AppendSpaceobjID(const unsigned int& id);
-    COMMON_API void AppendString(unsigned int id);
-    COMMON_API void AppendSystem(const unsigned int& id);
-    COMMON_API void AppendZoneID(const unsigned int& id);
+    COMMON_API void AppendBase(const unsigned int& id);  // retail: append_base
+    COMMON_API void AppendGood(const unsigned int& id);  // retail: append_good
+    COMMON_API void AppendInstallation(int id);  // retail: append_installation
+    COMMON_API void AppendInt(unsigned int value);  // retail: append_int
+    COMMON_API void AppendLoot(int id);  // retail: append_loot
+    COMMON_API void AppendRepGroup(const unsigned int& id);  // retail: append_rep_group
+    COMMON_API void AppendRepInstance(const int& id);  // retail: append_rep_instance
+    COMMON_API void AppendSpaceobjID(const unsigned int& id);  // retail: append_spaceobj_id
+    COMMON_API void AppendString(unsigned int id);  // retail: append_string
+    COMMON_API void AppendSystem(const unsigned int& id);  // retail: append_system
+    COMMON_API void AppendZoneID(const unsigned int& id);  // retail: append_zone_id
 
-    COMMON_API int Flatten(void* dest, unsigned int maxSize) const;
-    COMMON_API int Unflatten(void* src, unsigned int size);
+    COMMON_API int Flatten(void* dest, unsigned int maxSize) const;  // retail: flatten
+    COMMON_API int Unflatten(void* src, unsigned int size);  // retail: unflatten
 };
 static_assert(sizeof(FmtStr) == 0x18, "FmtStr must be 0x18");
 static_assert(sizeof(FmtStr::Val) == 0x0C, "FmtStr::Val must be 0x0C");
@@ -435,7 +436,7 @@ struct TextRenderAttributes
 // TextRenderContext — base class for text rendering. Has vtable. Size 0x3C.
 // Layout from ctor @ RVA 0xc7380.
 // ============================================================================
-class COMMON_API CTextRenderContext
+class COMMON_API CTextRenderContext  // retail: TextRenderContext
 {
 public:
     // ImageNode holds a pointer to one of these (PBVImage@TextRenderContext@@). Nothing about
@@ -474,7 +475,7 @@ public:
     // Retail exports nothing of Image itself (no ctor, dtor or vftable), so it is not
     // COMMON_API: the only concrete image is DeviceTRC's, created and destroyed inside
     // Common.dll through create_image / destroy_image.
-    class CTextImage
+    class CTextImage  // retail: Image
     {
     public:
         virtual ~CTextImage() {}
@@ -492,31 +493,31 @@ public:
     CTextRenderContext& operator=(const CTextRenderContext& other);
 
     // Attribute management
-    const TextRenderAttributes& GetCurrentAttributes();
-    const TextRenderAttributes& GetDefaultAttributes();
-    void SetCurrentAttributes(const TextRenderAttributes& attrs);
-    void SetDefaultAttributes(const TextRenderAttributes& attrs);
-    void PushDefaultAttributes();
-    void PopDefaultAttributes();
-    void ClearDefaultAttributes();
+    const TextRenderAttributes& GetCurrentAttributes();  // retail: get_current_attributes
+    const TextRenderAttributes& GetDefaultAttributes();  // retail: get_default_attributes
+    void SetCurrentAttributes(const TextRenderAttributes& attrs);  // retail: set_current_attributes
+    void SetDefaultAttributes(const TextRenderAttributes& attrs);  // retail: set_default_attributes
+    void PushDefaultAttributes();  // retail: push_default_attributes
+    void PopDefaultAttributes();  // retail: pop_default_attributes
+    void ClearDefaultAttributes();  // retail: clear_default_attributes
 
     // Position/origin
-    void SetPos(int h, int v);
-    void SetOrigin(int h, int v);
+    void SetPos(int h, int v);  // retail: set_pos
+    void SetOrigin(int h, int v);  // retail: set_origin
     // Non-const in retail (QAE).
-    int GetPosH();
-    int GetPosV();
-    int GetOriginH();
-    int GetOriginV();
-    void SetPosH(int h);
-    void SetPosV(int v);
-    void SetOriginH(int h);
-    void SetOriginV(int v);
+    int GetPosH();  // retail: get_pos_h
+    int GetPosV();  // retail: get_pos_v
+    int GetOriginH();  // retail: get_origin_h
+    int GetOriginV();  // retail: get_origin_v
+    void SetPosH(int h);  // retail: set_pos_h
+    void SetPosV(int v);  // retail: set_pos_v
+    void SetOriginH(int h);  // retail: set_origin_h
+    void SetOriginV(int v);  // retail: set_origin_v
 
     // State stack
-    void PushState();
-    void PopState();
-    void ResetToDefault();
+    void PushState();  // retail: push_state
+    void PopState();  // retail: pop_state
+    void ResetToDefault();  // retail: reset_to_default
 
     // Virtual device interface. TextRenderContext's vftable (.rdata:063a3de8) holds the dtor
     // and then eleven _purecall slots (0x06391fb0), and retail exports none of these for the
@@ -542,8 +543,8 @@ private:
                                                   int maxWidth, RenderDisplayList& outRdl,
                                                   int originH, int originV, bool singleLine,
                                                   int* outHeight, bool wordWrap);
-    void GetState(State& outState);
-    void SetState(const State& inState);
+    void GetState(State& outState);  // retail: get_state
+    void SetState(const State& inState);  // retail: set_state
 
 public:
     // Retail holds two VC6 std::lists (allocator byte, head, size): the STATE stack at +0x04
@@ -593,7 +594,7 @@ static_assert(sizeof(CTextRenderContext) == 0x3C, "CTextRenderContext must be 0x
 // DeviceTRC — concrete TextRenderContext using Win32 GDI. Size 0x50.
 // Inherits TextRenderContext, adds HDC and font state at +0x3C..+0x4C.
 // ============================================================================
-class COMMON_API CDeviceTRC : public CTextRenderContext
+class COMMON_API CDeviceTRC : public CTextRenderContext  // retail: DeviceTRC
 {
 public:
     CDeviceTRC();
@@ -628,27 +629,32 @@ public:
 
     // Static methods
     // .text:06327d50: rebuilds the eight fonts of one style from Desc, scaled by Scale.
+    // retail: static_set_font
     static void __cdecl StaticSetFont(int index, const FontDesc& desc, float scale);
-    static void __cdecl SetImageRoot(const char* path);
-    static void __cdecl SetDropShadowOffset(int x, int y);
-    static void __cdecl ReleaseFont(int index);
+    static void __cdecl SetImageRoot(const char* path);  // retail: set_image_root
+    static void __cdecl SetDropShadowOffset(int x, int y);  // retail: set_drop_shadow_offset
+    static void __cdecl ReleaseFont(int index);  // retail: release_font
 
     // Overrides
-    virtual int GetCellWidth() const override;
-    virtual int GetCellHeight() const override;
+    virtual int GetCellWidth() const override;  // retail: get_cell_width
+    virtual int GetCellHeight() const override;  // retail: get_cell_height
+    // retail: get_text_visual_size
     virtual void GetTextVisualSize(const wchar_t* text, VisualSize& size, int len) const override;
+    // retail: get_font_metrics
     virtual void GetFontMetrics(int& ascent, int& descent) const override;
+    // retail: get_text_fit
     virtual void GetTextFit(const wchar_t* text, int maxWidth, int& fitCount,
                               int* widths, VisualSize& size, int len) const override;
+    // retail: execute_text
     virtual void ExecuteText(const wchar_t* text, bool draw, int len) override;
-    virtual void ExecuteImage(const CTextImage* img, bool draw) override;
-    virtual void SetClipRect(const RECT& newClip) override;
-    virtual void GetClipRect(RECT& outRect) override;
+    virtual void ExecuteImage(const CTextImage* img, bool draw) override;  // retail: execute_image
+    virtual void SetClipRect(const RECT& newClip) override;  // retail: set_clip_rect
+    virtual void GetClipRect(RECT& outRect) override;  // retail: get_clip_rect
     // The pointer parameter itself is const in retail (QBD).
-    virtual CTextImage* CreateImage(const char* const filename) override;
-    virtual void DestroyImage(CTextImage* img) override;
+    virtual CTextImage* CreateImage(const char* const filename) override;  // retail: create_image
+    virtual void DestroyImage(CTextImage* img) override;  // retail: destroy_image
 
-    void BindToDc(HDC inDC);
+    void BindToDc(HDC inDC);  // retail: bind_to_dc
 
 private:
     // The RichText entry points write the shadow offsets and free / rebuild mFont.
@@ -662,9 +668,9 @@ private:
 
     // Private static data, exported: mDropShadowX (.data:063ed670), mDropShadowY
     // (.data:063ed674), mFont (.data:06401968).
-    static int s_DropShadowX;
-    static int s_DropShadowY;
-    static WinFont s_Font[256];
+    static int s_DropShadowX;  // retail: mDropShadowX
+    static int s_DropShadowY;  // retail: mDropShadowY
+    static WinFont s_Font[256];  // retail: mFont
 
     HDC m_MHdc;                   // +0x3C
     // +0x40..+0x4C: the cached clip rectangle in context coordinates. set_clip_rect stores
@@ -694,7 +700,7 @@ class CStyleNode;
 class CRDLRefNode;
 
 // Base node. Size 0x04 (vtable only).
-class COMMON_API CRDLNode
+class COMMON_API CRDLNode  // retail: RDLNode
 {
 public:
     virtual ~CRDLNode();
@@ -755,7 +761,7 @@ protected:
 static_assert(sizeof(CRDLNode) == 0x04, "RDLNode must be 0x04");
 
 // NullNode — empty/no-op node. Size 0x04.
-class COMMON_API CNullNode : public CRDLNode
+class COMMON_API CNullNode : public CRDLNode  // retail: NullNode
 {
 public:
     CNullNode();
@@ -775,7 +781,7 @@ public:
 static_assert(sizeof(CNullNode) == 0x04, "CNullNode must be 0x04");
 
 // TRANode — text render attributes node. Size 0x14.
-class COMMON_API CTRANode : public CRDLNode
+class COMMON_API CTRANode : public CRDLNode  // retail: TRANode
 {
 public:
     CTRANode();
@@ -784,13 +790,17 @@ public:
 
     CTRANode& operator=(const CTRANode& other);
 
+    // retail: set_attributes
     void SetAttributes(const TextRenderAttributes& inAttrs, unsigned int inMask);
 
     // Retail accessors, all non-const (QAE), each ICF-folded:
+    // retail: get_attributes
     const TextRenderAttributes& GetAttributes(); // 0x0632e7a0  LEA EAX,[ECX+0x4]
-    unsigned int GetMask();                      // 0x0629fb90  MOV EAX,[ECX+0xC]
-    void SetMask(unsigned int inMask);           // 0x06332f40  MOV [ECX+0xC],arg
+    unsigned int GetMask();                      // 0x0629fb90  MOV EAX,[ECX+0xC]; retail: get_mask
+    void SetMask(unsigned int inMask);           // 0x06332f40  MOV [ECX+0xC],arg; retail: set_mask
+    // retail: get_default_mask
     unsigned int GetDefaultMask();              // 0x06263a70  MOV EAX,[ECX+0x10]
+    // retail: set_default_mask
     void SetDefaultMask(unsigned int inMask);   // 0x06332f50  MOV [ECX+0x10],arg
 
     virtual CRDLNode* Clone() const override;
@@ -816,7 +826,7 @@ static_assert(sizeof(CTRANode) == 0x14, "CTRANode must be 0x14");
 
 // TextNode — owns a wide string. Retail: vtable + one VC6 basic_string<unsigned short> at +0x04
 // = 0x14 bytes. The port holds a std::wstring, so the size differs.
-class COMMON_API CTextNode : public CRDLNode
+class COMMON_API CTextNode : public CRDLNode  // retail: TextNode
 {
 public:
     CTextNode();
@@ -829,12 +839,12 @@ public:
 
     CTextNode& operator=(const CTextNode& other);
 
-    void SetText(const std::wstring& inText, int len);    // 0x06328a40
-    void SetText(const wchar_t* inText, int len);         // 0x06328ba0
-    void AppendText(const wchar_t* inText, int len);      // 0x06328c60
-    void AppendText(const std::wstring& inText, int len); // 0x06328d30
+    void SetText(const std::wstring& inText, int len);    // 0x06328a40; retail: set_text
+    void SetText(const wchar_t* inText, int len);         // 0x06328ba0; retail: set_text
+    void AppendText(const wchar_t* inText, int len);      // 0x06328c60; retail: append_text
+    void AppendText(const std::wstring& inText, int len); // 0x06328d30; retail: append_text
     // 0x0632e7a0.
-    const std::wstring& GetText() const;
+    const std::wstring& GetText() const;  // retail: get_text
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -853,17 +863,17 @@ private:
 };
 
 // TextPtrNode — references external text (no ownership). Size 0x0C.
-class COMMON_API CTextPtrNode : public CRDLNode
+class COMMON_API CTextPtrNode : public CRDLNode  // retail: TextPtrNode
 {
 public:
     CTextPtrNode();
     CTextPtrNode(const CTextPtrNode& other);
     CTextPtrNode(const wchar_t* text, int len);
 
-    void SetText(const wchar_t* text, int len);
+    void SetText(const wchar_t* text, int len);  // retail: set_text
     // 0x062d1ad0 / 0x062a66a0; both const.
-    const wchar_t* GetText() const;
-    int GetTextLength() const;
+    const wchar_t* GetText() const;  // retail: get_text
+    int GetTextLength() const;  // retail: get_text_length
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -885,7 +895,7 @@ private:
 static_assert(sizeof(CTextPtrNode) == 0x0C, "CTextPtrNode must be 0x0C");
 
 // AttribStackNode — pushes/pops attribute state. Size 0x08.
-class COMMON_API CAttribStackNode : public CRDLNode
+class COMMON_API CAttribStackNode : public CRDLNode  // retail: AttribStackNode
 {
 public:
     // Retail Execute() only special-cases 0 (push) and 1 (pop). The field also holds 2
@@ -899,8 +909,8 @@ public:
     CAttribStackNode& operator=(const CAttribStackNode& other);
 
     // 0x062d1ad0 / 0x06309b30 (ICF-folded); non-const.
-    Op GetOperation();
-    void SetOperation(Op op);
+    Op GetOperation();  // retail: get_operation
+    void SetOperation(Op op);  // retail: set_operation
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -919,7 +929,7 @@ private:
 static_assert(sizeof(CAttribStackNode) == 0x08, "CAttribStackNode must be 0x08");
 
 // ImageNode — displays an image. Size 0x08.
-class COMMON_API CImageNode : public CRDLNode
+class COMMON_API CImageNode : public CRDLNode  // retail: ImageNode
 {
 public:
     CImageNode();
@@ -930,7 +940,9 @@ public:
 
     CImageNode& operator=(const CImageNode& other);
 
+    // retail: get_image
     CTextRenderContext::CTextImage const* GetImage();          // 0x062d1ad0  MOV EAX,[ECX+0x4]
+    // retail: set_image
     void SetImage(CTextRenderContext::CTextImage const* inImg); // 0x06309b30  MOV [ECX+0x4],arg
 
     virtual CRDLNode* Clone() const override;
@@ -950,7 +962,7 @@ private:
 static_assert(sizeof(CImageNode) == 0x08, "CImageNode must be 0x08");
 
 // PositionNode — sets cursor position. Size 0x10.
-class COMMON_API CPositionNode : public CRDLNode
+class COMMON_API CPositionNode : public CRDLNode  // retail: PositionNode
 {
 public:
     CPositionNode();
@@ -959,16 +971,16 @@ public:
     CPositionNode& operator=(const CPositionNode& other);
 
     // .text:06329720: two floats, stored raw.
-    void SetPos(float h, float v);
+    void SetPos(float h, float v);  // retail: set_pos
     // Retail accessors, all non-const (QAE):
-    float GetPosH();              // 0x06261db0  FLD [ECX+0xC]
-    float GetPosV();              // 0x06261da0  FLD [ECX+0x8]
-    void SetPosH(float h);        // 0x06332f40  MOV [ECX+0xC],arg
-    void SetPosV(float v);        // 0x0631d940  MOV [ECX+0x8],arg
-    bool IsRelH();                // 0x06329740  MOV AL,[ECX+0x4]
-    bool IsRelV();                // 0x06329750  MOV AL,[ECX+0x5]
-    void SetRelH(bool rel);
-    void SetRelV(bool rel);
+    float GetPosH();              // 0x06261db0  FLD [ECX+0xC]; retail: get_pos_h
+    float GetPosV();              // 0x06261da0  FLD [ECX+0x8]; retail: get_pos_v
+    void SetPosH(float h);        // 0x06332f40  MOV [ECX+0xC],arg; retail: set_pos_h
+    void SetPosV(float v);        // 0x0631d940  MOV [ECX+0x8],arg; retail: set_pos_v
+    bool IsRelH();                // 0x06329740  MOV AL,[ECX+0x4]; retail: is_rel_h
+    bool IsRelV();                // 0x06329750  MOV AL,[ECX+0x5]; retail: is_rel_v
+    void SetRelH(bool rel);  // retail: set_rel_h
+    void SetRelV(bool rel);  // retail: set_rel_v
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -994,7 +1006,7 @@ private:
 static_assert(sizeof(CPositionNode) == 0x10, "CPositionNode must be 0x10");
 
 // ParagraphNode — paragraph break. Size 0x04.
-class COMMON_API CParagraphNode : public CRDLNode
+class COMMON_API CParagraphNode : public CRDLNode  // retail: ParagraphNode
 {
 public:
     CParagraphNode();
@@ -1014,7 +1026,7 @@ public:
 static_assert(sizeof(CParagraphNode) == 0x04, "CParagraphNode must be 0x04");
 
 // JustifyNode — text justification. Size 0x08.
-class COMMON_API CJustifyNode : public CRDLNode
+class COMMON_API CJustifyNode : public CRDLNode  // retail: JustifyNode
 {
 public:
     CJustifyNode(const CJustifyNode& other);
@@ -1025,8 +1037,8 @@ public:
     CJustifyNode& operator=(const CJustifyNode& other);
 
     // 0x062d1ad0 / 0x06309b30 (ICF-folded).
-    TextJustify GetJustify();
-    void SetJustify(TextJustify mode);
+    TextJustify GetJustify();  // retail: get_justify
+    void SetJustify(TextJustify mode);  // retail: set_justify
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -1045,7 +1057,7 @@ private:
 static_assert(sizeof(CJustifyNode) == 0x08, "CJustifyNode must be 0x08");
 
 // ClipNode — clipping rectangle. Size 0x14.
-class COMMON_API CClipNode : public CRDLNode
+class COMMON_API CClipNode : public CRDLNode  // retail: ClipNode
 {
 public:
     CClipNode();
@@ -1056,9 +1068,9 @@ public:
     CClipNode& operator=(const CClipNode& other);
 
     // 06329970 -- retail takes a single RECT reference, not four ints.
-    void SetRect(tagRECT const& rect);
+    void SetRect(tagRECT const& rect);  // retail: set_rect
     // 0x0632e7a0: a reference to the RECT at +0x04. Non-const.
-    const tagRECT& GetRect();
+    const tagRECT& GetRect();  // retail: get_rect
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -1078,7 +1090,7 @@ private:
 static_assert(sizeof(CClipNode) == 0x14, "CClipNode must be 0x14");
 
 // StyleNode — references a style by ID. Size 0x08.
-class COMMON_API CStyleNode : public CRDLNode
+class COMMON_API CStyleNode : public CRDLNode  // retail: StyleNode
 {
 public:
     CStyleNode();
@@ -1089,8 +1101,8 @@ public:
     CStyleNode& operator=(const CStyleNode& other);
 
     // 0x06329a30; non-const.
-    unsigned short GetStyleID();
-    void SetStyleID(unsigned short id);
+    unsigned short GetStyleID();  // retail: get_style_id
+    void SetStyleID(unsigned short id);  // retail: set_style_id
 
     virtual CRDLNode* Clone() const override;
     virtual void Execute(CTextRenderContext& ctx, bool draw) override;
@@ -1110,7 +1122,7 @@ private:
 static_assert(sizeof(CStyleNode) == 0x08, "CStyleNode must be 0x08");
 
 // RDLRefNode — references another RenderDisplayList. Size 0x08.
-class COMMON_API CRDLRefNode : public CRDLNode
+class COMMON_API CRDLRefNode : public CRDLNode  // retail: RDLRefNode
 {
 public:
     CRDLRefNode(RenderDisplayList& ref);
@@ -1118,7 +1130,7 @@ public:
 
     // 0x062d1ad0. The +0x04 member is a reference, which also deletes the implicit copy
     // assignment -- retail exports no operator= either.
-    const RenderDisplayList& GetList();
+    const RenderDisplayList& GetList();  // retail: get_list
 
     virtual void Update(float dt) override;
 
@@ -1161,13 +1173,15 @@ public:
 
     RenderDisplayList& operator=(const RenderDisplayList& other);
 
-    void Execute(CTextRenderContext& ctx, bool draw);
-    void Update(float dt);
+    void Execute(CTextRenderContext& ctx, bool draw);  // retail: execute
+    void Update(float dt);  // retail: update
+    // retail: get_dimensions
     void GetDimensions(CTextRenderContext& ctx, float& outWidth, float& outHeight, float& outDepth);
-    int GetElementCount() const;
+    int GetElementCount() const;  // retail: get_element_count
+    // retail: get_element_pos
     bool GetElementPos(CTextRenderContext& ctx, int index, float& outH, float& outV, float& outDepth);
     // 0x062a8920, an empty body in retail.
-    void Optimize();
+    void Optimize();  // retail: optimize
 
     // Data members accessible for cross-class iteration (RDLRefNode::Update etc.). Retail is a
     // VC6 std::list<RDLNode*>: allocator byte, head sentinel, size. List cells are 0x0C-byte
@@ -1196,15 +1210,17 @@ public:
     {
     };
 
+    // retail: set_style
     static void __cdecl SetStyle(unsigned short id, const RenderDisplayList& rdl);
+    // retail: set_style
     static void __cdecl SetStyle(unsigned short id, const TextRenderAttributes& attrs);
-    static RenderDisplayList& __cdecl GetStyle(unsigned short id);
+    static RenderDisplayList& __cdecl GetStyle(unsigned short id);  // retail: get_style
     // 0x062a8920, an empty body in retail: it never removes anything.
-    static void __cdecl RemoveStyle(unsigned short id);
+    static void __cdecl RemoveStyle(unsigned short id);  // retail: remove_style
 
 protected:
     // .data:06401950, keyed by the 16-bit style id.
-    static std::map<unsigned short, Style> s_Styles;
+    static std::map<unsigned short, Style> s_Styles;  // retail: mStyles
 };
 
 // ============================================================================
@@ -1222,7 +1238,7 @@ protected:
 //   6 StyleNode     Length 2: +0 uint16 style id
 // An RDLRefNode is written as the records of the list it references, inline.
 // ============================================================================
-class COMMON_API CBinaryRDLReader
+class COMMON_API CBinaryRDLReader  // retail: BinaryRDLReader
 {
 public:
     CBinaryRDLReader();
@@ -1230,16 +1246,18 @@ public:
 
     // vtable .rdata:063a4554, in declaration order.
     // 0x0632a560.
+    // retail: read_buffer
     virtual bool ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size);
     // 0x0632c0c0, a shared "return false" stub.
-    virtual bool ReadFile(RenderDisplayList& rdl, const char* filename);
+    virtual bool ReadFile(RenderDisplayList& rdl, const char* filename);  // retail: read_file
     // 0x0632a8a0: concatenates the text of every Type 2 record. Retail never touches OutSize.
+    // retail: extract_text_from_buffer
     virtual bool ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize, unsigned int& outSize,
                                           const char* buffer, unsigned int size);
 };
 static_assert(sizeof(CBinaryRDLReader) == 0x04, "CBinaryRDLReader must be 0x04");
 
-class COMMON_API CBinaryRDLWriter
+class COMMON_API CBinaryRDLWriter  // retail: BinaryRDLWriter
 {
 public:
     CBinaryRDLWriter();
@@ -1248,9 +1266,11 @@ public:
     // vtable .rdata:063a4564, in declaration order.
     // 0x0632a970. OutSize receives the bytes written -- on failure, the bytes of the records
     // that did fit. Server.dll hands it straight to IServerImpl::SubmitChat.
+    // retail: write_buffer
     virtual bool WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                               unsigned int& outSize);
     // 0x0632c0c0, a shared "return false" stub.
+    // retail: write_file
     virtual bool WriteFile(const RenderDisplayList& rdl, const char* filename);
 };
 static_assert(sizeof(CBinaryRDLWriter) == 0x04, "CBinaryRDLWriter must be 0x04");
@@ -1259,7 +1279,7 @@ static_assert(sizeof(CBinaryRDLWriter) == 0x04, "CBinaryRDLWriter must be 0x04")
 // XMLReader / XMLWriter — XML serialization for RDL.
 // Both are vtable-only (size 0x04).
 // ============================================================================
-class COMMON_API CXMLReader
+class COMMON_API CXMLReader  // retail: XMLReader
 {
 public:
     CXMLReader();
@@ -1270,17 +1290,19 @@ public:
     // ISAXXMLReader::parse(VARIANT). A failed allocation of the BSTR copy or a failed
     // VariantClear throws through _com_issue_error, as retail does (0632ad40, 0632ad8f; retail
     // also at 0632ad09 when the _bstr_t wrapper cannot be allocated). See common_rdlio.cpp.
+    // retail: read_buffer
     virtual bool ReadBuffer(RenderDisplayList& rdl, const char* buffer, unsigned int size);
     // 0xcbf80. Creates MSXML2's SAXXMLReader COM object, registers an ISAXContentHandler sink
     // (RdlxSaxContentHandler, common_rdlio.cpp), mbstowcs's Filename and calls parseURL.
-    virtual bool ReadFile(RenderDisplayList& rdl, const char* filename);
+    virtual bool ReadFile(RenderDisplayList& rdl, const char* filename);  // retail: read_file
     // 0xcc0a0: concrete, always false.
+    // retail: extract_text_from_buffer
     virtual bool ExtractTextFromBuffer(wchar_t* dest, unsigned int maxSize, unsigned int& outSize,
                                           const char* buffer, unsigned int size);
 };
 static_assert(sizeof(CXMLReader) == 0x04, "CXMLReader must be 0x04");
 
-class COMMON_API CXMLWriter
+class COMMON_API CXMLWriter  // retail: XMLWriter
 {
 public:
     CXMLWriter();
@@ -1288,9 +1310,11 @@ public:
     // No destructor: vftable 063a4548 is {write_buffer, write_file}.
 
     // 0xcc0b0: concrete, always false.
+    // retail: write_buffer
     virtual bool WriteBuffer(const RenderDisplayList& rdl, char* dest, unsigned int maxSize,
                               unsigned int& outSize);
     // .text:0632c0c0, the shared "return false" stub.
+    // retail: write_file
     virtual bool WriteFile(const RenderDisplayList& rdl, const char* filename);
 };
 static_assert(sizeof(CXMLWriter) == 0x04, "CXMLWriter must be 0x04");

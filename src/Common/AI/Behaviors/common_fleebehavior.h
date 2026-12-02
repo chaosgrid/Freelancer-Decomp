@@ -30,7 +30,7 @@
 // byte +0x2c = 0, byte +0x38 = 0, +0x34 = 0, vptr, +0x30 = 4.
 // ============================================================================
 
-class CFleeBehavior : public CBehavior
+class CFleeBehavior : public CBehavior  // retail: FleeBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (4, "Flee"), pushed by the factory out of

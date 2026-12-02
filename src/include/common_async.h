@@ -26,7 +26,7 @@ namespace Async
     // default false per the default constructor closure 0x062fd440) makes AddWork delete the
     // action when it is done; +0x08 is the Win32 event AddWork signals otherwise, closed by
     // the destructor (0x062fd540).
-    struct COMMON_API CAction
+    struct COMMON_API CAction  // retail: Action
     {
     public:
         CAction(bool inDeleteWhenDone = false); // 0x062fd400 ??0Action@Async@@QAE@_N@Z

@@ -37,7 +37,7 @@ public:
 };
 
 template <typename T>
-class CMetaList
+class CMetaList  // retail: MetaList
 {
 public:
     // .text:0627c670: Head, Tail, FreeList = 0; m_UseHeap = the argument. The
@@ -301,7 +301,7 @@ inline void OwnerListDeleteData(T* data)
 // (CargoDesc: 004c9770, 004c9790, 004ced60, 0041c1a0, 004cecf0).
 // ============================================================================
 template <typename T>
-class COwnerList : public CMetaList<T>
+class COwnerList : public CMetaList<T>  // retail: OwnerList
 {
 public:
     // MetaList<T>(false) inlined, then the OwnerList vptr.

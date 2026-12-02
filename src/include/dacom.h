@@ -135,5 +135,5 @@ extern "C"
                                           unsigned int* minor, unsigned int* build);
     Genresult __cdecl DACOM_GetVersion(unsigned int* major, unsigned int* minor,
                                        unsigned int* build);
-    DACOM_LINK extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);
+    DACOM_LINK extern void(__cdecl* g_Fdump)(int flags, const char* fmt, ...);  // retail: FDUMP
 }

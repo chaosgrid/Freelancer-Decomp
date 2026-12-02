@@ -36,7 +36,7 @@
 
 #include <stddef.h>
 
-struct CWinButton : public CWinObject
+struct CWinButton : public CWinObject  // retail: WinButton
 {
     // Inlined into FUN_004c8d40.
     CWinButton();
@@ -86,7 +86,7 @@ static_assert(offsetof(CWinButton, m_SpinSpeed) == 0xe4, "CWinButton +0xe4 spin 
 // an instance or when the projection fails.
 bool WinButtonProjectedRect(CClientMeshHolder* holder, float* outRect4);
 
-struct CHUD_Button : public CWinButton, public CHUDItem
+struct CHUD_Button : public CWinButton, public CHUDItem  // retail: HUD_Button
 {
     // FUN_004c8d40 after operator new(0x154) and WinObject's ctor
     explicit CHUD_Button(INIReader& reader);

@@ -21,7 +21,7 @@ namespace pub { namespace AI {
 // and the vftable (.rdata:0639e0d0), whose single slot is _purecall: validate() is pure and
 // there is no virtual destructor. operator= is deleted so the compiler does not emit and
 // export one (retail has none).
-class COMMON_API CBaseOp
+class COMMON_API CBaseOp  // retail: BaseOp
 {
 public:
     CBaseOp(OpType type);
@@ -62,7 +62,7 @@ static_assert(sizeof(CBaseOp) == 0x0C, "CBaseOp size");
 // Directive* ops are classes, the three Set*Params structs. No operator= or destructor is
 // exported, so operator= is deleted (see BaseOp).
 
-class COMMON_API CDirectiveGotoOp : public CBaseOp
+class COMMON_API CDirectiveGotoOp : public CBaseOp  // retail: DirectiveGotoOp
 {
 public:
     // +0x0C: 0 = fly to TargetId, 1 = to Destination, 2 = along the spline (Content's
@@ -108,7 +108,7 @@ public:
     CDirectiveGotoOp(CDirectiveGotoOp const& other);
     CDirectiveGotoOp& operator=(CDirectiveGotoOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveGotoOp, m_GotoKind) == 0x0C, "CDirectiveGotoOp +0x0C");
@@ -117,7 +117,7 @@ static_assert(offsetof(CDirectiveGotoOp, m_ArrivalRange) == 0x50, "CDirectiveGot
 static_assert(offsetof(CDirectiveGotoOp, m_DisableAvoidance) == 0x6C, "CDirectiveGotoOp +0x6C");
 static_assert(sizeof(CDirectiveGotoOp) == 0x70, "CDirectiveGotoOp size");
 
-class COMMON_API CDirectiveFollowOp : public CBaseOp
+class COMMON_API CDirectiveFollowOp : public CBaseOp  // retail: DirectiveFollowOp
 {
 public:
     Uint   m_TargetID;               // +0x0C  0      object to follow (validate: != 0)
@@ -133,7 +133,7 @@ public:
     CDirectiveFollowOp(CDirectiveFollowOp const& other);
     CDirectiveFollowOp& operator=(CDirectiveFollowOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveFollowOp, m_TargetID) == 0x0C, "CDirectiveFollowOp +0x0C");
@@ -143,7 +143,7 @@ static_assert(sizeof(CDirectiveFollowOp) == 0x24, "CDirectiveFollowOp size");
 // watches TargetId, 2 faces m_FacePoint, 3 takes Orientation, 4 has no target; any other
 // mode fails. The copy ctor (.text:062a8b70) copies m_FacePoint as a Vector and Orientation
 // as a Matrix (9 dwords). Content's [ObjList] "Face" parser writes OBJECT -> 1 / POINT -> 2.
-class COMMON_API CDirectiveFaceOp : public CBaseOp
+class COMMON_API CDirectiveFaceOp : public CBaseOp  // retail: DirectiveFaceOp
 {
 public:
     int32_t  m_Mode;                 // +0x0C  0  (validate: != 0)
@@ -156,7 +156,7 @@ public:
     CDirectiveFaceOp(CDirectiveFaceOp const& other);
     CDirectiveFaceOp& operator=(CDirectiveFaceOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveFaceOp, m_Mode) == 0x0C, "CDirectiveFaceOp +0x0C");
@@ -165,7 +165,7 @@ static_assert(offsetof(CDirectiveFaceOp, m_Orientation) == 0x20, "CDirectiveFace
 static_assert(offsetof(CDirectiveFaceOp, m_KillEngine) == 0x44, "CDirectiveFaceOp +0x44");
 static_assert(sizeof(CDirectiveFaceOp) == 0x48, "CDirectiveFaceOp size");
 
-class COMMON_API CDirectiveStrafeOp : public CBaseOp
+class COMMON_API CDirectiveStrafeOp : public CBaseOp  // retail: DirectiveStrafeOp
 {
 public:
     Uint   m_TargetID;               // +0x0C  0      object to strafe past (validate: != 0)
@@ -174,13 +174,13 @@ public:
     CDirectiveStrafeOp(CDirectiveStrafeOp const& other);
     CDirectiveStrafeOp& operator=(CDirectiveStrafeOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveStrafeOp, m_TargetID) == 0x0C, "CDirectiveStrafeOp +0x0C");
 static_assert(sizeof(CDirectiveStrafeOp) == 0x10, "CDirectiveStrafeOp size");
 
-class COMMON_API CDirectiveTrailOp : public CBaseOp
+class COMMON_API CDirectiveTrailOp : public CBaseOp  // retail: DirectiveTrailOp
 {
 public:
     Uint   m_TargetID;               // +0x0C  0      object to trail (validate: != 0)
@@ -194,13 +194,13 @@ public:
     CDirectiveTrailOp(CDirectiveTrailOp const& other);
     CDirectiveTrailOp& operator=(CDirectiveTrailOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveTrailOp, m_TargetID) == 0x0C, "CDirectiveTrailOp +0x0C");
 static_assert(sizeof(CDirectiveTrailOp) == 0x1C, "CDirectiveTrailOp size");
 
-class COMMON_API CDirectiveRamOp : public CBaseOp
+class COMMON_API CDirectiveRamOp : public CBaseOp  // retail: DirectiveRamOp
 {
 public:
     Uint   m_TargetID;               // +0x0C  0      object to ram
@@ -209,13 +209,13 @@ public:
     CDirectiveRamOp(CDirectiveRamOp const& other);
     CDirectiveRamOp& operator=(CDirectiveRamOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveRamOp, m_TargetID) == 0x0C, "CDirectiveRamOp +0x0C");
 static_assert(sizeof(CDirectiveRamOp) == 0x10, "CDirectiveRamOp size");
 
-class COMMON_API CDirectiveTractorBeamOp : public CBaseOp
+class COMMON_API CDirectiveTractorBeamOp : public CBaseOp  // retail: DirectiveTractorBeamOp
 {
 public:
     Uint    m_TargetID;              // +0x0C  0      object to tractor (validate: != 0)
@@ -228,14 +228,14 @@ public:
     CDirectiveTractorBeamOp(CDirectiveTractorBeamOp const& other);
     CDirectiveTractorBeamOp& operator=(CDirectiveTractorBeamOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveTractorBeamOp, m_TargetID) == 0x0C, "CDirectiveTractorBeamOp +0x0C");
 static_assert(offsetof(CDirectiveTractorBeamOp, m_Field10) == 0x10, "CDirectiveTractorBeamOp +0x10");
 static_assert(sizeof(CDirectiveTractorBeamOp) == 0x14, "CDirectiveTractorBeamOp size");
 
-class COMMON_API CDirectiveFormationOp : public CBaseOp
+class COMMON_API CDirectiveFormationOp : public CBaseOp  // retail: DirectiveFormationOp
 {
 public:
     // No fields beyond BaseOp.
@@ -244,12 +244,12 @@ public:
     CDirectiveFormationOp(CDirectiveFormationOp const& other);
     CDirectiveFormationOp& operator=(CDirectiveFormationOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(sizeof(CDirectiveFormationOp) == 0x0C, "CDirectiveFormationOp size");
 
-class COMMON_API CDirectiveEvadeOp : public CBaseOp
+class COMMON_API CDirectiveEvadeOp : public CBaseOp  // retail: DirectiveEvadeOp
 {
 public:
     Uint   m_ThreatID;               // +0x0C  0      threat to evade
@@ -258,13 +258,13 @@ public:
     CDirectiveEvadeOp(CDirectiveEvadeOp const& other);
     CDirectiveEvadeOp& operator=(CDirectiveEvadeOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveEvadeOp, m_ThreatID) == 0x0C, "CDirectiveEvadeOp +0x0C");
 static_assert(sizeof(CDirectiveEvadeOp) == 0x10, "CDirectiveEvadeOp size");
 
-class COMMON_API CDirectiveDrasticEvadeOp : public CBaseOp
+class COMMON_API CDirectiveDrasticEvadeOp : public CBaseOp  // retail: DirectiveDrasticEvadeOp
 {
 public:
     // +0x0C: DrasticEvadeBehavior's mode (LAB_062c87c0 / LAB_062c8800): 0 = nudge sideways
@@ -286,7 +286,7 @@ public:
     CDirectiveDrasticEvadeOp(CDirectiveDrasticEvadeOp const& other);
     CDirectiveDrasticEvadeOp& operator=(CDirectiveDrasticEvadeOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveDrasticEvadeOp, m_Mode) == 0x0C, "CDirectiveDrasticEvadeOp +0x0C");
@@ -294,7 +294,7 @@ static_assert(offsetof(CDirectiveDrasticEvadeOp, m_Nudge) == 0x10, "CDirectiveDr
 static_assert(offsetof(CDirectiveDrasticEvadeOp, m_Duration) == 0x1C, "CDirectiveDrasticEvadeOp +0x1C");
 static_assert(sizeof(CDirectiveDrasticEvadeOp) == 0x30, "CDirectiveDrasticEvadeOp size");
 
-class COMMON_API CDirectiveDockOp : public CBaseOp
+class COMMON_API CDirectiveDockOp : public CBaseOp  // retail: DirectiveDockOp
 {
 public:
     Uint     m_DockObjectID;         // +0x0C  0      object to dock with
@@ -314,7 +314,7 @@ public:
     CDirectiveDockOp(CDirectiveDockOp const& other);
     CDirectiveDockOp& operator=(CDirectiveDockOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveDockOp, m_DockObjectID) == 0x0C, "CDirectiveDockOp +0x0C");
@@ -322,7 +322,7 @@ static_assert(offsetof(CDirectiveDockOp, m_DockPortIndex) == 0x18, "CDirectiveDo
 static_assert(offsetof(CDirectiveDockOp, m_TetherNearRange) == 0x20, "CDirectiveDockOp +0x20");
 static_assert(sizeof(CDirectiveDockOp) == 0x2C, "CDirectiveDockOp size");
 
-class COMMON_API CDirectiveLaunchOp : public CBaseOp
+class COMMON_API CDirectiveLaunchOp : public CBaseOp  // retail: DirectiveLaunchOp
 {
 public:
     Uint    m_LaunchObjectID;        // +0x0C  0      object to launch from (validate: != 0)
@@ -335,12 +335,13 @@ public:
     CDirectiveLaunchOp(CDirectiveLaunchOp const& other);
     CDirectiveLaunchOp& operator=(CDirectiveLaunchOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveLaunchOp, m_LaunchObjectID) == 0x0C, "CDirectiveLaunchOp +0x0C");
 static_assert(sizeof(CDirectiveLaunchOp) == 0x18, "CDirectiveLaunchOp size");
 
+// retail: DirectiveInstantTradelaneOp
 class COMMON_API CDirectiveInstantTradelaneOp : public CBaseOp
 {
 public:
@@ -355,13 +356,13 @@ public:
     CDirectiveInstantTradelaneOp(CDirectiveInstantTradelaneOp const& other);
     CDirectiveInstantTradelaneOp& operator=(CDirectiveInstantTradelaneOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveInstantTradelaneOp, m_TradeLaneID) == 0x0C, "CDirectiveInstantTradelaneOp +0x0C");
 static_assert(sizeof(CDirectiveInstantTradelaneOp) == 0x18, "CDirectiveInstantTradelaneOp size");
 
-class COMMON_API CDirectiveDelayOp : public CBaseOp
+class COMMON_API CDirectiveDelayOp : public CBaseOp  // retail: DirectiveDelayOp
 {
 public:
     float  m_DelaySeconds;           // +0x0C  0.0    (validate: != 0.0)
@@ -370,13 +371,13 @@ public:
     CDirectiveDelayOp(CDirectiveDelayOp const& other);
     CDirectiveDelayOp& operator=(CDirectiveDelayOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveDelayOp, m_DelaySeconds) == 0x0C, "CDirectiveDelayOp +0x0C");
 static_assert(sizeof(CDirectiveDelayOp) == 0x10, "CDirectiveDelayOp size");
 
-class COMMON_API CDirectiveCancelOp : public CBaseOp
+class COMMON_API CDirectiveCancelOp : public CBaseOp  // retail: DirectiveCancelOp
 {
 public:
     // No fields beyond BaseOp.
@@ -385,12 +386,12 @@ public:
     CDirectiveCancelOp(CDirectiveCancelOp const& other);
     CDirectiveCancelOp& operator=(CDirectiveCancelOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(sizeof(CDirectiveCancelOp) == 0x0C, "CDirectiveCancelOp size");
 
-class COMMON_API CDirectiveWaitForShip : public CBaseOp
+class COMMON_API CDirectiveWaitForShip : public CBaseOp  // retail: DirectiveWaitForShip
 {
 public:
     Uint     m_ShipID;               // +0x0C  0      ship to wait for
@@ -401,12 +402,13 @@ public:
     CDirectiveWaitForShip(CDirectiveWaitForShip const& other);
     CDirectiveWaitForShip& operator=(CDirectiveWaitForShip const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveWaitForShip, m_ShipID) == 0x0C, "CDirectiveWaitForShip +0x0C");
 static_assert(sizeof(CDirectiveWaitForShip) == 0x14, "CDirectiveWaitForShip size");
 
+// retail: DirectiveWaitForPlayerManeuverOp
 class COMMON_API CDirectiveWaitForPlayerManeuverOp : public CBaseOp
 {
 public:
@@ -417,13 +419,13 @@ public:
     CDirectiveWaitForPlayerManeuverOp(CDirectiveWaitForPlayerManeuverOp const& other);
     CDirectiveWaitForPlayerManeuverOp& operator=(CDirectiveWaitForPlayerManeuverOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveWaitForPlayerManeuverOp, m_BehaviorName) == 0x0C, "CDirectiveWaitForPlayerManeuverOp +0x0C");
 static_assert(sizeof(CDirectiveWaitForPlayerManeuverOp) == 0x10, "CDirectiveWaitForPlayerManeuverOp size");
 
-class COMMON_API CDirectiveIdleOp : public CBaseOp
+class COMMON_API CDirectiveIdleOp : public CBaseOp  // retail: DirectiveIdleOp
 {
 public:
     // No fields beyond BaseOp.
@@ -432,7 +434,7 @@ public:
     CDirectiveIdleOp(CDirectiveIdleOp const& other);
     CDirectiveIdleOp& operator=(CDirectiveIdleOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(sizeof(CDirectiveIdleOp) == 0x0C, "CDirectiveIdleOp size");
@@ -440,7 +442,7 @@ static_assert(sizeof(CDirectiveIdleOp) == 0x0C, "CDirectiveIdleOp size");
 // DirectiveGuideOp — Common.dll.c 0x7B060 (default ctor). Embeds a DirectiveGotoOp and a
 // DirectiveFollowOp by value, each with its own vtable; validate() calls both embedded
 // validate()s through their vtables.
-class COMMON_API CDirectiveGuideOp : public CBaseOp
+class COMMON_API CDirectiveGuideOp : public CBaseOp  // retail: DirectiveGuideOp
 {
 public:
     CDirectiveGotoOp   m_GotoParams;      // +0x0C  size 0x70
@@ -462,7 +464,7 @@ public:
     CDirectiveGuideOp(CDirectiveGuideOp const& other);
     CDirectiveGuideOp& operator=(CDirectiveGuideOp const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CDirectiveGuideOp, m_GotoParams) == 0x0C, "CDirectiveGuideOp +0x0C");
@@ -478,7 +480,7 @@ static_assert(sizeof(CDirectiveGuideOp) == 0xBC, "CDirectiveGuideOp size");
 // BaseOp's vftable and then their own. Default ctors 0x7B3C0 / 0x7B330, validate()
 // 0x7B3F0 / 0x7B360.
 
-struct COMMON_API CSetFlagParams : public CBaseOp
+struct COMMON_API CSetFlagParams : public CBaseOp  // retail: SetFlagParams
 {
     int32_t  m_FlagID;               // +0x0C  2      (validate: != 2)
     uint8_t  m_Value;               // +0x10  0     (+0x11..+0x13 padding)
@@ -487,7 +489,7 @@ struct COMMON_API CSetFlagParams : public CBaseOp
     CSetFlagParams(CSetFlagParams const& other);
     CSetFlagParams& operator=(CSetFlagParams const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CSetFlagParams, m_FlagID) == 0x0C, "CSetFlagParams +0x0C");
@@ -500,7 +502,7 @@ static_assert(sizeof(CSetFlagParams) == 0x14, "CSetFlagParams size");
 // IBehaviorManager::set_state_graph(id, false); +0x14 / +0x10 -> set_directive_callback /
 // set_content_callback unless -1; byte +0x18 gates set_personality(Value). Content fills
 // the callbacks with its NPC objects' callback subobjects or 0.
-struct COMMON_API CSetPersonalityParams : public CBaseOp
+struct COMMON_API CSetPersonalityParams : public CBaseOp  // retail: SetPersonalityParams
 {
     int32_t            m_StateGraphID;             // +0x0C  -1 (validate: != -1)
     CContentCallback*   m_ContentCallbackObject;    // +0x10  (ContentCallback*)-1 = keep
@@ -512,7 +514,7 @@ struct COMMON_API CSetPersonalityParams : public CBaseOp
     CSetPersonalityParams(CSetPersonalityParams const& other);
     CSetPersonalityParams& operator=(CSetPersonalityParams const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CSetPersonalityParams, m_StateGraphID) == 0x0C, "CSetPersonalityParams +0x0C");
@@ -524,7 +526,7 @@ static_assert(sizeof(CSetPersonalityParams) == 0x3F4, "CSetPersonalityParams siz
 // Field names follow PathfindManager::UserZone (common_pathfind.h), which Server.dll
 // pub::AI::SubmitState builds from these fields; Content's mission [ObjList]
 // "StayInRange" parser fills them.
-struct COMMON_API CSetZoneBehaviorParams : public CBaseOp
+struct COMMON_API CSetZoneBehaviorParams : public CBaseOp  // retail: SetZoneBehaviorParams
 {
     // The values of m_InvertMode.
     enum InvertMode
@@ -555,7 +557,7 @@ struct COMMON_API CSetZoneBehaviorParams : public CBaseOp
     CSetZoneBehaviorParams(CSetZoneBehaviorParams const& other);
     CSetZoneBehaviorParams& operator=(CSetZoneBehaviorParams const& other) = delete;
 
-    bool Validate() override;
+    bool Validate() override;  // retail: validate
 };
 
 static_assert(offsetof(CSetZoneBehaviorParams, m_Mode) == 0x0C, "CSetZoneBehaviorParams +0x0C");

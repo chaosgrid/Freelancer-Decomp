@@ -79,7 +79,7 @@ struct HUDStatusHPRow
     int row;                // +0x10
 };
 
-class CHUD_Status : public CHUDTargetBase, public CButtonScaler
+class CHUD_Status : public CHUDTargetBase, public CButtonScaler  // retail: HUD_Status
 {
 public:
     // FUN_004da170 (thiscall, RET 4) -- the reader is not read.

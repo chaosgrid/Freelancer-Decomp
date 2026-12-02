@@ -50,7 +50,7 @@ enum PotionState
 };
 
 // PotionHelper -- abstract base; no virtual destructor (retail's table has two slots).
-struct CPotionHelper
+struct CPotionHelper  // retail: PotionHelper
 {
     // Retail's ctor: State = 0, EquipId = SUBOBJ_ID_NONE, Count = 0, Timer = 0,
     // m_PreUseDelay = 2.0f, m_PostUseDelay = 5.0f, m_UseAtRatio = 0.35f. Type is written only by
@@ -87,21 +87,21 @@ static_assert(offsetof(CPotionHelper, m_UseAtRatio) == 0x1C, "CPotionHelper+0x1C
 static_assert(offsetof(CPotionHelper, m_Timer) == 0x20, "CPotionHelper+0x20 Timer");
 
 // HullHelper, vtable 063a07cc.
-struct CHullHelper : CPotionHelper
+struct CHullHelper : CPotionHelper  // retail: HullHelper
 {
     void SetType() override;                             // LAB_062e6400
     float GetRatio(IObjRW const* object) override;       // FUN_062e6410
 };
 
 // ShieldHelper, vtable 063a07c0.
-struct CShieldHelper : CPotionHelper
+struct CShieldHelper : CPotionHelper  // retail: ShieldHelper
 {
     void SetType() override;                             // LAB_062e6430
     float GetRatio(IObjRW const* object) override;       // LAB_062e6440
 };
 
 // RepairManager, vtable 063a07b8, base IObjInspect::CargoEnumerator.
-struct CRepairManager : IObjInspect::CCargoEnumerator
+struct CRepairManager : IObjInspect::CCargoEnumerator  // retail: RepairManager
 {
     // Retail's ctor leaves Owner and m_CheckTimer alone (SystemManager::Init writes them); the
     // port zeroes both.

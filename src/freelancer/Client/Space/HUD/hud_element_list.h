@@ -51,7 +51,7 @@ struct TextureRef;
 // overrides slot 1, so their names stay open.
 // -------------------------------------------------------------------------------------------
 
-class CHUDItem
+class CHUDItem  // retail: HUDItem
 {
 public:
     CHUDItem();
@@ -103,7 +103,7 @@ static_assert(sizeof(CHUDItem) == 0x38, "retail HUDItem is 0x38 bytes");
 // call LAB_004c8350 directly, which unlinks the factory (FUN_004c72e0's body, inlined).
 // -------------------------------------------------------------------------------------------
 
-class CHUDItemFactory
+class CHUDItemFactory  // retail: HUDItem_Factory
 {
 public:
     explicit CHUDItemFactory(char const* sectionName);
@@ -148,7 +148,7 @@ public:
 // Overrides: 0 FUN_004c8c00, 1 LAB_004c8670 (the +0x38 byte), 6 LAB_004c8680 Render.
 // -------------------------------------------------------------------------------------------
 
-struct CHUD_Steer : public CHUDItem
+struct CHUD_Steer : public CHUDItem  // retail: HUD_Steer
 {
     // FUN_004c84a0's inlined constructor
     explicit CHUD_Steer(INIReader& reader);

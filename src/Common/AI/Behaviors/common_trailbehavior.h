@@ -43,7 +43,7 @@ struct IObjRW;
 //   14  LAB_062cb2a0  SetCruise
 // Every other slot is Behavior's own entry.
 // ============================================================================
-class CTrailBehavior : public CBehavior
+class CTrailBehavior : public CBehavior  // retail: TrailBehavior
 {
 public:
     // FUN_062ca350.

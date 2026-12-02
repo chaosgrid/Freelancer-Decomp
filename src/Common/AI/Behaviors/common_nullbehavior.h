@@ -26,7 +26,7 @@
 // call BindContext, so Behavior's fields keep FUN_062d2020's values.
 // ============================================================================
 
-class CNullBehavior : public CBehavior
+class CNullBehavior : public CBehavior  // retail: NullBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (0, "NULL"), pushed by the factory out of

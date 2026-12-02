@@ -54,7 +54,7 @@ namespace pub { namespace AI {
 //   +0x20 combat_drift_event        .text:062ed96e
 //   +0x24 get_creation_type         .text:062d3f03 (set_content_callback)
 // Ten slots, one per exported virtual: there is no virtual destructor.
-struct CContentCallback
+struct CContentCallback  // retail: ContentCallback
 {
     // Values the engine sends: 0, 2, 4 (TargetManager::SetAttackState, 062ee280). Content's
     // Gcs handler also accepts 1 as a second "no engage" and 3 as a second "combat over".
@@ -133,15 +133,25 @@ struct CContentCallback
         CREATION_NONE = 3,
     };
 
+    // retail: follow_event
     SHARED_INLINE_API virtual void FollowEvent(Uint objectID1, Uint objectID2, FollowStatusType status, float distance) {}                                                           // +0x00
+    // retail: tether_object_event
     SHARED_INLINE_API virtual void TetherObjectEvent(Uint objectID1, Uint objectID2, TetherStatusType status, Vector const& position) {}                                             // +0x04
+    // retail: lead_object_event
     SHARED_INLINE_API virtual void LeadObjectEvent(Uint objectID1, Uint objectID2, LeadProgressType progress, float value, Vector const& position) {}                                // +0x08
+    // retail: ship_in_sights_event
     SHARED_INLINE_API virtual void ShipInSightsEvent(Uint objectID) {}                                                                                                               // +0x0c
+    // retail: request_flee_destination
     SHARED_INLINE_API virtual bool RequestFleeDestination(Uint objectID, FleeReason reason, FleeDestinationType& outType, Vector& outPosition, Uint& outParam, float& outFloat) { return false; } // +0x10
+    // retail: information_request
     SHARED_INLINE_API virtual bool InformationRequest(InformationType type, int param, char* buffer) { return false; }                                                                 // +0x14
+    // retail: scan_state_change
     SHARED_INLINE_API virtual void ScanStateChange(bool scanning) {}                                                                                                                 // +0x18
+    // retail: combat_state_notification
     SHARED_INLINE_API virtual void CombatStateNotification(CSNType type, Uint param1, Uint param2) {}                                                                                 // +0x1c
+    // retail: combat_drift_event
     SHARED_INLINE_API virtual void CombatDriftEvent() {}                                                                                                                              // +0x20
+    // retail: get_creation_type
     SHARED_INLINE_API virtual CreationType GetCreationType() { return CREATION_NONE; }                                                                                                // +0x24
 };
 
@@ -157,7 +167,7 @@ struct CContentCallback
 // and never owned by the manager.
 // A struct in retail and not exported (RTTI .data:063ebca0); there is no vftable of its own,
 // so the slot is pure.
-struct CDirectiveCallback
+struct CDirectiveCallback  // retail: DirectiveCallback
 {
     // Retail override: CLaunchAction::OnDirectiveComplete (0x62b01f0). Dispatched when a
     // queued AI directive this callback was registered for finishes.

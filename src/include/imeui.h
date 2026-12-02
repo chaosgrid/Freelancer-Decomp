@@ -48,7 +48,7 @@ class CImeUiFont;
 // context; slot 12 by the IME font's draw (FUN_06712410, 0x0671242e) on its owner box with
 // (x, y, colour, text). freelancer.exe's box overrides both (0x0053e4a0, 0x005643f0).
 
-class IMEUI_API Caret
+class IMEUI_API Caret  // retail: CCaret
 {
 public:
     Caret(HWND wnd = NULL);
@@ -148,10 +148,11 @@ public:
 
     HFONT GetHFont();
     const LOGFONTA* GetFont();
-    bool IsIMEOn() const;
+    bool IsIMEOn() const;  // retail: IsImeOn
     void SetFont(LOGFONTA* logFont);
 
 protected:
+    // retail: ImeShowToolbar
     virtual void IMEShowToolbar(bool show);                                // Slot 13
     virtual void ToggleInsertMode() override;                               // Slot 7
     virtual bool CalcCaretPos(POINT* point) override;                      // Slot 9
@@ -182,7 +183,7 @@ enum IMESymbolPosition
     IME_SYMBOL_BOTTOM_LEFT = 4,
 };
 
-struct IMEUIAPPEARANCE
+struct IMEUIAPPEARANCE  // retail: _IMEUI_APPEARANCE
 {
     unsigned symbolOnColor;                 // +0x00, resource 1
     unsigned symbolOffColor;                // +0x04, resource 2
@@ -249,7 +250,7 @@ public:
     CImeUiFont_Base* GetSymbolFont();
     bool HasRevertedLevel3Drawing() const;
     bool IgnoreHotKey(const MSG* msg) const;
-    bool IsIMEAvailable() const;
+    bool IsIMEAvailable() const;  // retail: IsImeAvailable
     int NumInputBoxes() const;
     IMEInputBox* RegisterInputBox(IMEInputBox* inputBox);
     IMEInputBox* RemoveInputBox(int index);

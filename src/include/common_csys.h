@@ -28,20 +28,20 @@ public:
     // Retail ??0Csys@@QAE@XZ is empty (no identity). Call set_identity / Csys_identity.
     Csys();
 
-    void SetIdentity();
-    void Init(Vector const& newPos, Matrix const& newOrient);
-    Transform GetTransform() const;
-    void SetTransform(Transform const& xform);
+    void SetIdentity();  // retail: set_identity
+    void Init(Vector const& newPos, Matrix const& newOrient);  // retail: init
+    Transform GetTransform() const;  // retail: get_transform
+    void SetTransform(Transform const& xform);  // retail: set_transform
 
-    Vector TransFromFrame(Vector const& local) const;
-    Matrix TransFromFrame(Matrix const& local) const;
-    Csys TransFromFrame(Csys const& local) const;
+    Vector TransFromFrame(Vector const& local) const;  // retail: trans_from_frame
+    Matrix TransFromFrame(Matrix const& local) const;  // retail: trans_from_frame
+    Csys TransFromFrame(Csys const& local) const;  // retail: trans_from_frame
 
-    Vector TransToFrame(Vector const& world) const;
-    Matrix TransToFrame(Matrix const& world) const;
-    Csys TransToFrame(Csys const& world) const;
+    Vector TransToFrame(Vector const& world) const;  // retail: trans_to_frame
+    Matrix TransToFrame(Matrix const& world) const;  // retail: trans_to_frame
+    Csys TransToFrame(Csys const& world) const;  // retail: trans_to_frame
 
-    Csys GetInverse() const;
+    Csys GetInverse() const;  // retail: get_inverse
 
     Vector m_Pos;     // +0x00
     Matrix m_Orient;  // +0x0C
@@ -52,8 +52,8 @@ static_assert(sizeof(Matrix) == 0x24, "Matrix 3x3");
 static_assert(sizeof(Transform) == 0x30, "Transform matrix+pos");
 static_assert(sizeof(Csys) == 0x30, "Csys pos+matrix");
 
-COMMON_API Csys __cdecl CsysIdentity();
-COMMON_API Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient);
+COMMON_API Csys __cdecl CsysIdentity();  // retail: Csys_identity
+COMMON_API Csys __cdecl CsysInit(Vector const& pos, Matrix const& orient);  // retail: Csys_init
 COMMON_API Csys __cdecl operator*(Csys const& left, Csys const& right);
 
 // Port helper, not a retail export; Common.dll-internal (common_roomdata.cpp only).
@@ -71,7 +71,7 @@ COMMON_API Matrix __cdecl LookMatrixYup(Vector const& direction);
 // 0x06307900, ?DALib_Engine_get_csys@@YA?AVCsys@@J@Z. The engine instance's
 // transform (slot 40, +0xa0) repackaged as a Csys. Retail dereferences the returned
 // transform without a null check.
-COMMON_API Csys __cdecl DALibEngineGetCsys(long handle);
+COMMON_API Csys __cdecl DALibEngineGetCsys(long handle);  // retail: DALib_Engine_get_csys
 
 // 0x06303c10, ?GetDirectionMatrix@@YA?AVMatrix@@ABVTransform@@ABVVector@@@Z.
 // Orthonormal basis whose column 2 points from Target back to the transform. Column 1 is
@@ -104,9 +104,10 @@ COMMON_API Matrix __cdecl RotateMatrix(Vector const& anglesDegrees);
 COMMON_API Matrix __cdecl EulerMatrix(Vector const& anglesDegrees);
 
 
-COMMON_API float __cdecl CsysError(Csys const& a, Csys const& b);
+COMMON_API float __cdecl CsysError(Csys const& a, Csys const& b);  // retail: Csys_error
 // Retail takes both frames by value: ?Csys_interpolate@@YA?AVCsys@@V1@0M@Z.
-COMMON_API Csys __cdecl CsysInterpolate(Csys a, Csys b, float t);
+COMMON_API Csys __cdecl CsysInterpolate(Csys a, Csys b, float t);  // retail: Csys_interpolate
+// retail: DALib_Engine_set_csys
 COMMON_API void __cdecl DALibEngineSetCsys(long handle, Csys const& inCsys);
 
 // Returns x86math.dll's 3DMathEngine singleton (DACOM CreateInstance by component name).

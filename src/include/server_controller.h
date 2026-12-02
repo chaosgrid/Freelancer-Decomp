@@ -19,6 +19,7 @@ namespace Controller {
 // Values and names from Server.dll's priority table at .data:06d8d080 (five 0x14-byte
 // rows {char[16] name, int value}), read by FUN_06d43840 for the [Initial * DLLs]
 // `DLL` rows; Controller::Create keeps the list ordered by it, lowest value first.
+// retail: PRIORITY
 enum Priority { HIGHEST = 0, ABOVE_NORMAL = 1, NORMAL = 2, BELOW_NORMAL = 3, LOWEST = 4 };
 
 // The message id of _SendMessage and IDLL::HandleMessage (Content.dll's controllers). Retail
@@ -123,7 +124,7 @@ enum class Message : int
 
 // Content.dll's StoryLauncher passes a polymorphic parameter object whose payload is the
 // player ID read from message 7. Server forwards it unchanged.
-struct CCreateParms { virtual ~CCreateParms() = default; };
+struct CCreateParms { virtual ~CCreateParms() = default; };  // retail: CreateParms
 struct CStoryCreateParms final : CCreateParms { unsigned int m_PlayerID; };
 struct TimerExpired { unsigned int param1; unsigned int param2; };
 

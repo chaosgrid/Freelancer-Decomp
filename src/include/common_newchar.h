@@ -214,7 +214,7 @@ namespace NewChar
     // Not exported: retail Common.dll exports none of Database's members or its vftable,
     // only the ?TheDB@NewChar@@3PAVIDatabase@1@A pointer below. Other modules reach it
     // through IDatabase.
-    class CDatabase : public IDatabase
+    class CDatabase : public IDatabase  // retail: Database
     {
     public:
         CDatabase();
@@ -272,7 +272,7 @@ namespace NewChar
     };
 
     // ?TheDB@NewChar@@3PAVIDatabase@1@A
-    COMMON_API extern IDatabase* g_TheDB;
+    COMMON_API extern IDatabase* g_TheDB;  // retail: TheDB
 }
 
 #include "common_rtcslider.h"

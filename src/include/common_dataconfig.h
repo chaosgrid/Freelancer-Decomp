@@ -27,12 +27,13 @@ namespace DataConfig
     // slot 0, thiscall, with each [Data] value string when the pointer is non-null; a nonzero
     // EAX aborts the scan and startup returns 1. The only retail implementation is
     // Freelancer.exe's DataConfigPump (vftable 0x005e6ab8 = {LAB_005b1fe0}, one slot).
-    struct CProgressCB
+    struct CProgressCB  // retail: ProgressCB
     {
         virtual int OnProgress(char const* valueString) = 0; // +0x00
     };
 
+    // retail: startup
     COMMON_API int __cdecl Startup(char const* iniPath, Archetype::ICliObjFactory* factory,
                         CProgressCB* progress);
-    COMMON_API void __cdecl Shutdown();
+    COMMON_API void __cdecl Shutdown();  // retail: shutdown
 }

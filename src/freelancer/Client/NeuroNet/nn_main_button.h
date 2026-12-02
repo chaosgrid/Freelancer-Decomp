@@ -51,6 +51,7 @@ enum GroupButtonMesh
     GROUP_BUTTON_MESH_GROUP_REQUEST = 2   // NN_grouprequest.3db
 };
 
+// retail: NN_MainButton
 class CNNMainButton : public CWinControl, public CEventHandler, public CButtonMover, public CButtonScaler
 {
 public:

@@ -12,7 +12,7 @@
 struct ServerInfo;
 
 // vftable 0x005e20a8, one slot: Match (FUN_00562990).
-class CServerFilter
+class CServerFilter  // retail: ServerFilter
 {
 public:
     // FUN_005628e0.

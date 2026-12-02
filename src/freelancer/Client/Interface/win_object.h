@@ -21,7 +21,7 @@
 
 #include <stddef.h>
 
-class CWinObject : public CWin3D
+class CWinObject : public CWin3D  // retail: WinObject
 {
 public:
     // FUN_004c9060

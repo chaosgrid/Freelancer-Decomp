@@ -953,7 +953,7 @@ namespace
     // slots): every interface slot is an ICF-folded "return 0" stub (QueryInterface returns S_OK
     // WITHOUT writing *ppv); slot 14 is the scalar deleting destructor LAB_0632af90. No reference
     // count: the sink lives on the stack of read_buffer / read_file.
-    class CContentHandler : public ISAXContentHandlerRdlx
+    class CContentHandler : public ISAXContentHandlerRdlx  // retail: ContentHandler
     {
     public:
         virtual ~CContentHandler() {}
@@ -977,7 +977,7 @@ namespace
 
     // The sink itself, RTTI .?AVRDLXParser@@, vftable .rdata:063a4644: overrides startElement /
     // endElement / characters (slots 8/9/10) and the destructor (slot 14, FUN_0632bf60).
-    class CRDLXParser : public CContentHandler
+    class CRDLXParser : public CContentHandler  // retail: RDLXParser
     {
     public:
         // +0x04..+0x10 behind the vptr. Public because read_file / read_buffer pass &Ctx.Reader

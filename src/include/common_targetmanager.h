@@ -28,7 +28,7 @@ class SystemManager;
 // offsets this layout names. Field names come from those readers.
 struct AITarget; // common_aisteer.h -- TargetManager::MatchesAttackOrder's argument
 
-class CTargetManager : public IObjInspect::CSubtargetEnumerator
+class CTargetManager : public IObjInspect::CSubtargetEnumerator  // retail: TargetManager
 {
 public:
     // FUN_062ed570, sole caller SystemManager's ctor (.text:062e62ca). Stores
@@ -128,11 +128,12 @@ public:
     bool MatchesAttackOrder(AITarget* candidate);
 
     // 0x062eec10 ?submit_forced_target@TargetManager@@QAEHI@Z
-    COMMON_API int SubmitForcedTarget(unsigned int targetID);
+    COMMON_API int SubmitForcedTarget(unsigned int targetID);  // retail: submit_forced_target
     // 0x062eec50 ?remove_forced_target@TargetManager@@QAEHI@Z
-    COMMON_API int RemoveForcedTarget(unsigned int targetID);
+    COMMON_API int RemoveForcedTarget(unsigned int targetID);  // retail: remove_forced_target
     // 0x062ee5e0 ?set_player_enemy_clamp@TargetManager@@QAEXHH@Z -- stores into two
     // module globals (DAT_063ec754 / DAT_063ec758, .data init 2), not into `this`.
+    // retail: set_player_enemy_clamp
     COMMON_API void SetPlayerEnemyClamp(int minClamp, int maxClamp);
 
     enum { MAX_FORCED_TARGETS = 8 };

@@ -33,7 +33,7 @@ namespace
     char const g_BriefingWindowMesh[] = "Interface\\NeuroNet\\Inventory\\repairblackbox.3db";
 
     // RTTI .?AUMissionBriefing@@; the slot map is in mission_briefing.h.
-    struct CMissionBriefing : public IEnvironment
+    struct CMissionBriefing : public IEnvironment  // retail: MissionBriefing
     {
         bool OnKeyMessage(unsigned a, unsigned message, unsigned b, unsigned c) override;
         bool Slot01(unsigned a, unsigned b, unsigned c) override;

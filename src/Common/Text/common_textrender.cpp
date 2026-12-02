@@ -756,7 +756,7 @@ void CDeviceTRC::ExecuteText(const wchar_t* text, bool draw, int len)
 // DeviceTRC::BMPImage (RTTI .?AVBMPImage@DeviceTRC@@, vftable .rdata:063a4608, 0x18 bytes):
 // the GDI bitmap behind every image DeviceTRC::create_image hands out. Scalar deleting
 // destructor FUN_06327ad0.
-class CDeviceTRC::CBMPImage : public CTextRenderContext::CTextImage
+class CDeviceTRC::CBMPImage : public CTextRenderContext::CTextImage  // retail: BMPImage
 {
 public:
     // Width (+0x04) / Height (+0x08) live in the Image base (ImageNode reads them there).

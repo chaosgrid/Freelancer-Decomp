@@ -57,11 +57,11 @@ struct COMMON_API SetpointProperties
     SetpointProperties(SetpointProperties const& other);
     SetpointProperties& operator=(SetpointProperties const& other);
 
-    void Clear();
-    void Destroy();
-    void SetSegment(char const* segment);
-    void ExtractFromName(char const* name);
-    char const* CombineToName() const;
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    void SetSegment(char const* segment);  // retail: set_segment
+    void ExtractFromName(char const* name);  // retail: extract_from_name
+    char const* CombineToName() const;  // retail: combine_to_name
 
     unsigned char m_Valid;       // +0x00  0 or 1 -- name matched zs/zg naming convention
     unsigned char m_ZoneScript;  // +0x01  1="zs/" prefix (zone/solar setpoint), 0="zg/" prefix (zone group)
@@ -91,8 +91,8 @@ struct COMMON_API RoomCameraInfo
     ~RoomCameraInfo();
     RoomCameraInfo& operator=(RoomCameraInfo const& other);
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
 
     char const* m_Name;           // +0x00
     Csys m_Frame;                 // +0x04  pos+orient = 0x30
@@ -113,8 +113,8 @@ struct COMMON_API SetpointInfo
     // Retail exports no operator=; RoomData keeps setpoints as SetpointInfo* (retail +0x164).
     SetpointInfo& operator=(SetpointInfo const& other) = delete;
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
 
     char const* m_Name;           // +0x00
     Csys m_Frame;                 // +0x04
@@ -133,9 +133,9 @@ struct COMMON_API CharPlaceInfo
 
     CharPlaceInfo& operator=(CharPlaceInfo const& other) = delete;
 
-    void Clear();
-    void Destroy();
-    bool IsNamed(char const* name) const;
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    bool IsNamed(char const* name) const;  // retail: is_named
 
     char const* m_Name;           // +0x00
     // Retail also carries a Csys Frame (+0x04..+0x33, identity by default) and three
@@ -161,8 +161,8 @@ struct COMMON_API ShipPlaceInfo
 
     ShipPlaceInfo& operator=(ShipPlaceInfo const& other) = delete;
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
 
     char const* m_Nickname;        // +0x00  copied from the matched Setpoint's Name on "name="
     Csys m_Frame;                  // +0x04  copied from the matched Setpoint's Frame on "name="
@@ -204,8 +204,8 @@ struct COMMON_API RoomButtonInfo
 
     RoomButtonInfo& operator=(RoomButtonInfo const& other) = delete;
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
 
     char const* m_Name;               // +0x00
     char const* m_RoomSwitch;         // +0x04  "room_switch="
@@ -227,8 +227,8 @@ struct COMMON_API RoomLightInfo
 
     RoomLightInfo& operator=(RoomLightInfo const& other);
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
 
     Csys m_Frame;         // +0x00, 0x30 bytes
     // +0x30 -- RoomData::add_set_script_light (0x15960) copies this from
@@ -275,8 +275,8 @@ struct COMMON_API RoomPropInfo
 
     RoomPropInfo& operator=(RoomPropInfo const& other);
 
-    void Clear();
-    void Destroy();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
 
     // Field meanings from the one producer, RoomData::read_set_script's COMPOUND branch
     // (FUN_062788b0 then .text:06274d4e..06274dcb), and the one consumer, freelancer.exe
@@ -306,7 +306,7 @@ struct COMMON_API ExhaustNozzleInfo
     ExhaustNozzleInfo();
     ExhaustNozzleInfo& operator=(ExhaustNozzleInfo const& other);
 
-    bool GetHardpointOffsetNS(Transform& out) const;
+    bool GetHardpointOffsetNS(Transform& out) const;  // retail: GetHardpointOffset_NS
 
     // Fields as CEEngine's ctor fills each appended element (.text:06295d73-06295dad).
     unsigned short m_SubObjID;     // +0x00  SUBOBJ_ID_NONE (0, .rdata:063a4aa4) = no hardpoint bound
@@ -340,11 +340,11 @@ public:
     FlashLightSetInfo();
     ~FlashLightSetInfo();
 
-    void Clear();
+    void Clear();  // retail: clear
     // .text:06273bf0: the exported ?destroy@FlashLightSetInfo@@QAEXXZ and the destructor are
     // one ICF-folded body (free both string banks, then tail-jump into clear()).
-    void Destroy();
-    void Unfixup();
+    void Destroy();  // retail: destroy
+    void Unfixup();  // retail: unfixup
 
     // 0x06273db0 ?fixup@FlashLightSetInfo@@QAEXJPBVHardpointSummary@@PBVRoomData@@@Z.
     // Resolves m_HardpointNames[]/m_SetpointNames[] (hardpoints of the room's compound instance,
@@ -353,12 +353,13 @@ public:
     // m_NumLineLights steps between m_LightFrames[0] and m_LightFrames[1]. Called by
     // RoomData::fixup_FlashLight_list (0x06277000) and RoomData::fixup (0x06277ce5). The
     // Instance argument is not read.
+    // retail: fixup
     void Fixup(long instance, CHardpointSummary const* hpSum, RoomData const* room);
 
 private:
     // Private in retail (?add_light_csys@FlashLightSetInfo@@AAEXABVCsys@@@Z). fixup() inlines
     // the same append rather than calling it.
-    void AddLightCsys(Csys const& lightFrame);
+    void AddLightCsys(Csys const& lightFrame);  // retail: add_light_csys
 
 public:
 
@@ -430,26 +431,32 @@ public:
     RoomData& operator=(RoomData const& other) = default;
 
     // 06277c50: read_from_ini(File) unless m_Loaded, then m_Loaded = true.
-    void Load();
-    void Unload();
+    void Load();  // retail: load
+    void Unload();  // retail: unload
     // Retail 0x06277c10 stores param_1 at +0x00 and param_2 at +0x04, and its only caller
     // (BaseData::read_Room_block, .text:0626504f..06265058) passes (BaseData+0 = base id,
     // CreateID("%X_%s") = room id, nickname, file).
+    // retail: init
     void Init(unsigned newBaseID, unsigned newRoomID, char const* newNickname, char const* newFile);
-    void Clear();
-    void Destroy();
-    void Fixup(long instance);
-    void Unfixup();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    void Fixup(long instance);  // retail: fixup
+    void Unfixup();  // retail: unfixup
 
+    // retail: find_camera
     RoomCameraInfo const* FindCamera(char const* name, char const* scriptName) const;
+    // retail: find_camera_generic
     RoomCameraInfo const* FindCameraGeneric(char const* pattern, char const* scriptName) const;
+    // retail: find_setpoint
     SetpointInfo const* FindSetpoint(char const* name, char const* scriptName) const;
+    // retail: find_setpoint_generic
     SetpointInfo const* FindSetpointGeneric(char const* pattern, char const* scriptName) const;
 
+    // retail: enumerate_CharacterPlacement_ini
     void EnumerateCharacterPlacementINI(void(__cdecl* callback)(int, INIReader*, void*),
                                           void* context) const;
 
-    RoomCameraInfo const* GetCameraInfo() const;
+    RoomCameraInfo const* GetCameraInfo() const;  // retail: get_camera_info
 
 private:
     // Everything below is private in retail (`AAE` / `CAX` in the mangled names, e.g.
@@ -457,45 +464,53 @@ private:
     // FlashLightSetInfo::fixup (0x06273db0) calls apply_setpoint, so it is a friend.
     friend struct FlashLightSetInfo;
 
-    void Warn(INIReader* reader, bool error);
+    void Warn(INIReader* reader, bool error);  // retail: warn
 
-    void ReadFromINI(char const* relPath);
-    void ReadSetScript(char const* relPath);
-    void ReadAmbientScript(INIReader* reader);
-    void ReadRoomInfoBlock(INIReader* reader);
-    void ReadCameraBlock(INIReader* reader);
-    void ReadSoundBlock(INIReader* reader);
-    void ReadCharacterPlacementBlock(INIReader* reader);
-    void ReadPlayerShipPlacementBlock(INIReader* reader);
+    void ReadFromINI(char const* relPath);  // retail: read_from_ini
+    void ReadSetScript(char const* relPath);  // retail: read_set_script
+    void ReadAmbientScript(INIReader* reader);  // retail: read_ambient_script
+    void ReadRoomInfoBlock(INIReader* reader);  // retail: read_RoomInfo_block
+    void ReadCameraBlock(INIReader* reader);  // retail: read_Camera_block
+    void ReadSoundBlock(INIReader* reader);  // retail: read_Sound_block
+    void ReadCharacterPlacementBlock(INIReader* reader);  // retail: read_CharacterPlacement_block
+    void ReadPlayerShipPlacementBlock(INIReader* reader);  // retail: read_PlayerShipPlacement_block
+    // retail: read_ForSaleShipPlacement_block
     void ReadForSaleShipPlacementBlock(INIReader* reader);
-    void ReadHotspotBlock(INIReader* reader);
-    void ReadFlashLightSetBlock(INIReader* reader);
-    void ReadFlashLightLineBlock(INIReader* reader);
+    void ReadHotspotBlock(INIReader* reader);  // retail: read_Hotspot_block
+    void ReadFlashLightSetBlock(INIReader* reader);  // retail: read_FlashLightSet_block
+    void ReadFlashLightLineBlock(INIReader* reader);  // retail: read_FlashLightLine_block
 
+    // retail: add_set_script_light
     void AddSetScriptLight(unsigned long id, Csys const& frame,
                               ThornLightProperties const* props, unsigned char type);
     // The parameters in RoomPropInfo field order (+0x00 .. +0x50).
+    // retail: add_set_script_Prop
     void AddSetScriptProp(char const* templateObject, char const* name, int category,
                              Csys const& frame, bool visible, bool lit, bool fog,
                              bool roomMain, unsigned char lightGroup, signed char layer,
                              unsigned long renderType, char const* loadout,
                              unsigned long priorityID, bool runningLights);
+    // retail: add_set_script_Camera
     void AddSetScriptCamera(unsigned long id, Csys const& frame, char const* name,
                                ThornCameraProperties const* props);
+    // retail: add_set_script_Setpoint
     void AddSetScriptSetpoint(unsigned long id, Csys const& frame, char const* name,
                                  ThornEntity const* entity);
 
     // 06275bb0, called from fixup() only.
-    void SetupCamera();
-    void UnsetupCamera();
+    void SetupCamera();  // retail: setup_Camera
+    void UnsetupCamera();  // retail: unsetup_Camera
 
-    CharPlaceInfo* FindCharacterPlacement(char const* name);
+    CharPlaceInfo* FindCharacterPlacement(char const* name);  // retail: find_CharacterPlacement
+    // retail: apply_setpoint
     SetpointInfo const* ApplySetpoint(char const* name, char** outName, Csys* outFrame,
                                        char const* scriptName);
+    // retail: make_setpoint_name_generic
     static void __cdecl MakeSetpointNameGeneric(char const* name, char* outGeneric);
 
+    // retail: fixup_FlashLight_list
     void FixupFlashLightList(long instance, CHardpointSummary const* hpSum);
-    void UnfixupFlashLightList();
+    void UnfixupFlashLightList();  // retail: unfixup_FlashLight_list
 
 public:
 

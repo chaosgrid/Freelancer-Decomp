@@ -53,6 +53,7 @@ enum ItlState
     ITL_STATE_FAILED = 6,    // request refused or go_tradelane failed: finishes with result 2
 };
 // Behavior (0x2c bytes) comes first, so the RequestCB vptr lands at +0x2c and m_LaneState at +0x30.
+// retail: InstantTradeLaneBehavior
 class CInstantTradeLaneBehavior : public CBehavior, public IObjAffect::CRequestCB
 {
 public:

@@ -283,8 +283,8 @@ public:
     virtual bool GetEquipDesc(EquipDesc& desc) const override;
 
     // 0x3f320: type & 0x1ff0000.
-    static CInternalEquip* __cdecl Cast(CEquip* equip);
-    static CInternalEquip const* __cdecl Cast(CEquip const* equip);
+    static CInternalEquip* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CInternalEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
 };
 
 // Listing CExternalEquip 0x28. Hardpoint CacheString +0x20, connection index +0x24 = -1.
@@ -326,8 +326,8 @@ public:
     // position via DALib::g_Engine vtable+0x90 on GetParentConnector(false). Retail quirk kept:
     // always returns false.
     virtual bool GetCenterOfMass(Vector& out) const;
-    static CExternalEquip* __cdecl Cast(CEquip* equip);
-    static CExternalEquip const* __cdecl Cast(CEquip const* equip);
+    static CExternalEquip* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CExternalEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
     // ?Disconnect@CExternalEquip@@MAEXXZ: protected virtual, last slot this class adds.
@@ -444,8 +444,8 @@ public:
     CObject* RetrieveDebrisObject();
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CAttachedEquipmentArchetype const* AttachedEquipArch() const;
-    static CAttachedEquip* __cdecl Cast(CEquip* equip);
-    static CAttachedEquip const* __cdecl Cast(CEquip const* equip);
+    static CAttachedEquip* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CAttachedEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
     // ?Disconnect@CAttachedEquip@@MAEXXZ (protected; overrides CExternalEquip's slot).
@@ -498,8 +498,8 @@ public:
     float GetDecayDamagePerSecond() const;
     unsigned GetCount() const;
     void SetCount(unsigned count);  // 0xdbae0
-    static CECargo* __cdecl Cast(CEquip* equip);
-    static CECargo const* __cdecl Cast(CEquip const* equip);
+    static CECargo* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CECargo const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
     CECargoPod* m_CargoPod;             // +0x20  linked pod (FillPod / EmptyPod)
     float m_HitPts;                     // +0x24
@@ -509,7 +509,7 @@ public:
 static_assert(sizeof(CECargo) == 0x2c, "CECargo sizeof 0x2c");
 static_assert(offsetof(CECargo, m_Count) == 0x28, "CECargo+0x28 count");
 
-class COMMON_API EquipTraverser
+class COMMON_API EquipTraverser  // retail: CEquipTraverser
 {
 public:
     // User-declared so that no implicit move members are generated and exported:
@@ -539,7 +539,7 @@ public:
 
 static_assert(sizeof(EquipTraverser) == 0x10, "CEquipTraverser sizeof 0x10");
 
-class COMMON_API EquipManager
+class COMMON_API EquipManager  // retail: CEquipManager
 {
 public:
     EquipManager();
@@ -630,8 +630,8 @@ public:
     float GetCapacity() const;
     float GetThrustCapacity() const;
     float GetThrustChargeRate() const;
-    static CEPower* __cdecl Cast(CEquip* equip);
-    static CEPower const* __cdecl Cast(CEquip const* equip);
+    static CEPower* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEPower const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
     // ?PowerArch@CEPower@@IBEPBUPower@Archetype@@XZ (listing 0x3fb90, ICF-shared).
@@ -694,8 +694,8 @@ public:
     CEEngine(CEEngine const& other);
     virtual ~CEEngine();
 
-    static CEEngine* __cdecl Cast(CEquip* equip);
-    static CEEngine const* __cdecl Cast(CEquip const* equip);
+    static CEEngine* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEEngine const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CEngineArchetype const* EngineArch() const;
 
@@ -831,6 +831,7 @@ public:
     virtual int GetAmmoCount() const;
     virtual bool AmmoNeedsMet() const;
 
+    // retail: ComputeProjectilePosAndVelocity_OneBarrel
     void ComputeProjectilePosAndVelocityOneBarrel(Vector& pos, Vector& vel, int barrel,
                                                    Vector const& target) const;
     unsigned GetProjectilesPerFire() const;
@@ -848,8 +849,8 @@ public:
     Vector GetBarrelDirWS(unsigned barrel) const;
     Vector GetAvgBarrelPosWS() const;
     Vector GetAvgBarrelDirWS() const;
-    static CELauncher* __cdecl Cast(CEquip* equip);
-    static CELauncher const* __cdecl Cast(CEquip const* equip);
+    static CELauncher* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CELauncher const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CLauncherArchetype const* LauncherArch() const;
     // Listing 0x369c0 (ICF-shared): return [this+0x4c], the loaded projectile archetype.
@@ -861,6 +862,7 @@ protected:
                Archetype::CLauncherArchetype const* arch, bool missionFlag);
 
     virtual void Disconnect() override;
+    // retail: ComputeLaunchInfo_OneBarrel
     virtual void ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                              Vector const& target) const;
     virtual FireResult CanFire(Vector const& target) const;
@@ -893,7 +895,7 @@ public:
     // AnimDB::VChannel), vftable .rdata:0639d200 = { Tick 06299130, GetId 062a66a0 }. One per
     // turret joint at CEGun+0x1f4 (yaw) / +0x210 (pitch). The default ctor is inlined into
     // CEGun's ctors (.text:06296f78..06296fd7) and LoseJoints (.text:06298192..062981d0).
-    struct CJointChannel : public AnimDB::CVChannel
+    struct CJointChannel : public AnimDB::CVChannel  // retail: JointChannel
     {
         CJointChannel();
 
@@ -934,7 +936,7 @@ public:
     // CShip::m_GunStatsDirty (Owner+0x2c4) so get_gun_stats recomputes.
     virtual bool Activate(bool on) override;
     // 0x36ce0: Projectile->Seeker != 0 (Archetype::Munition+0x90).
-    bool IsGuided() const;
+    bool IsGuided() const;  // retail: is_guided
     bool SetTarget(CSimple* target, unsigned short subID);
     void GetTarget(CSimple*& outTarget, unsigned short& outSubID) const;
     void SetTargetPoint(Vector const& point);
@@ -948,8 +950,8 @@ public:
     float GetSecondsTillLock() const;
     static bool __cdecl ComputeTimeToTgt(Vector const& relPos, Vector const& relVel, float speed,
                                          float& outTime);
-    static CEGun* __cdecl Cast(CEquip* equip);
-    static CEGun const* __cdecl Cast(CEquip const* equip);
+    static CEGun* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEGun const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CGunArchetype const* GunArch() const;
     // Listing 0x369c0 (ICF-shared): return [this+0x4c].
@@ -957,6 +959,7 @@ public:
 
 protected:
     virtual void Disconnect() override;
+    // retail: ComputeLaunchInfo_OneBarrel
     virtual void ComputeLaunchInfoOneBarrel(ProjLaunchInfo& out, int barrel,
                                              Vector const& target) const override;
     virtual FireResult CanFire(Vector const& target) const override;
@@ -1043,8 +1046,8 @@ public:
     // 0x3cf70. Inverse of LinkShield: if still linked, removes this
     // generator from the CEShield's generator list, then clears m_LinkedShield.
     void UnLinkShield();
-    static CEShieldGenerator* __cdecl Cast(CEquip* equip);
-    static CEShieldGenerator const* __cdecl Cast(CEquip const* equip);
+    static CEShieldGenerator* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEShieldGenerator const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CShieldGeneratorArchetype const* ShieldGenArch() const;
 
@@ -1128,8 +1131,8 @@ public:
     virtual bool IsLootable() const override;
     // Listing 0x8d730 (ICF-shared bare "ret 4"): a shield ignores sub-object fate.
     virtual void SetFate(DamageEntry::SubObjFate fateValue) override;
-    static CEShield* __cdecl Cast(CEquip* equip);
-    static CEShield const* __cdecl Cast(CEquip const* equip);
+    static CEShield* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEShield const* __cdecl Cast(CEquip const* equip);  // retail: cast
     virtual float GetMaxHitPoints() const override;
     float GetOfflineThreshold() const;
     float GetOfflineRebuildTime() const;  // 0x3ba50
@@ -1158,7 +1161,7 @@ protected:
     // 0x3cad0 (?Activate_Internal@CEShield@@IAE_N_N@Z). Flips m_Online via
     // Attachment->EnableCollisions(bOn) + Notify(SHIELD_OFFLINE_STATE_CHANGED, &m_Online); a no-op
     // if m_Online already equals bOn. Warns (does not crash) when called with no Attachment.
-    bool ActivateInternal(bool on);
+    bool ActivateInternal(bool on);  // retail: Activate_Internal
 
 public:
     // Listing 0x3c950: if the checker exists, Attach(this) and set its phantom's collision
@@ -1236,8 +1239,8 @@ protected:
 
 public:
 
-    static CEThruster* __cdecl Cast(CEquip* equip);
-    static CEThruster const* __cdecl Cast(CEquip const* equip);
+    static CEThruster* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEThruster const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CThrusterArchetype const* ThrusterArch() const;
 
@@ -1298,8 +1301,8 @@ public:
     Vector GetSourcePos() const;
     // 0x3e7a0. Null if no arm currently holds a target with this id.
     TractorArm const* GetTractorArm(unsigned targetID) const;
-    static CETractor* __cdecl Cast(CEquip* equip);
-    static CETractor const* __cdecl Cast(CEquip const* equip);
+    static CETractor* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CETractor const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CTractorArchetype const* TractorArch() const;
     // .text:0629d990 (ordinal 1687, ICF-folded with CAsteroidField::get_axis_rotations):
@@ -1387,7 +1390,7 @@ struct COMMON_API ScanList
     // ECX = the filter, one pushed IObjRW*). CEScanner is the implementor
     // (??_7CEScanner@@6BFilter@ScanList@@@, slot 0 = ?add_obj@CEScanner@@MAE_NPAUIObjRW@@@Z).
     // Retail has no vftable of its own for it, so it is a pure interface.
-    struct CFilter
+    struct CFilter  // retail: Filter
     {
         virtual bool AddObj(IObjRW* obj) = 0;
     };
@@ -1398,9 +1401,10 @@ struct COMMON_API ScanList
     ScanList(ScanList const& other);
     ScanList& operator=(ScanList const& other);
 
-    bool Add(IObjRW* obj);
-    void Remove(IObjRW* obj);
-    void Reset();
+    bool Add(IObjRW* obj);  // retail: add
+    void Remove(IObjRW* obj);  // retail: remove
+    void Reset();  // retail: reset
+    // retail: add_in_range
     int AddInRange(Vector const& pos, float range, IObjDB* db, unsigned typeMask, CFilter* filt);
 
     BaseWatcher m_Entries[256];   // +0x000 .. +0x7FF
@@ -1426,8 +1430,8 @@ public:
 
     virtual bool Update(float dt, unsigned flags) override;
 
-    void ScanForTypes(unsigned typeMask);
-    void ClearCache();
+    void ScanForTypes(unsigned typeMask);  // retail: scan_for_types
+    void ClearCache();  // retail: clear_cache
     float GetRadarRange() const;
     float GetCargoScanRange() const;
 
@@ -1443,13 +1447,13 @@ public:
     ScanResult ScanCargo(CEqObj* target);
 
     Archetype::CScannerArchetype const* ScannerArch() const;
-    static CEScanner* __cdecl Cast(CEquip* equip);
-    static CEScanner const* __cdecl Cast(CEquip const* equip);
+    static CEScanner* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEScanner const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
 protected:
     // ?add_obj@CEScanner@@MAE_NPAUIObjRW@@@Z -- protected virtual, slot 0 of the
     // ScanList::Filter table (.text:0629f7c0).
-    virtual bool AddObj(IObjRW* obj) override;
+    virtual bool AddObj(IObjRW* obj) override;  // retail: add_obj
 
 public:
     // +0x20: the ScanList::Filter vptr.
@@ -1473,8 +1477,8 @@ public:
     CEArmor(CEArmor const& other);
     virtual ~CEArmor();
     Archetype::CArmorArchetype const* ArmorArch() const;
-    static CEArmor* __cdecl Cast(CEquip* equip);
-    static CEArmor const* __cdecl Cast(CEquip const* equip);
+    static CEArmor* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEArmor const* __cdecl Cast(CEquip const* equip);  // retail: cast
 };
 
 static_assert(sizeof(CEArmor) == 0x20, "CEArmor sizeof 0x20");
@@ -1502,8 +1506,8 @@ public:
     CECargo const* GetContents() const;
 
     // 0x359a0.
-    static CECargoPod* __cdecl Cast(CEquip* equip);
-    static CECargoPod const* __cdecl Cast(CEquip const* equip);
+    static CECargoPod* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CECargoPod const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
     CECargo* m_Cargo;                   // +0x4c
 };
@@ -1519,8 +1523,8 @@ public:
     // 0x36af0: adds no fields -- plain CELauncher(Other).
     CEMineDropper(CEMineDropper const& other);
     virtual ~CEMineDropper();
-    static CEMineDropper* __cdecl Cast(CEquip* equip);
-    static CEMineDropper const* __cdecl Cast(CEquip const* equip);
+    static CEMineDropper* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEMineDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
     Archetype::CMineDropperArchetype const* MineDropperArch();
     Archetype::CMineArchetype const* MineArch();
@@ -1551,8 +1555,8 @@ public:
     virtual bool Update(float dt, unsigned flags) override;
 
     // 0x3a4a0.
-    static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);
-    static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);
+    static CECounterMeasureDropper* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CECounterMeasureDropper const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 / 0x369c0 (ICF-shared, non-const in retail): [this+0xc] / [this+0x4c].
     Archetype::CCounterMeasureDropperArchetype const* CounterMeasureDropperArch();
     Archetype::CCounterMeasureArchetype const* CounterMeasureArch();
@@ -1570,8 +1574,8 @@ public:
     virtual ~CELightEquip();
 
     // 0x3f270.
-    static CELightEquip* __cdecl Cast(CEquip* equip);
-    static CELightEquip const* __cdecl Cast(CEquip const* equip);
+    static CELightEquip* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CELightEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CLightArchetype const* LightArch() const;
     // Listing 0x3f110 (shared with CEAttachedFX): when connected and this light's connector
@@ -1590,8 +1594,8 @@ public:
     CEAttachedFX(CEAttachedFX const& other);
     virtual ~CEAttachedFX();
 
-    static CEAttachedFX* __cdecl Cast(CEquip* equip);
-    static CEAttachedFX const* __cdecl Cast(CEquip const* equip);
+    static CEAttachedFX* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEAttachedFX const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CAttachedFXEquipArchetype const* FXArch() const;
     // Listing 0x3f110 (shared with CELightEquip); see CELightEquip::NotifyArchGroupDestroyed.
@@ -1616,8 +1620,8 @@ public:
     virtual void Destroy();
 
     // 0x3fec0.
-    static CEInternalFX* __cdecl Cast(CEquip* equip);
-    static CEInternalFX const* __cdecl Cast(CEquip const* equip);
+    static CEInternalFX* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CEInternalFX const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CInternalFXEquipArchetype const* InternalFXArch() const;
 
@@ -1759,8 +1763,8 @@ public:
     CETradeLaneEquip(CETradeLaneEquip const& other);
     virtual ~CETradeLaneEquip();
 
-    static CETradeLaneEquip* __cdecl Cast(CEquip* equip);
-    static CETradeLaneEquip const* __cdecl Cast(CEquip const* equip);
+    static CETradeLaneEquip* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CETradeLaneEquip const* __cdecl Cast(CEquip const* equip);  // retail: cast
 
     Archetype::CTradeLaneEquipArchetype const* TradeLaneArch() const;
 };
@@ -1784,8 +1788,8 @@ public:
     virtual void SetHitPoints(float hit);
 
     // 0x3fc80.
-    static CERepairDroid* __cdecl Cast(CEquip* equip);
-    static CERepairDroid const* __cdecl Cast(CEquip const* equip);
+    static CERepairDroid* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CERepairDroid const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CRepairDroidArchetype const* RepairDroidArch() const;
 
@@ -1806,9 +1810,9 @@ public:
     virtual bool Update(float dt, unsigned flags) override;
     virtual bool Activate(bool active) override;
     // Returns double: retail leaves the fraction unrounded in ST0 (.text:0629461c / 0629464c).
-    double CloakPercent() const;
-    static CECloakingDevice* __cdecl Cast(CEquip* equip);
-    static CECloakingDevice const* __cdecl Cast(CEquip const* equip);
+    double CloakPercent() const;  // retail: cloak_percent
+    static CECloakingDevice* __cdecl Cast(CEquip* equip);  // retail: cast
+    static CECloakingDevice const* __cdecl Cast(CEquip const* equip);  // retail: cast
     // Listing 0x3fb90 (ICF-shared): return [this+0xc].
     Archetype::CCloakingDeviceArchetype const* CloakArch() const;
 

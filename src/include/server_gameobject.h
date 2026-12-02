@@ -305,7 +305,7 @@ static_assert(EQUIP_MASK_ATTACHED_NO_SHIELD == 0x1ee0 && EQUIP_MASK_ATTACHED == 
 // ---------------------------------------------------------------------------
 // GameObject -- the base wrapper. .text:06cee360.
 // ---------------------------------------------------------------------------
-class CSrvGameObject : public IObjInspectImpl
+class CSrvGameObject : public IObjInspectImpl  // retail: GameObject
 {
 public:
     CSrvGameObject();
@@ -608,7 +608,7 @@ protected:
 // ---------------------------------------------------------------------------
 // EqObj -- .text:06ce6620. Adds no modelled state (see the header comment).
 // ---------------------------------------------------------------------------
-class CSrvEqObj : public CSrvGameObject
+class CSrvEqObj : public CSrvGameObject  // retail: EqObj
 {
 public:
     CSrvEqObj();
@@ -883,7 +883,7 @@ public:
 //   SrvCounterMeasureDropper .rdata:06d65590 new(0x18) notify + slots 3..5
 //   SrvGun                .rdata:06d655ac  new(0x18)  slots 3..7
 // ---------------------------------------------------------------------------
-class CServerEquip : public INotify
+class CServerEquip : public INotify  // retail: ServerEquip
 {
 public:
     // .text:06ced2d0 (RET 8): Equip at +4, Owner at +8, then
@@ -904,7 +904,7 @@ public:
 };
 
 // .rdata:06d65564 -- notify .text:06ced380 (RET 8).
-class CSrvThruster : public CServerEquip
+class CSrvThruster : public CServerEquip  // retail: SrvThruster
 {
 public:
     CSrvThruster(CEquip* inEquip, CSrvEqObj* inOwner);
@@ -912,7 +912,7 @@ public:
 };
 
 // .rdata:06d65544 -- notify .text:06d06a40 (StarSystem lane's range, W5-C).
-class CSrvTractor : public CServerEquip
+class CSrvTractor : public CServerEquip  // retail: SrvTractor
 {
 public:
     CSrvTractor(CEquip* inEquip, CSrvEqObj* inOwner);
@@ -920,7 +920,7 @@ public:
 };
 
 // .rdata:06d65554 -- update .text:06ced3f0 (RET 4), target pick .text:06ced6a0.
-class CSrvRepairDroid : public CServerEquip
+class CSrvRepairDroid : public CServerEquip  // retail: SrvRepairDroid
 {
 public:
     CSrvRepairDroid(CEquip* inEquip, CSrvEqObj* inOwner);
@@ -936,7 +936,7 @@ public:
 };
 
 // The three launcher wrappers share +0x0c/+0x10 and three more slots.
-class CSrvLauncher : public CServerEquip
+class CSrvLauncher : public CServerEquip  // retail: SrvLauncher
 {
 public:
     CSrvLauncher(CEquip* inEquip, CSrvEqObj* inOwner);
@@ -971,7 +971,7 @@ public:
 };
 
 // .rdata:06d65574 (RTTI .?AUSrvMineDropper@@).
-class CSrvMineDropper : public CSrvLauncher
+class CSrvMineDropper : public CSrvLauncher  // retail: SrvMineDropper
 {
 public:
     CSrvMineDropper(CEquip* inEquip, CSrvEqObj* inOwner);
@@ -982,7 +982,7 @@ public:
 };
 
 // .rdata:06d65590 (RTTI .?AUSrvCounterMeasureDropper@@).
-class CSrvCounterMeasureDropper : public CSrvLauncher
+class CSrvCounterMeasureDropper : public CSrvLauncher  // retail: SrvCounterMeasureDropper
 {
 public:
     CSrvCounterMeasureDropper(CEquip* inEquip, CSrvEqObj* inOwner);
@@ -996,7 +996,7 @@ public:
 };
 
 // .rdata:06d655ac (RTTI .?AUSrvGun@@), eight slots.
-class CSrvGun : public CSrvLauncher
+class CSrvGun : public CSrvLauncher  // retail: SrvGun
 {
 public:
     CSrvGun(CEquip* inEquip, CSrvEqObj* inOwner);
@@ -1046,7 +1046,7 @@ struct ServerBulletRecord
 // ---------------------------------------------------------------------------
 // Ship -- .text:06d00e80, operator new(0xc8). create() = CObject::Alloc(0x503).
 // ---------------------------------------------------------------------------
-class CSrvShip : public CSrvEqObj
+class CSrvShip : public CSrvEqObj  // retail: Ship
 {
 public:
     CSrvShip();
@@ -1271,7 +1271,7 @@ public:
 // ---------------------------------------------------------------------------
 // Solar -- create() = CObject::Alloc(0x303), .text:06d02c50.
 // ---------------------------------------------------------------------------
-class CSrvSolar : public CSrvEqObj
+class CSrvSolar : public CSrvEqObj  // retail: Solar
 {
 public:
     CSrvSolar();
@@ -1315,7 +1315,7 @@ public:
 // CBase::advise(true), Archetype::Root::create_instance, DALib::g_Engine +0x6c,
 // and returns get_index() != -1 (see Loot::create for the two port gaps).
 // ---------------------------------------------------------------------------
-class CSrvLoot : public CSrvGameObject
+class CSrvLoot : public CSrvGameObject  // retail: Loot
 {
 public:
     CSrvLoot();
@@ -1365,7 +1365,7 @@ public:
 // slot for slot (create/find still _purecall .text:06d5fff0), and every leaf
 // destructor goes straight into GameObject's (FUN_06cee4a0, .text:06cf34bb).
 // ---------------------------------------------------------------------------
-class CSrvProjectile : public CSrvGameObject
+class CSrvProjectile : public CSrvGameObject  // retail: Projectile
 {
 };
 
@@ -1380,6 +1380,7 @@ class CSrvProjectile : public CSrvGameObject
 // (06cf34e0), +0x168 (06d02cb0), +0x16c (06cf36a0), +0x17c (06cf4230) and +0x180
 // (06cf4240) -- nothing else.
 // ---------------------------------------------------------------------------
+// retail: Mine
 class CSrvMine : public CSrvProjectile, public PhySys::CController, public PhySys::CObjectCB
 {
 public:
@@ -1435,7 +1436,7 @@ public:
 // create/find. Guided and Bullet each add their OWN slot +0x1bc, with different
 // arities (Guided RET 0, Bullet RET 8), so it is not a Munition virtual.
 // ---------------------------------------------------------------------------
-class CSrvMunition : public CSrvProjectile
+class CSrvMunition : public CSrvProjectile  // retail: Munition
 {
 };
 
@@ -1451,6 +1452,7 @@ class CSrvMunition : public CSrvProjectile
 // +0x1bc (06cf4310); IObjAffect table .rdata:06d664bc overrides +0x48 set_target
 // (06cf4c10). Bodies in src/Server/server_guided.cpp.
 // ---------------------------------------------------------------------------
+// retail: Guided
 class CSrvGuided : public CSrvMunition, public PhySys::CController, public PhySys::CObjectCB
 {
 public:
@@ -1511,7 +1513,7 @@ public:
 // (06cf4e40) and adds +0x1bc (.text:06d28880 `RET 8`). Its CBase slot 0 is the
 // shared FUN_06d08ec0. Bodies in src/Server/server_guided.cpp.
 // ---------------------------------------------------------------------------
-class CSrvBullet : public CSrvMunition
+class CSrvBullet : public CSrvMunition  // retail: Bullet
 {
 public:
     unsigned int GetTypeBits() const override;              // .text:06d09b90
@@ -1545,7 +1547,7 @@ public:
 // (GameObject's bodies) and its CBase slot 0 is the shared FUN_06d08ec0.
 // Bodies in src/Server/server_countermeasure.cpp.
 // ---------------------------------------------------------------------------
-class CSrvCounterMeasure : public CSrvProjectile
+class CSrvCounterMeasure : public CSrvProjectile  // retail: CounterMeasure
 {
 public:
     // FUN_06ce6170 (.text:06ce6170, RET 0).
@@ -1600,7 +1602,7 @@ public:
 namespace SrvAsteroid {
 
 // operator new(0x68) at .text:06d09bc8.
-class CSrvMedAsteroid : public CSrvGameObject
+class CSrvMedAsteroid : public CSrvGameObject  // retail: MedAsteroid
 {
 public:
     // FUN_06d04ba0 (.text:06d04ba0): GameObject's constructor, then
@@ -1630,7 +1632,7 @@ public:
 // operator new(0x88) at .text:06d09c98. A second base, PhySys::CObjectCB, sits
 // at +0x60 (COL .rdata:06d6cf3c, offset 0x60); its vtable .rdata:06d67a54 holds
 // the two phantom callbacks.
-class CSrvMedMine : public CSrvGameObject, public PhySys::CObjectCB
+class CSrvMedMine : public CSrvGameObject, public PhySys::CObjectCB  // retail: MedMine
 {
 public:
     // FUN_06d04c70 (.text:06d04c70): GameObject's constructor, +0x80 = +0x7c =

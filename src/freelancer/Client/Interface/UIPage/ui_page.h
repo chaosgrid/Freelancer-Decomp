@@ -67,7 +67,7 @@ namespace UIPage
     // vftable 0x005e5334. Retail layout: +0x04 std::map<std::string, Win3D*> (VC6 _Tree, size
     // at +0x14), +0x18 float Aspect (1.0f from FUN_00594590's construction, then the page
     // descriptor's value).
-    class CPage : public IUIPage
+    class CPage : public IUIPage  // retail: Page
     {
     public:
         CPage();
@@ -107,7 +107,7 @@ namespace UIPage
     // (+0x80). vftable 0x005e5384 (28 slots). Retail +0x84 = UIPageData*, +0x88 = Page*.
     // Event::Handler face at +0x80, vftable 0x005e5364: slot 0 = FUN_0053f330 (false) --
     // MasterWin consumes no command; the PAGE screens that derive from it override the slot.
-    class CMasterWin : public CWin3D, public IUIPage, public CEventHandler
+    class CMasterWin : public CWin3D, public IUIPage, public CEventHandler  // retail: MasterWin
     {
     public:
         // FUN_00591ae0 — Data is the owning screen's UIPageDesc::GetPageData().

@@ -31,7 +31,7 @@ struct FontDesc
     bool underline;   // +0x0a lfUnderline
 };
 
-class CFontImp : public IFont
+class CFontImp : public IFont  // retail: FontImp
 {
 public:
     // FUN_00417d50: the three strings empty, the scale cache empty, HFONT / realized height /

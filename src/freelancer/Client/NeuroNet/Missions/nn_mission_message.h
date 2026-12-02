@@ -36,7 +36,7 @@
 
 class CRichTextWin;
 
-class CNeuroNetMissionMessage : public CWinControl
+class CNeuroNetMissionMessage : public CWinControl  // retail: NeuroNetMissionMessage
 {
 public:
     // Inlined into FUN_0048b1c0 (0x0048b1f9); sets DAT_00671ff4 = this.

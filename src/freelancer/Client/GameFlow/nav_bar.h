@@ -57,7 +57,7 @@ struct NavBarButton
     unsigned type;                   // +0x30 a location id (room buttons) or hotspot behaviour
 };
 
-class CNavBar : public CWinControl, public CButtonMover, public CButtonScaler
+class CNavBar : public CWinControl, public CButtonMover, public CButtonScaler  // retail: NavBar
 {
 public:
     // FUN_0043d6e0

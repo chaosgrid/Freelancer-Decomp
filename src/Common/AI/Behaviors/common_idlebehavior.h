@@ -29,7 +29,7 @@
 // then the vptr. Retail size 0x40.
 // ============================================================================
 
-class CIdleBehavior : public CBehavior
+class CIdleBehavior : public CBehavior  // retail: IdleBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (6, "Idle"), pushed by the factory out of

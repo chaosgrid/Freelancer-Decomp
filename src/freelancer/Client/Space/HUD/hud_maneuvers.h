@@ -69,6 +69,7 @@ struct HUDManeuver
     ButtonMontageTile* grayMontageTile; // +0x144 FUN_0055a360(grayMesh)
 };
 
+// retail: HUD_Maneuvers
 class CHUD_Maneuvers : public CHUDItem,
                       public CWinControl,
                       public CEventHandler,

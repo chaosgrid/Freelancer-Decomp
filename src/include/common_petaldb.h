@@ -45,10 +45,10 @@ public:
     PetalInterfaceDatabase(PetalInterfaceDatabase const&) = default;
     PetalInterfaceDatabase& operator=(PetalInterfaceDatabase const&) = default;
 
-    void LoadFromINI(char const* relPath);
-    void Destroy();
+    void LoadFromINI(char const* relPath);  // retail: load_from_ini
+    void Destroy();  // retail: destroy
 
-    static int __cdecl GetCategory(char const* name);
+    static int __cdecl GetCategory(char const* name);  // retail: get_category
     // ?find_record@PetalInterfaceDatabase@@QBEPBUpetal_record@1@HK@Z -- the record type
     // is nested in the database, not a free struct.
     //
@@ -61,24 +61,26 @@ public:
     // CreateID (0631c89b) and drops it. Mesh is the record's own std::string copy of the ini
     // value (add_record 0631c8e1-0631c91d: basic_string assign of strlen bytes); readers take
     // c_str() (freelancer.exe FUN_00446160 at 0x004461ed). Extras are StringAlloc(name, true).
-    struct PetalRecord
+    struct PetalRecord  // retail: petal_record
     {
         unsigned nicknameID;
         std::string mesh;
         std::vector<char const*> extras;
     };
 
+    // retail: find_record
     PetalRecord const* FindRecord(int category, unsigned long nicknameID) const;
 
 private:
     // ?add_record@PetalInterfaceDatabase@@AAEXHPBD0PAPADH@Z -- the fourth parameter is
     // PAPAD (char **), not a pointer-to-const array.
+    // retail: add_record
     void AddRecord(int category, char const* nickname, char const* mesh, char** extraNames,
                     int extraCount);
 
     std::map<unsigned, PetalRecord> m_Categories[PETAL_CATEGORY_COUNT];
 };
 
-COMMON_API void __cdecl PetalDBLoad(char const* relPath);
-COMMON_API void __cdecl PetalDBDestroy();
-COMMON_API PetalInterfaceDatabase const* __cdecl PetalDBGet();
+COMMON_API void __cdecl PetalDBLoad(char const* relPath);  // retail: PetalDB_load
+COMMON_API void __cdecl PetalDBDestroy();  // retail: PetalDB_destroy
+COMMON_API PetalInterfaceDatabase const* __cdecl PetalDBGet();  // retail: PetalDB_get

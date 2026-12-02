@@ -30,7 +30,7 @@ struct EffectArch; // vis_effect_arch.h
 // ClientFuse -- ??_7ClientFuse@@6B@ (.rdata:005dd328): [FUN_0052aab0 scalar deleting dtor
 // (Fuse::~Fuse + delete), Fuse::FreeActions]. sizeof 0x38 = Fuse (0x34) + Host at +0x34.
 // ---------------------------------------------------------------------------
-class CClientFuse : public CFuse
+class CClientFuse : public CFuse  // retail: ClientFuse
 {
 public:
     // Inlined in FUN_0052a7d0.
@@ -54,7 +54,7 @@ public:
 // scalar deleting dtor, _purecall x2, every other slot the Common.dll FuseAction body. Only adds
 // the host pointer at +0x24. Abstract, like FuseAction.
 // ---------------------------------------------------------------------------
-class CClientFuseAction : public CFuseAction
+class CClientFuseAction : public CFuseAction  // retail: ClientFuseAction
 {
 public:
     // Inlined at every construction site.
@@ -79,7 +79,7 @@ protected:
 // ---------------------------------------------------------------------------
 // StartExplosionAction -- vftable .rdata:005dd2ac, sizeof 0x40 ([start_explosion]).
 // ---------------------------------------------------------------------------
-class CStartExplosionAction : public CClientFuseAction
+class CStartExplosionAction : public CClientFuseAction  // retail: StartExplosionAction
 {
 public:
     CStartExplosionAction();
@@ -111,7 +111,7 @@ public:
 // ---------------------------------------------------------------------------
 // StartCameraParticlesAction -- vftable .rdata:005dd260, sizeof 0x30 ([start_cam_particles]).
 // ---------------------------------------------------------------------------
-class CStartCameraParticlesAction : public CClientFuseAction
+class CStartCameraParticlesAction : public CClientFuseAction  // retail: StartCameraParticlesAction
 {
 public:
     CStartCameraParticlesAction();
@@ -150,7 +150,7 @@ struct StartEffectHardpoint
 // ---------------------------------------------------------------------------
 // StartEffectAction -- vftable .rdata:005dd218, sizeof 0x54 ([start_effect]).
 // ---------------------------------------------------------------------------
-class CStartEffectAction : public CClientFuseAction
+class CStartEffectAction : public CClientFuseAction  // retail: StartEffectAction
 {
 public:
     CStartEffectAction();
@@ -191,7 +191,7 @@ public:
 // ---------------------------------------------------------------------------
 // ClientImpulseAction -- vftable .rdata:005dd1d8, sizeof 0x40 ([impulse]).
 // ---------------------------------------------------------------------------
-class CClientImpulseAction : public CClientFuseAction
+class CClientImpulseAction : public CClientFuseAction  // retail: ClientImpulseAction
 {
 public:
     CClientImpulseAction();
@@ -217,7 +217,7 @@ public:
 // ---------------------------------------------------------------------------
 // ClientIgniteFuseAction -- vftable .rdata:005dd194, sizeof 0x30 ([ignite_fuse]).
 // ---------------------------------------------------------------------------
-class CClientIgniteFuseAction : public CClientFuseAction
+class CClientIgniteFuseAction : public CClientFuseAction  // retail: ClientIgniteFuseAction
 {
 public:
     CClientIgniteFuseAction();

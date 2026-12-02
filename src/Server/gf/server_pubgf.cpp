@@ -247,6 +247,7 @@ SERVER_API bool __cdecl IsCharacterPlacementSpecial(unsigned int locationID, int
 
 // pub::GF::EnumerateCharacterPlacementIni -- retail 0x38250 (FUN_06d12850). The mangled
 // name's trailing `1` repeats PAX, so the context is a void*. No callback null test.
+// retail: EnumerateCharacterPlacementIni
 SERVER_API void __cdecl EnumerateCharacterPlacementINI(unsigned int locationID,
     void (__cdecl *callback)(int, INIReader*, void*), void* context) {
     RoomEntry* entry = GetBaseDB()->FindLocation(locationID);
@@ -356,7 +357,7 @@ SERVER_API void __cdecl AmbientScriptDestroy(unsigned long* handle) {
 
 // pub::GF::GetRtcPerformanceSlider -- retail 0x38590. Gated on IsMPServer (not
 // SinglePlayer): the slider outside an MP server, else 1.0f.
-SERVER_API float __cdecl GetRTCPerformanceSlider() {
+SERVER_API float __cdecl GetRTCPerformanceSlider() {  // retail: GetRtcPerformanceSlider
     if (!IsMPServer()) {
         return RtcSlider::GetSlider();
     }

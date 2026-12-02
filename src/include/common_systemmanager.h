@@ -198,7 +198,7 @@ struct ThrustManager
     unsigned char Pad0x19[3];
 
     // .text:062e90a0. An ordinary member so the compiler emits retail's __thiscall.
-    COMMON_API void EngageCruise(bool engage);
+    COMMON_API void EngageCruise(bool engage);  // retail: engage_cruise
 
     // .text:062e92d0 / .text:062e92e0.
     void SetSteeringFallbackFlag(unsigned char value);

@@ -72,6 +72,7 @@ class IVP_Material;
 // RTTI: .?AUPhysicalSystem@@ with bases IVP_Listener_Object (+0x00), IVP_Listener_Collision
 // (+0x04) and IVP_Collision_Filter_Coll_Group_Ident (+0x0c).
 // ============================================================================
+// retail: PhysicalSystem
 struct CPhysicalSystem : public IVP_Listener_Object,
                         public IVP_Listener_Collision,
                         public IVP_Collision_Filter_Coll_Group_Ident

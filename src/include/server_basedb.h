@@ -131,7 +131,7 @@ private:
 // The destructors are NOT virtual: the record lists delete through the
 // concrete type (FUN_06d16dc0 / 16e60 / 16f80 / 17020 are called directly).
 // ----------------------------------------------------------------------------
-class CBroadcastRecord
+class CBroadcastRecord  // retail: BroadcastRecord
 {
 public:
     CBroadcastRecord()
@@ -160,7 +160,7 @@ protected:
 
 // operator new(0x70), vtable .rdata:06d68374. Slots: FUN_06d118c0 (IClient
 // +0x78), LAB_06d11910 (IClient +0x74 with Props.RoomId, Props.Key).
-class CCharacterRecord : public CBroadcastRecord
+class CCharacterRecord : public CBroadcastRecord  // retail: CharacterRecord
 {
 public:
     void SendUpdate(unsigned int sessionID) override;
@@ -172,7 +172,7 @@ public:
 
 // operator new(0x26c), vtable .rdata:06d68394. Slots: FUN_06d11950 (IClient
 // +0x80), LAB_06d119a0 (IClient +0x84 with Props.Field04 = room id, key).
-class CBehaviorRecord : public CBroadcastRecord
+class CBehaviorRecord : public CBroadcastRecord  // retail: BehaviorRecord
 {
 public:
     void SendUpdate(unsigned int sessionID) override;
@@ -184,7 +184,7 @@ public:
 
 // operator new(0x20), vtable .rdata:06d683c0. Slots: FUN_06d119d0 (IClient
 // +0x8c), LAB_06d11a20 (IClient +0x90 with Props.RoomId, key).
-class CAmbientScriptRecord : public CBroadcastRecord
+class CAmbientScriptRecord : public CBroadcastRecord  // retail: AmbientScriptRecord
 {
 public:
     void SendUpdate(unsigned int sessionID) override;
@@ -196,7 +196,7 @@ public:
 
 // operator new(0x6c), vtable .rdata:06d6843c. Slots: FUN_06d11a50 (IClient
 // +0x9c), LAB_06d11aa0 (IClient +0x98 with Props.BaseId, key).
-class CMissionComputerRecord : public CBroadcastRecord
+class CMissionComputerRecord : public CBroadcastRecord  // retail: MissionComputerRecord
 {
 public:
     void SendUpdate(unsigned int sessionID) override;
@@ -208,7 +208,7 @@ public:
 
 // operator new(0x6c), vtable .rdata:06d6844c. Slots: FUN_06d11ad0 (IClient
 // +0xb0), LAB_06d11b20 (IClient +0xac with Props.BaseId, key).
-class CNewsBroadcastRecord : public CBroadcastRecord
+class CNewsBroadcastRecord : public CBroadcastRecord  // retail: NewsBroadcastRecord
 {
 public:
     void SendUpdate(unsigned int sessionID) override;

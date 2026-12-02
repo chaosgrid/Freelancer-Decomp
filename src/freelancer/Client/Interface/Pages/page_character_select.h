@@ -68,7 +68,7 @@ enum CharacterSelectCommand
     CHAR_SELECT_CMD_LOAD = 0x3003       // 1
 };
 
-class CPageCharacterSelect : public UIPage::CMasterWin
+class CPageCharacterSelect : public UIPage::CMasterWin  // retail: PageCharacterSelect
 {
 public:
     // RTTI row record at vftable 0x005e2a48 : UIFastTable::RefCounter (slot 0 the scalar

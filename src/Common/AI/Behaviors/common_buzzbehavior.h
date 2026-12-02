@@ -84,7 +84,7 @@ enum BuzzPassByStyle
     BUZZ_PASS_ENGINE_KILL = 2,  // ThrustManager::SetEngineActive(false)
 };
 
-class CBuzzBehavior : public CBehavior
+class CBuzzBehavior : public CBehavior  // retail: BuzzBehavior
 {
 public:
     // Retail's ctor argument is the behavior type id (1, "Buzz"), pushed by the factory out of

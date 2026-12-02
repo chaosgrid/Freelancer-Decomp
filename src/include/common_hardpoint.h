@@ -43,9 +43,11 @@ static_assert(offsetof(HardpointInfo, parentInstance) == 0x34, "parent instance 
 // 0xae940 -- the same search with the info discarded.
 COMMON_API bool __cdecl FindHardpoint(long handle, char const* name, long& outHandle);
 // 0xaeb70 -- object space: the info comes back exactly as the hardpoint store holds it.
+// retail: FindHardpoint_OS
 COMMON_API bool __cdecl FindHardpointOS(long handle, char const* name, long& outHandle,
                                          HardpointInfo& outInfo);
 // 0xae960 -- parent space: as _OS, then walked back up to the handle the caller asked about.
+// retail: FindHardpoint_PS
 COMMON_API bool __cdecl FindHardpointPS(long handle, char const* name, long& outHandle,
                                          HardpointInfo& outInfo);
 // 0xaeba0 -- compose the hardpoint's frame with the instance's world transform, in place.
@@ -54,7 +56,7 @@ COMMON_API void __cdecl HardpointToWorld(long handle, HardpointInfo& info);
 // ---------------------------------------------------------------------------
 // HardpointSummary — runtime hardpoint enumeration from compound instances
 // ---------------------------------------------------------------------------
-class COMMON_API CHardpointSummary
+class COMMON_API CHardpointSummary  // retail: HardpointSummary
 {
 public:
     CHardpointSummary();
@@ -62,25 +64,29 @@ public:
     virtual ~CHardpointSummary();
     CHardpointSummary& operator=(CHardpointSummary const& other);
 
-    void Clear();
-    void Destroy();
-    int AnalyzeInstance(long instance);
-    void ExpireInstance();
+    void Clear();  // retail: clear
+    void Destroy();  // retail: destroy
+    int AnalyzeInstance(long instance);  // retail: analyze_instance
+    void ExpireInstance();  // retail: expire_instance
 
-    int GetCount() const;
-    char const* GetName(int index) const;
-    HardpointInfo const& GetInfo(int index) const;
-    long GetInstance(int index) const;
-    int FindName(char const* name) const;
-    long FindNameInstance(char const* name) const;
-    HardpointInfo const* GetInfoByName(char const* name) const;
+    int GetCount() const;  // retail: get_count
+    char const* GetName(int index) const;  // retail: get_name
+    HardpointInfo const& GetInfo(int index) const;  // retail: get_info
+    long GetInstance(int index) const;  // retail: get_instance
+    int FindName(char const* name) const;  // retail: find_name
+    long FindNameInstance(char const* name) const;  // retail: find_name_instance
+    HardpointInfo const* GetInfoByName(char const* name) const;  // retail: get_info_by_name
 
 private:
-    void CountHardpoints(long instance);
-    void FillHardpoints(long instance);
+    void CountHardpoints(long instance);  // retail: count_hardpoints
+    void FillHardpoints(long instance);  // retail: fill_hardpoints
+    // retail: count_hardpoints_callback
     static void __cdecl CountHardpointsCallback(long instance, void* context);
+    // retail: fill_hardpoints_callback
     static void __cdecl FillHardpointsCallback(long instance, void* context);
+    // retail: hardpoint_callback1
     static void __cdecl HardpointCallback1(char const* name, void* context);
+    // retail: hardpoint_callback2
     static void __cdecl HardpointCallback2(char const* name, void* context);
 
     // +0x00 is the vftable pointer (virtual destructor).

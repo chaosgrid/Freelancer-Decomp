@@ -89,7 +89,7 @@ enum RichTextAlign
     RICH_ALIGN_BOTTOM = 3     // the layout end at the window bottom
 };
 
-class CBaseRichTextWin : public CWinControl
+class CBaseRichTextWin : public CWinControl  // retail: BaseRichTextWin
 {
 public:
     // FUN_005793e0
@@ -226,7 +226,7 @@ static_assert(offsetof(CBaseRichTextWin, m_ToolTipEnabled) == 0x470, "CBaseRichT
 static_assert(offsetof(CBaseRichTextWin, m_Alpha) == 0x474, "CBaseRichTextWin +0x474");
 static_assert(offsetof(CBaseRichTextWin, m_AttachOffset) == 0x47c, "CBaseRichTextWin +0x47c");
 
-class CRichTextWin : public CBaseRichTextWin
+class CRichTextWin : public CBaseRichTextWin  // retail: RichTextWin
 {
 public:
     // FUN_0057b1b0
@@ -312,7 +312,7 @@ struct RichEditCell
     TextRenderAttributes attr;      // +0x04
 };
 
-class CRichTextEditWin : public CRichTextWin, public CEventHandler
+class CRichTextEditWin : public CRichTextWin, public CEventHandler  // retail: RichTextEditWin
 {
 public:
     // FUN_0057b8d0

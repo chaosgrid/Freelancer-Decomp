@@ -59,17 +59,18 @@ public:
     // 1.0 when X falls between the end keys without a bracket. Retail reads Table[0] without an
     // empty test. Returns double: retail leaves the value unrounded in ST0 and freelancer.exe
     // 004450d3 compares that ST0.
-    double GetSwitchDistance(float x) const;
+    double GetSwitchDistance(float x) const;  // retail: get_switch_distance
     // 0x062fed60. tan(AngleDeg in degrees)/tan(m_FovXHalf) * Distance, computed in
     // double (retail x87) and rounded once on return. The third parameter is unused in retail
     // (`RET 0xc`, never read); kept for signature parity.
+    // retail: adjust_distance
     float AdjustDistance(float distance, float angleDeg, float unused) const;
     // 0x062fef70. Parses "switch"/"fovx"/"sizex" values until the next header.
-    void ReadFromINI(INIReader* reader);
+    void ReadFromINI(INIReader* reader);  // retail: read_from_ini
 
 private:
     // 0x062fed90. Always appends; relies on the INI order (see the class note).
-    void AddTableEntry(float key, float value);
+    void AddTableEntry(float key, float value);  // retail: add_table_entry
 
     std::vector<std::pair<float, float>> m_Table;
     float m_FovXHalf; // retail +0x10, half of "fovx" in degrees
@@ -91,7 +92,7 @@ enum CostumeGender
     GENDER_FEMALE = 2,
 };
 
-struct COMMON_API Bodypart
+struct COMMON_API Bodypart  // retail: bodypart
 {
     Bodypart();                                     // 0x062ff030
     Bodypart(Bodypart const& other) = default;      // 0x062b6640
@@ -99,15 +100,17 @@ struct COMMON_API Bodypart
     Bodypart& operator=(Bodypart const& other) = default; // 0x062b6790
 
     // 0x062ff060
+    // retail: init
     void Init(char const* nickname, char const* inMesh, int inSex,
               std::list<std::string>* inPetalAnimations, DetailSwitchTable* inSwitch);
 
-    unsigned long GetNameCRC() const;             // 0x06261d90  [+0x00]
+    unsigned long GetNameCRC() const;             // 0x06261d90  [+0x00]; retail: get_name_crc
+    // retail: get_name
     char const* GetName() const;                   // 0x062ff140  (shared with accessory)
-    char const* GetMesh() const;                   // 0x062b68f0  [+0x04].c_str()
-    int GetGender() const;                         // 0x06263bb0  [+0x14]
-    DetailSwitchTable* GetSwitchTable() const;    // 0x062a0160  [+0x18]
-    std::list<std::string>* GetPetalAnims() const; // 0x062629e0 [+0x1c]
+    char const* GetMesh() const;                   // 0x062b68f0  [+0x04].c_str(); retail: get_mesh
+    int GetGender() const;                         // 0x06263bb0  [+0x14]; retail: get_gender
+    DetailSwitchTable* GetSwitchTable() const;    // 0x062a0160  [+0x18]; retail: get_switch_table
+    std::list<std::string>* GetPetalAnims() const; // 0x062629e0 [+0x1c]; retail: get_petal_anims
 
     unsigned long m_ID;                               // +0x00
     std::string m_Mesh;                               // +0x04
@@ -123,7 +126,7 @@ struct COMMON_API Bodypart
 // accessory -- one [Accessory] entry of bodyparts.ini. Layout from the ctor (0x062ff160),
 // init (0x062ff2f0) and load_accessory. INI keys: "mesh", "hardpoint" (m_AccessoryHardpoint),
 // "body_hardpoint" (m_CharacterHardpoint), "material_library" (one Materials entry per line).
-struct COMMON_API Accessory
+struct COMMON_API Accessory  // retail: accessory
 {
     Accessory();                                    // 0x062ff160
     Accessory(Accessory const& other) = default;    // 0x062b6920
@@ -131,15 +134,19 @@ struct COMMON_API Accessory
     Accessory& operator=(Accessory const& other) = default; // 0x062b6a30
 
     // 0x062ff2f0
+    // retail: init
     void Init(char const* nickname, char const* inMesh, char const* inAccessoryHardpoint,
               char const* inCharacterHardpoint, std::list<std::string> const& inMaterials);
 
-    unsigned long GetNameCRC() const;             // 0x06261d90  [+0x00]
+    unsigned long GetNameCRC() const;             // 0x06261d90  [+0x00]; retail: get_name_crc
+    // retail: get_name
     char const* GetName() const;                   // 0x062ff140  (shared with bodypart)
-    char const* GetMesh() const;                   // 0x062b68f0  [+0x04].c_str()
+    char const* GetMesh() const;                   // 0x062b68f0  [+0x04].c_str(); retail: get_mesh
+    // retail: get_accessory_hardpoint
     char const* GetAccessoryHardpoint() const;    // 0x062b6900  [+0x14].c_str()
+    // retail: get_character_hardpoint
     char const* GetCharacterHardpoint() const;    // 0x062b6910  [+0x24].c_str()
-    std::list<std::string> const& GetMaterials() const; // 0x06295a30 [+0x34]
+    std::list<std::string> const& GetMaterials() const; // 0x06295a30 [+0x34]; retail: get_materials
 
     unsigned long m_ID;                               // +0x00
     std::string m_Mesh;                               // +0x04
@@ -150,7 +157,7 @@ struct COMMON_API Accessory
 
 // costume -- the 0x3c-byte value of the costume map, as CostumeDescriptions::load_costumes
 // builds it and get_costume / get_costume_gender(id) read it. Retail stores no nickname.
-struct CostumeEntry
+struct CostumeEntry  // retail: costume
 {
     unsigned id;                        // +0x00
     int gender;                         // +0x04, the first non-zero part sex
@@ -207,34 +214,36 @@ public:
     CostumeDescriptions(CostumeDescriptions const&) = default;
     CostumeDescriptions& operator=(CostumeDescriptions const&) = default;
 
-    void LoadBodyparts(char const* path);
-    void LoadCostumes(char const* path);
+    void LoadBodyparts(char const* path);  // retail: load_bodyparts
+    void LoadCostumes(char const* path);  // retail: load_costumes
 
+    // retail: find_bodypart
     Bodypart const* FindBodypart(int typeID, unsigned long nicknameID) const;
-    Bodypart const* FindBodypart(int typeID, char const* name) const;
-    Accessory const* FindAccessory(unsigned long nicknameID) const;
-    Accessory const* FindAccessory(char const* name) const;
-    CostumeEntry const* FindCostume(unsigned long nicknameID) const;
-    CostumeEntry const* FindCostume(char const* name) const;
-    unsigned long FindCostumeID(char const* name) const;
-    unsigned long FindAccessoryID(char const* name) const;
-    unsigned long FindPartID(int typeID, char const* name) const;
-    char const* GetPartName(int typeID, unsigned long nicknameID) const;
-    char const* GetPartMesh(int typeID, unsigned long nicknameID) const;
+    Bodypart const* FindBodypart(int typeID, char const* name) const;  // retail: find_bodypart
+    Accessory const* FindAccessory(unsigned long nicknameID) const;  // retail: find_accessory
+    Accessory const* FindAccessory(char const* name) const;  // retail: find_accessory
+    CostumeEntry const* FindCostume(unsigned long nicknameID) const;  // retail: find_costume
+    CostumeEntry const* FindCostume(char const* name) const;  // retail: find_costume
+    unsigned long FindCostumeID(char const* name) const;  // retail: find_costume_id
+    unsigned long FindAccessoryID(char const* name) const;  // retail: find_accessory_id
+    unsigned long FindPartID(int typeID, char const* name) const;  // retail: find_part_id
+    char const* GetPartName(int typeID, unsigned long nicknameID) const;  // retail: get_part_name
+    char const* GetPartMesh(int typeID, unsigned long nicknameID) const;  // retail: get_part_mesh
 
-    void GetCostume(char const* name, Costume& out) const;
-    void GetCostume(int nicknameID, Costume& out) const;
-    int GetCostumeGender(Costume const& cost) const;
+    void GetCostume(char const* name, Costume& out) const;  // retail: get_costume
+    void GetCostume(int nicknameID, Costume& out) const;  // retail: get_costume
+    int GetCostumeGender(Costume const& cost) const;  // retail: get_costume_gender
     // 062b6ca0. Reads the stored Gender off the costume record by id instead
     // of re-deriving it from the bodypart maps.
-    int GetCostumeGender(unsigned long nicknameID) const;
+    int GetCostumeGender(unsigned long nicknameID) const;  // retail: get_costume_gender
 
 private:
     // 0x062ffc50. Switch is the sticky "[DetailSwitchTable]" pointer from load_bodyparts.
+    // retail: load_bodypart
     void LoadBodypart(int typeID, int sex, DetailSwitchTable* detailSwitchTable, INIReader* reader);
-    void LoadAccessory(INIReader* reader);
+    void LoadAccessory(INIReader* reader);  // retail: load_accessory
     // 0x062ed730 ?warn@CostumeDescriptions@@AAEXPAVINI_Reader@@@Z: an empty body (RET 4).
-    void Warn(INIReader* reader);
+    void Warn(INIReader* reader);  // retail: warn
 
 public:
     // freelancer.exe's gf\CharacterInfo.cpp reads the two name lists in place (FUN_00435100,
@@ -263,6 +272,7 @@ private:
 COMMON_API void __cdecl LoadBodypartDescriptions(char const* path);
 // 06301030, ?Costume_is_equal@@YA_NABUCostume@@0@Z. Compares the four body
 // part ids, the accessory count, and only the accessories the count claims are in use.
+// retail: Costume_is_equal
 COMMON_API bool __cdecl CostumeIsEqual(Costume const& a, Costume const& b);
 
 COMMON_API void __cdecl LoadCostumeDescriptions(char const* path);
@@ -279,7 +289,7 @@ namespace Reputation
         float feeling;
     };
 
-    struct CRepGroupCB
+    struct CRepGroupCB  // retail: RepGroupCB
     {
         virtual char Execute(unsigned const* groupID) = 0;
     };
@@ -290,17 +300,21 @@ namespace Reputation
     COMMON_API void __cdecl LoadFeelings(INIReader& reader);
     COMMON_API void __cdecl FreeFeelings();
 
-    COMMON_API unsigned __cdecl GetID(FixedString<16> const& name);
+    COMMON_API unsigned __cdecl GetID(FixedString<16> const& name);  // retail: get_id
+    // retail: get_nickname
     COMMON_API int __cdecl GetNickname(FixedString<16>& out, unsigned const& groupID);
-    COMMON_API unsigned __cdecl GetName(unsigned groupID);
-    COMMON_API unsigned __cdecl GetShortName(unsigned groupID);
-    COMMON_API unsigned __cdecl GetInfoCard(unsigned groupID);
-    COMMON_API unsigned __cdecl GroupCount();
-    COMMON_API void __cdecl Enumerate(CRepGroupCB* callback);
+    COMMON_API unsigned __cdecl GetName(unsigned groupID);  // retail: get_name
+    COMMON_API unsigned __cdecl GetShortName(unsigned groupID);  // retail: get_short_name
+    COMMON_API unsigned __cdecl GetInfoCard(unsigned groupID);  // retail: get_info_card
+    COMMON_API unsigned __cdecl GroupCount();  // retail: group_count
+    COMMON_API void __cdecl Enumerate(CRepGroupCB* callback);  // retail: enumerate
+    // retail: get_feelings_towards
     COMMON_API int __cdecl GetFeelingsTowards(unsigned fromID, unsigned toID, float& out);
+    // retail: affect_relation
     COMMON_API int __cdecl AffectRelation(unsigned const& fromID, unsigned const& toID, float delta);
     COMMON_API bool __cdecl IsStoryFaction(unsigned groupID);
     // Relation* const: retail mangles the top-level const (Q, not P).
+    // retail: set
     COMMON_API void __cdecl Set(FixedString<16> const& name, Relation* const rels, unsigned count);
 
     // .text:0631e8d0. The changed-affiliation map (DAT_06401900): client id -> that client's

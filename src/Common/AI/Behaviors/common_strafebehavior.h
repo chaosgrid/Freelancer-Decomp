@@ -38,7 +38,7 @@ enum StrafeMode
     STRAFE_MODE_START = 2,     // ctor / SetContext / OnEngage value: Update picks the first attack point
 };
 
-class CStrafeBehavior : public CBehavior
+class CStrafeBehavior : public CBehavior  // retail: StrafeBehavior
 {
 public:
     // FUN_062c9540: FUN_062d2020(TypeId), MoveIdea +0x70, FaceIdea +0xe8,

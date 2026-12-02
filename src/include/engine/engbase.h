@@ -202,7 +202,7 @@ struct IEngine : IDAComponent
 #ifndef FREELANCER_IENGINE2_DEFINED
 #define FREELANCER_IENGINE2_DEFINED
 // Same vtable as IEngine. DALib.h keeps a distinct incomplete IEngine2 for export mangling.
-using CIEngine2 = IEngine;
+using CIEngine2 = IEngine;  // retail: IEngine2
 #endif
 
 #ifndef FREELANCER_IENGINECOMPONENT

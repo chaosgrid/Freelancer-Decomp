@@ -64,29 +64,35 @@ namespace Archetype
 // (??4EngineObject@@QAEAAU0@ABU0@@Z) and keeps every IEngineInstance override private
 // (?initialize_instance@EngineObject@@EAGXJ@Z -- E = private virtual): the engine reaches them
 // through IEngineInstance only.
-struct COMMON_API CEngineObject : public IEngineInstance
+struct COMMON_API CEngineObject : public IEngineInstance  // retail: EngineObject
 {
 public:
     CEngineObject();
     virtual ~CEngineObject();
 
 private:
-    virtual void DACOM_API InitializeInstance(long inst);
-    virtual void DACOM_API CreateInstance(long inst);
-    virtual void DACOM_API DestroyInstance(long inst);
-    virtual void DACOM_API SetPosition(long inst, Vector const& pos);
-    virtual Vector const& DACOM_API GetPosition(long inst) const;
+    virtual void DACOM_API InitializeInstance(long inst);  // retail: initialize_instance
+    virtual void DACOM_API CreateInstance(long inst);  // retail: create_instance
+    virtual void DACOM_API DestroyInstance(long inst);  // retail: destroy_instance
+    virtual void DACOM_API SetPosition(long inst, Vector const& pos);  // retail: set_position
+    virtual Vector const& DACOM_API GetPosition(long inst) const;  // retail: get_position
+    // retail: set_orientation
     virtual void DACOM_API SetOrientation(long inst, Matrix const& orient);
-    virtual Matrix const& DACOM_API GetOrientation(long inst) const;
+    virtual Matrix const& DACOM_API GetOrientation(long inst) const;  // retail: get_orientation
+    // retail: set_transform
     virtual void DACOM_API SetTransform(long inst, Transform const& xform);
-    virtual Transform const& DACOM_API GetTransform(long inst) const;
+    virtual Transform const& DACOM_API GetTransform(long inst) const;  // retail: get_transform
+    // retail: get_centered_radius
     virtual void DACOM_API GetCenteredRadius(long inst, float* outRadius,
                                                Vector* outCenter) const;
+    // retail: set_centered_radius
     virtual void DACOM_API SetCenteredRadius(long inst, float newRadius,
                                                Vector const& center);
+    // retail: set_instance_flags
     virtual void DACOM_API SetInstanceFlags(long inst, unsigned long flags);
+    // retail: get_instance_flags
     virtual unsigned long DACOM_API GetInstanceFlags(long inst) const;
-    virtual bool DACOM_API JointChanged(long inst);
+    virtual bool DACOM_API JointChanged(long inst);  // retail: joint_changed
     // Listing 0xa99b0 / 0xa99f0. Base-level defaults: always the zero vector (retail backs
     // these with a lazily-constructed function-local static). CObject's no-arg
     // get_velocity()/get_angular_velocity() hide them by name.
@@ -94,26 +100,28 @@ private:
     // +0x44 get_angular_velocity, +0x48 set_angular_velocity -- 19 slots, so CObject's own
     // first new virtual (open) lands at +0x4c. Both setters are the shared empty body
     // .text:062a8910 (`RET 0xc`).
-    virtual Vector const& DACOM_API GetVelocity(long inst) const;
-    virtual void DACOM_API SetVelocity(long inst, Vector const& vel);
+    virtual Vector const& DACOM_API GetVelocity(long inst) const;  // retail: get_velocity
+    virtual void DACOM_API SetVelocity(long inst, Vector const& vel);  // retail: set_velocity
+    // retail: get_angular_velocity
     virtual Vector const& DACOM_API GetAngularVelocity(long inst) const;
+    // retail: set_angular_velocity
     virtual void DACOM_API SetAngularVelocity(long inst, Vector const& angVel);
 
 public:
     // Thiscall listing 0x1cb10 / 0x1cb30 / 0x1cb50 / 0x1caf0 / 0x1cb70.
-    void SetPosition(Vector const& pos);
-    void SetOrientation(Matrix const& orient);
-    void SetTransform(Transform const& xform);
-    Transform const& GetTransform() const;
+    void SetPosition(Vector const& pos);  // retail: set_position
+    void SetOrientation(Matrix const& orient);  // retail: set_orientation
+    void SetTransform(Transform const& xform);  // retail: set_transform
+    Transform const& GetTransform() const;  // retail: get_transform
     // .text:06263b80 (ICF with get_transform): LEA EAX,[this+0x8].
-    Matrix const& GetOrientation() const;
+    Matrix const& GetOrientation() const;  // retail: get_orientation
     // .text:06356500: LEA EAX,[this+0x2c].
-    Vector const& GetPosition() const;
+    Vector const& GetPosition() const;  // retail: get_position
     // .text:062d1ad0: MOV EAX,[this+0x4].
-    long GetIndex() const;
+    long GetIndex() const;  // retail: get_index
     // Retail returns a const-qualified float: ?get_radius@EngineObject@@QBE?BMXZ.
-    float const GetRadius() const;
-    void UpdateTree() const;
+    float const GetRadius() const;  // retail: get_radius
+    void UpdateTree() const;  // retail: update_tree
 
     int m_EngineInstanceID; // +0x04  FEngineInstance* from initialize_instance
     Matrix m_Orientation;   // +0x08  identity — IEngine+0xa0 / +0x98
@@ -125,7 +133,7 @@ public:
 private:
     // Listing 0x1cb80. Dispatches through vtable slot +0x28
     // (set_centered_radius(EngineInstanceId, NewRadius, Center)), not a direct store.
-    void SetCenteredRadius(float newRadius, Vector const& center);
+    void SetCenteredRadius(float newRadius, Vector const& center);  // retail: set_centered_radius
 };
 
 static_assert(sizeof(CEngineObject) == 0x4c, "CEngineObject sizeof 0x4c");
@@ -201,7 +209,7 @@ protected:
 public:
     // Listing 0x4f610 stdcall. Clears this+4; refcount==1 → dtor slot +0x38 (delete this).
     // Not FindChild / IVP. EngBase FreeOwnedTransform CallRelease still 1-arg.
-    virtual void DACOM_API DestroyInstance(long inst);
+    virtual void DACOM_API DestroyInstance(long inst);  // retail: destroy_instance
 
     static CObject* __cdecl Alloc(Class objectClass);
     static int __cdecl Count(Class objectClass);
@@ -212,66 +220,70 @@ public:
     // Listing 0x4ef00. Retail never releases or deletes a live CObject here; see the .cpp.
     static void __cdecl ReleaseAll();
 
-    virtual void Open(Archetype::CRootArchetype* arch);
-    void EnableCollisionsR(bool enable);
-    virtual int Update(float dt, unsigned flags);
+    virtual void Open(Archetype::CRootArchetype* arch);  // retail: open
+    void EnableCollisionsR(bool enable);  // retail: enable_collisions_r
+    virtual int Update(float dt, unsigned flags);  // retail: update
     // Listing 0x1d120. Vcall +0x54 from CELauncher::ComputeLaunchInfo. IVP body @ +0x54.
-    virtual Vector GetVelocity() const;
+    virtual Vector GetVelocity() const;  // retail: get_velocity
     // Listing 0x1d150. Angular velocity from the IVP body, or zero. Vtable+0x58.
-    virtual Vector GetAngularVelocity() const;
+    virtual Vector GetAngularVelocity() const;  // retail: get_angular_velocity
     // Retail vtable+0x5c / +0x60 (??_7CObject@@6B@ 0x0639b6c8 / 0x0639b6cc). At this level
     // both slots are the single empty body at .text:062a8920 (`RET`) exported under both
     // names; CEqObj's vftable (0x0639beb8 / 0x0639bebc) names them, disable first.
     // unmake_physical() calls +0x5c before PhySys::UnMakePhysicalR, remake_physical() calls
     // +0x60 after PhySys::ReMakePhysicalR (.text:062ad50a CALL [EDX+0x60]).
-    virtual void DisableControllers();
-    virtual void EnableControllers();
-    virtual float GetPhysicalRadiusR(Vector& outCenter) const;
+    virtual void DisableControllers();  // retail: disable_controllers
+    virtual void EnableControllers();  // retail: enable_controllers
+    virtual float GetPhysicalRadiusR(Vector& outCenter) const;  // retail: get_physical_radius_r
     // Listing 0x1cdd0 / 0x1cdf0. Non-virtual public aliases that dispatch through the same
     // vtable slot (+0x64) as get_physical_radius_r -- i.e. just call it. The no-arg overload
     // discards the computed center into a throwaway local.
-    float HierarchyRadius() const;
-    float HierarchyRadius(Vector& outCenter) const;
+    float HierarchyRadius() const;  // retail: hierarchy_radius
+    float HierarchyRadius(Vector& outCenter) const;  // retail: hierarchy_radius
     // .text:062ad7c0 ?get_intruder_set_r@CObject@@QAEXAAU?$CheapSet@PAUCObject@@U?$less@PAUCObject@@@std@@@@@Z.
     // Collects this object and every CObject in its engine hierarchy, then adds the phantom
     // intruders' roots of each one whose collision state is on.
+    // retail: get_intruder_set_r
     void GetIntruderSetR(CheapSet<CObject*, std::less<CObject*>>& out);
-    virtual Vector GetCenterOfMass() const;
+    virtual Vector GetCenterOfMass() const;  // retail: get_center_of_mass
     // Listing 0x4da60. Returns mass from IVP body or archetype.
-    virtual float GetMass() const;
+    virtual float GetMass() const;  // retail: get_mass
     // 0x4d470, vtable+0x70. Reads the two Vectors at m_PhyPart+8/+0x14 into OutMin/OutMax;
     // false if m_PhyPart (+0x58) is null.
+    // retail: get_surface_extents
     virtual bool GetSurfaceExtents(Vector& outMin, Vector& outMax) const;
-    virtual void UnmakePhysical();
+    virtual void UnmakePhysical();  // retail: unmake_physical
     // Listing 0x4d4f0: PhySys::ReMakePhysicalR(this, Parms, Radius) then
     // enable_controllers() (vtable +0x60).
+    // retail: remake_physical
     virtual void RemakePhysical(PhySys::CreateParms const& parms, float radius);
     // Listing 0x1cb70, the last CObject vtable slot (+0x7c). Beam/attach object at
     // position/orientation.
+    // retail: beam_object
     virtual void BeamObject(Vector const& pos, Matrix const& orient, bool attach);
     // Listing 0x1d1e0. Map part index to engine instance. Non-virtual
     // (?part_to_inst@CObject@@QBEJI@Z).
-    long PartToInst(unsigned partID) const;
+    long PartToInst(unsigned partID) const;  // retail: part_to_inst
     // Listing 0x1d0b0. IVP moment-of-inertia, or zero vector without a physics body.
-    Vector GetMomentOfInertia() const;
+    Vector GetMomentOfInertia() const;  // retail: get_moment_of_inertia
     // Listing 0x1d0e0. No-op without a physics body.
-    void AddImpulse(Vector const& impulse);
+    void AddImpulse(Vector const& impulse);  // retail: add_impulse
     // Listing 0x1d100. No-op without a physics body.
-    void AddImpulse(Vector const& impulse, Vector const& point);
+    void AddImpulse(Vector const& impulse, Vector const& point);  // retail: add_impulse
     // Listing 0x1d220. Reverse lookup of part_to_inst: engine instance -> part index, or 0.
-    unsigned InstToPart(long engineInst) const;
+    unsigned InstToPart(long engineInst) const;  // retail: inst_to_part
     // Listing 0x1d250. True if the m_PartMap entry for PartId has its shield-part byte set.
-    bool IsShieldPart(unsigned partID) const;
+    bool IsShieldPart(unsigned partID) const;  // retail: is_shield_part
     // 0x4d4c0. Same m_PartMap scan as is_shield_part, but sets the
     // shield-part byte to 1 on a match instead of reading it. False if PartId isn't found.
-    bool FlagPartAsShield(unsigned partID);
+    bool FlagPartAsShield(unsigned partID);  // retail: flag_part_as_shield
 
-    Archetype::CRootArchetype* GetArchetype() const;
+    Archetype::CRootArchetype* GetArchetype() const;  // retail: get_archetype
     unsigned AddRef();
     unsigned Release();
     // .text:062af660 ?advise@CObject@@QAEXPAUCBase@@_N@Z: bOn -> push_back onto Advisors;
     // otherwise remove every element equal to the first match.
-    void Advise(CBase* advisor, bool on);
+    void Advise(CBase* advisor, bool on);  // retail: advise
 
     // .text:062adbc0 / .text:062adc40. Per-size Heap pools (0x9c, 0xf0, 0x104, 0x120, 0x1ec,
     // 0x2dc; every other size goes to malloc/free). noexcept so a new-expression checks the
@@ -439,23 +451,23 @@ public:
     // New virtuals in retail slot order (??_7CSimple@@6B@ 0x0639b884): +0x80 init,
     // +0x84 cache_physical_props, +0x88 get_name, +0x8c is_targetable, +0x90 connect,
     // +0x94 disconnect, +0x98 set_hit_pts, +0x9c init_physics (_purecall, .text:06391fb0).
-    virtual void Init(CreateParms const& parms);
-    virtual void CachePhysicalProps();
+    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual void CachePhysicalProps();  // retail: cache_physical_props
     // Listing 0x55f70. Returns archetype nickname ID.
-    virtual unsigned GetName() const;
+    virtual unsigned GetName() const;  // retail: get_name
     // .text:06281190: `MOV AL,[this+0xa0] / AND AL,1 / RET`.
-    virtual bool IsTargetable() const;
-    virtual void Connect(IObjDB* objDB);
-    virtual void Disconnect(IObjDB* objDB);
-    virtual void Open(Archetype::CRootArchetype* arch);
-    virtual float GetPhysicalRadiusR(Vector& outCenter) const;
+    virtual bool IsTargetable() const;  // retail: is_targetable
+    virtual void Connect(IObjDB* objDB);  // retail: connect
+    virtual void Disconnect(IObjDB* objDB);  // retail: disconnect
+    virtual void Open(Archetype::CRootArchetype* arch);  // retail: open
+    virtual float GetPhysicalRadiusR(Vector& outCenter) const;  // retail: get_physical_radius_r
     // Listing 0x55fb0. Returns archetype HitPts field. NOT virtual in retail
     // (?get_max_hit_pts@CSimple@@QBEMXZ is Q, not U) -- nothing derives an override.
-    float GetMaxHitPts() const;
+    float GetMaxHitPts() const;  // retail: get_max_hit_pts
     // Listing 0x55fc0. Returns current hit points (clamped to max).
-    float GetHitPts() const;
+    float GetHitPts() const;  // retail: get_hit_pts
     // Listing 0x55fd0. Stores hit points verbatim (no clamping in retail).
-    virtual void SetHitPts(float newHitPts);
+    virtual void SetHitPts(float newHitPts);  // retail: set_hit_pts
     // Pure in retail: CSimple's and CEqObj's vftable slot +0x9c is _purecall (.text:06391fb0),
     // and no CSimple::init_physics symbol exists.
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) = 0;
@@ -463,27 +475,28 @@ public:
     // it there (Common 062aa548 FCOMP double, 062bf3a2 FCOMP; freelancer.exe 004dc791, 005355b3,
     // 00545ff0; Server.dll 06ce73d7, 06ce7ee6, 06ceb3be, 06ceee3a), so it is double here
     // (export ?get_relative_health@CSimple@@QBENXZ; retail QBEMXZ).
-    double GetRelativeHealth() const;
+    double GetRelativeHealth() const;  // retail: get_relative_health
     // Listing 0x55e00. NOT virtual in retail (?get_scanner_interference@CSimple@@QBEMXZ is Q).
     // Re-samples the current zone's interference modifier through ITS OWN vtable slot +0x60
     // (a Zone-side virtual, unrelated to CObject's own +0x60 enable_controllers slot) and
     // scales the cached m_ZoneImmersion value (set by update_zones), clamped to [0,1].
-    float GetScannerInterference() const;
+    float GetScannerInterference() const;  // retail: get_scanner_interference
     // Listing 0x1cb70 override / 0x55ea0. CObject::beam_object then a refresh of the cached
     // center-of-mass/radius (vtable+0x84 -- see cpp for the ICF identity with
     // cache_physical_props).
+    // retail: beam_object
     virtual void BeamObject(Vector const& pos, Matrix const& orient, bool attach) override;
-    virtual void UnmakePhysical();
-    unsigned int const& GetID() const;
-    unsigned int GetType() const;
-    IObjDB* GetObjectDatabase() const;
+    virtual void UnmakePhysical();  // retail: unmake_physical
+    unsigned int const& GetID() const;  // retail: get_id
+    unsigned int GetType() const;  // retail: get_type
+    IObjDB* GetObjectDatabase() const;  // retail: get_object_database
     unsigned int GetOwnerPlayer() const;
     void SetOwnerPlayer(unsigned int playerID);
 
 protected:
     // Retail: ?update_zones@CSimple@@IAEXMI@Z (I = protected); called from the derived
     // classes' update().
-    void UpdateZones(float dt, unsigned int flags);
+    void UpdateZones(float dt, unsigned int flags);  // retail: update_zones
 
 public:
 
@@ -566,16 +579,16 @@ public:
     // ??_7CProjectile@@6B@ 0x0639bb0c: +0xa0 init, +0xa4 set_dead, +0xa8 expire_safe_time
     // (_purecall .text:06391fb0 -- no CProjectile::expire_safe_time symbol exists; CBeam,
     // CGuided, CMine and CCounterMeasure each supply one).
-    virtual void Init(CreateParms const& parms);
-    virtual int Update(float dt, unsigned flags);
-    virtual void SetDead();
+    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual int Update(float dt, unsigned flags);  // retail: update
+    virtual void SetDead();  // retail: set_dead
     virtual void ExpireSafeTime() = 0;
 
     // 0x06262d50, ICF-folded `MOV EAX,[this+0x88]; RET` (see CMunition::munitionarch).
-    Archetype::CProjectileArchetype const* Projarch() const;
-    unsigned int const& GetOwner() const;
-    bool IsAlive() const;
-    bool IsOwnerSafe() const;
+    Archetype::CProjectileArchetype const* Projarch() const;  // retail: projarch
+    unsigned int const& GetOwner() const;  // retail: get_owner
+    bool IsAlive() const;  // retail: is_alive
+    bool IsOwnerSafe() const;  // retail: is_owner_safe
 
     unsigned m_OwnerID;        // +0xe4
     float m_Lifetime;          // +0xe8  arch Projectile+0x70
@@ -623,7 +636,7 @@ public:
     // 0x06262d50, ICF-folded with CObject::get_archetype, CAsteroid::asteroidarch,
     // CMine::minearch, CShip::shiparch and ten more: `MOV EAX,[this+0x88]; RET`.
     // No null check in retail -- the fold body is two instructions.
-    Archetype::CMunitionArchetype const* Munitionarch() const;
+    Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
 };
 
 static_assert(sizeof(CMunition) == 0xf0, "CMunition sizeof 0xf0 (adds no field to CProjectile)");
@@ -653,26 +666,28 @@ public:
 
     CGuided& operator=(CGuided const&) = delete;
 
-    void Init(CreateParms const& parms);
-    virtual int Update(float dt, unsigned flags);
+    void Init(CreateParms const& parms);  // retail: init
+    virtual int Update(float dt, unsigned flags);  // retail: update
 
 protected:
     // Retail: ?init_physics@CGuided@@MAEXABVVector@@0@Z / ?expire_safe_time@CGuided@@MAEXXZ
     // (M = protected virtual).
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
-    virtual void ExpireSafeTime();
+    virtual void ExpireSafeTime();  // retail: expire_safe_time
 
 public:
-    IObjRW* GetTarget() const;
-    void SetTarget(IObjRW* target);
-    unsigned short GetSubTarget() const;
-    void SetSubTarget(unsigned short subTargetID);
-    bool MotorOn() const;
-    Archetype::MotorData const* GetMotorArch() const;
-    bool SeekerCanSee(Vector const& pos) const;
+    IObjRW* GetTarget() const;  // retail: get_target
+    void SetTarget(IObjRW* target);  // retail: set_target
+    unsigned short GetSubTarget() const;  // retail: get_sub_target
+    void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
+    bool MotorOn() const;  // retail: motor_on
+    Archetype::MotorData const* GetMotorArch() const;  // retail: get_motor_arch
+    bool SeekerCanSee(Vector const& pos) const;  // retail: seeker_can_see
     // .text:062acd60. The same range+cone test for an arbitrary seeker position/forward and
     // munition archetype: true when |Target-From| < m_SeekerRange and the unit direction's dot
     // with Forward is >= m_SeekerFovCos.
+    // retail: seeker_can_see
     static bool __cdecl SeekerCanSee(Vector const& from, Vector const& target, Vector const& forward,
                                        Archetype::CMunitionArchetype const* arch);
 
@@ -702,21 +717,22 @@ public:
 
     // 0x06262d50 (ICF fold, `MOV EAX,[this+0x88]; RET`). Retail CBeam redeclares it, hiding
     // CMunition::munitionarch with the identical body.
-    Archetype::CMunitionArchetype const* Munitionarch() const;
+    Archetype::CMunitionArchetype const* Munitionarch() const;  // retail: munitionarch
 
 protected:
     // Retail: protected virtual (?init_physics@CBeam@@MAE..., ?expire_safe_time@CBeam@@MAEXXZ).
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
-    virtual void ExpireSafeTime();
+    virtual void ExpireSafeTime();  // retail: expire_safe_time
 
 public:
-    virtual Vector GetVelocity() const;
-    virtual float GetMass() const;
+    virtual Vector GetVelocity() const;  // retail: get_velocity
+    virtual float GetMass() const;  // retail: get_mass
 
-    void Move(float dt);
-    void SetVelocity(Vector const& vel);
-    Vector const& GetLastPos() const;
-    char const* GetCollisionGroup() const;
+    void Move(float dt);  // retail: move
+    void SetVelocity(Vector const& vel);  // retail: set_velocity
+    Vector const& GetLastPos() const;  // retail: get_last_pos
+    char const* GetCollisionGroup() const;  // retail: get_collision_group
 
     char m_CollisionGroup[8];  // +0xf0  itoa(owner, radix 0x18)
     Vector m_Velocity;         // +0xf8
@@ -749,15 +765,16 @@ public:
 
     CMine& operator=(CMine const&) = delete;
 
-    virtual int Update(float dt, unsigned flags);
+    virtual int Update(float dt, unsigned flags);  // retail: update
 
     // ?minearch@CMine@@QAEPBUMine@Archetype@@XZ -- not const. 0x06262d50 ICF fold.
-    Archetype::CMineArchetype const* Minearch();
+    Archetype::CMineArchetype const* Minearch();  // retail: minearch
 
 protected:
     // Retail: protected virtual (?init_physics@CMine@@MAE..., ?expire_safe_time@CMine@@MAEXXZ).
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
-    virtual void ExpireSafeTime();
+    virtual void ExpireSafeTime();  // retail: expire_safe_time
 };
 
 static_assert(sizeof(CMine) == 0xf0, "CMine sizeof 0xf0 (inherits CProjectile)");
@@ -780,16 +797,17 @@ public:
 
     CCounterMeasure& operator=(CCounterMeasure const&) = delete;
 
-    virtual int Update(float dt, unsigned flags);
+    virtual int Update(float dt, unsigned flags);  // retail: update
 
     // ?countermeasure_arch@CCounterMeasure@@QAEPBUCounterMeasure@Archetype@@XZ -- not const.
-    Archetype::CCounterMeasureArchetype const* CountermeasureArch();
+    Archetype::CCounterMeasureArchetype const* CountermeasureArch();  // retail: countermeasure_arch
 
 protected:
     // Retail: protected virtual (?init_physics@CCounterMeasure@@MAE...,
     // ?expire_safe_time@CCounterMeasure@@MAEXXZ).
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
-    virtual void ExpireSafeTime();
+    virtual void ExpireSafeTime();  // retail: expire_safe_time
 };
 
 static_assert(sizeof(CCounterMeasure) == 0xf0, "CCounterMeasure sizeof 0xf0");
@@ -829,28 +847,29 @@ public:
 
     CLoot& operator=(CLoot const&) = delete;
 
-    virtual void Init(CreateParms const& parms);
-    virtual int Update(float dt, unsigned flags);
-    virtual void SetHitPts(float newHitPts);
-    virtual unsigned GetName() const;
+    virtual void Init(CreateParms const& parms);  // retail: init
+    virtual int Update(float dt, unsigned flags);  // retail: update
+    virtual void SetHitPts(float newHitPts);  // retail: set_hit_pts
+    virtual unsigned GetName() const;  // retail: get_name
 
 protected:
     // Retail: ?init_physics@CLoot@@MAEXABVVector@@0@Z (M = protected virtual).
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
 
 public:
-    unsigned GetOwner() const;
-    unsigned GetUnits() const;
-    float GetVolume() const;
-    float GetContentsHitPts() const;
-    void SetUnits(unsigned count);
-    void SetContentsHitPts(float pts);
-    bool IsLootTemporary() const;
-    bool CanAITractor() const;
+    unsigned GetOwner() const;  // retail: get_owner
+    unsigned GetUnits() const;  // retail: get_units
+    float GetVolume() const;  // retail: get_volume
+    float GetContentsHitPts() const;  // retail: get_contents_hit_pts
+    void SetUnits(unsigned count);  // retail: set_units
+    void SetContentsHitPts(float pts);  // retail: set_contents_hit_pts
+    bool IsLootTemporary() const;  // retail: is_loot_temporary
+    bool CanAITractor() const;  // retail: can_ai_tractor
     // Retail returns a non-const pointer from a const method:
     // ?contents_arch@CLoot@@QBEPAUEquipment@Archetype@@XZ (and container_arch alike).
-    Archetype::CEquipmentArchetype* ContentsArch() const;
-    Archetype::CEquipmentArchetype* ContainerArch() const;
+    Archetype::CEquipmentArchetype* ContentsArch() const;  // retail: contents_arch
+    Archetype::CEquipmentArchetype* ContainerArch() const;  // retail: container_arch
 
     unsigned m_OwnerID;             // +0xe4
     int m_NameID;                   // +0xe8  IDS override; 0 → falls back to ContentsArch->IdsName
@@ -920,30 +939,31 @@ public:
 
     // 0x062a28f0. Non-virtual: hides CSimple::init (the +0x80 slot at 0639dc14 is still
     // CSimple::init); the cube's spawn loop calls CAsteroid::init by name.
-    void Init(CreateParms const& parms);
+    void Init(CreateParms const& parms);  // retail: init
 
 protected:
     // 0x062a2930. Builds a near-immovable IVP body (Mass 1000, linear and angular damping
     // 1e6); retail never applies Velocity/AngularVelocity, so asteroids never move.
     // Retail: ?init_physics@CAsteroid@@MAEXABVVector@@0@Z (M = protected virtual).
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
 
 public:
     // 0x062a28e0. Trivial passthrough (COMDAT-folded with CDynamicAsteroid::update).
-    virtual int Update(float dt, unsigned flags);
+    virtual int Update(float dt, unsigned flags);  // retail: update
     // 0x063623d0. COMDAT-folded with CSolar::get_velocity: always the zero vector.
-    virtual Vector GetVelocity() const;
+    virtual Vector GetVelocity() const;  // retail: get_velocity
 
-    Archetype::CAsteroidArchetype const* Asteroidarch() const;
+    Archetype::CAsteroidArchetype const* Asteroidarch() const;  // retail: asteroidarch
     // Retail's four accessors are non-const (?get_asteroid_id@CAsteroid@@QAEKXZ etc.):
     // .text:062a22b0 / 062a22c0 / 062a22d0 / 062a22e0.
-    unsigned long GetAsteroidID();
-    bool IsMine();
-    bool IsInstantKill();
-    CmnAsteroid::AsteroidField const* GetOwnerField();
+    unsigned long GetAsteroidID();  // retail: get_asteroid_id
+    bool IsMine();  // retail: is_mine
+    bool IsInstantKill();  // retail: is_instant_kill
+    CmnAsteroid::AsteroidField const* GetOwnerField();  // retail: get_owner_field
     // .text:0629d4d0 (ICF-folded with CLoot::set_contents_hit_pts): `MOV [this+0xf4],EAX`.
     // Stores the star-system id the owning cube passes in (SystemId below).
-    void SetSystem(unsigned int inSystemID);
+    void SetSystem(unsigned int inSystemID);  // retail: set_system
 
     unsigned char m_OpaqueE4[4];      // +0xe4 unidentified; only ever bulk-copied (copy ctor)
     unsigned long m_AsteroidID;       // +0xe8
@@ -991,21 +1011,23 @@ public:
     CDynamicAsteroid& operator=(CDynamicAsteroid const&) = delete;
 
     // 0x06262d50 (ICF fold, `MOV EAX,[this+0x88]; RET`).
+    // retail: dynamicAsteroidArch
     Archetype::CDynamicAsteroidArchetype const* DynamicAsteroidArch() const;
 
     // 0x062a2a70. Non-virtual; just forwards to the virtual init_physics below.
-    void Init(CreateParms const& parms);
+    void Init(CreateParms const& parms);  // retail: init
     // 0x062a2a90. Mass 1.0, linearDamping 1e-5, angularDamping (0,0,0);
     // SystemId comes from CreateParms rather than a cube (unlike CAsteroid).
     // Retail never applies Velocity/AngularVelocity here either.
     // Retail: ?init_physics@CDynamicAsteroid@@MAEXABVVector@@0I@Z (M = protected virtual).
 protected:
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity, unsigned systemID);
 
 public:
     // Vtable slot 0639dc8c is COMDAT-folded with CAsteroid::update (a CObject::update
     // passthrough).
-    virtual int Update(float dt, unsigned flags);
+    virtual int Update(float dt, unsigned flags);  // retail: update
 };
 
 static_assert(sizeof(CDynamicAsteroid) == 0x9c, "CDynamicAsteroid sizeof 0x9c (== sizeof(CObject), no added fields)");
@@ -1095,185 +1117,200 @@ protected:
 
     CEqObj& operator=(CEqObj const&) = delete;
 
-    virtual void Init(CreateParms const& parms);
+    virtual void Init(CreateParms const& parms);  // retail: init
 
 public:
+    // retail: load_equip_and_cargo
     virtual void LoadEquipAndCargo(EquipDescVector const& items, bool clear);
-    virtual void ClearEquipAndCargo();
-    virtual bool AddItem(EquipDesc const& desc);
+    virtual void ClearEquipAndCargo();  // retail: clear_equip_and_cargo
+    virtual bool AddItem(EquipDesc const& desc);  // retail: add_item
     // 0x062a9f00 (?get_equip_desc_list@CEqObj@@UBEXAAUEquipDescVector@@@Z).
     // Reserves OutList for (m_ExternalCount + m_InternalCount) more elements, then appends one
     // EquipDesc per equip whose GetEquipDesc (vtable+0x28) returns true -- the inlined VC6
     // reserve and insert(end(), 1, x) with their own growth.
-    virtual void GetEquipDescList(EquipDescVector& outList) const;
+    virtual void GetEquipDescList(EquipDescVector& outList) const;  // retail: get_equip_desc_list
 
 protected:
     // Retail: ?alloc_equip@CEqObj@@MAEPAVCEquip@@GPAUEquipment@Archetype@@_N@Z (protected).
+    // retail: alloc_equip
     virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag);
 
 public:
     // Listing 0x4a420. Returns archetype nickname ID (overrides CSimple).
-    virtual unsigned GetName() const;
+    virtual unsigned GetName() const;  // retail: get_name
     // .text:06287240: `(m_SimpleFlags & 1) && !(m_CloakPercent >= 1.0f)` (FCOMP vs DAT_0639a1d0 = 1.0f,
     // TEST AH,1 -> true when m_CloakPercent is below it or NaN).
-    virtual bool IsTargetable() const override;
+    virtual bool IsTargetable() const override;  // retail: is_targetable
     // Overrides of CObject's +0x5c / +0x60 (CEqObj vftable 0x0639beb8 / 0x0639bebc).
-    virtual void DisableControllers() override;
-    virtual void EnableControllers() override;
-    virtual void FlushAnimations();
+    virtual void DisableControllers() override;  // retail: disable_controllers
+    virtual void EnableControllers() override;  // retail: enable_controllers
+    virtual void FlushAnimations();  // retail: flush_animations
     // Overrides CSimple::connect/disconnect(IObjDB*) -- a separate overload from the
     // INotify* connect/disconnect pair below (different retail addresses/vtable slots).
-    virtual void Connect(IObjDB* objDB);
-    virtual void Disconnect(IObjDB* objDB);
-    virtual void Connect(INotify* notifyParam);
-    virtual void Disconnect(INotify* notifyParam);
-    virtual void Notify(INotify::Event eventParam, void* context);
+    virtual void Connect(IObjDB* objDB);  // retail: connect
+    virtual void Disconnect(IObjDB* objDB);  // retail: disconnect
+    virtual void Connect(INotify* notifyParam);  // retail: connect
+    virtual void Disconnect(INotify* notifyParam);  // retail: disconnect
+    virtual void Notify(INotify::Event eventParam, void* context);  // retail: notify
     // 0x062aa3d0. A third disconnect overload, with its own vtable slot. When the object
     // m_BehaviorMgr's +0xF0 watcher holds is Watcher, the manager is destroyed (FUN_062d2530,
     // ~IBehaviorManager) and freed, and m_BehaviorMgr is cleared.
-    virtual void Disconnect(IObjRW* watcher);
+    virtual void Disconnect(IObjRW* watcher);  // retail: disconnect
     // .text:062aa2f0: CEShield::DestroyIntruderChecker on every shield equip, then
     // CSimple::unmake_physical.
-    virtual void UnmakePhysical() override;
+    virtual void UnmakePhysical() override;  // retail: unmake_physical
     // .text:062aa360: CObject::remake_physical, then CEShield::AttachIntruderChecker on every
     // shield equip.
+    // retail: remake_physical
     virtual void RemakePhysical(PhySys::CreateParms const& parms, float radius) override;
     // .text:062aa520: base update, per-equip Update, the behavior manager's tick
     // (IBehaviorManager::UpdateBehaviorTick, FUN_062d2b10) when allowed, docking animations.
-    virtual int Update(float dt, unsigned flags) override;
+    virtual int Update(float dt, unsigned flags) override;  // retail: update
     // 0x062ab130. Toggles m_DockingPoints[DockIndex]'s activation flag. m_DockingPoints mirrors
     // Archetype::EqObj::m_DockingSpheres 1:1, so its size() stands in for retail's archetype
     // begin/end count.
-    virtual ObjActivateResult Activate(bool on, unsigned dockIndex);
+    virtual ObjActivateResult Activate(bool on, unsigned dockIndex);  // retail: activate
     // 0x062ab190. Appends one bool per m_DockingPoints entry (bActive) and returns true if
     // any docking point is active.
     // ?get_activate_state@CEqObj@@UAE_NAAV?$vector@_N...@std@@@Z -- not const in retail.
-    virtual bool GetActivateState(std::vector<bool>& outStates);
+    virtual bool GetActivateState(std::vector<bool>& outStates);  // retail: get_activate_state
     // .text:062ab330: Out = get_velocity() first; then CExternalEquip::GetVelocity (+0x6c) or
     // CArchGroup::GetVelocity into a temporary that overwrites Out on success.
+    // retail: get_sub_obj_velocity
     virtual bool GetSubObjVelocity(unsigned short subObjID, Vector& out) const;
     // 0x062ab3f0. Equip branch: CExternalEquip::GetCenterOfMass (+0x70); arch-group branch:
     // CArchGroup::GetCenterOfMass. Retail leaves Out untouched on failure.
+    // retail: get_sub_obj_center_of_mass
     virtual bool GetSubObjCenterOfMass(unsigned short subObjID, Vector& out) const;
     // 0x062ab820: CEquip::GetMaxHitPoints or CArchGroup::GetMaxHitPoints.
+    // retail: get_sub_obj_max_hit_pts
     virtual bool GetSubObjMaxHitPts(unsigned short subObjID, float& out) const;
     // 0x062ab8a0: CEquip::GetRelativeHealth, CArchGroup::GetRelativeHealth, or for
     // SubObjId 1 CSimple::get_relative_health.
+    // retail: get_sub_obj_relative_health
     virtual bool GetSubObjRelativeHealth(unsigned short subObjID, float& out) const;
     // 0x062ab990. Equip branch: CAttachedEquip::cast then GetRootIndex (vtable+0x84);
     // arch-group and SubObjId 1 (EngineInstanceId) branches are direct.
-    virtual long SubObjIDToInst(unsigned short subObjID) const;
+    virtual long SubObjIDToInst(unsigned short subObjID) const;  // retail: sub_obj_id_to_inst
     // 0x062ac240. Retail allocates a 0x1cc-byte IBehaviorManager via
     // FUN_062d2220(Owner), which binds Owner into the manager's +0xf0 watcher (the same
     // sub-object disconnect(IObjRW*) above refers to) and builds its PathfindManager; the
     // port's IBehaviorManager(IObjRW*) does both. Then, whether the manager was just built or
     // already existed, ConnectBehaviorManagerObjectDB(m_ObjectDB) (FUN_062d2830, .text:062ac2ab)
     // and set_state_graph(GraphId, false).
+    // retail: create_behavior_interface
     IBehaviorManager* CreateBehaviorInterface(IObjRW* owner, int graphID);
     // 0x062a9920 (?sync_cargo@CEqObj@@QAE_NABVEquipDescList@@@Z).
     // First pass: walk existing CECargo equips (CEquipTraverser filtered to EQUIP_TYPE_CARGO),
     // zeroing Count for anything missing from List, else syncing Count/HitPoints from it.
     // Second pass: for every non-equipped List entry with no existing equip of that Id, spawn
     // a new CECargo (mirrors add_cargo_item).
-    bool SyncCargo(EquipDescList const& list);
+    bool SyncCargo(EquipDescList const& list);  // retail: sync_cargo
 
     // 0x06262d50 (ICF fold, `MOV EAX,[this+0x88]; RET`): ?eqobjarch@CEqObj@@QBEPAUEqObj@Archetype@@XZ
     // -- a const method returning a non-const pointer.
-    Archetype::CEqObjArchetype* Eqobjarch() const;
+    Archetype::CEqObjArchetype* Eqobjarch() const;  // retail: eqobjarch
     // .text:062a9590: m_AttachedDamageObjs.find(Name) != end().
-    bool IsDamagedObjAttached(CacheString const& name) const;
+    bool IsDamagedObjAttached(CacheString const& name) const;  // retail: is_damaged_obj_attached
     // .text:062a95f0: m_AttachedDamageObjs.insert(Name).
-    void AttachingDamagedObj(CacheString const& name);
+    void AttachingDamagedObj(CacheString const& name);  // retail: attaching_damaged_obj
 
 protected:
     // Retail: ?add_equipped_item@CEqObj@@IAE_NABUEquipDesc@@@Z / ?add_cargo_item@... (I =
     // protected). link_shields is declared with the protected virtuals at the end of the class.
-    bool AddEquippedItem(EquipDesc const& desc);
-    bool AddCargoItem(EquipDesc const& desc);
+    bool AddEquippedItem(EquipDesc const& desc);  // retail: add_equipped_item
+    bool AddCargoItem(EquipDesc const& desc);  // retail: add_cargo_item
 
 public:
-    void LoadArchGroups(std::list<CollisionGroupDesc> const& descs);
+    void LoadArchGroups(std::list<CollisionGroupDesc> const& descs);  // retail: load_arch_groups
     // 0x062a94f0. Thin wrapper: m_ArchGroups.Clear().
-    void ClearArchGroups();
+    void ClearArchGroups();  // retail: clear_arch_groups
     // 0x062a9500 (?get_collision_group_description@CEqObj@@QBEXAAV?$list@...).
     // Appends one CollisionGroupDesc per live arch group (via m_ArchGroups.Traverse +
     // CArchGroup::GetCollisionGroupDesc) to the caller-supplied list.
+    // retail: get_collision_group_description
     void GetCollisionGroupDescription(std::list<CollisionGroupDesc>& outDescs) const;
     // Listing 0x4a640. Reputation-based attitude towards another CEqObj.
-    float AttitudeTowards(CEqObj const* other) const;
+    float AttitudeTowards(CEqObj const* other) const;  // retail: attitude_towards
     // Listing 0x4a600. Bidirectional reputation-based attitude.
+    // retail: attitude_towards_symmetrical
     void AttitudeTowardsSymmetrical(float& outAtt, CEqObj const* other,
                                       float& outReverse) const;
     // Listing 0x4a980. Resolves a docking/launch hardpoint by index to a world position and
     // orientation (spread-adjusted); false + this object's own transform when HardpointIndex
     // is out of range. See common_ceqobj.cpp for the retail asm trace.
+    // retail: launch_pos
     bool LaunchPos(Vector& outPos, Matrix& outOrient, int hardpointIndex) const;
     // Listing 0x4bd50. Lazily-cached bounding sphere used by the explosion-damage-impulse
     // system; see compute_explosion_dmg_bounding_sphere for the one-time computation.
+    // retail: get_explosion_dmg_bounding_sphere
     bool GetExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
     // ?get_behavior_interface@CEqObj@@QAEPAVIBehaviorManager@@XZ -- not const in retail.
-    IBehaviorManager* GetBehaviorInterface();
+    IBehaviorManager* GetBehaviorInterface();  // retail: get_behavior_interface
 
-    void SetControlExclusion(unsigned int flags);
-    bool IsControlExcluded(unsigned int flags) const;
-    float GetCloakPercentage() const;
+    void SetControlExclusion(unsigned int flags);  // retail: set_control_exclusion
+    bool IsControlExcluded(unsigned int flags) const;  // retail: is_control_excluded
+    float GetCloakPercentage() const;  // retail: get_cloak_percentage
     // 0x06287210. m_CloakPercent >= 1.0f (fully cloaked). Retail returns int 1/0
     // (?is_cloaked@CEqObj@@QBEHXZ; .text:06287223 MOV EAX,1 / .text:06287229 XOR EAX,EAX).
-    int IsCloaked() const;
-    unsigned GetBase() const;
-    bool IsBase() const;
-    unsigned int const& GetDockTarget() const;
-    bool IsDock() const;
-    float GetPower() const;
-    void SetPower(float newPower);  // 0x062876c0
-    float GetMaxPower() const;
+    int IsCloaked() const;  // retail: is_cloaked
+    unsigned GetBase() const;  // retail: get_base
+    bool IsBase() const;  // retail: is_base
+    unsigned int const& GetDockTarget() const;  // retail: get_dock_target
+    bool IsDock() const;  // retail: is_dock
+    float GetPower() const;  // retail: get_power
+    void SetPower(float newPower);  // 0x062876c0; retail: set_power
+    float GetMaxPower() const;  // retail: get_max_power
     // 0x062876e0. Power / m_MaxPower, or 0 if m_MaxPower <= 0.
-    float GetPowerRatio() const;
-    int GetVibe() const;
+    float GetPowerRatio() const;  // retail: get_power_ratio
+    int GetVibe() const;  // retail: get_vibe
     // 0x062aba50 (?destroy_sub_objs@CEqObj@@UAEXABUDamageList@@_N@Z). Forwards to the private
     // destroy_equipment() helper below, then CArchGroupManager::DestroyGroups(List, Param2).
-    virtual void DestroySubObjs(DamageList const& list, bool param2);
+    virtual void DestroySubObjs(DamageList const& list, bool param2);  // retail: destroy_sub_objs
     // 0x062aba80 (?enumerate_sub_objs@CEqObj@@UBEHXZ). Sum of external+internal
     // attached-equipment counts plus the live arch-group count -- the total number of
     // destructible sub-objects this CEqObj currently exposes.
-    virtual int EnumerateSubObjs() const;
+    virtual int EnumerateSubObjs() const;  // retail: enumerate_sub_objs
     // 0x062ab100 (?get_base_name@CEqObj@@QBEIXZ). DockingBaseId's nickname ID
     // via Universe::get_base(), or 0 when not docked/DockingBaseId's low 30 bits are unset.
-    unsigned GetBaseName() const;
+    unsigned GetBaseName() const;  // retail: get_base_name
     // 0x062ab4c0/0x062ab570/0x062ab620. Sum this object's own hit points/max hit points
     // (or ratio) with every attached CAttachedEquip-mask (0x1ee0) equip's own
     // GetHitPoints()/GetMaxHitPoints(), plus every non-Killed/Destroyed arch group's
     // GetHitPoints()/GetMaxHitPoints().
-    virtual float GetTotalHitPts() const;
-    virtual float GetTotalMaxHitPts() const;
-    virtual float GetTotalRelativeHealth() const;
+    virtual float GetTotalHitPts() const;  // retail: get_total_hit_pts
+    virtual float GetTotalMaxHitPts() const;  // retail: get_total_max_hit_pts
+    virtual float GetTotalRelativeHealth() const;  // retail: get_total_relative_health
     // 0x062ab720/0x062ab7a0. SubObjId routes to either an equip (CEquipManager::
     // FindByID + GetHitPoints/SetHitPoints) or an arch group (CArchGroupManager::FindByID +
     // CArchGroup::GetHitPoints/SetHitPoints); false if SubObjId matches neither category or
     // isn't found.
+    // retail: get_sub_obj_hit_pts
     virtual bool GetSubObjHitPts(unsigned short subObjID, float& outHitPts) const;
+    // retail: set_sub_obj_hit_pts
     virtual bool SetSubObjHitPts(unsigned short subObjID, float hitPts);
     // 0x062ab940 (?inst_to_subobj_id@CEqObj@@UBEGJ@Z). Engine instance handle ->
     // SubObjId: the root instance (EngineInstanceId) always yields 1; otherwise tries
     // m_EquipManager.InstToSubObjID() then m_ArchGroups.InstToSubObjID(), falling back to 1.
-    virtual unsigned short InstToSubobjID(long instance) const;
+    virtual unsigned short InstToSubobjID(long instance) const;  // retail: inst_to_subobj_id
 
 protected:
     // 0x062abbe0, ?link_shields@CEqObj@@MAEXXZ: protected VIRTUAL in retail, the
     // last slot of ??_7CEqObj@@6B@ (.rdata:0639bf64, right after alloc_equip). CShip's and
     // CSolar's vtables keep CEqObj's entry (.rdata:0639c134 / 0639d4cc) -- no override.
-    virtual void LinkShields();
+    virtual void LinkShields();  // retail: link_shields
 
-    void InitDockingPoints(unsigned int baseID);
+    void InitDockingPoints(unsigned int baseID);  // retail: init_docking_points
     // Listing 0x4bda0. One-time computation behind get_explosion_dmg_bounding_sphere's cache.
+    // retail: compute_explosion_dmg_bounding_sphere
     void ComputeExplosionDmgBoundingSphere(float& outRadius, Vector& outCenter) const;
 
 private:
     // 0x062aab50, private in retail. Called from update() every tick; see common_ceqobj.cpp.
-    void UpdateDockingAnimations(float dt);
+    void UpdateDockingAnimations(float dt);  // retail: update_docking_animations
     // 0x062abaa0, private in retail. Called by destroy_sub_objs(); see common_ceqobj.cpp.
-    void DestroyEquipment(DamageList const& damage, bool param2);
+    void DestroyEquipment(DamageList const& damage, bool param2);  // retail: destroy_equipment
 
 public:
 
@@ -1375,7 +1412,7 @@ struct COMMON_API ShipGunStats
     float m_MaxActiveMissileRange;  // +0x10  farthest active seeker gun's CEGun::GetMunitionRange()
 
     // Listing 0x27b00: zeroes all five fields (same body as the default ctor at 0x27ae0).
-    void Clear()
+    void Clear()  // retail: clear
     {
         m_ActiveGunCount = 0;
         m_AvgMuzzleVelocity = 0.0f;
@@ -1472,157 +1509,168 @@ public:
 
     CShip& operator=(CShip const&) = delete;
 
-    virtual void Init(CreateParms const& parms);
+    virtual void Init(CreateParms const& parms);  // retail: init
 
 protected:
     // Retail: ?init_physics@CShip@@MAE... and ?alloc_equip@CShip@@MAE... (protected virtual).
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity);
+    // retail: alloc_equip
     virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag);
 
 public:
     // Listing 0x55f70 (shared with CSimple). Returns archetype nickname ID.
-    virtual unsigned GetName() const;
+    virtual unsigned GetName() const;  // retail: get_name
     // Listing 0x50e30. Main game loop update for ships.
-    virtual int Update(float dt, unsigned flags) override;
+    virtual int Update(float dt, unsigned flags) override;  // retail: update
     // .text:062b2aa0. Opens ship bay doors. Retail ?open_bay@CShip@@QAEMXZ returns float, but
     // its counter path leaves Script - Stored unrounded in ST0 and freelancer.exe 005468b4
     // adds it on the FPU, so the port returns double (Server drops the result).
-    double OpenBay();
+    double OpenBay();  // retail: open_bay
     // Listing 0x524d0. Notifies ship about target change.
-    void NotifySetTarget(CShip* targetShip, bool isTarget);
+    void NotifySetTarget(CShip* targetShip, bool isTarget);  // retail: notify_set_target
     // Listing 0x52a20. Launches ship from dock/base.
-    void Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex);
-    int GetStatus(char* p1, int p2) const;
+    void Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex);  // retail: launch
+    int GetStatus(char* p1, int p2) const;  // retail: get_status
     // Checks if this ship is player-controlled.
-    bool IsPlayer() const;
+    bool IsPlayer() const;  // retail: is_player
 
     // Physics setters
-    void SetThrottle(float throttleValue);
-    void SetAxisThrottle(Vector const& axisThrottleValue);
-    void SetNudgeVec(Vector const& nudgeValue);
-    void SetStrafeDir(StrafeDir dir);
-    void SetAngularDragFactor(float factor);
-    void SetThrustPower(float power);
-    void SetSubTarget(unsigned short subTargetID);
-    void SetGunStatsDirty();
+    void SetThrottle(float throttleValue);  // retail: set_throttle
+    void SetAxisThrottle(Vector const& axisThrottleValue);  // retail: set_axis_throttle
+    void SetNudgeVec(Vector const& nudgeValue);  // retail: set_nudge_vec
+    void SetStrafeDir(StrafeDir dir);  // retail: set_strafe_dir
+    void SetAngularDragFactor(float factor);  // retail: set_angular_drag_factor
+    void SetThrustPower(float power);  // retail: set_thrust_power
+    void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
+    void SetGunStatsDirty();  // retail: set_gun_stats_dirty
 
     // Tradelane methods
-    void UseTradelane(bool useTradelane);
-    void StopTradelane();
-    void RequestExitTradelane();
-    void SetTradelaneSpeed(float speed);
+    void UseTradelane(bool useTradelane);  // retail: use_tradelane
+    void StopTradelane();  // retail: stop_tradelane
+    void RequestExitTradelane();  // retail: request_exit_tradelane
+    void SetTradelaneSpeed(float speed);  // retail: set_tradelane_speed
     // .text:062b4f00: `LEA EAX,[this+0x1e8]; RET` -- a reference to m_FollowOffset, and not
     // const (?get_follow_offset@CShip@@QAEABVVector@@XZ).
-    Vector const& GetFollowOffset();
-    void SetFollowOffset(Vector const& offset);
+    Vector const& GetFollowOffset();  // retail: get_follow_offset
+    void SetFollowOffset(Vector const& offset);  // retail: set_follow_offset
 
     // Formation methods
-    void SetFollowLeader(IObjRW* leader);
-    FormationRtype RemoveFollowFollower(IObjRW* follower);
-    FormationRtype RemoveFormationFollower(IObjRW* follower);
+    void SetFollowLeader(IObjRW* leader);  // retail: set_follow_leader
+    FormationRtype RemoveFollowFollower(IObjRW* follower);  // retail: remove_follow_follower
+    FormationRtype RemoveFormationFollower(IObjRW* follower);  // retail: remove_formation_follower
 
 private:
     // Retail: ?recalculate_formation_speed@CShip@@AAEXXZ (A = private).
-    void RecalculateFormationSpeed();
+    void RecalculateFormationSpeed();  // retail: recalculate_formation_speed
 
 public:
-    IObjRW* NextEnemy();
-    IObjRW* PreviousEnemy();
-    IObjRW* NextTarget(bool reverse);
-    bool LeavingSystemUpdate(unsigned& leavingObjID);
-    Archetype::CShipArchetype const* Shiparch() const;
+    IObjRW* NextEnemy();  // retail: next_enemy
+    IObjRW* PreviousEnemy();  // retail: previous_enemy
+    IObjRW* NextTarget(bool reverse);  // retail: next_target
+    bool LeavingSystemUpdate(unsigned& leavingObjID);  // retail: leaving_system_update
+    Archetype::CShipArchetype const* Shiparch() const;  // retail: shiparch
 
     static float const JETTISON_CLEARANCE_TIME;
     // Listing 0x52310. Returns renderable subtarget index.
-    long GetRenderableSubtarget() const;
+    long GetRenderableSubtarget() const;  // retail: get_renderable_subtarget
 
-    bool IsCruiseActive() const;
-    bool IsUsingTradelane() const;
+    bool IsCruiseActive() const;  // retail: is_cruise_active
+    bool IsUsingTradelane() const;  // retail: is_using_tradelane
     // Listing 0x51660. Checks if any thrusters are active.
-    bool AnyThrustersOn() const;
+    bool AnyThrustersOn() const;  // retail: any_thrusters_on
     // Listing 0x51480. Computes lead fire position for current target.
-    bool GetTgtLeadFirePos(Vector& outPos) const;
+    bool GetTgtLeadFirePos(Vector& outPos) const;  // retail: get_tgt_lead_fire_pos
     // Listing 0x52300. Returns sub-target index.
-    unsigned short GetSubTarget() const;
+    unsigned short GetSubTarget() const;  // retail: get_sub_target
     // Listing 0x523c0. Returns current target IObjRW pointer.
-    IObjRW* GetTarget() const;
+    IObjRW* GetTarget() const;  // retail: get_target
     // Listing 0x523e0. Sets current target.
-    void SetTarget(IObjRW* newTarget);
+    void SetTarget(IObjRW* newTarget);  // retail: set_target
     // Listing 0x54a90. Returns formation follower count.
-    int GetFormationFollowerCount();
+    int GetFormationFollowerCount();  // retail: get_formation_follower_count
     // Listing 0x54ac0. Fills array with formation followers.
+    // retail: get_formation_followers
     int GetFormationFollowers(IObjRW** const outFollowers, unsigned int maxCount);
     // Listing 0x54ee0. Returns follow leader IObjRW pointer.
-    IObjRW* GetFollowLeader();
+    IObjRW* GetFollowLeader();  // retail: get_follow_leader
     // Listing 0x51700. Returns nudge direction vector.
-    Vector GetNudgeVec() const;
+    Vector GetNudgeVec() const;  // retail: get_nudge_vec
     // Listing 0x51740. Returns strafe direction enum.
-    StrafeDir GetStrafeDir() const;
+    StrafeDir GetStrafeDir() const;  // retail: get_strafe_dir
     // Listing 0x514b0. Returns farthest active gun range.
-    bool GetFarthestActiveGunRange(float& outRange) const;
+    bool GetFarthestActiveGunRange(float& outRange) const;  // retail: get_farthest_active_gun_range
     // Listing 0x514f0. Returns the cached gun statistics by reference
     // (?get_gun_stats@CShip@@QBEABUShipGunStats@@XZ).
-    ShipGunStats const& GetGunStats() const;
+    ShipGunStats const& GetGunStats() const;  // retail: get_gun_stats
     // Listing 0x53040. Returns remaining cargo hold capacity.
     // .text:062b3040. Retail ?get_cargo_hold_remaining@CShip@@QBEMXZ returns float, but leaves
     // Hold - Used unrounded in ST0 and its consumers (Common 0629e59d / 062ce8e8 / 062cebe2,
     // freelancer.exe 004c230d.., Server 06cf9728) keep it on the FPU, so the port returns double.
-    double GetCargoHoldRemaining() const;
+    double GetCargoHoldRemaining() const;  // retail: get_cargo_hold_remaining
     // Listing 0x530f0. Returns remaining repair kit capacity.
-    int GetRepairKitCapacityRemaining() const;
+    int GetRepairKitCapacityRemaining() const;  // retail: get_repair_kit_capacity_remaining
     // Listing 0x53180. Returns remaining shield battery capacity.
-    int GetShieldBatteryCapacityRemaining() const;
+    int GetShieldBatteryCapacityRemaining() const;  // retail: get_shield_battery_capacity_remaining
     // Listing 0x27b50. Returns bay door state enum.
-    enum BayState GetBayState() const;
+    enum BayState GetBayState() const;  // retail: get_bay_state
     // Listing 0x53220. Returns ammo capacity for given equipment type.
+    // retail: get_ammo_capacity_remaining
     int GetAmmoCapacityRemaining(unsigned equipClassType) const;
     // 0x062b3210: thin overload forwarding Arch->get_id() to the unsigned overload.
+    // retail: get_ammo_capacity_remaining
     int GetAmmoCapacityRemaining(Archetype::CEquipmentArchetype const* arch) const;
     // Listing 0x532e0. Returns space available for cargo type.
+    // retail: get_space_for_cargo_type
     int GetSpaceForCargoType(Archetype::CEquipmentArchetype const* cargoArch) const;
     // Listing 0x53630. Returns pilot name string (retail ?get_pilot_name@CShip@@QBEPBGXZ,
     // G = VC6 wchar_t).
-    wchar_t const* GetPilotName() const;
+    wchar_t const* GetPilotName() const;  // retail: get_pilot_name
     // Listing 0x51a00. Returns true if ship is launching.
-    bool IsLaunching() const;
+    bool IsLaunching() const;  // retail: is_launching
     // Listing 0x51a20. Returns true if ship is jumping.
-    bool IsJumping() const;
+    bool IsJumping() const;  // retail: is_jumping
     // Listing 0x51b70. Checks if other object is enemy based on reputation. Retail's is NOT
     // const (?is_enemy@CShip@@QAE_NPAUIObjInspect@@@Z).
-    bool IsEnemy(IObjInspect* otherInspect);
+    bool IsEnemy(IObjInspect* otherInspect);  // retail: is_enemy
     // Listing 0x52640. Returns group name hash.
-    unsigned GetGroupName() const;
+    unsigned GetGroupName() const;  // retail: get_group_name
     // Listing 0x524a0. Returns count of enemies targeting this ship.
-    int GetTargetedEnemyCount();
+    int GetTargetedEnemyCount();  // retail: get_targeted_enemy_count
     // Listing 0x54810. Adds object to formation.
-    FormationRtype AddFormationFollower(IObjRW* follower);
+    FormationRtype AddFormationFollower(IObjRW* follower);  // retail: add_formation_follower
     // Listing 0x54d10. Adds object as follow follower.
-    FormationRtype AddFollowFollower(IObjRW* follower);
+    FormationRtype AddFollowFollower(IObjRW* follower);  // retail: add_follow_follower
     // Listing 0x54f10. Generates offset for follow formation.
+    // retail: generate_follow_offset
     bool GenerateFollowOffset(IObjInspect const* inspect, Transform& outOffset) const;
     // Listing 0x51810. Returns tradelane entrance ring.
-    unsigned GetTradelaneEntranceRing();
+    unsigned GetTradelaneEntranceRing();  // retail: get_tradelane_entrance_ring
     // Listing 0x51840. Returns tradelane exit ring.
-    unsigned GetTradelaneExitRing();
+    unsigned GetTradelaneExitRing();  // retail: get_tradelane_exit_ring
     // Listing 0x517c0. Returns tradelane speed.
-    float GetTradelaneSpeed();
+    float GetTradelaneSpeed();  // retail: get_tradelane_speed
     // Listing 0x51960. Initiates tradelane jump.
+    // retail: go_tradelane
     int GoTradelane(IObjInspect const* entranceRing, IObjInspect const* exitRing,
                      IObjRW* tradelaneObj, bool fastExit, float speed);
     // Listing 0x52ff0. Airlocks ship into base at position/orientation.
-    void AirlockIn(Vector const& pos, Matrix const& orient);
+    void AirlockIn(Vector const& pos, Matrix const& orient);  // retail: airlock_in
     // Listing 0x52c10. Closes bay doors.
-    float CloseBay();
+    float CloseBay();  // retail: close_bay
     // Listing 0x52d40. Jumps ship in from hyperspace.
+    // retail: jump_in
     void JumpIn(IObjRW* jumpObj, Vector const& pos, Matrix const& orient, float duration);
 
 private:
     // Listing 0x54540. Collects force components for thrust calculation. Retail:
     // ?collect_force_components@CShip@@ABEXMW4ThrustEquipType@IObject@@AAM1@Z (private).
+    // retail: collect_force_components
     void CollectForceComponents(float throttle, ThrustEquipType thrustType,
                                   float& outForceX, float& outForceY) const;
     // Listing 0x54700. Collects angular force components for rotation (private in retail).
+    // retail: collect_angular_force_components
     void CollectAngularForceComponents(unsigned axis, float throttle,
                                           float& outTorqueX, float& outTorqueY) const;
 
@@ -1631,75 +1679,88 @@ public:
     // returns float, but the zone branch leaves the product unrounded in ST0 and every caller
     // (CEEngine 062962fd / 0629640c / 06296505, all in Common) keeps it on the FPU, so the
     // port returns double. No caller outside Common imports it.
-    double GetLinearDrag() const;
+    double GetLinearDrag() const;  // retail: get_linear_drag
     // Listing 0x537b0. Returns angular drag vector.
-    Vector GetAngularDrag() const;
+    Vector GetAngularDrag() const;  // retail: get_angular_drag
     // .text:062b37f0. Time to accelerate from FromSpeed to ToSpeed at the given throttle.
+    // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float throttle, float fromSpeed, float toSpeed,
                                  ThrustEquipType thrustType) const;
     // .text:062b3db0. Roll-axis acceleration time (3 params).
+    // retail: get_time_to_accelerate_angularly
     float GetTimeToAccelerateAngularly(float throttle, float fromAngVel,
                                            float toAngVel) const;
     // .text:062b3ce0. Pitch/yaw acceleration time (4 params).
+    // retail: get_time_to_accelerate_angularly
     float GetTimeToAccelerateAngularly(float pitchThrottle, float yawThrottle,
                                            float fromAngVel, float toAngVel) const;
     // .text:062b3900. Distance travelled in Time starting at FromSpeed.
+    // retail: get_distance_travelled
     float GetDistanceTravelled(float throttle, float fromSpeed, float time,
                                  ThrustEquipType thrustType) const;
     // Listing 0x53aa0. Coasting distance from initial speed.
+    // retail: get_initial_speed_to_coast_distance
     float GetInitialSpeedToCoastDistance(float speed, bool stop) const;
     // Listing 0x53c30. Speed at given throttle for thrust type.
-    float GetSpeed(float throttle, ThrustEquipType thrustType) const;
+    float GetSpeed(float throttle, ThrustEquipType thrustType) const;  // retail: get_speed
     // Listing 0x53b70. Throttle needed for desired speed.
+    // retail: get_projected_throttle
     float GetProjectedThrottle(float speed, ThrustEquipType thrustType) const;
     // Listing 0x540e0. Projected throttle in XY plane.
-    float GetProjectedAxisThrottleXY(float speed) const;
+    float GetProjectedAxisThrottleXY(float speed) const;  // retail: get_projected_axis_throttle_XY
     // Listing 0x541b0. Projected throttle in Z axis.
-    float GetProjectedAxisThrottleZ(float speed) const;
+    float GetProjectedAxisThrottleZ(float speed) const;  // retail: get_projected_axis_throttle_Z
     // Listing 0x54250. Angular speed in XY plane.
+    // retail: get_angular_speed_XY
     float GetAngularSpeedXY(float maxRollRate, float maxPitchRate) const;
     // Listing 0x542c0. Angular speed around Z axis.
-    float GetAngularSpeedZ(float maxYawRate) const;
+    float GetAngularSpeedZ(float maxYawRate) const;  // retail: get_angular_speed_Z
     // .text:062b3fb0. Roll-axis angular distance travelled (3 params).
+    // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float throttle, float fromAngVel,
                                          float time) const;
     // .text:062b3e40. Pitch/yaw angular distance travelled (4 params).
+    // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
                                          float fromAngVel, float time) const;
     // Listing 0x27b60. Returns current throttle value.
-    float GetThrottle() const;
+    float GetThrottle() const;  // retail: get_throttle
     // Listing 0x27b70. Returns axis throttle vector.
-    Vector const& GetAxisThrottle() const;
+    Vector const& GetAxisThrottle() const;  // retail: get_axis_throttle
     // Listing 0x27ba0. Returns maximum bank angle.
-    float GetMaxBankAngle() const;
+    float GetMaxBankAngle() const;  // retail: get_max_bank_angle
     // Listing 0x28240. Returns current thrust power.
-    float GetThrustPower() const;
+    float GetThrustPower() const;  // retail: get_thrust_power
     // Listing 0x28260. Returns maximum thrust power.
-    float GetMaxThrustPower() const;
+    float GetMaxThrustPower() const;  // retail: get_max_thrust_power
     // Listing 0x28270. Returns thrust power ratio.
-    float GetThrustPowerRatio() const;
+    float GetThrustPowerRatio() const;  // retail: get_thrust_power_ratio
     // Listing 0x51190. Verifies current target is valid.
     void VerifyTarget();
     // Listing 0x51290. Lead fire position for specific target.
+    // retail: get_tgt_lead_fire_pos
     bool GetTgtLeadFirePos(IObjInspect const* targetInspect, Vector& outPos) const;
     // Listing 0x54bf0. Checks formation follower status over time.
-    bool CheckFormationFollowerStatus(float dt);
+    bool CheckFormationFollowerStatus(float dt);  // retail: check_formation_follower_status
     // Listing 0x50dd0. Flushes all animations.
-    virtual void FlushAnimations();
+    virtual void FlushAnimations();  // retail: flush_animations
     // Listing 0x50d30. Disables steering controllers.
-    virtual void DisableControllers();
+    virtual void DisableControllers();  // retail: disable_controllers
     // Listing 0x50d80. Enables steering controllers.
-    virtual void EnableControllers();
+    virtual void EnableControllers();  // retail: enable_controllers
 
 private:
     // .text:062b42f0. Internal acceleration time helper.
+    // retail: get_time_to_accelerate
     float GetTimeToAccelerate(float forceOverMass, float mass, float drag,
                                  float fromSpeed, float toSpeed) const;
     // .text:062b4440. Internal distance travelled helper.
+    // retail: get_distance_travelled
     float GetDistanceTravelled(float forceOverMass, float mass, float drag,
                                  float fromSpeed, float time) const;
     // .text:062b44f0. Internal coast distance helper: (A / B) * C with A > 0, B >= 0,
     // C >= 0.01f (meaning of B/C not established -- no retail caller besides the export).
+    // retail: get_initial_speed_to_coast_distance
     float GetInitialSpeedToCoastDistance(float a, float b, float c) const;
     // .text:0628f050 (ordinal 2445, ?do_simulation_controller@CShip@@EAEXPAVIVP_Event_Sim@@
     // PAV?$IVP_U_Vector@VIVP_Core@@@@@Z -- E = private virtual): slot 4 of CShip's
@@ -1818,7 +1879,7 @@ public:
     CSolar& operator=(CSolar const&) = delete;
 
     // 0x06262d50 (ICF fold, `MOV EAX,[this+0x88]; RET`).
-    Archetype::CSolarArchetype const* Solararch() const;
+    Archetype::CSolarArchetype const* Solararch() const;  // retail: solararch
 
     // Retail's parameter type for CSolar::ReadObj and CSolar::init
     // (?init@CSolar@@QAEXABUCreateParms@1@@Z). Its one member past the CEqObj base is a
@@ -1838,27 +1899,28 @@ public:
     // own CreateParms. It hides CEqObj::init rather than overriding
     // it -- CSolar's vtable keeps CEqObj::init in that slot (.rdata:0639d464) -- and calls it
     // directly (.text:062b756b `CALL CEqObj::init`).
-    void Init(CreateParms const& parms);
+    void Init(CreateParms const& parms);  // retail: init
 
-    virtual void CachePhysicalProps() override;
-    virtual float GetMass() const override;  // 0x0629ad00
+    virtual void CachePhysicalProps() override;  // retail: cache_physical_props
+    virtual float GetMass() const override;  // 0x0629ad00; retail: get_mass
     // 0x0629ac70 (Ghidra's decompile is corrupt; ported from the listing). Same
     // object-space-to-world rotation as CObject::get_angular_velocity, gated on m_TypeBits & 7.
-    virtual Vector GetAngularVelocity() const override;
+    virtual Vector GetAngularVelocity() const override;  // retail: get_angular_velocity
     // .text:063623d0 (ICF-folded with CAsteroid::get_velocity): always the zero vector.
-    virtual Vector GetVelocity() const override;
-    virtual void FlushAnimations() override;  // 0x062b7fa0
+    virtual Vector GetVelocity() const override;  // retail: get_velocity
+    virtual void FlushAnimations() override;  // 0x062b7fa0; retail: flush_animations
 
     // 0x062b7a70. Delegates to CEqObj::update, then drives the
     // system-gate open/close state machine when this solar is a gate (is_system_gate()).
-    virtual int Update(float dt, unsigned flags) override;
+    virtual int Update(float dt, unsigned flags) override;  // retail: update
     // 0x062b7cc0. System gates repurpose activate() as the
     // open/close command (bOn selects m_GateAnimDirection, DockIndex must be 0); lane rings
     // (is_lane_ring()) reject it outright; everything else falls back to CEqObj::activate.
-    virtual ObjActivateResult Activate(bool on, unsigned dockIndex) override;
+    virtual ObjActivateResult Activate(bool on, unsigned dockIndex) override;  // retail: activate
     // 0x062b7d50. System-gate counterpart of activate() above:
     // reports m_GateAnimDirection as the single activation bit; lane rings report false;
     // everything else falls back to CEqObj::get_activate_state.
+    // retail: get_activate_state
     virtual bool GetActivateState(std::vector<bool>& outStates) override;
 
     // 0x062b7ff0. Static per-object-class INI loader: parses one
@@ -1870,25 +1932,25 @@ public:
     // from the archetype when not explicitly overridden).
     static bool __cdecl ReadObj(INIReader& reader, Archetype::CSolarArchetype*& outArch, CreateParms& outParms);
 
-    float GetAtmosphereImmersion(Vector const& pos) const;
+    float GetAtmosphereImmersion(Vector const& pos) const;  // retail: get_atmosphere_immersion
 
-    bool IsPlanetary() const;
-    bool IsSystemGate() const;
-    bool IsWaypoint() const;
-    bool IsLaneRing() const;
-    bool IsDestructible() const;
-    bool IsDynamic() const;
+    bool IsPlanetary() const;  // retail: is_planetary
+    bool IsSystemGate() const;  // retail: is_system_gate
+    bool IsWaypoint() const;  // retail: is_waypoint
+    bool IsLaneRing() const;  // retail: is_lane_ring
+    bool IsDestructible() const;  // retail: is_destructible
+    bool IsDynamic() const;  // retail: is_dynamic
 
-    float GetAtmosphereRange() const;
-    IDString const& GetLoadout() const;
-    unsigned GetPrevTradeRing() const;
-    unsigned GetNextTradeRing() const;
+    float GetAtmosphereRange() const;  // retail: get_atmosphere_range
+    IDString const& GetLoadout() const;  // retail: get_loadout
+    unsigned GetPrevTradeRing() const;  // retail: get_prev_trade_ring
+    unsigned GetNextTradeRing() const;  // retail: get_next_trade_ring
     IDString const& GetParentNickname() const;
-    unsigned GetDestSystem() const;
-    IDString const& GetDestGate() const;
+    unsigned GetDestSystem() const;  // retail: get_dest_system
+    IDString const& GetDestGate() const;  // retail: get_dest_gate
     unsigned char GetVisitValue() const;
     void SetVisitValue(unsigned char newValue);
-    unsigned int GetTradelaneSpaceName() const;
+    unsigned int GetTradelaneSpaceName() const;  // retail: get_tradelane_space_name
 
     // The object-instance nickname: CSolar::init copies CreateParms::NicknameSrc (+0xb8) here
     // after CEqObj::init, and uses it to name the object in its "dockable but no destination"
@@ -1935,24 +1997,26 @@ protected:
     // BuildIVP_Sphere for a ".sph" mesh or BuildIVP_Real otherwise, then adds
     // AngularVelocity via PhySys::AddToAngularVelocityOS when it's non-zero. Retail never
     // uses Velocity.
+    // retail: init_physics
     virtual void InitPhysics(Vector const& velocity, Vector const& angularVelocity) override;
     // Listing 0x57a00. Starts AnimName as the gate animation (PlayScript into m_GateAnim, the
     // same sequence CSolar::init inlines for the archetype's open_anim); a no-op when
     // AnimName is empty.
-    void ConfigureSystemGate(char const* animName);
+    void ConfigureSystemGate(char const* animName);  // retail: configure_system_gate
     // 0x062b7ab0. System-gate open/close animation state machine,
     // driven each update() tick while is_system_gate() is true. See the .cpp for the full
     // m_GateAnimState/m_GateAnimDirection transition table.
-    void UpdateSystemGate(float dt);
+    void UpdateSystemGate(float dt);  // retail: update_system_gate
     // 0x062b7f00. Special-cases A_CLASS_TRADE_LANE archetypes (jump
     // gates/holes) into a CETradeLaneEquip; everything else falls back to CEqObj::alloc_equip.
+    // retail: alloc_equip
     virtual CEquip* AllocEquip(unsigned short equipID, Archetype::CEquipmentArchetype* arch,
                                 bool missionFlag) override;
 
     // Listing 0x57d90. Inserts a fresh AnimScriptRef at the front of ContinualAnims, starts
     // AnimName into it (EvalPlayback + AnimDB::Add on success) or pops it again and logs the
     // miss. Called once per CreateParms anim name from CSolar::init.
-    void InitContinualAnim(char const* animName);
+    void InitContinualAnim(char const* animName);  // retail: init_continual_anim
 };
 
 static_assert(offsetof(CSolar, m_Nickname) == 0x1a4, "CSolar+0x1a4 Nickname");

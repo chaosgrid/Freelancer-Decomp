@@ -321,7 +321,7 @@ namespace Light
     static_assert(sizeof(AnimFrame) == 0x10, "Light::AnimFrame is 0x10 bytes");
 
     // operator new(0x4C). vtable PTR_FUN_005de730 { FUN_00538690 deleting dtor }.
-    struct CAnimationArch : public COwnerList<AnimFrame>
+    struct CAnimationArch : public COwnerList<AnimFrame>  // retail: AnimationArch
     {
         // Inlined in FUN_00538b20: OwnerList<AnimFrame>(false) (FUN_00538ed0), empty name,
         // m_KeyBuffers(true) (FUN_00538fe0).

@@ -25,7 +25,7 @@ class COMMON_API Personality
 public:
     // Nested in retail: get_toughness_ratio takes `W4TOUGHNESS_TYPE@123@`. Named after the
     // EASIEST..HARDEST tokens Content's [JobBlock] loader maps to 0..4.
-    enum ToughnessType
+    enum ToughnessType  // retail: TOUGHNESS_TYPE
     {
         TOUGHNESS_EASIEST = 0,
         TOUGHNESS_EASY = 1,
@@ -537,9 +537,9 @@ public:
     Personality& operator=(Personality const& other);
 
     // Common.dll.c 0x48780 / 0x487E0; both are hardcoded switches in retail.
-    float GetToughnessRatio(ToughnessType type);
+    float GetToughnessRatio(ToughnessType type);  // retail: get_toughness_ratio
     // Exported as ?..@@QAEMXZ (float); no retail module calls it.
-    float GetRangeThresholdValue();
+    float GetRangeThresholdValue();  // retail: get_range_threshold_value
 
     // Export ordinal 1947, .rdata 0x063a05a8 = -1.0f: the "not set" sentinel the JobStruct
     // ctor stores into JobStruct::ScanChance.

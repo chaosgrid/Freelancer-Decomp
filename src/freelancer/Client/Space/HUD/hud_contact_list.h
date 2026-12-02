@@ -106,6 +106,7 @@ private:
     HUDContactEntry& operator=(HUDContactEntry const&) = delete;
 };
 
+// retail: HUD_ContactList
 class CHUD_ContactList : public CHUDItem, public CWinControl, public CEventHandler
 {
 public:

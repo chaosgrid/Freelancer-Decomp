@@ -33,7 +33,7 @@ class INIReader;
 class Vector;
 struct IObjRW;
 
-class CHUD_Waypoint : public CHUDItem, public CWinControl
+class CHUD_Waypoint : public CHUDItem, public CWinControl  // retail: HUD_Waypoint
 {
 public:
     // FUN_004f3af0 (thiscall, RET 4) -- the reader is not read.

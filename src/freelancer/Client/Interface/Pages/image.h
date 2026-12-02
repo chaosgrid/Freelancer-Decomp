@@ -25,7 +25,7 @@ struct IImage
 
 // RTTI .?AUImage@@, vftable 0x005e2718: {FUN_005650b0, FUN_00565430, FUN_00565a10}. 0x18 bytes
 // (operator new(0x18) in FUN_00565d90).
-struct CUIImage : public IImage
+struct CUIImage : public IImage  // retail: Image
 {
     // Inlined at every construction. +0x04..+0x13 are not written.
     CUIImage();

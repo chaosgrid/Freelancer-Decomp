@@ -12,7 +12,7 @@
 
 #include "Interface/win3d.h"
 
-class CWinFactory
+class CWinFactory  // retail: WinFactory
 {
 public:
     // Inline head of every WINFACTORY<T> ctor (e.g. FUN_0059c360).

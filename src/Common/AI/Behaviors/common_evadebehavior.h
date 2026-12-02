@@ -54,7 +54,7 @@ enum EvadeMode
     EVADE_MODE_MISSILE = 4,        // the DodgeMissileIdea against an incoming missile
 };
 
-class CEvadeBehavior : public CBehavior
+class CEvadeBehavior : public CBehavior  // retail: EvadeBehavior
 {
 public:
     // FUN_062c7790 (.text:062c7790-062c786d): FUN_062d2020(TypeId), the five ideas, the

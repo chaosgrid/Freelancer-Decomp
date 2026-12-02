@@ -49,7 +49,7 @@ private:
     HUDDamageIndicatorPart& operator=(HUDDamageIndicatorPart const&) = delete;
 };
 
-class CHUD_DamageIndicator : public CHUDItem, public CWinControl
+class CHUD_DamageIndicator : public CHUDItem, public CWinControl  // retail: HUD_DamageIndicator
 {
 public:
     // FUN_004d62d0 (thiscall, RET 4) -- the reader is not read.

@@ -237,6 +237,7 @@ struct NavMapTexVertex
     float v;
 };
 
+// retail: NeuroNetNavMap
 class CNeuroNetNavMap : public CWinControl, public CEventHandler, public CButtonMover
 {
 public:
