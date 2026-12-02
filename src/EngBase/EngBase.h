@@ -374,7 +374,6 @@ struct EngineInstance
     EngineJointBlock m_Relative;  // 0x17 dwords, engine/engbase.h
     float m_JointState[7];
     unsigned char m_WorldDirty;
-    unsigned char m_PadD5[3];
     float m_Extent;
     Vector m_ExtentVec;
     ArchetypeChild* m_PartChild;

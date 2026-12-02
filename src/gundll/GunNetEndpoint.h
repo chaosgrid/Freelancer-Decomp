@@ -102,7 +102,6 @@ public:
     unsigned char* m_Data;               // +0x0c the data, 0xc bytes into the block; null without one
     unsigned char* m_WritePosition;      // +0x10
     unsigned short m_Capacity;           // +0x14
-    unsigned short Pad_0x16;
 };
 
 static_assert(sizeof(CGunEndpointBuffer) == 0x18, "CGunEndpointBuffer footprint");
@@ -154,7 +153,6 @@ public:
     unsigned long m_HeaderWord;          // +0x2c interface +0x14, stored in the header at the send
     unsigned long m_AutoFlush;           // +0x30 interface +0x18
     unsigned char m_CompletionFlag;      // +0x34 interface +0x1c
-    unsigned char Pad_0x35[3];
 };
 
 static_assert(offsetof(CGunClientEndpoint, m_Sender) == 0x1c && offsetof(CGunClientEndpoint, m_CompletionFlag) == 0x34,

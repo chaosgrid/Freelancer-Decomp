@@ -330,7 +330,6 @@ struct TexBlock
     unsigned long addressU;     // +20
     unsigned long addressV;     // +24
     unsigned char skipResolve; // +28
-    unsigned char Pad29[3];
 
     // Run for every element by the vector delete of a material's block array.
     ~TexBlock()

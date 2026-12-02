@@ -99,7 +99,6 @@ struct GunTransportClock
     LARGE_INTEGER base;        // 0x10075478
     double offset;             // 0x10075480
     DWORD lastTick;            // 0x10075488 timeGetTime() of the last check
-    DWORD pad;
     double last;               // 0x10075490 the clock at the last check
 };
 
@@ -139,7 +138,6 @@ struct GunEndpointNode
 struct GunEndpointList
 {
     unsigned char allocator;   // +0x00 the list's allocator object (empty)
-    unsigned char pad[3];
     GunEndpointNode* head;    // +0x04
     unsigned long size;        // +0x08
 };

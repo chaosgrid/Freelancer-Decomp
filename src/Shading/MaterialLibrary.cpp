@@ -698,7 +698,6 @@ Genresult DACOM_API CMaterialLibrary::EnumGroupMaterial(unsigned long groupID, u
 struct GlobalMaterialRecord
 {
     unsigned char active;
-    unsigned char padding[3];
     unsigned long value;
 };
 

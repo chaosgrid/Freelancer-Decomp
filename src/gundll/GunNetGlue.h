@@ -202,7 +202,6 @@ public:
     bool m_Pumping;                 // +0x0c
     bool m_CloseRequested;          // +0x0d
     bool m_Closed;                  // +0x0e
-    unsigned char Pad_0x0f;
     CCallbacks m_Callbacks;          // +0x10
     CQueueHandler m_QueueHandler;    // +0x14
     CReplySink m_ReplySink;          // +0x18

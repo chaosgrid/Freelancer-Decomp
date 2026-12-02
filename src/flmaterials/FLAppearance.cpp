@@ -108,7 +108,7 @@ namespace
     {
     public:
         CCameraBlob()
-            : m_Inner(nullptr), m_BackdropClip(0), m_OwnTransform(0), Pad0_(0), Pad1_(0), m_RefCount(1)
+            : m_Inner(nullptr), m_BackdropClip(0), m_OwnTransform(0), m_RefCount(1)
         {
             IdentityTransform(m_CameraTransform);
             IdentityTransform(m_ViewTransform);
@@ -336,8 +336,6 @@ namespace
         unsigned char m_BackdropClip;
         // +0x09: starsphere draw: position / orientation / view come from the transforms below.
         unsigned char m_OwnTransform;
-        unsigned char Pad0_;
-        unsigned char Pad1_;
         float m_CameraTransform[12]; // +0x0C: orientation 3x3, then position
         float m_ViewTransform[12];   // +0x3C: inverse of m_CameraTransform
         Vector m_SidePlaneX;         // +0x6C: unit normal of the left/right frustum planes

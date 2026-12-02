@@ -102,7 +102,6 @@ public:
     CGunAllocator* m_Allocator;          // +0x08
     volatile long m_RefCount;            // +0x0c
     bool m_Signal;                      // +0x10 set the event while items wait (0 from the ctor)
-    unsigned char Pad_0x11[3];
     HANDLE m_Event;                      // +0x14 manual reset
     FLink m_Head;                        // +0x18 the list's sentinel; Head.Item is unused (0)
     FLink* Field_0x24;                 // +0x24 points at Head (0x1002effb); not read

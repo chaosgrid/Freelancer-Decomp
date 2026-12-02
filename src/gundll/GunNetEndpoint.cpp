@@ -28,7 +28,6 @@ CGunEndpointBuffer::CGunEndpointBuffer(unsigned long newOwner, CGunAllocator* ne
     m_Data = nullptr;
     m_WritePosition = nullptr;
     m_Capacity = 0;
-    Pad_0x16 = 0;
     newAllocator->AddRef();
 }
 

@@ -128,7 +128,6 @@ struct BatchTriangle
     float key;
     unsigned long positionIndices[3];
     unsigned short indices[3];
-    unsigned short padding;
 };
 
 static int CompareBatchKeys(float a, float b, bool ascending)

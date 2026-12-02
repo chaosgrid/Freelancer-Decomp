@@ -728,9 +728,6 @@ CSoundArchetype::CSoundArchetype()
       m_NumFrames(0), m_Gain(0.0f), m_DurationMs(0), m_Flags(0), m_Buffer(nullptr), m_SamplesReady(0),
       m_RefCount(1) // retail: the caller of FUN_06ee11f0 stores 1 at +0x2C, not the ctor
 {
-    Pad29[0] = 0;
-    Pad29[1] = 0;
-    Pad29[2] = 0;
 }
 
 CSoundArchetype::~CSoundArchetype()
@@ -1052,12 +1049,6 @@ CSoundManager::CSoundManager()
     m_PadC0[2] = 0;
     m_Position = {};
     m_Velocity = {};
-    Pad105[0] = 0;
-    Pad105[1] = 0;
-    Pad105[2] = 0;
-    Pad139[0] = 0;
-    Pad139[1] = 0;
-    Pad139[2] = 0;
     m_Inner.m_Self = this;
     m_Controlling = &m_Inner;
     g_MixerEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);

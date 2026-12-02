@@ -1013,9 +1013,6 @@ CSoundStreamer::CSoundStreamer()
       m_PendingBegin(nullptr), m_PendingEnd(nullptr), m_PendingCap(nullptr), Reserved58(0), Reserved5C(0),
       m_WorkerThread(nullptr), m_ThreadFlags(0), m_WakeEvent(nullptr), m_Controlling(nullptr)
 {
-    Pad1D[0] = 0;
-    Pad1D[1] = 0;
-    Pad1D[2] = 0;
     InitializeCriticalSection(&m_Lock);
     m_WakeEvent = CreateEventA(nullptr, FALSE, FALSE, nullptr);
     m_Inner.m_Self = this;

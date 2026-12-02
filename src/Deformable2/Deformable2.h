@@ -111,7 +111,6 @@ static_assert(sizeof(SkinVertex) == 8, "skin vertex must be 8");
 struct BoneVertexList
 {
     unsigned char m_Allocator;    // +0x00 the STL allocator byte
-    unsigned char Pad01[3];
     unsigned short* m_Start;
     unsigned short* m_Finish;
     unsigned short* m_CapacityEnd;
@@ -220,14 +219,12 @@ struct CMeshArchetype : CDeformMesh
     UVDeformRecord* m_UVDeform;  // +0x5C count * 0x24
     // +0x60 the allocator byte of the remap vector; the ctor stores the low byte of Name in it.
     unsigned char m_RemapAllocator;
-    unsigned char Pad61[3];
     VertexRemapList* m_RemapStart;    // +0x64 FUN_065f75f0
     VertexRemapList* m_RemapFinish;   // +0x68
     VertexRemapList* m_RemapCapacity; // +0x6C
     // +0x70 LodIndex < DeformPartDesc::lodLimit: bones are skinned; else they stay identity.
     unsigned char m_Skinned;
     unsigned char m_SphereReady;  // +0x71 LAB_065f8d00 cache
-    unsigned char Pad72[2];
     Vector m_SphereCenter;        // +0x74
     float m_SphereRadius;         // +0x80
 
@@ -538,7 +535,6 @@ static_assert(offsetof(SvdMatrix, m_ColCount) == 0x244, "SVD cols +244");
 struct IkListNode
 {
     unsigned char active; // +0 = 0 anim (FUN_065f41d0); 1 IK (FUN_065f5400)
-    unsigned char Pad01[3];
     struct CIkEvent* event; // +4 handle or CIkEvent*
     float startHeight; // +8 the root height FUN_065f41d0 played at
     IkListNode* prev; // +0xC
@@ -584,7 +580,6 @@ struct CIkEvent : IChannelOwner
     unsigned char* m_LockBytes;// +0x2C
     int m_LockCount;           // +0x30 desc+0x1C, locked joint ids at desc+0x20
     unsigned char m_StateFlags; // +0x34 bit 0 stopped (FUN_065f5950), bit 1 sphere axis (DLS alt)
-    unsigned char Pad35[3];
     float m_Damping;           // +0x38 desc+0x18, the DLS damping factor
     int m_ApplyTick;           // +0x3C Apply calls this round; solves on 0, wraps at JointCount
     int m_JointCount;          // +0x40 FUN_065fb030
@@ -659,7 +654,6 @@ struct DeformPart
     // Bit 0: the LOD changed (FUN_065f6930) -- rebuild both buffers; bit 1: the skin is
     // stale (FUN_065f69c0). FUN_065f69d0 clears both after a draw.
     unsigned char m_Flags;         // +0x30 = 1
-    unsigned char Pad31[3];
 
     unsigned char BindMeshes(FLODHolder* holder, CDeformMesh** inMeshes, int count); // FUN_065f67f0
     void Reset(); // FUN_065f6760

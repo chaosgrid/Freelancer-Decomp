@@ -159,7 +159,6 @@ struct GunConnectRequest
     unsigned long kind;            // +0x00 2 connect, 0 enumeration
     const void* userData;          // +0x04 Connect's user connect data: null
     unsigned short userDataSize;   // +0x08 0
-    unsigned short Pad_0x0a;
     const char* host;              // +0x0c
     GUID application;              // +0x10
     GUID instance;                 // +0x20
@@ -237,7 +236,6 @@ public:
     GunRecordContext m_RecordContext;       // +0x3c {0, this}
     unsigned long m_LocalPlayerID;           // +0x44
     unsigned char m_ClockPending;           // +0x48 between the two halves of a measurement
-    unsigned char Pad_0x49[7];
     double m_ClockStart;                     // +0x50 the clock at the first half
 };
 

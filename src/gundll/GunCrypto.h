@@ -62,7 +62,6 @@ public:
 
     unsigned char m_ContainerSet;   // +0x00 set by SetContainer
     unsigned char m_BaseProvider;   // +0x01 1 from the constructor
-    unsigned char Pad_0x02[2];
     char* m_ContainerName;           // +0x04 GunAlloc copy
     HCRYPTPROV m_Provider;           // +0x08
     HCRYPTKEY m_ExchangeKey;         // +0x0c the imported key, or the container's own

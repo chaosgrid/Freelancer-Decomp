@@ -74,7 +74,6 @@ struct Rp9Mode
     int bufferCount;
     unsigned char swapExtra;
     unsigned char fullscreen;
-    unsigned char Pad26[2];
 };
 
 static_assert(sizeof(Rp9Mode) == 0x28, "mode 10 dword");

@@ -233,9 +233,6 @@ namespace
             , m_Height(0)
             , m_PackedRGB(0x00FFFFFF)
             , m_Alpha(0xFF)
-            , Pad0_(0)
-            , Pad1_(0)
-            , Pad2_(0)
             , m_FormatID((unsigned long)(FormatIDToIndex(0)))
             , m_DrawTile(nullptr)
             , m_AbilitySquareOnly(0)
@@ -911,9 +908,6 @@ namespace
         unsigned long m_Height;            // +0x24
         unsigned long m_PackedRGB;         // +0x28
         unsigned char m_Alpha;             // +0x2C
-        unsigned char Pad0_;
-        unsigned char Pad1_;
-        unsigned char Pad2_;
         unsigned long m_FormatID;          // +0x30
         BigImageDrawTileFn m_DrawTile;      // +0x34
         unsigned long m_AbilitySquareOnly; // +0x38

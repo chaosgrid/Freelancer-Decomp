@@ -79,7 +79,6 @@ public:
     float m_SpecularPower;         // +60
     unsigned char m_Alphablend;   // +64  "Oc"
     unsigned char m_Alphatest;    // +65
-    unsigned char Pad66[2];
 
 protected:
     CMaterial();
@@ -252,7 +251,6 @@ public:
     float m_Alpha;                    // +6C  property 7, default 0.75 (DAT_06ed11c8)
     float m_Scale;                    // +70  property 8, default DAT_06ed11cc (about 1.025)
     unsigned char m_AtmosphereReady; // +74
-    unsigned char Pad75[3];
 
 protected:
     CAtmosphereMaterial();

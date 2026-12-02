@@ -239,27 +239,26 @@ namespace
         TextureFormatChannel blue;
         TextureFormatChannel alpha;
         unsigned char hasAlpha;
-        unsigned char padding[3];
     };
     static_assert(sizeof(TextureFormatDescriptor) == 0x4c, "Texture format descriptor");
 
     const TextureFormatDescriptor g_TextureFormatDescriptors[15] =
     {
-        {0u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
-        {1u, 8u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
-        {2u, 24u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
-        {3u, 16u, {5u, 63488u, 11u, 3u}, {6u, 2016u, 5u, 2u}, {5u, 31u, 0u, 3u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
-        {4u, 16u, {5u, 31744u, 10u, 3u}, {5u, 992u, 5u, 3u}, {5u, 31u, 0u, 3u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
-        {5u, 16u, {4u, 3840u, 8u, 4u}, {4u, 240u, 4u, 4u}, {4u, 15u, 0u, 4u}, {4u, 61440u, 12u, 4u}, 1, {0, 0, 0}},
-        {6u, 16u, {5u, 31744u, 10u, 3u}, {5u, 992u, 5u, 3u}, {5u, 31u, 0u, 3u}, {1u, 32768u, 15u, 7u}, 1, {0, 0, 0}},
-        {7u, 32u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {8u, 4278190080u, 24u, 0u}, 1, {0, 0, 0}},
-        {8u, 32u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
-        {9u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0, {0, 0, 0}},
-        {10u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {1u, 0u, 0u, 0u}, 1, {0, 0, 0}},
-        {11u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1, {0, 0, 0}},
-        {12u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1, {0, 0, 0}},
-        {13u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1, {0, 0, 0}},
-        {14u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1, {0, 0, 0}},
+        {0u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
+        {1u, 8u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
+        {2u, 24u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
+        {3u, 16u, {5u, 63488u, 11u, 3u}, {6u, 2016u, 5u, 2u}, {5u, 31u, 0u, 3u}, {0u, 0u, 0u, 0u}, 0},
+        {4u, 16u, {5u, 31744u, 10u, 3u}, {5u, 992u, 5u, 3u}, {5u, 31u, 0u, 3u}, {0u, 0u, 0u, 0u}, 0},
+        {5u, 16u, {4u, 3840u, 8u, 4u}, {4u, 240u, 4u, 4u}, {4u, 15u, 0u, 4u}, {4u, 61440u, 12u, 4u}, 1},
+        {6u, 16u, {5u, 31744u, 10u, 3u}, {5u, 992u, 5u, 3u}, {5u, 31u, 0u, 3u}, {1u, 32768u, 15u, 7u}, 1},
+        {7u, 32u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {8u, 4278190080u, 24u, 0u}, 1},
+        {8u, 32u, {8u, 16711680u, 16u, 0u}, {8u, 65280u, 8u, 0u}, {8u, 255u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
+        {9u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 0},
+        {10u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {1u, 0u, 0u, 0u}, 1},
+        {11u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
+        {12u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
+        {13u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
+        {14u, 0u, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, {0u, 0u, 0u, 0u}, 1},
     };
 
     const TextureFormatDescriptor* GetTextureFormatDescriptor(int formatID)

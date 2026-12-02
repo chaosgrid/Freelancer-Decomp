@@ -137,7 +137,6 @@ public:
     unsigned long m_Flags;           // +0x20
     IDirectSoundBuffer* m_Buffer;    // +0x24
     unsigned char m_SamplesReady;   // +0x28
-    unsigned char Pad29[3];
     unsigned long m_RefCount;        // +0x2C
 };
 
@@ -188,7 +187,6 @@ struct SoundInstanceNode
     Vector position;                // +0x40
     Vector direction;               // +0x4C listener→source (payload +0x44)
     unsigned char is3DCache;      // +0x58 payload+0x50
-    unsigned char Pad59[3];
     unsigned long lastStartTick;   // +0x5C payload+0x54
 };
 
@@ -367,7 +365,6 @@ public:
     unsigned long m_ArchCount;        // +0xFC
     unsigned long m_ArchCap;          // +0x100
     unsigned char m_ArchEmpty;       // +0x104
-    unsigned char Pad105[3];
     unsigned long Pad108;           // +0x108 retail's map size (06ee485e); unused by the array
     AttachedNode* m_AttachedListAllocator; // +0x10C VC6 std::list allocator slot; retail passes
                                           // +0x10C as the list (FUN_06ee7d80 node size 0xC)
@@ -382,7 +379,6 @@ public:
     IDirectSoundBuffer* m_Primary;    // +0x130
     IProfileParser* m_Parser;         // +0x134
     unsigned char m_CoInitialized;   // +0x138
-    unsigned char Pad139[3];
     IDAComponent* m_Controlling;      // +0x13C
     CSoundInner m_Inner;              // +0x140
 };

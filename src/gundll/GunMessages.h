@@ -50,7 +50,6 @@ public:
     HRESULT __stdcall WriteOpenTag(wchar_t* buffer, const char* name, int maxChars, int* length);
 
     unsigned char m_Ready;          // +0x04
-    unsigned char Pad_0x05[3];
     unsigned long m_Type;            // +0x08
     CXmlDocument* m_Document;        // +0x0c received messages only
     char* m_Text;                    // +0x10 UTF-8 text cached by Render

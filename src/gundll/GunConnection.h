@@ -219,7 +219,6 @@ public:
 
     volatile long m_RefCount;                      // +0x24 1 after construction
     unsigned char m_Initialized;                  // +0x28 set by Initialize
-    unsigned char Pad_0x29[3];
     CGunAllocator* m_Allocator;                    // +0x2c the event queue's allocator
     CGunEventQueue* m_EventQueue;                  // +0x30
     Gun2::IGUNQueueRead* m_Reader;                 // +0x34 during DispatchQueue
@@ -238,13 +237,11 @@ public:
     CRITICAL_SECTION m_Lock;                       // +0x70
     unsigned char m_HostDataDirty;                // +0x88
     unsigned char m_FlushPosted;                  // +0x89
-    unsigned char Pad_0x8a[2];
     GunAttributeTable* m_ConnectionAttributes;    // +0x8c GameV and Locale (0x10004790)
     GunItemList* m_SessionItems;                  // +0x90 the host session; null without one
     GunItemList* m_LastSentItems;                 // +0x94 the copy of the session last sent
                                                  // (0x10005d51); freed by Disconnect
     unsigned char m_HTTPBusy;                     // +0x98 an HTTP request runs (0x10002bfa)
-    unsigned char Pad_0x99[3];
 };
 
 static_assert(offsetof(CGunConnection, m_RefCount) == 0x24, "connection reference count");

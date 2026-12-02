@@ -86,7 +86,6 @@ struct MaterialTextureRow
     unsigned long addressU;     // +0x20 "Texture U Address Mode"
     unsigned long addressV;     // +0x24 "Texture V Address Mode"
     unsigned char singleFrame; // +0x28 Setup: GetFrameCount == 1
-    unsigned char Pad29[3];
 
     // Inlined at 065fe2c0; +0x0C is left alone.
     MaterialTextureRow();
@@ -181,7 +180,6 @@ public:
     MaterialColors m_Colors;               // +0x20
     unsigned char m_Translucent;           // +0x64 GetRenderFlags: 0xA : 8
     unsigned char m_OneBitAlpha;           // +0x65 texture format has 1 alpha bit
-    unsigned char Pad66[2];
 
 protected:
     // The tail of LAB_065ff250 and, inlined a second time, of FUN_065ff550 behind the "Oc" key.

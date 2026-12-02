@@ -237,7 +237,6 @@ public:
     unsigned long Pad14;
     float m_Gain;                   // +0x18
     unsigned char m_CoInitialized; // +0x1C
-    unsigned char Pad1D[3];
     CRITICAL_SECTION m_Lock;        // +0x20
     unsigned long m_ActiveCookie;   // +0x38 VC6 vector cookie
     StreamingSound** m_ActiveBegin;// +0x3C

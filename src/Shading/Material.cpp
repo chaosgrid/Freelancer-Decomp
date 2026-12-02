@@ -1170,8 +1170,6 @@ CMaterial::CMaterial()
     m_Emissive[1] = 0.0f;
     m_Emissive[2] = 0.0f;
     m_Emissive[3] = 0.0f;
-    Pad66[0] = 0;
-    Pad66[1] = 0;
 }
 
 CSinglePassMaterial::CSinglePassMaterial() : m_MatAnim(nullptr) {}
@@ -1190,9 +1188,6 @@ CDcDtEtMaterial::CDcDtEtMaterial() : m_SecondaryTextureEnabled(true) {}
 
 CAtmosphereMaterial::CAtmosphereMaterial() : m_FadeOff(1.0f), m_Alpha(0.75f), m_AtmosphereReady(0)
 {
-    Pad75[0] = 0;
-    Pad75[1] = 0;
-    Pad75[2] = 0;
     m_Scale = 1.025f; // 0x3F833333
 }
 
