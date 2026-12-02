@@ -140,7 +140,6 @@ bool CLootBehavior::SetContext(IObjRW* owner, IBehaviorManager* manager, SystemM
     EquipmentVal tractor;
     tractor.value = 0.0f;
     tractor.equipID = SUBOBJ_ID_NONE;
-    tractor.pad = 0;
     IObjRW* const ship = OwnShip(m_SysMgr);
     if (ship->FindEquipment(&tractor.equipID, 1, EQUIP_TYPE_TRACTOR) == 0)  // tractor class
     {

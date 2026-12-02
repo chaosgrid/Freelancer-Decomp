@@ -311,7 +311,7 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
 
         // Retail stores the CreateParms defaults and then overwrites them: what reaches
         // BuildIVP_Real is ZERO linear and angular damping (verified in the raw bytes), radix
-        // 0x18 for the name. Pad27 is not written by retail.
+        // 0x18 for the name.
         PhySys::CreateParms parms;
         parms.mass = equip->m_Arch->m_Mass;
         parms.linearDamping = 0.0f;
@@ -325,7 +325,6 @@ CObject* CNonPhysAttachment::Disconnect(CAttachedEquip* equip, bool makeDebris)
         parms.name[0] = '\0';
         _itoa((int)equip->m_Owner->m_ID, parms.name, 0x18);
         parms.hasInertia = 0;
-        parms.Pad27 = 0;
         parms.inertia.x = 0.0f;
         parms.inertia.y = 0.0f;
         parms.inertia.z = 0.0f;
@@ -459,7 +458,6 @@ bool CPhysAttachment::Connect(CAttachedEquip* equip)
     parms.name[0] = '\0';
     _itoa((int)parentObj->m_ID, parms.name, 0x18);
     parms.hasInertia = 0;
-    parms.Pad27 = 0;
     parms.inertia.x = 0.0f;
     parms.inertia.y = 0.0f;
     parms.inertia.z = 0.0f;

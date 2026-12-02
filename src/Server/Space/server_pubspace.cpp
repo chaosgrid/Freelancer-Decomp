@@ -250,8 +250,6 @@ SERVER_API int __cdecl SetInvincible(unsigned int objID, bool invincible, bool p
 
     Invincibility cmd;
     cmd.type = 3;
-    cmd.Pad06[0] = 0;
-    cmd.Pad06[1] = 0;
     if (invincible) {
         cmd.protect = true;
         cmd.fromPlayers = !param3;
@@ -279,8 +277,6 @@ SERVER_API int __cdecl SetInvincible2(unsigned int objID, unsigned char invincib
     cmd.type = 3;
     cmd.protect = invincible;
     cmd.fromPlayers = param3;
-    cmd.Pad06[0] = 0;
-    cmd.Pad06[1] = 0;
     cmd.maxHPLoss = duration;
     obj->SetInvincible(cmd);
     return 0;
@@ -1060,7 +1056,7 @@ SERVER_API int __cdecl IsPosEmpty(const unsigned int& systemIDRef, const Vector&
 }
 
 // The PhySys::CreateParms that JumpIn, Relocate and Launch each build inline before a
-// system transfer. Deviation: retail leaves Name[1..7] and Pad27 unwritten; the port
+// system transfer. Deviation: retail leaves Name[1..7] unwritten; the port
 // zeroes the whole block first.
 static void SpaceObj_InitTransferParms(PhySys::CreateParms& parms)
 {

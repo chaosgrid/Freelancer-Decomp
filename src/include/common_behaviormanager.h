@@ -157,7 +157,6 @@ struct BehaviorTradelaneEvent
     // exit (062cbecb..062cbf3b).
     unsigned char exitRequested;
     unsigned char fastExit;    // +0x02
-    unsigned char Pad03;        // +0x03 -- never written
     float speed;                // +0x04
     unsigned int Field_0x08;    // +0x08 always 0 (Server sites, CShip::request_exit_tradelane, the client's two
                                 // builders); no reader
@@ -215,7 +214,6 @@ struct BehaviorDockRequestEvent
     unsigned int targetType;  // +0x04 -- the target's get_type() object-type bits
     unsigned int shipID;      // +0x08 -- the docking ship
     unsigned char hasPort;   // +0x0c -- a dock port was named (dock_port != -1)
-    unsigned char Pad0d[3];
 };
 static_assert(offsetof(BehaviorDockRequestEvent, targetType) == 0x04, "FBehaviorDockRequestEvent::TargetType offset");
 static_assert(offsetof(BehaviorDockRequestEvent, shipID) == 0x08, "FBehaviorDockRequestEvent::ShipId offset");
@@ -467,7 +465,6 @@ public:
     BehaviorScore m_BehaviorScores[21];   // +0x10 .. +0xB7
     unsigned m_ManeuverMask;              // +0xB8
     unsigned char m_LockManeuversByte;    // +0xBC
-    unsigned char m_PadBd[3];             // +0xBD .. +0xBF
     int m_CurrentBehaviorIndex;           // +0xC0
     IDirectiveInfo m_DirectiveStorage;    // +0xC4 .. +0xCF (IDirectiveInfo copy)
     // Timer trio of UpdateBehaviorTick's dispatch: m_BehaviorTimerA accumulates Dt and wraps
@@ -528,12 +525,10 @@ public:
     // reset_current_behavior_direction) -- 0x062d3690 / 0x062d3b10.
     Vector m_LastCommandedDirection;      // +0x124 .. +0x12F
     unsigned char m_ShipUpDirFlag;        // +0x130
-    unsigned char Pad131[3];            // +0x131 .. +0x133
     Vector m_ShipUpDirection;            // +0x134
     Vector m_CameraUp;                   // +0x140
     unsigned char m_Opaque14c[4];         // +0x14C .. +0x14F
     unsigned char m_UserTurningInputState; // +0x150
-    unsigned char Pad151[3];            // +0x151 .. +0x153
     int m_CameraLevelStatus;              // +0x154
     // Notification queue root (see NotificationNode). +0x158 is not touched by the queue
     // functions (FUN_062d4450..062d4d60).
@@ -558,7 +553,6 @@ public:
     CBehavior* m_BehaviorDispatchTable[21]; // +0x174 .. +0x1C7
     unsigned char m_CombatAIFlags;        // +0x1C8 bit 0: run the NPC targeting / fire-control tick; cleared for the
                                         // player and for solars
-    unsigned char Pad1c9[3];
 };
 
 static_assert(offsetof(IBehaviorManager, m_InSightsTargetID) == 0xE8, "IBehaviorManager+0xE8 InSightsTargetId");

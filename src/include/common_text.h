@@ -1134,7 +1134,6 @@ public:
 
 private:
     unsigned short m_StyleID;     // +0x04
-    unsigned short m_Padding;     // +0x06
 };
 static_assert(sizeof(CStyleNode) == 0x08, "CStyleNode must be 0x08");
 

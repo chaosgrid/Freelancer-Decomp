@@ -883,18 +883,16 @@ bool CClipNode::SplitAtSize(const CTextRenderContext&, int, unsigned int, CRDLNo
 
 // --- StyleNode ---
 
-CStyleNode::CStyleNode() : CRDLNode() { m_StyleID = 0; m_Padding = 0; }
+CStyleNode::CStyleNode() : CRDLNode() { m_StyleID = 0; }
 
-// RVA 0xC9A10: only the WORD at +0x04 is written (the port zeroes Padding).
+// RVA 0xC9A10: only the WORD at +0x04 is written.
 CStyleNode::CStyleNode(unsigned short id) : CRDLNode()
 {
     m_StyleID = id;
-    m_Padding = 0;
 }
 CStyleNode::CStyleNode(const CStyleNode& other) : CRDLNode(other)
 {
     m_StyleID = other.m_StyleID;
-    m_Padding = 0;
 }
 
 CStyleNode& CStyleNode::operator=(const CStyleNode& other)

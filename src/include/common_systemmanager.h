@@ -195,7 +195,6 @@ struct ThrustManager
     // SetAutoAvoidance). Read by the SystemManager tick. Retail's member name is unknown.
     unsigned char m_AutoAvoidance;
 
-    unsigned char Pad0x19[3];
 
     // .text:062e90a0. An ordinary member so the compiler emits retail's __thiscall.
     COMMON_API void EngageCruise(bool engage);  // retail: engage_cruise
@@ -346,7 +345,6 @@ struct SystemManagerTimerTable
     // SystemManagerTimerTable::Arm fills it via find_equipment(&m_ScannerEquipID, 1, 0x80000);
     // SystemManagerTimerTable::BuildAITargetList passes it to get_equipment_status as `unsigned short const&`.
     unsigned short m_ScannerEquipID;
-    unsigned char Pad_0x0A[2];
 
     // +0x0C (absolute SystemManager+0x40): the target list itself.
     AITargetVector m_Targets;
@@ -359,7 +357,6 @@ struct SystemManagerTimerTable
     // forwarded verbatim as get_scanlist's `bFlag` argument, where it means
     // "do not clear the scanner's cache first".
     unsigned char m_KeepCache;
-    unsigned char Pad_0x1E[2];
 
     // +0x20: per-tick multiplier for Level's passive decay (SystemManagerTimerTable::Update:
     // `Level -= m_DecayRate * m_DecayScale * DeltaTime`).
@@ -392,7 +389,6 @@ struct SystemManagerTimerTable
 
     float m_DecayScale;              // +0xD8 = 0.5f, the second factor of Level's decay
     unsigned char Reserved0xDC;    // +0xDC uninitialized-in-retail artifact byte (Ghidra's `local_11`)
-    unsigned char Pad0xDD[3];
     SystemManagerTimerListNode* m_ListHeadNode; // +0xE0: heap-allocated (operator_new(0x10)) empty
                                     // self-referential 2-pointer circular-list sentinel
     int m_ListCount;                 // +0xE4 = 0
@@ -903,7 +899,6 @@ struct FollowerDirectiveOrder
     unsigned int secondaryObjectID;      // record +0xac; second object id, -> DirectiveDockOp::NextRingId
     unsigned char orderPending;     // record +0xbd
     unsigned char midLane;     // record +0xc2; 1 = commit without the range test; go_tradelane's bool
-    unsigned char Pad0A[2];
     float maxRange;             // record +0xb8; go_tradelane's 4th argument (CShip::go_tradelane float)
 };
 static_assert(offsetof(FollowerDirectiveOrder, secondaryObjectID) == 0x04, "FollowerDirectiveOrder::SecondaryObjectId offset");
@@ -953,7 +948,6 @@ struct FormationLeaderState
     unsigned char m_BreakApartNotified;    // +0xC4 Update's one-shot leader notification latch
     unsigned char m_LeaderSuppressed;      // +0xC5 SuppressCurrentLeader; hides both leaders
     unsigned char m_ReleaseRequested;      // +0xC6 RequestRelease
-    unsigned char Pad_0xC7;
 
     // FUN_062ebbc0.
     FormationLeaderState();
@@ -1064,7 +1058,6 @@ public:
     // the formation leader's parameters; SystemManager::Update clears it (and re-reads the own
     // personality) once no live leader is left.
     unsigned char m_LeaderParamsBorrowed;               // +0x14
-    unsigned char Pad15[3];
     // +0x18: the embedded ThrustManager. `Thrust.Owner != nullptr` is retail's "has this
     // ThrustManager been initialised yet" test.
     ThrustManager m_Thrust;                              // +0x18
@@ -1082,7 +1075,6 @@ public:
     SystemManager* m_TractorOwner;                       // +0x1498 not written by the ctor
     BaseWatcher m_TractorTargetWatcher;                  // +0x149C
     unsigned short m_TractorEquipID;                     // +0x14A4
-    unsigned char Pad14A6[2];
 
     // +0x14A8..+0x14FB: RepairManager (see above); its m_CheckTimer is SystemManager+0x14F8.
     CRepairManager m_Repair;                              // +0x14A8

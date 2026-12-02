@@ -2441,8 +2441,6 @@ void CThornEvent::PackIkDesc()
     m_IkDesc.damping = m_Damping;
     m_IkDesc.pointAt = m_PointAtFlag;
     m_IkDesc.moveTo = m_MoveTo;
-    m_IkDesc.Pad42[0] = 0;
-    m_IkDesc.Pad42[1] = 0;
     m_IkDesc.transitionDuration = m_TransitionDuration;
     m_IkDesc.endEffector = m_EndEffector;
     m_IkDesc.targetPart = m_TargetPart;
@@ -2462,9 +2460,6 @@ void CThornEvent::PackMotionDesc()
     m_MotionDesc.animation = m_Animation;
     // field40/Field50: meaning unknown, copied through.
     m_MotionDesc.field40 = Field_0x40;
-    m_MotionDesc.Pad41[0] = 0;
-    m_MotionDesc.Pad41[1] = 0;
-    m_MotionDesc.Pad41[2] = 0;
     m_MotionDesc.heading = m_Heading;
     m_MotionDesc.lockedBone = m_LockedBone;
     m_MotionDesc.transScale = m_TransScale;

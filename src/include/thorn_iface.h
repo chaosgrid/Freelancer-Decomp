@@ -357,7 +357,6 @@ struct ThornMotionEventDesc
     char const* animation;        // +0x3c "animation" (the script name CharacterInfo knows)
     unsigned char field40;        // +0x40 not set by the Lua loader; FUN_06f43af0 copies it; StartMotion (FUN_004513b0,
                                   // LAB_00452240) ignores it
-    unsigned char Pad41[3];
     float heading;                // +0x44 "heading"
     char const* lockedBone;       // +0x48 "locked_bone"
     float transScale;             // +0x4c "trans_scale"
@@ -387,7 +386,6 @@ struct ThornStartIkDesc
     float damping;                // +0x3c "damping"
     unsigned char pointAt;       // +0x40 "point_at"
     unsigned char moveTo;        // +0x41 "move_to"
-    unsigned char Pad42[2];
     float transitionDuration;     // +0x44 "transition_duration"
     char const* endEffector;      // +0x48 "end_effector" (c_str of the event's copy)
     char const* targetPart;       // +0x4c "target_part"

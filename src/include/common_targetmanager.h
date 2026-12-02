@@ -154,19 +154,16 @@ public:
     float m_AggressionRatio;                 // +0x0C FUN_062ed780 stores FUN_062ee390's ratio (.text:062edbb4); Attach 0.5f
     float m_SubtargetDistanceSq;             // +0x10 EnumerateEquip keeps the smallest value it has seen
     unsigned short m_SubtargetID;            // +0x14 EnumerateEquip stores the matching Id; ctor SUBOBJ_ID_NONE
-    unsigned char Pad16[2];
     int m_NumForcedTargets;                  // +0x18
     unsigned int m_ForcedTargets[MAX_FORCED_TARGETS]; // +0x1C
     Vector m_AnchorPosition;                 // +0x3C SetAttackState (062ee280) state 0 caches ExternalIface's position here
     bool m_Committed;                       // +0x48 FUN_062ed780 sets it on the close-range commit (.text:062ed975)
-    unsigned char Pad49[3];
     float m_CommitTimer;                     // +0x4C UpdateCommitTimer accumulates it
     int m_SelectionPriority;                 // +0x50 FUN_062ed780 stores the chosen tier's priority (.text:062edfaa)
     int m_NumCandidatesA;                    // +0x54 FUN_062ed780 per-tick candidate counters (ctor 0)
     int m_NumCandidatesB;                    // +0x58
     int m_NumSelected;                       // +0x5C
     bool m_SelectedIsPlayer;                // +0x60 FUN_062ed780 sets it when the pick is_player() (.text:062edf94)
-    unsigned char Pad61[3];
     int m_TargetedEnemyCount;                // +0x64 ctor 0
     // +0x68 / +0x69: per-tick flags of the player enemy clamp in SelectAttackCandidate. A player
     // candidate already targeted by more enemies than the clamp max (DAT_063ec758) is dropped
@@ -175,7 +172,6 @@ public:
     // UpdateAttackTargetOverride (.text:062ed7a6 / 062ed7aa); no reader in Common.
     bool m_PlayerOverClampKept;             // +0x68
     bool m_PlayerOverClampDropped;          // +0x69
-    unsigned char Pad6A[2];
 };
 
 static_assert(offsetof(CTargetManager, m_Owner) == 0x04, "CTargetManager+0x04 Owner");

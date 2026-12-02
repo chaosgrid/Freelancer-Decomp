@@ -66,7 +66,6 @@ CMoveIdea::CMoveIdea()
     , m_Offset4c{}
     , m_Field58(0)
     , m_KillEngineOffBearing(1)
-    , Pad5a{}
     , m_MaxSpeed5c(0.0f)
     , m_MaxAngularSpeedXY60(0.0f)
     , m_EmbeddedStop()

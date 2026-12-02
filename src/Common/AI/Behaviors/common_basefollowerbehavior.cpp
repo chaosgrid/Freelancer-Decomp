@@ -51,10 +51,8 @@ CBaseFollowerBehavior::CBaseFollowerBehavior(int inTypeID)
     , m_PlayerCatchUp(0)
     , m_GotoDelegateActive(0)
     , m_LeaderLeftSystem(0)
-    , Pad286{}
     , m_Field288(0)
     , m_KeepThrottleOnCommit(0)
-    , Pad28d{}
     , m_Offset290{ 0.0f, 0.0f, 0.0f }
     , m_Field29c(0)
 {

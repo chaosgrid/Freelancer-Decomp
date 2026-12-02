@@ -143,7 +143,6 @@ struct SolarInfo {
     unsigned int voiceID;            // +0x78  request +0x48 (.text:06cf81fa)       -> Parms +0x98
     unsigned int dockingBaseID;      // +0x7c  request +0x0c (.text:06cf8189)       -> Parms +0x5c and +0xe0
     unsigned char visitValue;        // +0x80  byte, request +0xb4 (.text:06cf8294) -> Parms +0xbc (VisitValue)
-    unsigned char Pad81[3];          // +0x81
     // An INTEGER: FUN_06d0a200 FILDs the request copy (.text:06d0a352).
     int hitPts;                      // +0x84  request +0x68 (.text:06cf819a)
     // Inline, not a pointer: CreateSolar tests the first byte (.text:06cf815a,
@@ -173,7 +172,6 @@ struct LootInfo {
     float hitPtsScale;              // +0x5C  times the loot appearance's hit points -> record +0x08
     unsigned char canAITractor;    // +0x60  -> record +0x68
     unsigned char mission;         // +0x61  -> record +0x69
-    unsigned char Pad62[2];         // +0x62
     unsigned int markForPlayer;     // +0x64  -> record +0x18 (MarkForPlayer when non-zero)
 };
 static_assert(sizeof(LootInfo) == 0x68, "LootInfo: last field read at +0x64");
@@ -196,7 +194,6 @@ enum EQInfoType {
 struct EQInfo {
     unsigned int type;              // +0x00: EQInfoType
     unsigned short equipID;         // +0x04: low byte is the on/off flag Dock writes
-    unsigned short Pad06;           // +0x06: alignment
     unsigned int count;             // +0x08: case 0 requires this to be exactly 1
     // +0x0c: case 1 only: the object whose cargo is scanned. 0 skips the case; otherwise
     // FUN_06d00670 looks it up (missing -> -5) and IObjInspect::scan_cargo gets it.

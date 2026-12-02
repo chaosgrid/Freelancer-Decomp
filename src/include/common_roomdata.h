@@ -65,8 +65,6 @@ struct COMMON_API SetpointProperties
 
     unsigned char m_Valid;       // +0x00  0 or 1 -- name matched zs/zg naming convention
     unsigned char m_ZoneScript;  // +0x01  1="zs/" prefix (zone/solar setpoint), 0="zg/" prefix (zone group)
-    unsigned char Pad02;        // +0x02  padding (retail leaves uninitialized; zeroed here)
-    unsigned char Pad03;        // +0x03  padding
     int m_CharType;               // +0x04  -1=none, 0=npc, 1=pc, 2=rpc
     char const* m_Segment;        // +0x08  malloc'd string
     int m_Zone;                   // +0x0C  zone number (-1 default)
@@ -310,7 +308,6 @@ struct COMMON_API ExhaustNozzleInfo
 
     // Fields as CEEngine's ctor fills each appended element (.text:06295d73-06295dad).
     unsigned short m_SubObjID;     // +0x00  SUBOBJ_ID_NONE (0, .rdata:063a4aa4) = no hardpoint bound
-    unsigned short Pad02;        // +0x02  never written (retail inserts an uninitialised element)
     int m_Index;                   // +0x04  N of "HpEngine0<N>" (.text:06295d7a)
     long m_ParentInstance;         // +0x08  FindHardpoint_OS out handle (.text:06295d81)
     Transform m_Offset;            // +0x0C  hardpoint Orient then Position

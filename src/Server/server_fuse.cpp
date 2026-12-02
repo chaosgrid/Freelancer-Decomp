@@ -993,8 +993,6 @@ void CMakeInvincibleAction::Trigger(unsigned sourceID, unsigned short subObjID)
         command.type = 4;
         command.protect = m_TurnOn;
         command.fromPlayers = m_TurnOn;
-        command.Pad06[0] = 0;
-        command.Pad06[1] = 0;
         command.maxHPLoss = m_TurnOn ? 0.0f : 1.0f;
         m_Owner->SetInvincible(command);
     }

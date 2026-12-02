@@ -69,7 +69,6 @@ struct CPotionHelper  // retail: PotionHelper
     int m_State;                  // +0x04  PotionState
     int m_Type;                   // +0x08  Archetype class type (0x1a / 0x1b), written by SetType
     unsigned short m_EquipID;     // +0x0C  id of the last matching cargo item enumerate() saw
-    unsigned char Pad0E[2];
     int m_Count;                  // +0x10  matching cargo count, re-tallied every m_CheckTimer period
     float m_PreUseDelay;          // +0x14  state 1 -> use once Timer >= this
     float m_PostUseDelay;         // +0x18  state 2 -> 0 once Timer >= this

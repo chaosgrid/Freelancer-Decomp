@@ -436,7 +436,6 @@ namespace Archetype
 
         IDString shieldArch;                 // value 0 CreateID
         unsigned short equipID;               // ShieldIdMaker CreateShieldID
-        unsigned short Pad06;
         CacheString hardpoint;                 // value 1 -- CEShield::Connect
         std::vector<CacheString> generatorHps; // values 2+ generator hardpoints
     };
@@ -653,7 +652,6 @@ namespace Archetype
         unsigned char Pad78[8];                   // +0x78 unused (retail Head/Count remainder)
         bool m_Nomad;                              // +0x80
         bool m_DockingCamera;                      // +0x81 default true
-        unsigned char Pad82[2];                   // Alignment pad
         struct DockingSphere
         {
             // Retail layout (0x10-byte element pushed by FUN_062fc710 from the stack record
@@ -941,7 +939,6 @@ namespace Archetype
         float m_CruisePowerUsage;           // +0x7c  cruise_power_usage; GetCruisePowerDraw returns this
         float m_CruiseChargeTime;           // +0x80  cruise_charge_time; EngageCruise seeds the charge timer
         bool m_Indestructible;             // +0x84  indestructible
-        unsigned char Pad85[3];
         float m_ReverseFraction;            // +0x88  reverse_fraction; GetThrust uses ONLY when throttle < 0
     };
 
@@ -1099,7 +1096,6 @@ namespace Archetype
         unsigned* m_HPGunTypesEnd;                // +0xc4
         unsigned* m_HPGunTypesCap;                // +0xc8
         mutable bool m_RangeCached;              // +0xcc  get_munition_range() memoized-flag
-        unsigned char m_PadCD[3];
         mutable float m_CachedMunitionRange;      // +0xd0  get_munition_range() cached result
 
         HPAttachmentType GetHPTypeByIndex(int index) const;  // retail: get_hp_type_by_index
@@ -1183,7 +1179,6 @@ namespace Archetype
 
         bool m_AlwaysOn;       // +0x70  always_on, default true
         bool m_DockingLight;   // +0x71  docking_light, default false
-        unsigned char Pad72[2];
     };
 
     static_assert(sizeof(CLightArchetype) == 0x74, "Light sizeof 0x74");
@@ -1410,7 +1405,6 @@ namespace Archetype
         float m_OwnerSafeTime;              // +0x74  default -1
         bool m_RequiresAmmo;               // +0x78
         bool m_ForceGunOri;                // +0x79
-        unsigned char Pad7a[2];
         CEquipmentArchetype* m_LootAppearance;        // +0x7c
     };
 
@@ -1462,7 +1456,6 @@ namespace Archetype
         float m_DetonationDistSq;           // +0xa4  dist * dist
         unsigned m_HPType;                  // +0xa8  PTR_s_hp_gun table, default 4
         bool m_CruiseDisruptor;            // +0xac
-        unsigned char m_PadAd[3];
 
     protected:
         // Protected in retail: ?free_resources@Munition@Archetype@@MAEXXZ (MAE) and

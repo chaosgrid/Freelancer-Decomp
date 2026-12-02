@@ -51,10 +51,9 @@ SystemManager::SystemManager()
     // zeroed last. Owner gets its real value from SystemManager::Init (FUN_062e6490), called by
     // IBehaviorManager's ctor right after this one.
     //
-    // Deviation (determinism only): m_OwnerObjectID, Pad15, the rest of the ThrustManager after its
+    // Deviation (determinism only): m_OwnerObjectID, the rest of the ThrustManager after its
     // Owner (InitThrustManager fills it), m_TractorOwner, RepairManager::Owner/CheckTimer and
     // m_SelfTarget's cached slices are not written by retail's ctor; zeroed here.
-    std::memset(Pad15, 0, sizeof(Pad15));
     std::memset(&m_Thrust, 0, sizeof(m_Thrust));
 
     m_Timers.Construct();
@@ -62,7 +61,6 @@ SystemManager::SystemManager()
     // m_FormationLeaders (+0x1364) and Targeting (+0x142C) are built as member
     // initializers.
 
-    std::memset(Pad14A6, 0, sizeof(Pad14A6));
 
     // Retail writes only m_SelfTarget's four guards and two interface pointers.
     std::memset(&m_SelfTarget, 0, sizeof(m_SelfTarget));

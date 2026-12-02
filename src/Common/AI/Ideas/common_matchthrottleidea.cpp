@@ -63,7 +63,6 @@ CMatchThrottle2Idea::CMatchThrottle2Idea()
     , m_AllowAfterburner(0)
     , m_AllowCatchUp(1)
     , m_CatchingUp(0)
-    , Pad3e{}
     , m_ClosingFloor40(-200.0f)
     , m_ClosingBias44(-0.5f)
     , m_Field48(0.05f)                // 0x3d4ccccd

@@ -46,7 +46,6 @@ CDodgeIdea::CDodgeIdea()
     , m_DodgeDistanceVariance(BitCast<float>(0x3e4ccccdu))  // 0.2f
     , m_PreferredForward{}                          // not written by retail's ctor
     , m_HasPreferredForward(0)
-    , Pad65{}
     , m_WorkingFrame(0.0f, 0.0f, 0.0f,
                    0.0f, 0.0f, 0.0f,
                    0.0f, 0.0f, 0.0f)
@@ -63,7 +62,6 @@ CDodgeIdea::CDodgeIdea()
     , m_RollFlipDirection(0)
     , m_FlagD9(0)
     , m_DamageAfterburner(0)
-    , m_PadDB(0)
     , m_ChaseSpeedScale(1.0f)
 {
     // Retail inlines the DirectionPicker init (+0x14..+0x33) identically to

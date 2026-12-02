@@ -1572,7 +1572,6 @@ int CClientShipGameobj::StopTradelane()
     block.enteringLane = 0;
     block.exitRequested = 0;
     block.fastExit = 0;
-    block.Pad03 = 0;
     block.speed = 0.0f;
     block.Field_0x08 = 0;
     block.shipID = GetID();

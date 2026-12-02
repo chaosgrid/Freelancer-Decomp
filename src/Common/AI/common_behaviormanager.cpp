@@ -76,19 +76,15 @@ IBehaviorManager::IBehaviorManager(IObjRW* owner)
     // so the port is deterministic; every store retail does make follows, in retail order.
     // Retail vptr 063a037c; the compiler installs the port's one-slot vftable (OnEvent).
     memset(m_BehaviorScores, 0, sizeof(m_BehaviorScores));
-    memset(m_PadBd, 0, sizeof(m_PadBd));
     memset(m_OpaqueD9, 0, sizeof(m_OpaqueD9));
     m_BehaviorTimerC = 0.0f;
     m_ScanState = 0;
     memset(m_OpaqueFa, 0, sizeof(m_OpaqueFa));
-    memset(Pad131, 0, sizeof(Pad131));
-    memset(Pad151, 0, sizeof(Pad151));
     memset(m_Opaque16a, 0, sizeof(m_Opaque16a));
     memset(m_Opaque171, 0, sizeof(m_Opaque171));
     for (int index = 0; index < 21; ++index)
         m_BehaviorDispatchTable[index] = nullptr;
     m_CombatAIFlags = 0;
-    memset(Pad1c9, 0, sizeof(Pad1c9));
 
     // The current-directive storage (two zero dwords and a -1), the attack-override timer pair.
     int const minusOne = -1;

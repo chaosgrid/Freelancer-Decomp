@@ -163,7 +163,6 @@ public:
     CAfterburnerIdea m_Afterburner;
     unsigned char m_FaceAxisSet;     // +0x1b4. SetDirection() set path: Update faces m_FaceAxisX/Y/Z instead of the
                                     // target; OnEngage clears
-    unsigned char Pad1b5[0x1b8 - 0x1b5];
     float m_FaceAxisX;                  // +0x1b8. Zeroed by ctor/OnEngage(). SetDirection()
                                       // writes -Offset.y (pre-clamp) on the set path.
     float m_FaceAxisY;                  // +0x1bc. Zeroed by ctor/OnEngage(). SetDirection()
@@ -175,7 +174,6 @@ public:
                                       // FUN_062e91d0.
     unsigned char m_LockedOn;         // +0x1c5. Zeroed by ctor/OnEngage(). Set when the target is within pi/16; then
                                      // engineKillFaceTime runs
-    unsigned char Pad1c6[0x1c8 - 0x1c6];
     // +0x1c8: seconds the current engine-kill state has been held (x87 accesses at
     // .text:062c8f26 / 062c8fd8 / 062c8fbe), compared against m_EngineKillParams'
     // engineKillSearchTime / engineKillFaceTime.
@@ -185,7 +183,6 @@ public:
     float m_Field1d0;                  // +0x1d0. Set to 0.9f by ctor. No other access found.
     unsigned char m_ThrottleRequested; // +0x1d4. Set by set_throttle() (slot 13); Update consumes it and finishes with
                                       // result 2
-    unsigned char Pad1d5[0x1d8 - 0x1d5];
     // +0x1d8: seconds spent turning toward the target while the bearing is still wide
     // (.text:062c8ea6 / 062c8e68), capped by m_EngineKillParams.engineKillAfterburnerTime.
     float m_AfterburnerElapsed;                   // +0x1d8. Zeroed by ctor/OnEngage().

@@ -71,17 +71,14 @@ CBreakAwayIdea::CBreakAwayIdea()
     , m_BreakStyle(BREAK_STYLE_OUTRUN)
     , m_BreakAwayRange(350.0f)
     , m_Flag3c(1)
-    , Pad3d{}
     , m_Throttle(1.0f)
     , m_Flag44(0)
-    , Pad45{}
     , m_AttemptReverseElapsed(0.0f)
     , m_AttemptReverseTime(4.0f)
     , m_ReverseHoldElapsed(0.0f)
     , m_ReverseDistance(100.0f)
     , m_ReverseHoldTime(6.0f)
     , m_Reversing(0)
-    , Pad5d{}
     , m_Frame60(0.0f, 0.0f, 0.0f,          // +0x60: not touched by retail's ctor (Update's
               0.0f, 0.0f, 0.0f,          // first reroll fills it before any read); zeroed
               0.0f, 0.0f, 0.0f)          // here as a port-only safety init.

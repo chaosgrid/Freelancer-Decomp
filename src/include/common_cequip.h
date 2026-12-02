@@ -1053,7 +1053,6 @@ public:
 
     CEShield* m_LinkedShield;            // +0x4c
     float m_Opaque50Value;               // +0x50: zeroed at construction, never read in retail
-    unsigned char Pad54[4];            // +0x54 .. +0x57: gap; the copy ctor skips it too
     double m_LastUpdateTime;             // +0x58: Timing::GetGlobalTime() snapshot; Update()
                                         // computes its OWN Dt from (Now - LastUpdateTime)
                                         // instead of trusting the Dt parameter it's passed.

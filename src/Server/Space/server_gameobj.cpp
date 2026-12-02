@@ -245,7 +245,6 @@ void CSrvGameObject::OnCollision(CollisionEvent const& hit)
     record.sourceSubObjID = hit.subObjID;
     record.targetID = hit.other->GetID();
     record.targetSubObjID = hit.otherSubObjID;
-    record.Pad0e = 0;
     record.damage = amount;
     m_OwnerSystem->CollisionDamage(record, hit.other);
 }

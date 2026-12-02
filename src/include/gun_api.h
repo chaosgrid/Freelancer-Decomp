@@ -60,7 +60,6 @@ namespace Gun2
         const void* const* vTable;     // +0x00 {Serialize, deleting destructor, Parse}
         unsigned char ready;          // +0x04 1 once filled by an Init function or by Parse
                                        // (0x1001c460); 1 for every message a reader receives
-        unsigned char Pad_0x05[3];
         unsigned long type;            // +0x08 type code (gun_protocol.h), e.g. 0x7204
         void* document;                // +0x0c parsed document of a received message; a message
                                        // that has one is also sent from it (0x1001c4fe)

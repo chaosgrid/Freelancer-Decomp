@@ -69,7 +69,6 @@ struct CollisionDamageInfo {
     unsigned int sourceSubObjID;      // +0x04  .text:06ceeac0  MOVZX of the event's word
     unsigned int targetID;            // +0x08  .text:06ceead0  partner get_id()
     unsigned short targetSubObjID;    // +0x0c  .text:06ceead8
-    unsigned short Pad0e;
     float damage;                     // +0x10  .text:06ceeae2
 };
 static_assert(sizeof(CollisionDamageInfo) == 0x14, "CollisionDamageInfo is the 0x14-byte collision record");
@@ -288,7 +287,6 @@ struct ObserverTrackedList {
     ~ObserverTrackedList();
 
     unsigned char alloc;              // +0x00  MSVC6 std::allocator, no value
-    unsigned char Pad0[3];
     SystemTrackedNode* head;          // +0x04  self-referencing sentinel
     unsigned int size;                // +0x08
 };
@@ -353,7 +351,6 @@ public:
     // notifiers (ship, solar, countermeasure, loot, guided, mine) return silently while it
     // is set. The name is the port's.
     unsigned char m_ShipGone;          // +0x28
-    unsigned char Pad3[3];
     unsigned int Field_0x2C;          // +0x2C  never written by the constructor
     // +0x30 .. +0x37 -- one double: the observer's own clock. FUN_06cf53e0 accumulates its
     // double argument into it and stamps it (narrowed to float) into every UPDATEOBJECT
@@ -707,7 +704,6 @@ public:
     // RemovePlayer decrements `*(this+0x10)` after unlinking a node.
     // Node layout: SystemPlayerNode above.
     unsigned char m_ListAlloc;
-    unsigned char Pad1[3];
     SystemPlayerNode* m_PlayerListHead;  // +0x0C  _Head (self-referencing sentinel)
     unsigned int m_PlayerListSize;       // +0x10  _Size -- NOT the system id
 
@@ -718,7 +714,6 @@ public:
     // system update (FUN_06d0be50, .text:06d0c1ae .. .text:06d0c3f3) its only
     // consumer, and EraseDocks (FUN_06d0f410) empties it.
     unsigned char m_DockQueueAlloc;      // +0x14
-    unsigned char Pad2[3];
     SystemDockNode* m_DockQueueHead;     // +0x18  _Head
     unsigned int m_DockQueueSize;        // +0x1C  _Size
 
@@ -738,7 +733,6 @@ public:
     // .text:06d07551). What the element is has not been traced; no port code
     // fills it.
     unsigned char m_VectorAlloc;         // +0x24
-    unsigned char Pad3[3];
     void* m_VectorBegin;                 // +0x28
     void* m_VectorEnd;                   // +0x2C
     void* m_VectorCapacity;              // +0x30
@@ -770,7 +764,6 @@ public:
     // +0xFC: loaded flag (AddPlayer tests it for zero at .text:06d07e49,
     // load() for one at .text:06d06ef2).
     unsigned char m_Loaded;
-    unsigned char Pad4[3];
 
     // count_players — retail RVA 0x2BCB0, ordinal 476
     // Iterates the player list at this+0x0C, counting entries where node[0x10] != ExcludeId.

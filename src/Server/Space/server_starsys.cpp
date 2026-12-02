@@ -150,10 +150,6 @@ CStarSystem::CStarSystem()
       m_VectorCapacity(nullptr),
       m_Loaded(0)
 {
-    Pad1[0] = Pad1[1] = Pad1[2] = 0;
-    Pad2[0] = Pad2[1] = Pad2[2] = 0;
-    Pad3[0] = Pad3[1] = Pad3[2] = 0;
-    Pad4[0] = Pad4[1] = Pad4[2] = 0;
 }
 
 // Slot 2 -- .text:06ce10f0 (ICF-shared with CPlayerGroup::GetID).
@@ -1069,7 +1065,7 @@ SrvAsteroid::CSrvMedAsteroid* CStarSystem::CreateMedAsteroid(unsigned int const&
 CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 {
     CSolar::CreateParms parms;
-    parms.Pad58 = 0;
+    parms.markedByPlayerID = 0;
     parms.dockingBaseID = 0;
     parms.vibeID = 0;
     parms.spaceCostume.m_PartIDs[0] = 0;                             // FUN_06d0a060
@@ -1134,7 +1130,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
 
     // FUN_06d0a770's values: VibeId -1, the accessory ids (+0x74..+0x93) not written.
     CSolar::CreateParms parms;
-    parms.Pad58 = 0;
+    parms.markedByPlayerID = 0;
     parms.dockingBaseID = 0;
     parms.vibeID = 0xffffffff;
     parms.spaceCostume.m_PartIDs[0] = 0;
@@ -1276,7 +1272,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         // FUN_06d0a770's values (see CreateSolar), then the CShip tail. The CEqObj tail
         // +0xb8 .. +0xe4 is stack garbage in retail; CShip::init does not read it.
         CShip::CreateParms parms;
-        parms.Pad58 = 0;
+        parms.markedByPlayerID = 0;
         parms.dockingBaseID = 0;
         parms.vibeID = 0xffffffff;
         parms.spaceCostume.m_PartIDs[0] = 0;
@@ -2144,8 +2140,6 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
         cmd.type = 2;
         cmd.protect = true;
         cmd.fromPlayers = true;
-        cmd.Pad06[0] = 0;
-        cmd.Pad06[1] = 0;
         cmd.maxHPLoss = 0.0f;
         shipObj->SetInvincible(cmd);
         return;
@@ -3611,10 +3605,6 @@ CStarSystem::CStarSystem(CStarSystem const& other)
       m_Deferred(other.m_Deferred),
       m_Loaded(other.m_Loaded)
 {
-    Pad1[0] = Pad1[1] = Pad1[2] = 0;
-    Pad2[0] = Pad2[1] = Pad2[2] = 0;
-    Pad3[0] = Pad3[1] = Pad3[2] = 0;
-    Pad4[0] = Pad4[1] = Pad4[2] = 0;
 
     // FUN_06d109c0: push_back of a copy of every player view.
     {

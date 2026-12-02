@@ -74,9 +74,6 @@ static_assert(sizeof(IDirectiveInfo) == 0x0c, "IDirectiveInfo size");
 struct EquipStatus
 {
     unsigned char flags;        // +0x00  bit0/bit1/bit2, see above
-    unsigned char Pad01;
-    unsigned char Pad02;
-    unsigned char Pad03;
     unsigned equipFlags;        // +0x04  0x2 / 0x4 / 0x8 from CELauncher::GetStatus
 
     // FUN_062e8270, retail's out-of-line default constructor: clears the low 3 bits of flags
@@ -125,7 +122,6 @@ struct EquipmentVal
 {
     float value;
     unsigned short equipID;
-    unsigned short pad;
 };
 
 // The docking terminal types (the enum name is retail's, from get_dock_hardpoints' mangling;

@@ -109,7 +109,6 @@ public:
                                    // uninitialized; the port zeroes it.
     unsigned char m_Attached;         // +0x10. Ctor-zeroed; SetContext() sets 1
                                      // on success.
-    unsigned char Pad11[3];          // +0x11, alignment only.
 };
 static_assert(offsetof(CBaseIdea, m_Object) == 0x04, "CBaseIdea::Object offset");
 static_assert(offsetof(CBaseIdea, m_Handle) == 0x08, "CBaseIdea::Handle offset");
@@ -379,7 +378,6 @@ public:
     // when the bearing is not below m_MaxThrustBearing, Update() calls
     // ThrustManager::SetEngineActive(m_KillEngineOffBearing == 0).
     unsigned char m_KillEngineOffBearing;
-    unsigned char Pad5a[0x5c - 0x5a];                       // +0x5a, alignment only.
     float m_MaxSpeed5c;                                         // +0x5c. Ctor-zeroed;
                                                                // SetContext() fills it from
                                                                // Object->get_speed(1.0f, 1).
@@ -493,7 +491,6 @@ public:
                                      // Timers[4] is active)
     unsigned char m_AllowCatchUp;  // +0x3c  ctor 1: catch up (throttle 1.2, cruise) beyond m_CatchUpRange58
     unsigned char m_CatchingUp;    // +0x3d  catching up this tick (Update writes it); SyncCruise keeps cruise while set
-    unsigned char Pad3e[2];
     float m_ClosingFloor40;         // +0x40  ctor -200.0f
     float m_ClosingBias44;          // +0x44  ctor -0.5f
     float m_Field48;                // +0x48  ctor 0.05f (0x3d4ccccd); no reader in this class's code
@@ -658,7 +655,6 @@ public:
                                                                            // 0 otherwise. NOT
                                                                            // ctor-initialized in
                                                                            // retail.
-    unsigned char m_PadAe[0xb0 - 0xae];                                       // +0xae, alignment.
     Vector m_UpB0;                                                              // +0xb0, ends +0xbc.
                                                                                // SetUpVector(), only
                                                                                // written when
@@ -779,7 +775,6 @@ public:
     ICRSplineSegment* m_Spline;    // +0x14c. Not ctor-initialized in retail;
                                   // SetContext() nulls it.
     unsigned char m_WideMode;        // +0x150. Ctor-zeroed byte.
-    unsigned char Pad151[0x154 - 0x151];
     float m_BankBlendCap;             // +0x154. Ctor default 1.0f.
     int m_StopStyle;                   // +0x158. Ctor-zeroed. Integer (callers push
                                       // 0 / 2).
@@ -876,7 +871,6 @@ struct DirectionPicker
     BaseWatcher m_Watcher;        // rel +0x14, ends rel +0x1c.
     unsigned char m_AlongWatchedHeading; // rel +0x1c. Set: aim along the watched object's forward (Dodge: also its
                                         // speed); clear: opposite
-    unsigned char Pad1d[3];     // rel +0x1d, alignment only.
 };
 static_assert(offsetof(DirectionPicker, m_WeightLeft) == 0x04, "FDirectionPicker::WeightLeft offset");
 static_assert(offsetof(DirectionPicker, m_WeightDown) == 0x10, "FDirectionPicker::WeightDown offset");
@@ -963,7 +957,6 @@ public:
     Vector m_PreferredForward;                           // +0x58, untouched by the ctor. Written
                                                         // only by SetPreferredForward (FUN_062d88c0).
     unsigned char m_HasPreferredForward;                  // +0x64. Ctor-zeroed byte.
-    unsigned char Pad65[0x68 - 0x65];                      // +0x65, alignment only.
     Matrix m_WorkingFrame;                                     // +0x68..+0x8b. Ctor-zeroed
                                                               // by `MOV ECX,9; REP STOSD`;
                                                               // Update's steering frame
@@ -1006,7 +999,6 @@ public:
     unsigned char m_FlagD9;
     // +0xda. Ctor 0. Set while Timers[4] (AfterburnerDamage) forces the afterburner on; switches it off after
     unsigned char m_DamageAfterburner;
-    unsigned char m_PadDB;                                                             // +0xdb, alignment.
     float m_ChaseSpeedScale;                                                            // +0xdc. Ctor
                                                                                        // default 1.0f.
 };
@@ -1094,13 +1086,11 @@ public:
                                         // Update() hands IsWithinInterceptRangeOfIface
                                         // (062d90d4 / 062d91dc). Evade and Buzz never set it.
     unsigned char m_Flag3c;                // +0x3c. Ctor 1; no reader
-    unsigned char Pad3d[3];               // +0x3d, alignment only.
     float m_Throttle;                     // +0x40. Ctor default 1.0f. Update()
                                         // passes it to ThrustManager::SetThrottle (062d8e31,
                                         // 062d9182). Its one writer is EvadeBehavior::Slot3 with
                                         // the owner's IObjInspect::get_throttle (062c8303).
     unsigned char m_Flag44;                    // +0x44. Ctor-zeroed; no other access
-    unsigned char Pad45[3];                   // +0x45, alignment only.
     float m_AttemptReverseElapsed;        // +0x48. Ctor-zeroed. m_BreakStyle 2: DeltaTime sum (062d8dbb) compared
                                         // against m_AttemptReverseTime (062d8d8e).
     float m_AttemptReverseTime;           // +0x4c. Ctor default 4.0f.
@@ -1115,7 +1105,6 @@ public:
                                                          // cap on m_ReverseHoldElapsed.
     unsigned char m_Reversing;                             // +0x5c. Latched once the reverse (throttle -1) has begun;
                                                           // skips the start tests; cleared when past the beam
-    unsigned char Pad5d[0x60 - 0x5d];                       // +0x5d, alignment only.
     Matrix m_Frame60;                                           // +0x60, ends +0x84. Not
                                                                // ctor-initialized. Update's
                                                                // reroll copies

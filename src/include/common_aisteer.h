@@ -93,7 +93,6 @@ struct ObstacleAvoidance
 
     int m_CursorIndex;                         // +0x2D0  round-robin slot cursor for replacement
     unsigned char m_Active;                     // +0x2D4  true while actively steering around a contact
-    unsigned char m_PadD5[3];
 
     // Point and Normal of the PhySys::RayHit that triggered avoidance (hit+0x04 and
     // hit+0x10; the hit's Object is not kept).
@@ -103,7 +102,6 @@ struct ObstacleAvoidance
     Vector m_AvoidDirection;                          // +0x2F4
     Vector m_AvoidPoint;                                // +0x300
     unsigned char m_HasContact;                          // +0x30C
-    unsigned char m_PadE[3];
     float m_ContactTimer;                                  // +0x310
     float m_ContactCloseRate;                                // +0x314
 

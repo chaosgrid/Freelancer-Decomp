@@ -239,7 +239,7 @@ namespace Archetype
     {
     }
 
-    // Retail 0xc6c0. Pad06 is not written by retail.
+    // Retail 0xc6c0.
     ShieldLink::ShieldLink()
     {
         shieldArch.Clear();
@@ -695,7 +695,6 @@ namespace Archetype
             ShieldLink link;
             link.shieldArch.Clear();
             link.equipID = 0;
-            link.Pad06 = 0;
             link.hardpoint.Clear();
             char const* archName = reader.GetValueString(0);
             link.shieldArch.m_ID = CreateID(archName);

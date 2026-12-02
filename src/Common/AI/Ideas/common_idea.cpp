@@ -38,7 +38,6 @@ CBaseIdea::CBaseIdea()
     , m_Handle(nullptr)
     , m_Context(nullptr)
     , m_Attached(0)
-    , Pad11{}
 {
 }
 
@@ -167,7 +166,6 @@ DirectionPicker::DirectionPicker()
     , m_WeightDown(1.0f)
     , m_Watcher()
     , m_AlongWatchedHeading(0)       // each derived ctor overwrites this with its own constant
-    , Pad1d{}
 {
 }
 

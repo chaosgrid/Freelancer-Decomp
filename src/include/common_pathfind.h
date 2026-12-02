@@ -189,7 +189,6 @@ public:
         Vector m_Heading;                        // +0x08  (+0x174)
         bool m_InReaction;                      // +0x14  (+0x180)
         bool m_CloseEncounter;                  // +0x15  (+0x181)
-        unsigned char Pad16[2];
         ObstacleAvoidance::Slot m_ActiveSlot;    // +0x18  (+0x184) never written by the ctor
     };
 
@@ -198,7 +197,6 @@ public:
     int m_ZoneStatusFlags;                       // +0x000
     int m_ZoneProperties;                        // +0x004 Update's GetSphereProperties result; ctor: 0 (.text:062db644)
     bool m_UserZoneActive;                      // +0x008 submit_user_zone sets, clear_user_zone clears
-    unsigned char Pad009[3];
     UserZone m_Zone;                             // +0x00C
     // +0x064: an object id the avoidance ignores (SelectAvoidancePoint skips an avoidance
     // contact with this id; RefreshAvoidance passes it to SelectObstacleDirection). Written by
@@ -213,7 +211,6 @@ public:
     float m_BlendTimer;                          // +0x1A0 ctor: 0
     Vector m_BlendStart;                         // +0x1A4 ctor: (0, 1, 0) (.text:062db711-062db71d)
     bool m_BlendEnabled;                        // +0x1B0 ctor: 0
-    unsigned char Pad1B1[3];
     Vector m_TargetPosition;                     // +0x1B4 never written by the ctor
     IBehaviorManager* m_Owner;                   // +0x1C0
     unsigned int m_OwnerType;                    // +0x1C4 Owner object's IObjInspect::get_type (.text:062db57a)
@@ -245,7 +242,6 @@ public:
     Vector m_AvoidNudgeDirection;                // +0x220 ctor: 0 (stored z, y, x)
     Vector m_AvoidTargetPoint;                   // +0x22C ctor: 0 (stored z, y, x)
     unsigned char m_AvoidPointContact;           // +0x238 ctor: 0; RefreshAvoidance copies Avoidance.m_HasContact's raw byte
-    unsigned char Pad239[3];
     float m_AvoidPointScale;                     // +0x23C ctor: 1.0f
     // +0x240: where the record came from: SelectAvoidancePoint's kind (1 avoidance point,
     // 2 user-zone exit, 3 obstacle reaction) or 4 for a nudge. ctor: 0.
@@ -256,21 +252,17 @@ public:
     // 062dda17, 062de058). Clear, it stops the avoidance point, the obstacle nudge, the
     // heading blend and the ObstacleAvoidance tick. ctor: 1.
     unsigned char m_ObstacleAvoidanceEnabled;   // +0x245
-    unsigned char Pad246[2];
     int m_NudgeObstacleTypeMask;                 // +0x248 SystemManagerTimerTable::FindClosestObstacleToAvoid's type mask; ctor: -1
     // SetAvoidanceAllowed's two latches (raw bytes, ctor: 1): mask bit 0 gates
     // SelectObstacleDirection, bit 1 SelectAvoidancePoint and Update's heading blend / avoidance tick.
     unsigned char m_ObstacleNudgeAllowed;       // +0x24C
-    unsigned char Pad24D[3];
     int m_Field250;                             // +0x250 ctor: 0x7f0000 (OBJ_SHIP_MASK); no reader
     unsigned char m_AvoidPointAllowed;          // +0x254
     bool m_NudgeObstacleFound;                  // +0x255 SelectObstacleDirection found one; ctor: 0
-    unsigned char Pad256[2];
     int m_NudgeObstacleID;                       // +0x258 its id; ctor: 0
     int m_LastAvoidPointKind;                    // +0x25C SelectAvoidancePoint's last *OutKind; ctor: 0
     unsigned int m_CachedObstacleID;             // +0x260 ctor: 0
     bool m_HasCachedObstacle;                   // +0x264 ctor: 0
-    unsigned char Pad265[3];
     ObstacleAvoidance m_Avoidance;               // +0x268 (0x318 bytes -- ends exactly at 0x580)
 
     void SetObjectDB(IObjDB* objectDB);

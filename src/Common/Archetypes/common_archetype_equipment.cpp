@@ -591,9 +591,6 @@ namespace Archetype
         , m_Indestructible(false)
         , m_ReverseFraction(0.0f)
     {
-        Pad85[0] = 0;
-        Pad85[1] = 0;
-        Pad85[2] = 0;
     }
 
     // Common.dll.c 0x950b0.
@@ -1053,8 +1050,6 @@ namespace Archetype
         , m_AlwaysOn(true)
         , m_DockingLight(false)
     {
-        Pad72[0] = 0;
-        Pad72[1] = 0;
     }
 
     // Common.dll.c 0x94aa0.

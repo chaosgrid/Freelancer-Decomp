@@ -873,13 +873,10 @@ void CStarSystem::ProcessCollisions()
         if (objB == nullptr)
             continue;
 
-        // The two pad words are never written by retail (stack contents); the port stores 0.
         CollisionEvent hitA;
         hitA.subObjID = subA;
-        hitA.Pad02 = 0;
         hitA.other = objB;
         hitA.otherSubObjID = subB;
-        hitA.Pad0a = 0;
         hitA.point = event->point;
         hitA.surfaceNormal = event->surfaceNormal;
         hitA.relativeVelocity = event->relativeVelocity;
@@ -888,10 +885,8 @@ void CStarSystem::ProcessCollisions()
         // Side B: the partners swapped, the point shared, both vectors negated.
         CollisionEvent hitB;
         hitB.subObjID = subB;
-        hitB.Pad02 = 0;
         hitB.other = objA;
         hitB.otherSubObjID = subA;
-        hitB.Pad0a = 0;
         hitB.point = event->point;
         hitB.surfaceNormal.x = -event->surfaceNormal.x;
         hitB.surfaceNormal.y = -event->surfaceNormal.y;

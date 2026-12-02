@@ -1055,7 +1055,8 @@ public:
     // CEqObj::CreateParms extends CSimple::CreateParms (init 0x492e0).
     struct CreateParms : CSimple::CreateParms
     {
-        unsigned Pad58;           // +0x58
+        unsigned markedByPlayerID; // +0x58  the client's CREATESHIP: its own connection id when the
+                                   //        record is marked by it, else 0; nothing reads it
         unsigned dockingBaseID;   // +0x5c → CEqObj::DockingBaseId (+0x160); a solar's "base"
         unsigned vibeID;          // +0x60 → this+0x104 (stored as int)
         Costume spaceCostume;     // +0x64 → this+0x108 (13 dwords)

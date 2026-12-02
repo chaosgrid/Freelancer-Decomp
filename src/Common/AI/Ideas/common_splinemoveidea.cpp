@@ -38,7 +38,6 @@ CSplineMoveIdea::CSplineMoveIdea()
     , m_Face()
     , m_Spline(nullptr)
     , m_WideMode(0)
-    , Pad151{}
     , m_BankBlendCap(1.0f)
     , m_StopStyle(MOVE_STOP_THROTTLE_CUT)
     , m_MaxSpeed15c(0.0f)

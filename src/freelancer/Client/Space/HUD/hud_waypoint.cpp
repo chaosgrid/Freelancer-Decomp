@@ -548,7 +548,7 @@ void CEqObj::CreateParms::SetDefaults()
     velocity.y = 0.0f;
     velocity.z = 0.0f;
     angularVelocity = {0.0f, 0.0f, 0.0f};
-    Pad58 = 0;                                                      // +0x58
+    markedByPlayerID = 0;                                           // +0x58
     Win3DIdentityRotation3X3(&orient); // FUN_004215b0 on +0x1c
     dockingBaseID = 0;                                              // +0x5c
     vibeID = 0xffffffff;                                            // +0x60

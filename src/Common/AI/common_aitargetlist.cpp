@@ -421,9 +421,6 @@ AITargetVector* SystemManagerTimerTable::BuildAITargetList()
     // which that mask clears, so a full zero-init is equivalent.
     EquipStatus status;
     status.flags = 0;
-    status.Pad01 = 0;
-    status.Pad02 = 0;
-    status.Pad03 = 0;
     status.equipFlags = 0;
     ownerObj->GetEquipmentStatus(status, m_ScannerEquipID);
     if ((status.flags & EQUIP_STATUS_FLAG_DESTROYED) != 0)

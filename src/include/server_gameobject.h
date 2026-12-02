@@ -97,7 +97,6 @@ struct Invincibility
     unsigned int type;          // +0x00  list key
     unsigned char protect;     // +0x04  blocks non-player damage   -> GameObject+0x38
     unsigned char fromPlayers; // +0x05  blocks player damage too    -> GameObject+0x39
-    unsigned char Pad06[2];
     float maxHPLoss;            // +0x08  fraction of max hp that may still be lost -> +0x3c
 };
 static_assert(sizeof(Invincibility) == 0x0c, "FInvincibility is the 0x0c list value");
@@ -111,11 +110,9 @@ struct SubObjDamage
 {
     unsigned int inflictorID;   // +0x00
     unsigned short subObjID;    // +0x04
-    unsigned short Pad06;
     float damage;               // +0x08
     unsigned char Field_0x0c;   // +0x0c  low byte of FUN_06d0d730's record POINTER (06d0d7bc MOV AL,[ESP+0x44]); no
                                 // reader
-    unsigned char Pad0d[3];
 };
 
 // +0x180 MunitionHit's record. .text:06ceeb44 reads the sub-object at +8 and
@@ -125,7 +122,6 @@ struct MunitionImpact
     unsigned int shooterID;                  // +0x00
     Archetype::CMunitionArchetype const* munition;     // +0x04
     unsigned short subObjID;                 // +0x08
-    unsigned short Pad0a;
     Vector hitPos;                           // +0x0c
 };
 
@@ -156,10 +152,8 @@ struct ExplosionDamageEvent
 struct CollisionEvent
 {
     unsigned short subObjID;                 // +0x00
-    unsigned short Pad02;
     CSrvGameObject* other;                       // +0x04
     unsigned short otherSubObjID;            // +0x08
-    unsigned short Pad0a;
     Vector point;                            // +0x0c  same for both sides
     Vector surfaceNormal;                    // +0x18  negated for side B
     Vector relativeVelocity;                 // +0x24  negated for side B
@@ -187,7 +181,6 @@ struct FLootRecord
     Vector angularVelocity;                          // +0x5c
     unsigned char canAITractor;                        // +0x68  BuildLoot stores 1 (.text:06cebecf)
     unsigned char mission;                          // +0x69  EquipDesc+0x18 / CEquip vt+0x14
-    unsigned char Pad6a[2];
 };
 static_assert(sizeof(FLootRecord) == 0x6c, "FLootRecord is the 0x6c-byte loot element");
 
@@ -1021,14 +1014,12 @@ struct ServerLaunchRecord
     unsigned int ownerPlayer;                // +0x00  owner's CSimple+0xb4
     unsigned int ownerID;                    // +0x04  owner's get_id()
     unsigned short equipID;                  // +0x08
-    unsigned short Pad0a;
     Archetype::CEquipmentArchetype const* arch;        // +0x0c  Mine / CounterMeasure / Munition
     Vector position;                         // +0x10  ProjLaunchInfo+0x00
     Matrix orientation;                      // +0x1c  ProjLaunchInfo+0x0c
     Vector velocity;                         // +0x40  ProjLaunchInfo+0x30
     unsigned int targetID;                   // +0x4c  guided only: lockTarget's CSimple+0xb0, or 0
     unsigned short targetSubID;              // +0x50  guided only: ProjLaunchInfo+0x40
-    unsigned short Pad52;
 };
 
 // SrvGun::LaunchBullets' record (.text:06cee23f .. 06cee2b2), for FUN_06d099e0.
@@ -1037,7 +1028,6 @@ struct ServerBulletRecord
     unsigned int ownerID;                    // +0x00
     Archetype::CMunitionArchetype const* arch;         // +0x04
     unsigned short equipID;                  // +0x08
-    unsigned short Pad0a;
     Vector position;                         // +0x0c
     Matrix orientation;                      // +0x18
     Vector velocity;                         // +0x3c

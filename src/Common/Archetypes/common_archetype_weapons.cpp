@@ -153,9 +153,6 @@ namespace Archetype
         , m_CachedMunitionRange(0.0f)
     {
         memset(m_PadBc, 0, sizeof(m_PadBc));
-        m_PadCD[0] = 0;
-        m_PadCD[1] = 0;
-        m_PadCD[2] = 0;
     }
 
     CGunArchetype::CGunArchetype(CGunArchetype const& other)
@@ -178,9 +175,6 @@ namespace Archetype
         m_PadBc[0] = other.m_PadBc[0];
         CopyConstructHPTypes(m_HPGunTypesBegin, m_HPGunTypesEnd, m_HPGunTypesCap,
                              other.m_HPGunTypesBegin, other.m_HPGunTypesEnd);
-        m_PadCD[0] = 0;
-        m_PadCD[1] = 0;
-        m_PadCD[2] = 0;
     }
 
     CGunArchetype& CGunArchetype::operator=(CGunArchetype const& other)
@@ -448,8 +442,6 @@ namespace Archetype
         , m_ForceGunOri(false)
         , m_LootAppearance(nullptr)
     {
-        Pad7a[0] = 0;
-        Pad7a[1] = 0;
     }
 
     bool CProjectileArchetype::Read(INIReader& reader)
@@ -531,9 +523,6 @@ namespace Archetype
     {
         m_WeaponType.Clear();
         m_Motor.Clear();
-        m_PadAd[0] = 0;
-        m_PadAd[1] = 0;
-        m_PadAd[2] = 0;
         m_ObjectType = OBJ_BULLET;
     }
 

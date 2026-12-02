@@ -38,8 +38,6 @@ CPotionHelper::CPotionHelper()
     , m_UseAtRatio(0.35f)
     , m_Timer(0.0f)               // +0x20
 {
-    Pad0E[0] = 0;
-    Pad0E[1] = 0;
 }
 
 // LAB_062e6400

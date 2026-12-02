@@ -29,7 +29,6 @@ CFormationBehavior::CFormationBehavior(int inTypeID)
     , m_StandoffDistance2a0(200.0f)
     , m_CruiseStandoffDistance2a4(500.0f)
     , m_DirectionSet2a8(0)
-    , Pad2a9{}
     , m_FaceAxis2ac{ 0.0f, 0.0f, 0.0f }
 {
     m_LeftTradeLane = 0;                           // again, after the base ctor FUN_062cb2b0

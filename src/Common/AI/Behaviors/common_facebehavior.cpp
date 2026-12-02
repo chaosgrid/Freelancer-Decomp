@@ -35,18 +35,15 @@ CFaceBehavior::CFaceBehavior(int inTypeID)
     , m_Face()
     , m_Afterburner()
     , m_FaceAxisSet(0)
-    , Pad1b5{}
     , m_FaceAxisX(0.0f)
     , m_FaceAxisY(0.0f)
     , m_FaceAxisZ(0.0f)
     , m_KillEngine(1)
     , m_LockedOn(0)
-    , Pad1c6{}
     , m_EngineKillStateElapsed(0.0f)
     , m_Field1cc(0.0f)
     , m_Field1d0(0.9f)
     , m_ThrottleRequested(0)
-    , Pad1d5{}
     , m_AfterburnerElapsed(0.0f)
 {
     // Retail's `CMP [this+0x30],0` right after the vptr store is dead (m_Watcher30 was just

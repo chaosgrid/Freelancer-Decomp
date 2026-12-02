@@ -188,7 +188,6 @@ namespace PhySys
         unsigned char enableCollisions; // +0x1d  BuildIVP_Real reads this
         char name[8];                // +0x1e  itoa(object id)
         unsigned char hasInertia;   // +0x26  Root+0x38
-        unsigned char Pad27;
         Vector inertia;              // +0x28  Root+0x2c..+0x34
     };
 
@@ -217,7 +216,6 @@ namespace PhySys
         char name[8];                // +0x10  NUL-terminated; both builders store only [0] = 0
         float mass;                  // +0x18
         unsigned char hasInertia;   // +0x1c
-        unsigned char Pad1d[3];
         Vector inertia;              // +0x20
     };
     static_assert(sizeof(DetachParms) == 0x2c, "PhySys::DetachParms 0x2c");
@@ -461,7 +459,6 @@ namespace PhySys
         // while m_IntruderCount != 0 and stores dword 0 when the phantom is torn down.
         float m_IntruderTime;           // +0x0c
         unsigned char m_CollisionType;  // +0x10  from Archetype::Root+0x39
-        unsigned char Pad11[3];
     };
 #pragma warning(pop)
 

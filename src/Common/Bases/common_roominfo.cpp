@@ -102,8 +102,6 @@ SetpointProperties& SetpointProperties::operator=(SetpointProperties const& othe
 {
     m_Valid = other.m_Valid;
     m_ZoneScript = other.m_ZoneScript;
-    Pad02 = other.Pad02;
-    Pad03 = other.Pad03;
     m_CharType = other.m_CharType;
     m_Segment = other.m_Segment;
     m_Zone = other.m_Zone;
@@ -564,7 +562,6 @@ void RoomPropInfo::Destroy()
 
 ExhaustNozzleInfo::ExhaustNozzleInfo()
     : m_SubObjID(SUBOBJ_ID_NONE)
-    , Pad02(0)
     , m_Index(0)
     , m_ParentInstance(0)
 {
@@ -574,7 +571,6 @@ ExhaustNozzleInfo::ExhaustNozzleInfo()
 ExhaustNozzleInfo& ExhaustNozzleInfo::operator=(ExhaustNozzleInfo const& other)
 {
     m_SubObjID = other.m_SubObjID;
-    Pad02 = other.Pad02;
     m_Index = other.m_Index;
     m_ParentInstance = other.m_ParentInstance;
     m_Offset = other.m_Offset;

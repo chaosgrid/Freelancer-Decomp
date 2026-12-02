@@ -26,7 +26,7 @@ PhySys::CPhyCollisionStateManager::CPhyCollisionStateManager(CObject* object)
     , m_IntruderTime(0.0f)
     , m_CollisionType(0)
 {
-    // FUN_062814b0. Pad11 is not written, as in retail. The archetype is read through an
+    // FUN_062814b0. The archetype is read through an
     // ICF-folded getter (CAsteroid::asteroidarch); Object is not tested.
     Archetype::CRootArchetype const* const arch = object->m_Archetype;
     if (arch != nullptr)

@@ -511,11 +511,9 @@ public:
     unsigned char m_GotoDelegateActive; // +0x284: m_GotoDelegate is running
     unsigned char m_LeaderLeftSystem; // +0x285: the leader left through a gate (record +0xb0 consumed); OnUpdate then
                                      // returns busy
-    unsigned char Pad286[2];
     int m_Field288;                   // +0x288: OnEngage zeroes it; no reader found in this class
     unsigned char m_KeepThrottleOnCommit; // +0x28c: restored into m_MatchThrottle's m_KeepThrottleOnCommit after
                                          // FollowBehavior's forced Commit
-    unsigned char Pad28d[3];
     // +0x290: FormationBehavior: the owner's get_formation_offset (OnEngage, UpdateFollowerSteering);
     // FollowBehavior: the follow offset its slot 10 copies from the directive op.
     Vector m_Offset290;               // +0x290
@@ -584,7 +582,6 @@ public:
     // +0x2a8: SetDirection writes 1 (non-zero direction) or 0; OnEngage clears it; UpdateFollowerSteering
     // steers along m_FaceAxis2ac while it is set. Ctor 0.
     unsigned char m_DirectionSet2a8;  // +0x2a8
-    unsigned char Pad2a9[3];
     // +0x2ac: SetDirection's (-y*k, -x*k, -z), the first two clamped to [-1, 1]; UpdateFollowerSteering hands
     // it to FaceIdea::SetAxis. Not ctor-initialised in retail.
     Vector m_FaceAxis2ac;              // +0x2ac

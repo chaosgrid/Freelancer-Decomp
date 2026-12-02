@@ -559,7 +559,7 @@ namespace
         parms.dockingBaseID = info->m_DockingBaseID;
         if (info->m_MarkedBy != 0)
         {
-            parms.Pad58 = GetPlayerConnectionID();
+            parms.markedByPlayerID = GetPlayerConnectionID();
         }
         parms.usingTradelane = info->m_UsingTradelane;
 

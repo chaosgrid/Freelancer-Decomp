@@ -62,11 +62,9 @@ struct CharacterBehaviorDescription
     unsigned char applySpatial;  // +0x04 → this[8]
     unsigned char autoplay;      // +0x05 → this[9]
     unsigned char genericScript; // +0x06 → this[10]
-    unsigned char Pad07;
     unsigned relocateLocationID;  // +0x08 → this+0x0C
     unsigned startRoomLocationID; // +0x0C → this+0x10
     unsigned char bindSingleCharacter; // +0x10 → this[0x14]
-    unsigned char Pad11[3];
     unsigned idArray[32];         // +0x14 .. +0x93
     char const* stringArray[32];  // +0x94 .. +0x113
     int idArrayCount;             // +0x114
@@ -119,11 +117,9 @@ public:
     unsigned char m_ApplySpatial;  // +0x08  default 1
     unsigned char m_Autoplay;      // +0x09
     unsigned char m_GenericScript; // +0x0A  default 1
-    unsigned char Pad0b;
     unsigned m_RelocateLocationID;  // +0x0C
     unsigned m_StartRoomLocationID; // +0x10
     unsigned char m_BindSingleCharacter; // +0x14  default 1
-    unsigned char Pad15[3];
     // Two parallel arrays of 0x20 entries each:
     //   ids at +0x18..+0x94 (32 * 4 = 0x80)
     //   strings at +0x98..+0x114 (32 * 4 = 0x80)
