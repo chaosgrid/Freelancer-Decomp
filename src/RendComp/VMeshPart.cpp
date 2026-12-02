@@ -187,7 +187,7 @@ int CFVMeshPart::HookUp()
             }
             m_Data = found;
             if (found != nullptr)
-                VMeshDataAddRef(found);
+                found->AddRef();
         }
         if (m_Data == nullptr)
             return -1;

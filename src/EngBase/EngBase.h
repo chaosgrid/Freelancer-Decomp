@@ -414,7 +414,7 @@ struct AggDescC
 // Engine component lists, archetype map and root-instance cache.
 struct CEngineObject : IEngine
 {
-    IDAComponent* SearchPath;                       // retail +0x04
+    IDAComponent* m_SearchPath;                       // retail +0x04
     unsigned long m_InstanceLookupCount;              // retail +0x08
     unsigned long m_InstanceCacheHits;                // retail +0x0C
     EngineInstanceMap m_Instances;                   // retail +0x10

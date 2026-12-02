@@ -28,8 +28,6 @@ static void RebaseFaceIndices(FaceGroup* group);
 static void HoldFileSystem(IFileSystem** slot, IFileSystem* fs);
 static void ReleaseFaceGroupMaterialSlot(IMaterial** materialSlot);
 static void DropFileSystem(IFileSystem** slot);
-static void BoneListPush(BoneVertexList* list, unsigned short vertexIndex);
-static void DestroyVertexRemapList(VertexRemapList* list);
 
 // The 0x14-byte mapped node, two of which FUN_065f7760 keeps on its stack (Material_name,
 // Tristrip_indices): an open handle, its size, a file mapping and a view of it, and the
@@ -585,7 +583,7 @@ bool CMeshArchetype::LoadUVDeformTables(IFileSystem* fs)
 }
 
 // FUN_065f89e0 tail: a counted array of Holder+8 (the bound bone count) vertex lists.
-static void BuildBoneVertexLists(CMeshArchetype* arch, FLODHolder* holder, IFileSystem* fs)
+void CMeshArchetype::BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs)
 {
     const int boneCount = holder->m_BindCursor;
     const unsigned char allocatorByte = (unsigned char)((uintptr_t)fs);
@@ -601,16 +599,16 @@ static void BuildBoneVertexLists(CMeshArchetype* arch, FLODHolder* holder, IFile
         lists[listIndex].m_CapacityEnd = nullptr;
         listIndex += 1;
     }
-    arch->m_BoneVerts = lists;
+    m_BoneVerts = lists;
 
     unsigned int vertex = 0;
-    while (vertex < (unsigned int)arch->m_VertexCount)
+    while (vertex < (unsigned int)m_VertexCount)
     {
-        const SkinVertex* skin = &arch->m_SkinTable[vertex];
+        const SkinVertex* skin = &m_SkinTable[vertex];
         int index = 0;
         while (index < skin->boneCount)
         {
-            BoneListPush(&lists[skin->pairs[index].boneID], (unsigned short)vertex);
+            lists[skin->pairs[index].boneID].PushBack((unsigned short)vertex);
             index += 1;
         }
         vertex += 1;
@@ -630,7 +628,7 @@ bool CMeshArchetype::LoadTables(FLODHolder* holder, IFileSystem* fs)
         return false;
     BindUVBoneIDsToFaceGroups(this);
     BuildVertexRemap(this);
-    BuildBoneVertexLists(this, holder, fs);
+    BuildBoneVertexLists(holder, fs);
 
     m_FaceFlagCount = m_VertexCount;
     m_FaceFlags = new unsigned char[(size_t)m_FaceFlagCount];
@@ -711,7 +709,7 @@ CMeshArchetype::~CMeshArchetype()
     VertexRemapList* remapEnd = m_RemapFinish;
     while (remapCursor != remapEnd)
     {
-        DestroyVertexRemapList(remapCursor);
+        remapCursor->Destroy();
         remapCursor += 1;
     }
     delete[] (unsigned char*)m_RemapStart;
@@ -953,43 +951,41 @@ void BoneVertexList::Destroy()
     m_CapacityEnd = nullptr;
 }
 
-// FUN_065f96b0 call-site in FUN_065f89e0: insert 1 ushort at vector finish (push_back).
-static void BoneListPush(BoneVertexList* list, unsigned short vertexIndex)
+// FUN_065f96b0 as FUN_065f89e0 calls it: one ushort inserted at the vector's finish.
+void BoneVertexList::PushBack(unsigned short vertexIndex)
 {
-    if (list == nullptr)
-        return;
     int used = 0;
     int cap = 0;
-    if (list->m_Start != nullptr && list->m_Finish != nullptr)
-        used = (int)(list->m_Finish - list->m_Start);
-    if (list->m_Start != nullptr && list->m_CapacityEnd != nullptr)
-        cap = (int)(list->m_CapacityEnd - list->m_Start);
+    if (m_Start != nullptr && m_Finish != nullptr)
+        used = (int)(m_Finish - m_Start);
+    if (m_Start != nullptr && m_CapacityEnd != nullptr)
+        cap = (int)(m_CapacityEnd - m_Start);
     if (used >= cap)
     {
         int newCap = (cap <= 0) ? 4 : cap * 2;
         unsigned short* newBuf = (unsigned short*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned short)];
         if (newBuf == nullptr)
             return;
-        if (list->m_Start != nullptr && used > 0)
-            std::memcpy(newBuf, list->m_Start, (size_t)used * sizeof(unsigned short));
-        if (list->m_Start != nullptr)
-            delete[] (unsigned char*)list->m_Start;
-        list->m_Start = newBuf;
-        list->m_Finish = newBuf + used;
-        list->m_CapacityEnd = newBuf + newCap;
+        if (m_Start != nullptr && used > 0)
+            std::memcpy(newBuf, m_Start, (size_t)used * sizeof(unsigned short));
+        if (m_Start != nullptr)
+            delete[] (unsigned char*)m_Start;
+        m_Start = newBuf;
+        m_Finish = newBuf + used;
+        m_CapacityEnd = newBuf + newCap;
     }
-    if (list->m_Finish == nullptr)
+    if (m_Finish == nullptr)
         return;
-    *list->m_Finish = vertexIndex;
-    list->m_Finish += 1;
+    *m_Finish = vertexIndex;
+    m_Finish += 1;
 }
 
 // FUN_065f9ba0 with flags 0 (bit 0 would also delete the list). Retail does not test the list
 // pointer for null.
-static void DestroyVertexRemapList(VertexRemapList* list)
+void VertexRemapList::Destroy()
 {
-    delete[] (unsigned char*)list->start;
-    list->start = nullptr;
-    list->finish = nullptr;
-    list->capacityEnd = nullptr;
+    delete[] (unsigned char*)m_Start;
+    m_Start = nullptr;
+    m_Finish = nullptr;
+    m_CapacityEnd = nullptr;
 }

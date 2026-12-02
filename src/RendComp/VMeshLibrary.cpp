@@ -51,7 +51,7 @@ bool VmeshGroup::Add(VmeshData* data)
     m_VertexTotal += header->vertices;
     m_IndexTotal += header->indices;
     if (data->m_Group != nullptr)
-        VMeshGroupRemove(data->m_Group, data);
+        data->m_Group->Remove(data);
     data->m_Group = this;
     VmeshData* last = this->m_Last;
     this->m_Last = data;
@@ -65,19 +65,20 @@ bool VmeshGroup::Add(VmeshData* data)
     return sameFvf;
 }
 
-int VMeshGroupRemove(VmeshGroup* group, VmeshData* data)
+// FUN_06c2d3b0.
+int VmeshGroup::Remove(VmeshData* data)
 {
     int result = -1;
-    if (data->m_Group != group)
+    if (data->m_Group != this)
         return result;
     const VmeshDataHeader* header = data->m_Header;
-    group->m_VertexTotal -= header->vertices;
-    group->m_IndexTotal -= header->indices;
+    m_VertexTotal -= header->vertices;
+    m_IndexTotal -= header->indices;
     VmeshData* node = nullptr;
     while (true)
     {
         if (node == nullptr)
-            node = group->m_First;
+            node = m_First;
         else
             node = node->m_Next;
         if (node == nullptr)
@@ -86,19 +87,19 @@ int VMeshGroupRemove(VmeshGroup* group, VmeshData* data)
             continue;
         node->m_Group = nullptr;
         if (node->m_Prev == nullptr)
-            group->m_First = node->m_Next;
+            m_First = node->m_Next;
         else
             node->m_Prev->m_Next = node->m_Next;
         if (node->m_Next == nullptr)
-            group->m_Last = node->m_Prev;
+            m_Last = node->m_Prev;
         else
             node->m_Next->m_Prev = node->m_Prev;
-        group->m_Count -= 1;
-        const int count = group->m_Count;
+        m_Count -= 1;
+        const int count = m_Count;
         if (count == 0)
         {
-            group->ReleaseBuffers();
-            delete group;
+            ReleaseBuffers();
+            delete this;
         }
         result = count;
     }
@@ -351,7 +352,7 @@ void* DACOM_API CFVMeshLibrary::Load(IFileSystem* fileArg, int lodFilter)
                 }
                 if (list == nullptr)
                     list = new VmeshDataList();
-                VMeshDataAddRef(data);
+                data->AddRef();
                 list->push_back(data);
                 if (group == nullptr)
                     group = new VmeshGroup();

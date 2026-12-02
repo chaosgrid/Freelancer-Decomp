@@ -868,22 +868,27 @@ namespace
 
     struct ShadowVertWriter
     {
-        char* xyz;
-        char* color;
-        char* uv;
-        int stride;
-        int written;
-        int maxVerts;
-        unsigned long colorValue;
-        float u;
-        float v;
-        unsigned long expanderCount;
-        ShadowCorner saved[2];
+        char* m_Xyz;
+        char* m_Color;
+        char* m_UV;
+        int m_Stride;
+        int m_Written;
+        int m_MaxVerts;
+        unsigned long m_ColorValue;
+        float m_U;
+        float m_V;
+        unsigned long m_ExpanderCount;
+        ShadowCorner m_Saved[2];
+
+        void Reset(char* dest, int vertexLimit, unsigned long fvf);
+        void WriteRaw(const ShadowCorner* corner);
+        // FUN_066ff460 (thiscall) with the bit-4 quad expander.
+        void Emit(float x, float y, float z);
     };
 
-    void ShadowWriterReset(ShadowVertWriter* writer, char* dest, int maxVerts, unsigned long fvf)
+    void ShadowVertWriter::Reset(char* dest, int vertexLimit, unsigned long fvf)
     {
-        writer->xyz = dest;
+        m_Xyz = dest;
         const unsigned long positionBytes = (fvf & D3DFVF_XYZB4) == D3DFVF_XYZB4 ? 28 :
             ((fvf & D3DFVF_XYZRHW) != 0 ? 16 : ((fvf & D3DFVF_XYZ) != 0 ? 12 : 0));
         const unsigned long normalBytes = (fvf & D3DFVF_NORMAL) != 0 ? 12 : 0;
@@ -894,53 +899,53 @@ namespace
             const unsigned long lane = (fvf >> ((16 + index * 2) & 31)) & 3;
             textureBytes += lane == D3DFVF_TEXTUREFORMAT2 ? 8 : (lane == D3DFVF_TEXTUREFORMAT3 ? 12 : (lane == D3DFVF_TEXTUREFORMAT4 ? 16 : 4));
         }
-        writer->color = dest + positionBytes + normalBytes;
-        writer->uv = dest + positionBytes + normalBytes + colorBytes;
-        writer->stride = (int)(positionBytes + normalBytes + colorBytes + textureBytes);
-        writer->written = 0;
-        writer->maxVerts = maxVerts;
-        writer->colorValue = 0xFFFFFFFF;
-        writer->u = 0.0f;
-        writer->v = 0.0f;
-        writer->expanderCount = 0;
+        m_Color = dest + positionBytes + normalBytes;
+        m_UV = dest + positionBytes + normalBytes + colorBytes;
+        m_Stride = (int)(positionBytes + normalBytes + colorBytes + textureBytes);
+        m_Written = 0;
+        m_MaxVerts = vertexLimit;
+        m_ColorValue = 0xFFFFFFFF;
+        m_U = 0.0f;
+        m_V = 0.0f;
+        m_ExpanderCount = 0;
     }
 
-    void ShadowWriterRaw(ShadowVertWriter* writer, const ShadowCorner* corner)
+    void ShadowVertWriter::WriteRaw(const ShadowCorner* corner)
     {
-        float* xyz = (float*)writer->xyz;
-        xyz[0] = corner->x;
-        xyz[1] = corner->y;
-        xyz[2] = corner->z;
-        writer->xyz += writer->stride;
-        *(unsigned long*)writer->color = corner->color;
-        writer->color += writer->stride;
-        float* uv = (float*)writer->uv;
-        uv[0] = corner->u;
-        uv[1] = corner->v;
-        writer->uv += writer->stride;
-        writer->written += 1;
+        float* position = (float*)m_Xyz;
+        position[0] = corner->x;
+        position[1] = corner->y;
+        position[2] = corner->z;
+        m_Xyz += m_Stride;
+        *(unsigned long*)m_Color = corner->color;
+        m_Color += m_Stride;
+        float* texture = (float*)m_UV;
+        texture[0] = corner->u;
+        texture[1] = corner->v;
+        m_UV += m_Stride;
+        m_Written += 1;
     }
 
     // FUN_066FF460 + bit4 expander: 4 corners → 6-vert triangle list (0,1,2)+(3,0,2).
-    void ShadowWriterEmit(ShadowVertWriter* writer, float x, float y, float z)
+    void ShadowVertWriter::Emit(float x, float y, float z)
     {
         ShadowCorner corner;
         corner.x = x;
         corner.y = y;
         corner.z = z;
-        corner.color = writer->colorValue;
-        corner.u = writer->u;
-        corner.v = writer->v;
-        ShadowWriterRaw(writer, &corner);
-        const unsigned long index = writer->expanderCount;
+        corner.color = m_ColorValue;
+        corner.u = m_U;
+        corner.v = m_V;
+        WriteRaw(&corner);
+        const unsigned long index = m_ExpanderCount;
         if ((index & 1) == 0)
-            writer->saved[index >> 1] = corner;
-        writer->expanderCount = index + 1;
-        if (writer->expanderCount > 3)
+            m_Saved[index >> 1] = corner;
+        m_ExpanderCount = index + 1;
+        if (m_ExpanderCount > 3)
         {
-            writer->expanderCount = 0;
-            ShadowWriterRaw(writer, &writer->saved[0]);
-            ShadowWriterRaw(writer, &writer->saved[1]);
+            m_ExpanderCount = 0;
+            WriteRaw(&m_Saved[0]);
+            WriteRaw(&m_Saved[1]);
         }
     }
 
@@ -998,7 +1003,7 @@ namespace
         if (interfaces.manager->LockVertexMemory(SHADOW_FVF, lockCount, &lockOut) == GR_OK)
         {
             ShadowVertWriter writer;
-            ShadowWriterReset(&writer, (char*)lockOut.vertices, (int)lockCount, lockOut.listing.fvf);
+            writer.Reset((char*)lockOut.vertices, (int)lockCount, lockOut.listing.fvf);
             const ShadowInstance* instances = static_cast<const ShadowInstance*>(b);
             for (int index = 0; index < instanceCount; ++index)
             {
@@ -1057,7 +1062,7 @@ namespace
                 if (!(alpha > 0.0))
                     continue;
                 const int colorByte = (int)((alpha * alpha) * SHADOW_COLOR_SCALE);
-                writer.colorValue = ((unsigned long)colorByte << 24) | 0x00FFFFFF;
+                writer.m_ColorValue = ((unsigned long)colorByte << 24) | 0x00FFFFFF;
                 const double angle = std::atan2((double)transform->rotation.e[0][2], (double)transform->rotation.e[2][2]);
                 const double sinA = std::sin(angle) * g_ShadowQuadScale;
                 const double cosA = std::cos(angle) * g_ShadowQuadScale;
@@ -1070,29 +1075,29 @@ namespace
                 const float zx = (float)((double)widthZ * cosA);
                 const float zy = (float)((double)widthZ * sinA);
                 const float left = (float)((double)centerX - hx);
-                writer.u = 0.0f;
-                writer.v = 0.0f;
-                ShadowWriterEmit(&writer, (float)((double)left + zy), radius,
+                writer.m_U = 0.0f;
+                writer.m_V = 0.0f;
+                writer.Emit((float)((double)left + zy), radius,
                     (float)(((double)zx + hy) + centerZ));
-                writer.u = 0.0f;
-                writer.v = 1.0f;
-                ShadowWriterEmit(&writer, (float)((double)left - zy), radius,
+                writer.m_U = 0.0f;
+                writer.m_V = 1.0f;
+                writer.Emit((float)((double)left - zy), radius,
                     (float)(((double)hy + centerZ) - zx));
                 const double back = (double)centerZ - hy;
                 const float backStored = (float)back;
-                writer.u = 1.0f;
-                writer.v = 1.0f;
-                ShadowWriterEmit(&writer, (float)(((double)hx + centerX) - zy), radius,
+                writer.m_U = 1.0f;
+                writer.m_V = 1.0f;
+                writer.Emit((float)(((double)hx + centerX) - zy), radius,
                     (float)(back - zx));
-                writer.u = 1.0f;
-                writer.v = 0.0f;
-                ShadowWriterEmit(&writer, (float)(((double)zy + hx) + centerX), radius,
+                writer.m_U = 1.0f;
+                writer.m_V = 0.0f;
+                writer.Emit((float)(((double)zy + hx) + centerX), radius,
                     (float)((double)backStored + zx));
             }
             interfaces.manager->UnlockVertexMemory(&lockOut);
-            if (writer.written != 0)
+            if (writer.m_Written != 0)
                 PipelineDrawPrimitiveVB(interfaces.pipeline, D3DPT_TRIANGLELIST, lockOut.listing.vertexBuffer, lockOut.listing.baseVertex,
-                    (unsigned long)writer.written, nullptr);
+                    (unsigned long)writer.m_Written, nullptr);
         }
         return GR_OK;
     }

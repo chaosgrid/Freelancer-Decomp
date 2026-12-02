@@ -774,14 +774,14 @@ static void IkCopy9(Matrix* dest, const Matrix* src)
 }
 
 // The single-joint body LAB_065fb540 inlines; Bone is the IEngine +0xC4 result.
-static void IkSolveSingleJoint(CIkEvent* event, IkApplyGate* gate, const EngineJointBlock* bone)
+void CIkEvent::SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone)
 {
     const InstanceIndex joint = gate->joint;
     const Matrix* parentRot = g_Engine->GetInstanceOrientation(g_Engine->GetInstanceParent(joint));
     Matrix local;
     IkCopy9(&local, parentRot);
     Matrix trans;
-    if ((event->m_AimFlags & IK_AIM_ORIENTATION_TARGET) != 0)
+    if ((m_AimFlags & IK_AIM_ORIENTATION_TARGET) != 0)
     {
         trans.e[0][0] = local.e[0][0];
         trans.e[0][1] = local.e[1][0];
@@ -794,17 +794,17 @@ static void IkSolveSingleJoint(CIkEvent* event, IkApplyGate* gate, const EngineJ
         trans.e[2][2] = local.e[2][2];
         AcquireMathEngine()->MulMatrix(local,
                                        trans,
-                                       *event->m_TargetB);
+                                       *m_TargetB);
     }
     else
     {
         const Vector* pos = g_Engine->GetInstancePosition(joint);
         Vector p;
         IkCopy3(&p, pos);
-        const Vector* target = event->m_TargetA;
+        const Vector* target = m_TargetA;
         Vector diff;
         const Vector* src = target;
-        if ((event->m_AimFlags & IK_AIM_TARGET_IS_POINT) != 0)
+        if ((m_AimFlags & IK_AIM_TARGET_IS_POINT) != 0)
         {
             diff.x = (float)((double)target->x - (double)p.x);
             diff.y = (float)((double)target->y - (double)p.y);
@@ -819,7 +819,7 @@ static void IkSolveSingleJoint(CIkEvent* event, IkApplyGate* gate, const EngineJ
         const double inv = 1.0 / std::sqrt(y * y + z * z + x * x);
         dir = {(float)(x * inv), (float)(y * inv), (float)(z * inv)};
         Matrix look;
-        IkLookAt(&look, &dir, &local, (unsigned char)event->m_AimFlags);
+        IkLookAt(&look, &dir, &local, (unsigned char)m_AimFlags);
         trans.e[0][0] = local.e[0][0];
         trans.e[0][1] = local.e[1][0];
         trans.e[0][2] = local.e[2][0];
@@ -835,7 +835,7 @@ static void IkSolveSingleJoint(CIkEvent* event, IkApplyGate* gate, const EngineJ
     }
     Matrix result;
     IkCopy9(&result, &local);
-    if ((event->m_AimFlags & IK_AIM_NO_CLAMP) == 0)
+    if ((m_AimFlags & IK_AIM_NO_CLAMP) == 0)
     {
         Matrix clamp;
         const Matrix* clamped = IkEulerClamp(&clamp, bone, &result);
@@ -844,7 +844,7 @@ static void IkSolveSingleJoint(CIkEvent* event, IkApplyGate* gate, const EngineJ
     Quaternion q;
     AcquireMathEngine()->MatrixToQuaternion(q,
                                             result); // +0x50
-    IkCopy4(event->m_Quats, &q);
+    IkCopy4(m_Quats, &q);
 }
 
 // LAB_065fb540, the IK event's only table slot (06601340): EngBase's FUN_0661b420 calls it on
@@ -876,7 +876,7 @@ int DACOM_API CIkEvent::Apply(float* outQuat, unsigned long channelKey, void* bi
     {
         const EngineJointBlock* bone = g_Engine->GetInstanceRelative(gate->joint);
         if (m_JointCount == 1)
-            IkSolveSingleJoint(this, gate, bone);
+            SolveSingleJoint(gate, bone);
         else if ((m_StateFlags & IK_STATE_SPHERE_AXIS) != 0)
             SolveDlsAlt();
         else

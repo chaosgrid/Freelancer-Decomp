@@ -457,36 +457,11 @@ namespace
         return static_cast<double>((long long)count) / rate - epsilon;
     }
 
-    void InitializePlayback(TexturePlayback* entry, TextureEntry* source)
-    {
-        // FUN_06ebe5d0: active rate initially aliases the source m_TileRate.
-        entry->m_Source = source;
-        entry->m_UseLocalRate = false;
-        entry->m_PlaybackDirection = 1.0f;
-        entry->m_CurrentFrame = 0;
-        entry->m_FrameCount = (unsigned int)source->m_Frames.size();
-        entry->m_ElapsedTime = 0.0;
-        entry->m_TotalDuration = 0.0;
-        entry->m_WrapMode = TEXTURE_WRAP_LOOP;
-        const float rate = source->m_TileRate;
-        if (std::fabs(rate) > 1e-5f)
-            entry->m_TotalDuration = PlaybackDuration(entry->m_FrameCount, rate);
-    }
-
     void RecomputePlaybackDuration(TexturePlayback* entry)
     {
         const float rate = EffectivePlaybackRate(entry);
         if (std::fabs(rate) > 1e-5f)
             entry->m_TotalDuration = PlaybackDuration((unsigned int)entry->m_Source->m_Frames.size(), rate);
-    }
-
-    Genresult SetPlaybackFrame(TexturePlayback* entry, unsigned int index)
-    {
-        // FUN_06ebe940: query the live source count; no cached-count update.
-        if (entry->m_Source->m_Frames.data() == nullptr || index >= entry->m_Source->m_Frames.size())
-            return GR_GENERIC;
-        entry->m_CurrentFrame = index;
-        return GR_OK;
     }
 
     unsigned int TruncatePlaybackFrame(double value)
@@ -495,86 +470,111 @@ namespace
         // NaN and overflow). The long long cast calls __ftol2, which gives the same bits.
         return (unsigned int)static_cast<long long>(value);
     }
+}
 
-    void SetPlaybackElapsed(TexturePlayback* entry, float seconds)
+// FUN_06ebe5d0 (thiscall): the active rate first aliases the source's m_TileRate.
+void TexturePlayback::Initialize(TextureEntry* source)
+{
+    m_Source = source;
+    m_UseLocalRate = false;
+    m_PlaybackDirection = 1.0f;
+    m_CurrentFrame = 0;
+    m_FrameCount = (unsigned int)source->m_Frames.size();
+    m_ElapsedTime = 0.0;
+    m_TotalDuration = 0.0;
+    m_WrapMode = TEXTURE_WRAP_LOOP;
+    const float rate = source->m_TileRate;
+    if (std::fabs(rate) > 1e-5f)
+        m_TotalDuration = PlaybackDuration(m_FrameCount, rate);
+}
+
+// FUN_06ebe940 (thiscall): checks the live source count; the cached count is not updated.
+Genresult TexturePlayback::SetFrame(unsigned int index)
+{
+    if (m_Source->m_Frames.data() == nullptr || index >= m_Source->m_Frames.size())
+        return GR_GENERIC;
+    m_CurrentFrame = index;
+    return GR_OK;
+}
+
+// FUN_06ebe8c0 (thiscall): computes fmod even for an empty source; it writes the result before
+// calling the bounds setter and discards that return.
+void TexturePlayback::SetElapsed(float seconds)
+{
+    m_ElapsedTime = (double)seconds;
+    const double count = (double)m_Source->m_Frames.size();
+    const double cyclicFrame =
+        std::fmod((double)EffectivePlaybackRate(this) * m_ElapsedTime, count);
+    m_CurrentFrame = TruncatePlaybackFrame(std::floor(cyclicFrame));
+    SetFrame(m_CurrentFrame);
+}
+
+// FUN_06ebe660 (thiscall).
+void TexturePlayback::Advance(float milliseconds)
+{
+    // Each sum is rounded to double when it is stored to ElapsedTime, and the
+    // comparisons use that rounded value; at the precisions the client runs with (24 and 53
+    // bits) the original's register value is the same.
+    if (m_FrameCount == 0)
+        m_FrameCount = (unsigned int)m_Source->m_Frames.size();
+    if (m_FrameCount <= 1)
+        return;
+    const float secondsPerMillisecond = 0.001f;
+    const double zero = 0.0;
+    const double delta = milliseconds * secondsPerMillisecond;
+    double* elapsed = &m_ElapsedTime;
+    const double* duration = &m_TotalDuration;
+    float* direction = &m_PlaybackDirection;
+    float seconds = 0.0f;
+    switch (m_WrapMode)
     {
-        // FUN_06ebe8c0 computes fmod even for an empty source; it writes the
-        // result before calling the bounds setter and discards that return.
-        entry->m_ElapsedTime = (double)seconds;
-        const double count = (double)entry->m_Source->m_Frames.size();
-        const double cyclicFrame =
-            std::fmod((double)EffectivePlaybackRate(entry) * entry->m_ElapsedTime, count);
-        entry->m_CurrentFrame = TruncatePlaybackFrame(std::floor(cyclicFrame));
-        SetPlaybackFrame(entry, entry->m_CurrentFrame);
-    }
-
-    void AdvancePlayback(TexturePlayback* entry, float milliseconds)
+    case TEXTURE_WRAP_CLAMP:
     {
-        // FUN_06ebe660. Each sum is rounded to double when it is stored to ElapsedTime, and the
-        // comparisons use that rounded value; at the precisions the client runs with (24 and 53
-        // bits) the original's register value is the same.
-        if (entry->m_FrameCount == 0)
-            entry->m_FrameCount = (unsigned int)entry->m_Source->m_Frames.size();
-        if (entry->m_FrameCount <= 1)
-            return;
-        const float secondsPerMillisecond = 0.001f;
-        const double zero = 0.0;
-        const double delta = milliseconds * secondsPerMillisecond;
-        double* elapsed = &entry->m_ElapsedTime;
-        const double* duration = &entry->m_TotalDuration;
-        float* direction = &entry->m_PlaybackDirection;
-        float seconds = 0.0f;
-        switch (entry->m_WrapMode)
-        {
-        case TEXTURE_WRAP_CLAMP:
-        {
-            // Below the duration the sum, otherwise the duration (NaN too); then anything not
-            // above zero (NaN too) becomes zero.
-            const double next = delta + *elapsed;
-            *elapsed = next;
-            double clamped = *duration;
-            if (next < *duration)
-                clamped = next;
-            if (!(clamped > zero))
-                clamped = zero;
-            seconds = static_cast<float>(clamped);
-            break;
-        }
-        case TEXTURE_WRAP_LOOP:
-        {
-            const double roundedNext = delta + *elapsed;
-            *elapsed = roundedNext;
-            seconds = (float)std::fmod(roundedNext, *duration);
-            break;
-        }
-        case TEXTURE_WRAP_PING_PONG:
-        {
-            const double roundedNext = *direction * delta + *elapsed;
-            *elapsed = roundedNext;
-            int reflection = 0;
-            if (*direction < zero && roundedNext < zero)
-                reflection = 1;
-            else if (*direction > zero && roundedNext > *duration)
-                reflection = 2;
-            else
-                seconds = static_cast<float>(roundedNext);
-            if (reflection == 0)
-                break;
-
-            const double remainder = std::fmod(roundedNext, *duration);
-            if (reflection == 1)
-                seconds = static_cast<float>(-remainder);
-            else
-                seconds = static_cast<float>(*duration - remainder);
-            *direction = -*direction;
-            break;
-        }
-        default:
-            break;
-        }
-        SetPlaybackElapsed(entry, seconds);
+        // Below the duration the sum, otherwise the duration (NaN too); then anything not
+        // above zero (NaN too) becomes zero.
+        const double next = delta + *elapsed;
+        *elapsed = next;
+        double clamped = *duration;
+        if (next < *duration)
+            clamped = next;
+        if (!(clamped > zero))
+            clamped = zero;
+        seconds = static_cast<float>(clamped);
+        break;
     }
+    case TEXTURE_WRAP_LOOP:
+    {
+        const double roundedNext = delta + *elapsed;
+        *elapsed = roundedNext;
+        seconds = (float)std::fmod(roundedNext, *duration);
+        break;
+    }
+    case TEXTURE_WRAP_PING_PONG:
+    {
+        const double roundedNext = *direction * delta + *elapsed;
+        *elapsed = roundedNext;
+        int reflection = 0;
+        if (*direction < zero && roundedNext < zero)
+            reflection = 1;
+        else if (*direction > zero && roundedNext > *duration)
+            reflection = 2;
+        else
+            seconds = static_cast<float>(roundedNext);
+        if (reflection == 0)
+            break;
 
+        const double remainder = std::fmod(roundedNext, *duration);
+        if (reflection == 1)
+            seconds = static_cast<float>(-remainder);
+        else
+            seconds = static_cast<float>(*duration - remainder);
+        *direction = -*direction;
+        break;
+    }
+    default:
+        break;
+    }
+    SetElapsed(seconds);
 }
 
 CTexLibAggregate::CTexLibAggregate() : m_Owner(nullptr) {}
@@ -1650,7 +1650,7 @@ Genresult DACOM_API CTextureLibrary::TickAllPlayback(int unused, float deltaSeco
     for (std::map<int, TexturePlayback*>::iterator it = m_ActivePlayback.begin();
          it != m_ActivePlayback.end(); ++it)
     {
-        AdvancePlayback(it->second, milliseconds);
+        it->second->Advance(milliseconds);
     }
     return GR_OK;
 }
@@ -1725,7 +1725,7 @@ Genresult DACOM_API CTextureLibrary::CreatePlaybackGroup(void* sourceRecord, int
     const int id = m_NextPlaybackID;
     m_NextPlaybackID = (int)((unsigned int)m_NextPlaybackID + 1);
     TexturePlayback& playback = m_PlaybackRecords.try_emplace(id).first->second;
-    InitializePlayback(&playback, source);
+    playback.Initialize(source);
     ++playback.m_RefCount;
     if (playback.m_FrameCount > 1)
         m_ActivePlayback[id] = &playback;
@@ -1867,7 +1867,7 @@ Genresult DACOM_API CTextureLibrary::SetElapsedTime(int id, float seconds)
     TexturePlayback* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
-    SetPlaybackElapsed(entry, seconds);
+    entry->SetElapsed(seconds);
     return GR_OK;
 }
 
@@ -1889,7 +1889,7 @@ Genresult DACOM_API CTextureLibrary::SetFrameIndex(int id, unsigned int index)
     TexturePlayback* entry = FindPlayback(id);
     if (entry == nullptr)
         return GR_GENERIC;
-    SetPlaybackFrame(entry, index);
+    entry->SetFrame(index);
     return GR_OK;
 }
 
@@ -1957,7 +1957,7 @@ Genresult DACOM_API CTextureLibrary::AdvanceTime(int id, float deltaSeconds)
     if (entry == nullptr)
         return GR_GENERIC;
     const float milliseconds = (float)((double)deltaSeconds * 1000.0);
-    AdvancePlayback(entry, milliseconds);
+    entry->Advance(milliseconds);
     return GR_OK;
 }
 

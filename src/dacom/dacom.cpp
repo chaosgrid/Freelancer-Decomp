@@ -162,26 +162,27 @@ namespace
     // +0x10 priority, +0x14 name of the library that registered it}.
     struct FactoryLink
     {
-        IComponentFactory* factory;
-        char* name;
-        unsigned long priority;
-        char* libraryName;
-    };
+        IComponentFactory* m_Factory;
+        char* m_Name;
+        unsigned long m_Priority;
+        char* m_LibraryName;
 
-    // Retail FUN_065b2490 / FUN_065b4320 / the inline copy in FUN_065b3dc0.
-    void DestroyLink(FactoryLink& link)
-    {
-        if (link.factory != nullptr)
+        // Retail FUN_065b2490 (the destructor; also FUN_065b4320 and the inline copy in
+        // FUN_065b3dc0). Called before the list node is erased.
+        void Destroy()
         {
-            link.factory->Release();
-            link.factory = nullptr;
+            if (m_Factory != nullptr)
+            {
+                m_Factory->Release();
+                m_Factory = nullptr;
+            }
+            m_Priority = 0;
+            FreeString(m_Name);
+            m_Name = nullptr;
+            FreeString(m_LibraryName);
+            m_LibraryName = nullptr;
         }
-        link.priority = 0;
-        FreeString(link.name);
-        link.name = nullptr;
-        FreeString(link.libraryName);
-        link.libraryName = nullptr;
-    }
+    };
 
     // Retail library record (0x10-byte list node): {+8 HMODULE, +0xC name without extension}.
     struct FLibraryRecord
@@ -298,7 +299,7 @@ namespace
         Genresult result = GR_INTERFACE_UNSUPPORTED;
         for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
         {
-            result = it->factory->CreateInstance(desc, instance);
+            result = it->m_Factory->CreateInstance(desc, instance);
             if (result == GR_OK)
                 return GR_OK;
         }
@@ -316,14 +317,14 @@ namespace
         FactoryLinkList& links = m_Registry[DACOM_CRC::GetCRC32(name)];
         const unsigned long newPriority = (unsigned long)((uintptr_t)priority);
         FactoryLinkList::iterator position = links.begin();
-        while (position != links.end() && newPriority < position->priority)
+        while (position != links.end() && newPriority < position->m_Priority)
             ++position;
 
         FactoryLink link;
-        link.factory = static_cast<IComponentFactory*>(factory);
-        link.name = DuplicateString(name);
-        link.priority = newPriority;
-        link.libraryName = DuplicateString(m_CurrentLibrary);
+        link.m_Factory = static_cast<IComponentFactory*>(factory);
+        link.m_Name = DuplicateString(name);
+        link.m_Priority = newPriority;
+        link.m_LibraryName = DuplicateString(m_CurrentLibrary);
         factory->AddRef();
         links.insert(position, link);
         return GR_OK;
@@ -349,9 +350,9 @@ namespace
             FactoryLinkList& links = bucket->second;
             for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
             {
-                if (static_cast<IDAComponent*>(it->factory) != factory)
+                if (static_cast<IDAComponent*>(it->m_Factory) != factory)
                     continue;
-                DestroyLink(*it);
+                it->Destroy();
                 links.erase(it);
                 if (links.empty())
                     m_Registry.erase(bucket);
@@ -386,8 +387,8 @@ namespace
             FactoryLinkList& links = bucket->second;
             for (FactoryLinkList::iterator it = links.begin(); it != links.end(); ++it)
             {
-                if (callback(reinterpret_cast<IDAComponent*>(it->factory), it->name,
-                             reinterpret_cast<void*>((uintptr_t)(it->priority)), context) == 0)
+                if (callback(reinterpret_cast<IDAComponent*>(it->m_Factory), it->m_Name,
+                             reinterpret_cast<void*>((uintptr_t)(it->m_Priority)), context) == 0)
                     return GR_OK;
             }
         }
@@ -470,12 +471,12 @@ namespace
             FactoryLinkList::iterator it = links.begin();
             while (it != links.end())
             {
-                if (_stricmp(libraryName, it->libraryName) != 0)
+                if (_stricmp(libraryName, it->m_LibraryName) != 0)
                 {
                     ++it;
                     continue;
                 }
-                DestroyLink(*it);
+                it->Destroy();
                 it = links.erase(it);
             }
             if (links.empty())
@@ -502,7 +503,7 @@ namespace
             FactoryLinkList& links = bucket->second;
             while (!links.empty())
             {
-                DestroyLink(links.front());
+                links.front().Destroy();
                 links.pop_front();
             }
             m_Registry.erase(bucket);
@@ -758,7 +759,7 @@ namespace
             FactoryLinkList& links = bucket->second;
             while (!links.empty())
             {
-                DestroyLink(links.front());
+                links.front().Destroy();
                 links.pop_front();
             }
         }

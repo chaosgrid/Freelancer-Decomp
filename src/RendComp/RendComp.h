@@ -178,6 +178,9 @@ struct VmeshData
     float m_SizeKib;              // +0x30 leaf size * (1/1024), "Memory_VMeshData" LogEvent
     VmeshDataHeader* m_Header;   // +0x34 the whole VMeshData leaf, owned
 
+    // FUN_06c2dfe0. Defined in VMeshData.cpp.
+    int AddRef();
+
     int Release();
 
     // FUN_06c2df60. Defined in VMeshData.cpp.
@@ -205,11 +208,14 @@ struct VmeshGroup
     void DestroyVB();
     void DestroyIB();
 
-    // FUN_06c2d460. Defined in g_VMeshLibrary.cpp.
+    // FUN_06c2d460. Defined in VMeshLibrary.cpp.
     void ReleaseBuffers();
 
-    // FUN_06c2d330. Defined in g_VMeshLibrary.cpp.
+    // FUN_06c2d330. Defined in VMeshLibrary.cpp.
     bool Add(VmeshData* data);
+
+    // FUN_06c2d3b0. Defined in VMeshLibrary.cpp.
+    int Remove(VmeshData* data);
 
                                // FUN_06c2dff0
                            // FUN_06c2d4a0
@@ -263,7 +269,6 @@ Vector* TransformPoint3(Vector* dest, const Transform* xform, const Vector* poin
 // VMeshData layer (src/RendComp/VMeshData.cpp).
 VmeshData* VMeshDataLoad(IFileSystem* file, const char* name);   // FUN_06c2dd20
 VmeshData* VMeshDataFind(const VmeshKey* key);                  // FUN_06c2e720
-int VMeshDataAddRef(VmeshData* data);                            // FUN_06c2dfe0
  // FUN_06c2d5a0
                      // FUN_06c2d480
                      // FUN_06c2d490
@@ -281,7 +286,6 @@ struct VmeshChannelRecord
 
 bool VMeshChannelPresent(unsigned long fvf, unsigned int channelID);
 int VMeshChannelByteOffset(unsigned long fvf, unsigned int channelID);
-int VMeshGroupRemove(VmeshGroup* group, VmeshData* data); // g_VMeshLibrary.cpp
 unsigned int VMeshFvfStride(unsigned long fvf);
 // FUN_06c2e020 (VertexStart 0, VertexCount Header->Vertices) and FUN_06c31500 (the VMeshRef's
 // range): false and Out untouched when the channel is absent.

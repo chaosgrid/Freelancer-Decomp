@@ -34,7 +34,7 @@ static void ApplyLooseJoint(Transform* dest, const EngineJointBlock* rel, const 
 
 // CEngineObject holds a real std::map (the instance-root map), so only the facet offset is
 // asserted; the retail byte layout is documented on the struct.
-static_assert(offsetof(CEngineObject, SearchPath) == 0x04, "Engine.SearchPath");
+static_assert(offsetof(CEngineObject, m_SearchPath) == 0x04, "Engine.SearchPath");
 static_assert(sizeof(ConstraintRecord) == 0x64, "constraint record 0x64");
 static_assert(offsetof(ConstraintRecord, childPart) == 0x00, "constraint.ChildPart");
 static_assert(offsetof(ConstraintRecord, parentPart) == 0x04, "constraint.ParentPart");
@@ -505,7 +505,7 @@ static EngineChildNode* CreateListSentinel()
 void CEngineObject::Construct()
 {
     new (this) CEngineObject();
-    SearchPath = nullptr;
+    m_SearchPath = nullptr;
     m_InstanceLookupCount = 0;
     m_InstanceCacheHits = 0;
     m_InstanceCacheValid = 0;
@@ -527,10 +527,10 @@ void CEngineObject::Destruct()
     g_ArchetypeHandlePool.Drain();
     g_InstancePool.Drain();
     g_TransformPool.Drain();
-    if (SearchPath != nullptr)
+    if (m_SearchPath != nullptr)
     {
-        SearchPath->Release();
-        SearchPath = nullptr;
+        m_SearchPath->Release();
+        m_SearchPath = nullptr;
     }
     m_InstanceCacheValid = 0;
     m_Instances.clear();
@@ -812,14 +812,14 @@ Genresult DACOM_API CEngineObject::SetSearchPath(const char* path)
 // The smart-pointer assignment into +4 that FUN_0661fee0, LAB_0661fdf0 and LAB_0661ffc0 inline.
 void CEngineObject::ReplaceSearchPath(IDAComponent* newPath)
 {
-    if (SearchPath == newPath)
+    if (m_SearchPath == newPath)
         return;
-    if (SearchPath != nullptr)
+    if (m_SearchPath != nullptr)
     {
-        SearchPath->Release();
-        SearchPath = nullptr;
+        m_SearchPath->Release();
+        m_SearchPath = nullptr;
     }
-    SearchPath = newPath;
+    m_SearchPath = newPath;
     if (newPath != nullptr)
         newPath->AddRef();
 }
@@ -836,8 +836,8 @@ Genresult DACOM_API CEngineObject::SetFilesystem(IDAComponent* newPath)
 Genresult DACOM_API CEngineObject::QuerySearchPath(char* dest, unsigned long maxChars)
 {
     ISearchPath* searchPathIface = nullptr;
-    if (SearchPath != nullptr &&
-        SearchPath->QueryInterface(Iids::SearchPath,
+    if (m_SearchPath != nullptr &&
+        m_SearchPath->QueryInterface(Iids::SearchPath,
                                          (void**)(&searchPathIface)) >= 0)
     {
         const Genresult result = searchPathIface->GetPath(dest, maxChars);
@@ -854,7 +854,7 @@ Genresult DACOM_API CEngineObject::QuerySearchPath(char* dest, unsigned long max
 // LAB_0661ff90 (IEngine+0x24). No checks.
 Genresult DACOM_API CEngineObject::GetSearchPath(IDAComponent** out)
 {
-    *out = SearchPath;
+    *out = m_SearchPath;
     if (*out == nullptr)
         *out = DACOM_Acquire();
     return (Genresult)(static_cast<IDAComponent*>(*out)->AddRef());
@@ -906,9 +906,9 @@ Genresult DACOM_API CEngineObject::CreateFileSystem(const char* path, IFileSyste
         }
         else
         {
-            if (SearchPath == nullptr)
+            if (m_SearchPath == nullptr)
                 ReplaceSearchPath(DACOM_Acquire());
-            creator = static_cast<IComponentFactory*>((void*)(SearchPath));
+            creator = static_cast<IComponentFactory*>((void*)(m_SearchPath));
         }
     }
     return creator->CreateInstance(reinterpret_cast<Aggdesc*>(&desc), (void**)out);

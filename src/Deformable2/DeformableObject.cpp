@@ -1100,7 +1100,7 @@ IkListNode* CDeformInstance::AllocAimEvent(const unsigned char* desc, void* play
 }
 
 // FUN_065f5950 (thiscall; the instance in ECX is never read).
-void StopAimNode(IkListNode* node)
+void CDeformInstance::StopAimNode(IkListNode* node)
 {
     if (node == reinterpret_cast<IkListNode*>(((ptrdiff_t)-1)))
         return;

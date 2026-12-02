@@ -318,6 +318,7 @@ public:
     void MixerApplyEax(SoundInstanceNode* node);
     void RefreshInstancePose(SoundInstanceNode* node);
     unsigned char MixerAllowCreate(ISoundSource* playKey);
+    unsigned char MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed); // FUN_06ee5f00
     void LinkPendingInstance(SoundInstanceNode* node);          // FUN_06ee7c00
     void SplicePendingInstances();                               // FUN_06ee7c70
     unsigned char MixerSetStartOffset(SoundInstanceNode* node); // FUN_06ee6b70

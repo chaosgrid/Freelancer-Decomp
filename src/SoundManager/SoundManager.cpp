@@ -324,64 +324,6 @@ namespace
         Fdump(FDUMP_NOTICE, line, FormatMessage2000(text, fmt, playKey->GetArchID()));
     }
 
-    // FUN_06ee5f00 (payload at node+8).
-    unsigned char MaybeMigrateHwSw(CSoundManager* manager, SoundInstanceNode* node,
-                                   unsigned long hwUsed)
-    {
-        unsigned long flags = node->statusFlags;
-        if ((flags & (INSTANCE_SOFTWARE | INSTANCE_FREQUENCY)) != 0)
-            return 0;
-        if (node->notifyEvent != nullptr)
-            return 0;
-        if ((flags & INSTANCE_STARTED) != 0)
-        {
-            if (g_AllowHwToSw == 0 && (flags & INSTANCE_HARDWARE) != 0)
-                return 0;
-            if (g_AllowSwToHw == 0 && (flags & INSTANCE_HARDWARE) == 0)
-                return 0;
-        }
-        flags &= ~INSTANCE_WANT_HARDWARE;
-        node->statusFlags = flags;
-        const unsigned char is3d = node->playKey->Is3d();
-        if (is3d != 0)
-        {
-            if ((manager->m_CapsFlags & SOUND_FLAG_HW3D) != 0 && node->distSq < node->maxDistSq &&
-                hwUsed < manager->m_FreeHwMixingBuffers)
-                node->statusFlags |= INSTANCE_WANT_HARDWARE;
-        }
-        else if ((manager->m_CapsFlags & SOUND_FLAG_ALL2D_IN_SOFTWARE) == 0 && (manager->m_CapsFlags & SOUND_FLAG_HW2D) != 0 &&
-                 hwUsed < manager->m_FreeHwMixingBuffers)
-        {
-            node->statusFlags |= INSTANCE_WANT_HARDWARE;
-        }
-        flags = node->statusFlags;
-        const unsigned char need = (unsigned char)(((flags >> 3) ^ flags) & 1);
-        if (need == 0)
-            return 0;
-        flags &= ~INSTANCE_HARDWARE;
-        node->statusFlags = flags;
-        if (g_DisplayExtraDebug == 0)
-            return need;
-        char line[0x2000];
-        if (hwUsed > manager->m_FreeHwMixingBuffers)
-        {
-            Fdump(FDUMP_NOTICE, 0xC2B,
-                  FormatMessage2000(
-                      line, "Had to remove HW instance of arch %d with priority %d greater than %d.\n",
-                      node->playKey->GetArchID(), (int)hwUsed,
-                      (int)manager->m_FreeHwMixingBuffers));
-            return need;
-        }
-        // Retail tests the flags after clearing bit 0, so this notice never fires; kept as retail.
-        if ((flags & INSTANCE_HARDWARE) != 0)
-        {
-            Fdump(FDUMP_NOTICE, 0xC30,
-                  FormatMessage2000(line, "Had to stop HW instance of arch %d to move to SW.\n",
-                                    node->playKey->GetArchID()));
-        }
-        return need;
-    }
-
     // FUN_06ee56e0: factory Initialize hook, always 0.
     unsigned long SoundManagerFactoryInitialize(void* /*Unused*/)
     {
@@ -722,6 +664,63 @@ namespace
         IDirectSoundBuffer* m_Buffer;
         DSBUFFERDESC m_Desc;
     };
+}
+
+// FUN_06ee5f00 (thiscall; node is the payload at node+8).
+unsigned char CSoundManager::MaybeMigrateHwSw(SoundInstanceNode* node, unsigned long hwUsed)
+{
+    unsigned long flags = node->statusFlags;
+    if ((flags & (INSTANCE_SOFTWARE | INSTANCE_FREQUENCY)) != 0)
+        return 0;
+    if (node->notifyEvent != nullptr)
+        return 0;
+    if ((flags & INSTANCE_STARTED) != 0)
+    {
+        if (g_AllowHwToSw == 0 && (flags & INSTANCE_HARDWARE) != 0)
+            return 0;
+        if (g_AllowSwToHw == 0 && (flags & INSTANCE_HARDWARE) == 0)
+            return 0;
+    }
+    flags &= ~INSTANCE_WANT_HARDWARE;
+    node->statusFlags = flags;
+    const unsigned char is3d = node->playKey->Is3d();
+    if (is3d != 0)
+    {
+        if ((m_CapsFlags & SOUND_FLAG_HW3D) != 0 && node->distSq < node->maxDistSq &&
+            hwUsed < m_FreeHwMixingBuffers)
+            node->statusFlags |= INSTANCE_WANT_HARDWARE;
+    }
+    else if ((m_CapsFlags & SOUND_FLAG_ALL2D_IN_SOFTWARE) == 0 && (m_CapsFlags & SOUND_FLAG_HW2D) != 0 &&
+             hwUsed < m_FreeHwMixingBuffers)
+    {
+        node->statusFlags |= INSTANCE_WANT_HARDWARE;
+    }
+    flags = node->statusFlags;
+    const unsigned char need = (unsigned char)(((flags >> 3) ^ flags) & 1);
+    if (need == 0)
+        return 0;
+    flags &= ~INSTANCE_HARDWARE;
+    node->statusFlags = flags;
+    if (g_DisplayExtraDebug == 0)
+        return need;
+    char line[0x2000];
+    if (hwUsed > m_FreeHwMixingBuffers)
+    {
+        Fdump(FDUMP_NOTICE, 0xC2B,
+              FormatMessage2000(
+                  line, "Had to remove HW instance of arch %d with priority %d greater than %d.\n",
+                  node->playKey->GetArchID(), (int)hwUsed,
+                  (int)m_FreeHwMixingBuffers));
+        return need;
+    }
+    // Retail tests the flags after clearing bit 0, so this notice never fires; kept as retail.
+    if ((flags & INSTANCE_HARDWARE) != 0)
+    {
+        Fdump(FDUMP_NOTICE, 0xC30,
+              FormatMessage2000(line, "Had to stop HW instance of arch %d to move to SW.\n",
+                                node->playKey->GetArchID()));
+    }
+    return need;
 }
 
 CSoundArchetype::CSoundArchetype()
@@ -3265,7 +3264,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     {
                         ++created;
                         existing->capsFlags = attachedIndex;
-                        if (MaybeMigrateHwSw(this, existing, attachedIndex) != 0)
+                        if (MaybeMigrateHwSw(existing, attachedIndex) != 0)
                         {
                             existing->buffer->Stop();
                             existing->statusFlags &= ~INSTANCE_STARTED;
@@ -3280,7 +3279,7 @@ Genresult DACOM_API CSoundManager::MixerTick(ISoundListenerPose* listenerPose)
                     {
                         ++created;
                         createdNode->capsFlags = attachedIndex;
-                        MaybeMigrateHwSw(this, createdNode, attachedIndex);
+                        MaybeMigrateHwSw(createdNode, attachedIndex);
                         LinkPendingInstance(createdNode);
                     }
                 }

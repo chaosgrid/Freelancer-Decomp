@@ -30,7 +30,7 @@ VmeshData* VMeshDataLoad(IFileSystem* file, const char* name)
     VmeshData* found = VMeshDataFind(&key);
     if (found != nullptr)
     {
-        VMeshDataAddRef(found);
+        found->AddRef();
         return found;
     }
 
@@ -89,7 +89,7 @@ void VmeshData::Destruct()
 {
     VMeshDataMapErase(this);
     if (m_Group != nullptr)
-        VMeshGroupRemove(m_Group, this);
+        m_Group->Remove(this);
     if (m_Name != nullptr)
         std::free(m_Name);
     delete[] (const unsigned char*)m_Header;
@@ -120,10 +120,11 @@ VmeshData* VmeshData::Construct(const char* name, unsigned long size)
     return this;
 }
 
-int VMeshDataAddRef(VmeshData* data)
+// FUN_06c2dfe0.
+int VmeshData::AddRef()
 {
-    data->m_RefCount += 1;
-    return data->m_RefCount;
+    m_RefCount += 1;
+    return m_RefCount;
 }
 
 // FUN_06c2dff0: at <= 0 the object is destroyed; returns the decremented count.

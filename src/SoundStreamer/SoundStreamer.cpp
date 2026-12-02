@@ -116,9 +116,6 @@ namespace
         return driver;
     }
 
-    void StreamingSoundStop(StreamingSound* stream);
-    unsigned char PumpHandle(StreamingSound* stream);
-
     DWORD WINAPI WorkerThreadProc(LPVOID param)
     {
         CSoundStreamer* streamer = static_cast<CSoundStreamer*>(param);
@@ -128,44 +125,6 @@ namespace
         const unsigned long result = streamer->PumpStreams();
         CoUninitialize();
         return result;
-    }
-
-    // FUN_06ef1990 call sites (StopStream, ShutdownDevice): no handle test of their own.
-    void StopHandle(StreamingSound* stream)
-    {
-        StreamingSoundStop(stream);
-    }
-
-    // FUN_06ef1d10. No handle test.
-    void StartHandle(StreamingSound* stream)
-    {
-        if (stream->wantPlay == 0)
-            stream->wantPlay = 1;
-        if (stream->state == STREAM_READY || stream->state == STREAM_ENDED || stream->state == STREAM_STOPPED)
-            stream->state = STREAM_PRIMING;
-    }
-
-    // FUN_06ef1d70: the buffer's value when it answers, else the cached +0x88.
-    long QueryBufferVolume(StreamingSound* stream)
-    {
-        if (stream->buffer != nullptr)
-        {
-            long queried = 0;
-            if (stream->buffer->GetVolume(&queried) >= 0)
-                return queried;
-        }
-        return stream->volume;
-    }
-
-    long QueryBufferPan(StreamingSound* stream)
-    {
-        if (stream->buffer != nullptr)
-        {
-            long queried = 0;
-            if (stream->buffer->GetPan(&queried) >= 0)
-                return queried;
-        }
-        return stream->pan;
     }
 
     struct FileSystemAggDesc
@@ -204,25 +163,6 @@ namespace
                                      reinterpret_cast<void**>(out));
     }
 
-    // FUN_06ef1200: the 0x110 stream handle ctor. No null test on Name. Retail leaves
-    // +0xAC..+0xB4 and +0xEA unwritten (operator new memory); the port's calloc gives 0, and
-    // none of them is read before LoadWav / the decoder writes it.
-    void ConstructStreamHandle(StreamingSound* stream, const char* name, IDAComponent* fileSystem)
-    {
-        const size_t nameLen = strlen(name);
-        stream->path = static_cast<char*>(malloc(nameLen + 1));
-        memcpy(stream->path, name, nameLen + 1);
-        stream->pathLen = (unsigned long)nameLen;
-        stream->pathCap = (unsigned long)(nameLen + 1);
-        stream->fileSystem = fileSystem;
-        if (fileSystem != nullptr)
-            fileSystem->AddRef();
-        stream->fileHandle = 0xFFFFFFFF;
-        stream->mapHandle = 0xFFFFFFFF;
-        stream->factSamples = 0xFFFFFFFF;
-        stream->encoderDelayBytes = -1;
-    }
-
     // FileSystem slot 0x70 on the path, no checks.
     unsigned long FileSystemAttributes(IDAComponent* fileSystem, const char* path)
     {
@@ -247,10 +187,6 @@ namespace
         **end = value;
         *end += 1;
     }
-
-    void ReopenAcmStream(StreamingSound* stream);
-    void AdvanceSourceOrDrain(StreamingSound* stream, unsigned long used);
-    void SilenceLocked(StreamingSound* stream);
 
     // Retail copies inline or with memcpy, with no pointer tests.
     void CopyBytes(void* dest, const void* src, unsigned long count)
@@ -278,625 +214,691 @@ namespace
             return 0;
         return ((value + align - 1) / align) * align;
     }
+}
 
-    unsigned long PcmFrameBytes(StreamingSound* stream)
+// FUN_06ef1d10. No handle test.
+void StreamingSound::Start()
+{
+    if (m_WantPlay == 0)
+        m_WantPlay = 1;
+    if (m_State == STREAM_READY || m_State == STREAM_ENDED || m_State == STREAM_STOPPED)
+        m_State = STREAM_PRIMING;
+}
+
+// FUN_06ef1d50: the value is stored before the buffer test.
+void StreamingSound::SetVolume(long value)
+{
+    m_Volume = value;
+    if (m_Buffer != nullptr)
+        m_Buffer->SetVolume(value);
+}
+
+// FUN_06ef1da0: as SetVolume, for the pan.
+void StreamingSound::SetPan(long value)
+{
+    m_Pan = value;
+    if (m_Buffer != nullptr)
+        m_Buffer->SetPan(value);
+}
+
+// FUN_06ef1d70: the buffer's value when it answers, else the cached +0x88.
+long StreamingSound::QueryBufferVolume()
+{
+    if (m_Buffer != nullptr)
     {
-        const unsigned long bits = (unsigned long)stream->pcmBits;
-        const unsigned long channels = (unsigned long)stream->pcmChannels;
-        const long product = (long)(bits * channels);
-        return (unsigned long)((product + (product >> 31 & 7)) >> 3);
+        long queried = 0;
+        if (m_Buffer->GetVolume(&queried) >= 0)
+            return queried;
     }
+    return m_Volume;
+}
 
-    unsigned char DecodeHeapExhausted(StreamingSound* stream)
+long StreamingSound::QueryBufferPan()
+{
+    if (m_Buffer != nullptr)
     {
-        if (stream->decodeHeap == nullptr)
-            return 1;
-        if (stream->decodeRead < stream->decodeFilled)
-            return 0;
+        long queried = 0;
+        if (m_Buffer->GetPan(&queried) >= 0)
+            return queried;
+    }
+    return m_Pan;
+}
+
+// FUN_06ef1200: the 0x110 stream handle ctor. No null test on Name. Retail leaves
+// +0xAC..+0xB4 and +0xEA unwritten (operator new memory); the port's calloc gives 0, and
+// none of them is read before LoadWav / the decoder writes it.
+void StreamingSound::Construct(const char* name, IDAComponent* fs)
+{
+    const size_t nameLen = strlen(name);
+    m_Path = static_cast<char*>(malloc(nameLen + 1));
+    memcpy(m_Path, name, nameLen + 1);
+    m_PathLen = (unsigned long)nameLen;
+    m_PathCap = (unsigned long)(nameLen + 1);
+    m_FileSystem = fs;
+    if (fs != nullptr)
+        fs->AddRef();
+    m_FileHandle = 0xFFFFFFFF;
+    m_MapHandle = 0xFFFFFFFF;
+    m_FactSamples = 0xFFFFFFFF;
+    m_EncoderDelayBytes = -1;
+}
+
+unsigned long StreamingSound::PcmFrameBytes()
+{
+    const unsigned long bits = (unsigned long)m_PcmBits;
+    const unsigned long channels = (unsigned long)m_PcmChannels;
+    const long product = (long)(bits * channels);
+    return (unsigned long)((product + (product >> 31 & 7)) >> 3);
+}
+
+unsigned char StreamingSound::DecodeHeapExhausted()
+{
+    if (m_DecodeHeap == nullptr)
         return 1;
-    }
+    if (m_DecodeRead < m_DecodeFilled)
+        return 0;
+    return 1;
+}
 
-    // retail FUN_06ef28c0
-    unsigned char* PeekMapped(StreamingSound* stream, unsigned long offset, unsigned long size)
-    {
-        // Unsigned range check; no view test.
-        if (stream->mapHandle == 0xFFFFFFFF)
-            return nullptr;
-        if (offset + size > stream->mappedSize)
-            return nullptr;
-        return stream->mappedView + offset;
-    }
+// retail FUN_06ef28c0
+unsigned char* StreamingSound::PeekMapped(unsigned long offset, unsigned long size)
+{
+    // Unsigned range check; no view test.
+    if (m_MapHandle == 0xFFFFFFFF)
+        return nullptr;
+    if (offset + size > m_MappedSize)
+        return nullptr;
+    return m_MappedView + offset;
+}
 
-    // retail FUN_06ef2850
-    unsigned char MapFileView(StreamingSound* stream)
-    {
-        if (stream->fileSystem == nullptr)
-            return 0;
-        IFileSystem* fs = static_cast<IFileSystem*>(stream->fileSystem);
-        // +0x3C CreateFileMappingA-like, +0x40 MapViewOfFile-like, +0x28 GetSize
-        const unsigned long map =
-            (unsigned long)fs->CreateMapping(stream->fileHandle, 0, 2, 0, 0, 0);
-        stream->mapHandle = map;
-        if (map == 0xFFFFFFFF)
-            return 0;
-        const unsigned long view = (unsigned long)fs->MapFileView(map, 4, 0, 0, 0);
-        stream->mappedView = reinterpret_cast<unsigned char*>(view);
-        stream->mappedSize = fs->GetSize(stream->fileHandle, 0);
-        stream->readCursor = 0;
-        return stream->mappedView != nullptr ? 1 : 0;
-    }
+// retail FUN_06ef2850
+unsigned char StreamingSound::MapFileView()
+{
+    if (m_FileSystem == nullptr)
+        return 0;
+    IFileSystem* fs = static_cast<IFileSystem*>(m_FileSystem);
+    // +0x3C CreateFileMappingA-like, +0x40 MapViewOfFile-like, +0x28 GetSize
+    const unsigned long map =
+        (unsigned long)fs->CreateMapping(m_FileHandle, 0, 2, 0, 0, 0);
+    m_MapHandle = map;
+    if (map == 0xFFFFFFFF)
+        return 0;
+    const unsigned long view = (unsigned long)fs->MapFileView(map, 4, 0, 0, 0);
+    m_MappedView = reinterpret_cast<unsigned char*>(view);
+    m_MappedSize = fs->GetSize(m_FileHandle, 0);
+    m_ReadCursor = 0;
+    return m_MappedView != nullptr ? 1 : 0;
+}
 
-    void OpenNestedWavFile(StreamingSound* stream)
+void StreamingSound::OpenNestedWavFile()
+{
+    if (m_Path == nullptr || m_Path[0] == 0)
     {
-        if (stream->path == nullptr || stream->path[0] == 0)
-        {
-            stream->fileHandle = 0;
-            return;
-        }
-        FileSystemAggDesc desc = {};
-        desc.size = offsetof(FileSystemDesc, m_MemBuffer);
-        desc.componentName = "FileSystem";
-        desc.dataPath = stream->path;
-        desc.access = GENERIC_READ;
-        desc.shareMode = FILE_SHARE_READ;
-        desc.creation = OPEN_EXISTING;
-        desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
-        desc.findHandle = 0xFFFFFFFF;
-        stream->fileHandle = static_cast<IFileSystem*>(stream->fileSystem) // +0x7C
-                                 ->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc));
+        m_FileHandle = 0;
+        return;
     }
+    FileSystemAggDesc desc = {};
+    desc.size = offsetof(FileSystemDesc, m_MemBuffer);
+    desc.componentName = "FileSystem";
+    desc.dataPath = m_Path;
+    desc.access = GENERIC_READ;
+    desc.shareMode = FILE_SHARE_READ;
+    desc.creation = OPEN_EXISTING;
+    desc.flags = FILE_ATTRIBUTE_NORMAL | FILE_FLAG_SEQUENTIAL_SCAN;
+    desc.findHandle = 0xFFFFFFFF;
+    m_FileHandle = static_cast<IFileSystem*>(m_FileSystem) // +0x7C
+                             ->OpenByDesc(reinterpret_cast<FileSystemDesc*>(&desc));
+}
 
-    // retail FUN_06ef1040 — play cursor, not the buffer pointer
-    unsigned long GetPlayCursor(StreamingSound* stream)
-    {
-        if (stream->state != STREAM_PRIMING && stream->state != STREAM_PLAYING && stream->state != STREAM_DRAINING)
-            return 0;
-        if (stream->buffer == nullptr)
-            return 0;
-        DWORD play = 0;
-        const HRESULT hr = stream->buffer->GetCurrentPosition(&play, nullptr);
-        if (hr < 0)
-            return 0;
-        return play;
-    }
+// retail FUN_06ef1040 — play cursor, not the buffer pointer
+unsigned long StreamingSound::GetPlayCursor()
+{
+    if (m_State != STREAM_PRIMING && m_State != STREAM_PLAYING && m_State != STREAM_DRAINING)
+        return 0;
+    if (m_Buffer == nullptr)
+        return 0;
+    DWORD play = 0;
+    const HRESULT hr = m_Buffer->GetCurrentPosition(&play, nullptr);
+    if (hr < 0)
+        return 0;
+    return play;
+}
 
-    // retail FUN_06ef1080
-    unsigned long GetBufferedBytes(StreamingSound* stream)
-    {
-        const unsigned long play = GetPlayCursor(stream);
-        const unsigned long write = stream->writeCursor;
-        if (write >= play)
-            return write - play;
-        return (stream->bufferBytes - play) + write;
-    }
+// retail FUN_06ef1080
+unsigned long StreamingSound::GetBufferedBytes()
+{
+    const unsigned long play = GetPlayCursor();
+    const unsigned long write = m_WriteCursor;
+    if (write >= play)
+        return write - play;
+    return (m_BufferBytes - play) + write;
+}
 
-    // retail FUN_06ef10b0
-    unsigned long ComputeLockFree(StreamingSound* stream, unsigned long* lock1, unsigned long* lock2)
+// retail FUN_06ef10b0
+unsigned long StreamingSound::ComputeLockFree(unsigned long* lock1, unsigned long* lock2)
+{
+    *lock1 = 0;
+    *lock2 = 0;
+    if (m_State != STREAM_PRIMING && m_State != STREAM_PLAYING)
+        return 0;
+    const unsigned long play = GetPlayCursor();
+    const unsigned long write = m_WriteCursor;
+    if (write < play)
     {
-        *lock1 = 0;
-        *lock2 = 0;
-        if (stream->state != STREAM_PRIMING && stream->state != STREAM_PLAYING)
-            return 0;
-        const unsigned long play = GetPlayCursor(stream);
-        const unsigned long write = stream->writeCursor;
-        if (write < play)
-        {
-            *lock1 = play - write;
-            return *lock1;
-        }
-        if (write < stream->bufferBytes)
-        {
-            *lock1 = stream->bufferBytes - write;
-            *lock2 = play;
-            return *lock1 + *lock2;
-        }
-        *lock1 = play;
+        *lock1 = play - write;
         return *lock1;
     }
-
-    // retail FUN_06ef23c0
-    unsigned char LockBufferRegion(StreamingSound* stream, unsigned long want)
+    if (write < m_BufferBytes)
     {
-        // Want == 0 or a failed Lock (no buffer test) clears only the two pointers; the byte
-        // counts are left as they are.
-        if (stream->writeCursor >= stream->bufferBytes)
-            stream->writeCursor = 0;
-        if (want != 0)
-        {
-            const HRESULT hr = stream->buffer->Lock(stream->writeCursor, want, &stream->lockPtr1,
-                                                    &stream->lockBytes1, &stream->lockPtr2,
-                                                    &stream->lockBytes2, 0);
-            if (hr >= 0)
-                return 1;
-        }
-        stream->lockPtr1 = nullptr;
-        stream->lockPtr2 = nullptr;
-        return 0;
+        *lock1 = m_BufferBytes - write;
+        *lock2 = play;
+        return *lock1 + *lock2;
     }
+    *lock1 = play;
+    return *lock1;
+}
 
-    // retail FUN_06ef22d0
-    unsigned long TrimEncoderDelay(StreamingSound* stream, unsigned char* dest, unsigned long count)
+// retail FUN_06ef23c0
+unsigned char StreamingSound::LockBufferRegion(unsigned long want)
+{
+    // Want == 0 or a failed Lock (no buffer test) clears only the two pointers; the byte
+    // counts are left as they are.
+    if (m_WriteCursor >= m_BufferBytes)
+        m_WriteCursor = 0;
+    if (want != 0)
     {
-        long delay = stream->encoderDelayBytes;
-        if (delay > 0)
-        {
-            if (delay < (long)count)
-            {
-                const unsigned long skip = (unsigned long)delay;
-                memmove(dest, dest + skip, count - skip);
-                stream->encoderDelayBytes = 0;
-                count -= skip;
-            }
-            else
-            {
-                stream->encoderDelayBytes = delay - (long)count;
-                count = 0;
-            }
-        }
-        if (stream->factSamples != 0xFFFFFFFF)
-        {
-            const unsigned long limit = PcmFrameBytes(stream) * stream->factSamples;
-            if ((long)(stream->emittedPcm + count) >= (long)limit)
-            {
-                count = limit - stream->emittedPcm;
-                stream->acmHeader.cbSrcLengthUsed = stream->dataSize - stream->dataCursor;
-                if (stream->loop != 0)
-                    ReopenAcmStream(stream);
-                stream->decodeRead = 0;
-                stream->decodeFilled = 0;
-                stream->encoderDelayBytes = -1;
-            }
-        }
-        stream->emittedPcm += count;
-        return count;
-    }
-
-    // retail FUN_06ef2440
-    unsigned long UnlockAdvance(StreamingSound* stream, unsigned long used1, unsigned long used2)
-    {
-        if (stream->lockPtr1 == nullptr)
-            return 0;
-        unsigned long trimmed1 = 0;
-        unsigned long trimmed2 = 0;
-        if (used1 != 0)
-            trimmed1 = TrimEncoderDelay(stream, static_cast<unsigned char*>(stream->lockPtr1), used1);
-        if (used2 != 0)
-        {
-            if (stream->encoderDelayBytes != -1)
-                trimmed2 = TrimEncoderDelay(stream, static_cast<unsigned char*>(stream->lockPtr2), used2);
-        }
-        // No buffer test.
-        stream->buffer->Unlock(stream->lockPtr1, trimmed1, stream->lockPtr2, trimmed2);
-        stream->lockPtr1 = nullptr;
-        stream->lockPtr2 = nullptr;
-        if (trimmed2 == 0)
-        {
-            stream->writeCursor += trimmed1;
-            return trimmed1;
-        }
-        stream->writeCursor = trimmed2;
-        return trimmed1 + trimmed2;
-    }
-
-    // retail FUN_06ef1fb0
-    void PrepareAcmSource(StreamingSound* stream, unsigned long want)
-    {
-        if (want < stream->decodeOutSize)
-            want = stream->decodeOutSize;
-        if (stream->dataCursor >= stream->dataSize)
-        {
-            stream->dataCursor = 0;
-            stream->emittedPcm = 0;
-            stream->decodeRead = 0;
-            stream->decodeFilled = 0;
-        }
-        unsigned long remain = stream->dataSize - stream->dataCursor;
-        if (remain < want)
-            want = remain;
-        if (want == 0)
-            return;
-        stream->acmHeader.pbSrc = stream->dataPtr + stream->dataCursor;
-        stream->acmHeader.cbSrcLength = want;
-        stream->acmHeader.cbSrcLengthUsed = 0;
-    }
-
-    // retail FUN_06ef2190
-    unsigned char AcmConvertBlock(StreamingSound* stream, void* dest, unsigned long destBytes)
-    {
-        stream->acmHeader.cbSrcLengthUsed = 0;
-        stream->acmHeader.cbDstLengthUsed = 0;
-        if (stream->acmStream == nullptr)
-            return 0;
-        // -1 passes through; both divisions are unguarded.
-        unsigned long srcWant = 0;
-        if (destBytes == 0xFFFFFFFF)
-            srcWant = 0xFFFFFFFF;
-        else
-        {
-            srcWant = stream->alignedSize * destBytes / stream->bytesPerSec;
-            srcWant = AlignDown(srcWant, stream->decodeOutSize);
-        }
-        PrepareAcmSource(stream, srcWant);
-        if (stream->acmHeader.pbSrc == nullptr || stream->acmHeader.cbSrcLength == 0)
-            return 0;
-        WAVEFORMATEX* fmt = stream->fmtBlob;
-        if (fmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 &&
-            stream->acmHeader.pbSrc == stream->dataPtr && stream->encoderDelayBytes == -1)
-            stream->encoderDelayBytes = (long)(PcmFrameBytes(stream) * stream->trimSamples);
-        stream->acmHeader.cbDstLength = destBytes;
-        stream->acmHeader.pbDst = static_cast<LPBYTE>(dest);
-        unsigned long flags = 0x24;
-        if (stream->acmHeader.pbSrc == stream->dataPtr)
-            flags = 0x14;
-        const unsigned long srcEnd = stream->dataCursor + stream->acmHeader.cbSrcLength;
-        if (srcEnd >= stream->dataSize && stream->acmHeader.cbSrcLength > stream->decodeOutSize)
-        {
-            unsigned long reduced = stream->acmHeader.cbSrcLength - stream->decodeOutSize;
-            if (reduced < stream->decodeOutSize)
-                reduced = stream->decodeOutSize;
-            stream->acmHeader.cbSrcLength = reduced;
-        }
-        acmStreamPrepareHeader(stream->acmStream, &stream->acmHeader, 0);
-        const MMRESULT convertHr =
-            acmStreamConvert(stream->acmStream, &stream->acmHeader, flags);
-        const MMRESULT unprepHr =
-            acmStreamUnprepareHeader(stream->acmStream, &stream->acmHeader, 0);
-        if (convertHr == 0 && unprepHr == 0)
+        const HRESULT hr = m_Buffer->Lock(m_WriteCursor, want, &m_LockPtr1,
+                                                &m_LockBytes1, &m_LockPtr2,
+                                                &m_LockBytes2, 0);
+        if (hr >= 0)
             return 1;
-        return 0;
     }
+    m_LockPtr1 = nullptr;
+    m_LockPtr2 = nullptr;
+    return 0;
+}
 
-    void ReopenAcmStream(StreamingSound* stream)
+// retail FUN_06ef22d0
+unsigned long StreamingSound::TrimEncoderDelay(unsigned char* dest, unsigned long count)
+{
+    long delay = m_EncoderDelayBytes;
+    if (delay > 0)
     {
-        if (stream->acmStream == nullptr)
-            return;
-        acmStreamClose(stream->acmStream, 0);
-        stream->acmStream = nullptr;
-        WAVEFORMATEX* src = stream->fmtBlob;
-        WAVEFORMATEX* dst = reinterpret_cast<WAVEFORMATEX*>(&stream->pcmTag);
-        if (acmStreamOpen(&stream->acmStream, g_FraunhoferDriver, src, dst, nullptr, 0, 0,
-                          ACM_STREAMOPENF_NONREALTIME) != 0)
-            Fdump(FDUMP_ERROR, 0x3FD, "StreamingSound: unable to re-open stream");
-    }
-
-    void SilenceLocked(StreamingSound* stream)
-    {
-        if (stream->silenceBytes == 0)
-            return;
-        const unsigned long buffered = GetBufferedBytes(stream);
-        if (stream->bufferBytes - buffered < stream->silenceBytes)
-            return;
-        if (LockBufferRegion(stream, stream->silenceBytes) == 0)
+        if (delay < (long)count)
         {
-            stream->silenceBytes = 0;
-            return;
-        }
-        ZeroBytes(stream->lockPtr1, stream->lockBytes1);
-        ZeroBytes(stream->lockPtr2, stream->lockBytes2);
-        // No buffer test.
-        stream->buffer->Unlock(stream->lockPtr1, stream->lockBytes1, stream->lockPtr2,
-                               stream->lockBytes2);
-        stream->lockPtr1 = nullptr;
-        stream->lockPtr2 = nullptr;
-        stream->silenceBytes = 0;
-    }
-
-    void AdvanceSourceOrDrain(StreamingSound* stream, unsigned long used)
-    {
-        stream->dataCursor += used;
-        if (stream->dataCursor < stream->dataSize)
-            return;
-        if (stream->loop != 0)
-        {
-            ReopenAcmStream(stream);
-            if (DecodeHeapExhausted(stream) == 0)
-                return;
-            if (stream->encoderDelayBytes != -1)
-                stream->encoderDelayBytes = -1;
-            stream->dataCursor = 0;
-            stream->emittedPcm = 0;
-            return;
-        }
-        if (DecodeHeapExhausted(stream) == 0)
-        {
-            stream->drainEndCursor = 0xFFFFFFFF;
-            return;
-        }
-        stream->state = STREAM_DRAINING;
-        stream->drainStartCursor = GetPlayCursor(stream);
-        stream->drainEndCursor = stream->writeCursor;
-        stream->silenceBytes = stream->bytesPerSec >> 2;
-        SilenceLocked(stream);
-        stream->encoderDelayBytes = -1;
-    }
-
-    unsigned long CopyHeapIntoLocks(StreamingSound* stream, unsigned long lock1, unsigned long lock2)
-    {
-        unsigned long copied1 = 0;
-        if (stream->decodeHeap != nullptr)
-        {
-            unsigned long avail = stream->decodeFilled - stream->decodeRead;
-            unsigned long take = lock1;
-            if (avail < take)
-                take = avail;
-            if (take != 0)
-            {
-                CopyBytes(stream->lockPtr1, stream->decodeHeap + stream->decodeRead, take);
-                stream->decodeRead += take;
-                copied1 = take;
-            }
-        }
-        unsigned long copied2 = 0;
-        if (stream->decodeHeap != nullptr)
-        {
-            unsigned long avail = stream->decodeFilled - stream->decodeRead;
-            unsigned long take = lock2;
-            if (avail < take)
-                take = avail;
-            if (take != 0)
-            {
-                CopyBytes(stream->lockPtr2, stream->decodeHeap + stream->decodeRead, take);
-                stream->decodeRead += take;
-                copied2 = take;
-            }
-        }
-        stream->lockBytes1 = copied1;
-        stream->lockBytes2 = copied2;
-        return copied1 + copied2;
-    }
-
-    // retail FUN_06ef1df0
-    unsigned long FillPcmLocked(StreamingSound* stream, unsigned long want)
-    {
-        unsigned long copied = 0;
-        if (want == 0)
-            return 0;
-        while (copied < want)
-        {
-            unsigned long lock1 = 0;
-            unsigned long lock2 = 0;
-            unsigned long freeValue = ComputeLockFree(stream, &lock1, &lock2);
-            unsigned long take = want - copied;
-            if (freeValue < take)
-                take = freeValue;
-            const unsigned long remain = stream->dataSize - stream->dataCursor;
-            if (remain < take)
-                take = remain;
-            if (take == 0)
-                return copied;
-            if (LockBufferRegion(stream, take) == 0)
-                return copied;
-            unsigned char* src = stream->dataPtr + stream->dataCursor;
-            CopyBytes(stream->lockPtr1, src, stream->lockBytes1);
-            if (stream->lockBytes2 != 0)
-                CopyBytes(stream->lockPtr2, src + stream->lockBytes1, stream->lockBytes2);
-            const unsigned long used =
-                UnlockAdvance(stream, stream->lockBytes1, stream->lockBytes2);
-            AdvanceSourceOrDrain(stream, used);
-            copied += used;
-        }
-        return copied;
-    }
-
-    // retail FUN_06ef24f0
-    void FillAcmBlock(StreamingSound* stream, unsigned long want)
-    {
-        if (stream->acmStream == nullptr || want == 0)
-            return;
-        if (stream->writeCursor >= stream->bufferBytes)
-            stream->writeCursor = 0;
-        if (stream->decodeHeap != nullptr && stream->decodeRead < stream->decodeFilled)
-        {
-            if (LockBufferRegion(stream, want) == 0)
-                return;
-            CopyHeapIntoLocks(stream, stream->lockBytes1, stream->lockBytes2);
-            // The amount written (after the encoder-delay trim) comes off the request, not the
-            // bytes copied out of the heap.
-            const unsigned long written =
-                UnlockAdvance(stream, stream->lockBytes1, stream->lockBytes2);
-            if (stream->acmHeader.cbSrcLengthUsed != 0)
-            {
-                AdvanceSourceOrDrain(stream, stream->acmHeader.cbSrcLengthUsed);
-                stream->acmHeader.cbSrcLengthUsed = 0;
-            }
-            if (stream->decodeHeap != nullptr && stream->decodeRead < stream->decodeFilled)
-                return;
-            want -= written;
-        }
-        if (want == 0)
-            return;
-        if (LockBufferRegion(stream, want) == 0)
-            return;
-        // A lock smaller than the decode heap converts into the heap and copies out; otherwise
-        // the convert goes straight into the first lock region. A failed convert only clears the
-        // success byte.
-        unsigned char ok = 1;
-        if (stream->lockBytes1 < stream->decodeCap)
-        {
-            if (AcmConvertBlock(stream, stream->decodeHeap, stream->decodeCap) == 0)
-                ok = 0;
-            const unsigned long produced = stream->acmHeader.cbDstLengthUsed;
-            if (produced != 0)
-            {
-                stream->decodeRead = 0;
-                stream->decodeFilled = produced;
-                CopyHeapIntoLocks(stream, stream->lockBytes1, stream->lockBytes2);
-                stream->acmHeader.cbDstLengthUsed = stream->lockBytes1 + stream->lockBytes2;
-            }
-            else
-            {
-                stream->lockBytes1 = 0;
-                stream->lockBytes2 = 0;
-            }
+            const unsigned long skip = (unsigned long)delay;
+            memmove(dest, dest + skip, count - skip);
+            m_EncoderDelayBytes = 0;
+            count -= skip;
         }
         else
         {
-            if (AcmConvertBlock(stream, stream->lockPtr1, stream->lockBytes1) == 0)
-                ok = 0;
-            stream->lockBytes1 = stream->acmHeader.cbDstLengthUsed;
-            stream->lockBytes2 = 0;
+            m_EncoderDelayBytes = delay - (long)count;
+            count = 0;
         }
-        UnlockAdvance(stream, stream->lockBytes1, stream->lockBytes2);
-        if (ok == 0)
-            return;
-
-        if (stream->acmHeader.cbSrcLengthUsed != 0)
-        {
-            AdvanceSourceOrDrain(stream, stream->acmHeader.cbSrcLengthUsed);
-            stream->acmHeader.cbSrcLength = 0;
-            stream->acmHeader.cbSrcLengthUsed = 0;
-        }
-        stream->acmHeader.cbDstLength = 0;
-        stream->acmHeader.cbDstLengthUsed = 0;
     }
-
-    // retail FUN_06ef27a0
-    void FillStreamEntry(StreamingSound* stream, unsigned long want)
+    if (m_FactSamples != 0xFFFFFFFF)
     {
-        if (stream->state != STREAM_PRIMING && stream->state != STREAM_PLAYING)
+        const unsigned long limit = PcmFrameBytes() * m_FactSamples;
+        if ((long)(m_EmittedPcm + count) >= (long)limit)
+        {
+            count = limit - m_EmittedPcm;
+            m_AcmHeader.cbSrcLengthUsed = m_DataSize - m_DataCursor;
+            if (m_Loop != 0)
+                ReopenAcmStream();
+            m_DecodeRead = 0;
+            m_DecodeFilled = 0;
+            m_EncoderDelayBytes = -1;
+        }
+    }
+    m_EmittedPcm += count;
+    return count;
+}
+
+// retail FUN_06ef2440
+unsigned long StreamingSound::UnlockAdvance(unsigned long used1, unsigned long used2)
+{
+    if (m_LockPtr1 == nullptr)
+        return 0;
+    unsigned long trimmed1 = 0;
+    unsigned long trimmed2 = 0;
+    if (used1 != 0)
+        trimmed1 = TrimEncoderDelay(static_cast<unsigned char*>(m_LockPtr1), used1);
+    if (used2 != 0)
+    {
+        if (m_EncoderDelayBytes != -1)
+            trimmed2 = TrimEncoderDelay(static_cast<unsigned char*>(m_LockPtr2), used2);
+    }
+    // No buffer test.
+    m_Buffer->Unlock(m_LockPtr1, trimmed1, m_LockPtr2, trimmed2);
+    m_LockPtr1 = nullptr;
+    m_LockPtr2 = nullptr;
+    if (trimmed2 == 0)
+    {
+        m_WriteCursor += trimmed1;
+        return trimmed1;
+    }
+    m_WriteCursor = trimmed2;
+    return trimmed1 + trimmed2;
+}
+
+// retail FUN_06ef1fb0
+void StreamingSound::PrepareAcmSource(unsigned long want)
+{
+    if (want < m_DecodeOutSize)
+        want = m_DecodeOutSize;
+    if (m_DataCursor >= m_DataSize)
+    {
+        m_DataCursor = 0;
+        m_EmittedPcm = 0;
+        m_DecodeRead = 0;
+        m_DecodeFilled = 0;
+    }
+    unsigned long remain = m_DataSize - m_DataCursor;
+    if (remain < want)
+        want = remain;
+    if (want == 0)
+        return;
+    m_AcmHeader.pbSrc = m_DataPtr + m_DataCursor;
+    m_AcmHeader.cbSrcLength = want;
+    m_AcmHeader.cbSrcLengthUsed = 0;
+}
+
+// retail FUN_06ef2190
+unsigned char StreamingSound::AcmConvertBlock(void* dest, unsigned long destBytes)
+{
+    m_AcmHeader.cbSrcLengthUsed = 0;
+    m_AcmHeader.cbDstLengthUsed = 0;
+    if (m_AcmStream == nullptr)
+        return 0;
+    // -1 passes through; both divisions are unguarded.
+    unsigned long srcWant = 0;
+    if (destBytes == 0xFFFFFFFF)
+        srcWant = 0xFFFFFFFF;
+    else
+    {
+        srcWant = m_AlignedSize * destBytes / m_BytesPerSec;
+        srcWant = AlignDown(srcWant, m_DecodeOutSize);
+    }
+    PrepareAcmSource(srcWant);
+    if (m_AcmHeader.pbSrc == nullptr || m_AcmHeader.cbSrcLength == 0)
+        return 0;
+    WAVEFORMATEX* fmt = m_FmtBlob;
+    if (fmt->wFormatTag == WAVE_FORMAT_MPEGLAYER3 &&
+        m_AcmHeader.pbSrc == m_DataPtr && m_EncoderDelayBytes == -1)
+        m_EncoderDelayBytes = (long)(PcmFrameBytes() * m_TrimSamples);
+    m_AcmHeader.cbDstLength = destBytes;
+    m_AcmHeader.pbDst = static_cast<LPBYTE>(dest);
+    unsigned long flags = 0x24;
+    if (m_AcmHeader.pbSrc == m_DataPtr)
+        flags = 0x14;
+    const unsigned long srcEnd = m_DataCursor + m_AcmHeader.cbSrcLength;
+    if (srcEnd >= m_DataSize && m_AcmHeader.cbSrcLength > m_DecodeOutSize)
+    {
+        unsigned long reduced = m_AcmHeader.cbSrcLength - m_DecodeOutSize;
+        if (reduced < m_DecodeOutSize)
+            reduced = m_DecodeOutSize;
+        m_AcmHeader.cbSrcLength = reduced;
+    }
+    acmStreamPrepareHeader(m_AcmStream, &m_AcmHeader, 0);
+    const MMRESULT convertHr =
+        acmStreamConvert(m_AcmStream, &m_AcmHeader, flags);
+    const MMRESULT unprepHr =
+        acmStreamUnprepareHeader(m_AcmStream, &m_AcmHeader, 0);
+    if (convertHr == 0 && unprepHr == 0)
+        return 1;
+    return 0;
+}
+
+void StreamingSound::ReopenAcmStream()
+{
+    if (m_AcmStream == nullptr)
+        return;
+    acmStreamClose(m_AcmStream, 0);
+    m_AcmStream = nullptr;
+    WAVEFORMATEX* src = m_FmtBlob;
+    WAVEFORMATEX* dst = reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag);
+    if (acmStreamOpen(&m_AcmStream, g_FraunhoferDriver, src, dst, nullptr, 0, 0,
+                      ACM_STREAMOPENF_NONREALTIME) != 0)
+        Fdump(FDUMP_ERROR, 0x3FD, "StreamingSound: unable to re-open stream");
+}
+
+void StreamingSound::SilenceLocked()
+{
+    if (m_SilenceBytes == 0)
+        return;
+    const unsigned long buffered = GetBufferedBytes();
+    if (m_BufferBytes - buffered < m_SilenceBytes)
+        return;
+    if (LockBufferRegion(m_SilenceBytes) == 0)
+    {
+        m_SilenceBytes = 0;
+        return;
+    }
+    ZeroBytes(m_LockPtr1, m_LockBytes1);
+    ZeroBytes(m_LockPtr2, m_LockBytes2);
+    // No buffer test.
+    m_Buffer->Unlock(m_LockPtr1, m_LockBytes1, m_LockPtr2,
+                           m_LockBytes2);
+    m_LockPtr1 = nullptr;
+    m_LockPtr2 = nullptr;
+    m_SilenceBytes = 0;
+}
+
+void StreamingSound::AdvanceSourceOrDrain(unsigned long used)
+{
+    m_DataCursor += used;
+    if (m_DataCursor < m_DataSize)
+        return;
+    if (m_Loop != 0)
+    {
+        ReopenAcmStream();
+        if (DecodeHeapExhausted() == 0)
             return;
+        if (m_EncoderDelayBytes != -1)
+            m_EncoderDelayBytes = -1;
+        m_DataCursor = 0;
+        m_EmittedPcm = 0;
+        return;
+    }
+    if (DecodeHeapExhausted() == 0)
+    {
+        m_DrainEndCursor = 0xFFFFFFFF;
+        return;
+    }
+    m_State = STREAM_DRAINING;
+    m_DrainStartCursor = GetPlayCursor();
+    m_DrainEndCursor = m_WriteCursor;
+    m_SilenceBytes = m_BytesPerSec >> 2;
+    SilenceLocked();
+    m_EncoderDelayBytes = -1;
+}
+
+unsigned long StreamingSound::CopyHeapIntoLocks(unsigned long lock1, unsigned long lock2)
+{
+    unsigned long copied1 = 0;
+    if (m_DecodeHeap != nullptr)
+    {
+        unsigned long avail = m_DecodeFilled - m_DecodeRead;
+        unsigned long take = lock1;
+        if (avail < take)
+            take = avail;
+        if (take != 0)
+        {
+            CopyBytes(m_LockPtr1, m_DecodeHeap + m_DecodeRead, take);
+            m_DecodeRead += take;
+            copied1 = take;
+        }
+    }
+    unsigned long copied2 = 0;
+    if (m_DecodeHeap != nullptr)
+    {
+        unsigned long avail = m_DecodeFilled - m_DecodeRead;
+        unsigned long take = lock2;
+        if (avail < take)
+            take = avail;
+        if (take != 0)
+        {
+            CopyBytes(m_LockPtr2, m_DecodeHeap + m_DecodeRead, take);
+            m_DecodeRead += take;
+            copied2 = take;
+        }
+    }
+    m_LockBytes1 = copied1;
+    m_LockBytes2 = copied2;
+    return copied1 + copied2;
+}
+
+// retail FUN_06ef1df0
+unsigned long StreamingSound::FillPcmLocked(unsigned long want)
+{
+    unsigned long copied = 0;
+    if (want == 0)
+        return 0;
+    while (copied < want)
+    {
         unsigned long lock1 = 0;
         unsigned long lock2 = 0;
-        const unsigned long freeValue = ComputeLockFree(stream, &lock1, &lock2);
-        if (freeValue < stream->decodeFilled)
+        unsigned long freeValue = ComputeLockFree(&lock1, &lock2);
+        unsigned long take = want - copied;
+        if (freeValue < take)
+            take = freeValue;
+        const unsigned long remain = m_DataSize - m_DataCursor;
+        if (remain < take)
+            take = remain;
+        if (take == 0)
+            return copied;
+        if (LockBufferRegion(take) == 0)
+            return copied;
+        unsigned char* src = m_DataPtr + m_DataCursor;
+        CopyBytes(m_LockPtr1, src, m_LockBytes1);
+        if (m_LockBytes2 != 0)
+            CopyBytes(m_LockPtr2, src + m_LockBytes1, m_LockBytes2);
+        const unsigned long used =
+            UnlockAdvance(m_LockBytes1, m_LockBytes2);
+        AdvanceSourceOrDrain(used);
+        copied += used;
+    }
+    return copied;
+}
+
+// retail FUN_06ef24f0
+void StreamingSound::FillAcmBlock(unsigned long want)
+{
+    if (m_AcmStream == nullptr || want == 0)
+        return;
+    if (m_WriteCursor >= m_BufferBytes)
+        m_WriteCursor = 0;
+    if (m_DecodeHeap != nullptr && m_DecodeRead < m_DecodeFilled)
+    {
+        if (LockBufferRegion(want) == 0)
             return;
-        if (freeValue < want)
-            want = freeValue;
-        if (want == 0)
+        CopyHeapIntoLocks(m_LockBytes1, m_LockBytes2);
+        // The amount written (after the encoder-delay trim) comes off the request, not the
+        // bytes copied out of the heap.
+        const unsigned long written =
+            UnlockAdvance(m_LockBytes1, m_LockBytes2);
+        if (m_AcmHeader.cbSrcLengthUsed != 0)
+        {
+            AdvanceSourceOrDrain(m_AcmHeader.cbSrcLengthUsed);
+            m_AcmHeader.cbSrcLengthUsed = 0;
+        }
+        if (m_DecodeHeap != nullptr && m_DecodeRead < m_DecodeFilled)
             return;
-        if (stream->acmStream != nullptr)
-            FillAcmBlock(stream, want);
+        want -= written;
+    }
+    if (want == 0)
+        return;
+    if (LockBufferRegion(want) == 0)
+        return;
+    // A lock smaller than the decode heap converts into the heap and copies out; otherwise
+    // the convert goes straight into the first lock region. A failed convert only clears the
+    // success byte.
+    unsigned char ok = 1;
+    if (m_LockBytes1 < m_DecodeCap)
+    {
+        if (AcmConvertBlock(m_DecodeHeap, m_DecodeCap) == 0)
+            ok = 0;
+        const unsigned long produced = m_AcmHeader.cbDstLengthUsed;
+        if (produced != 0)
+        {
+            m_DecodeRead = 0;
+            m_DecodeFilled = produced;
+            CopyHeapIntoLocks(m_LockBytes1, m_LockBytes2);
+            m_AcmHeader.cbDstLengthUsed = m_LockBytes1 + m_LockBytes2;
+        }
         else
-            FillPcmLocked(stream, want);
-    }
-
-    // retail FUN_06ef1990
-    void StreamingSoundStop(StreamingSound* stream)
-    {
-        stream->wantPlay = 0;
-        if (stream->state == STREAM_PRIMING || stream->state == STREAM_PLAYING || stream->state == STREAM_DRAINING)
         {
-            if (stream->buffer != nullptr)
-                stream->buffer->Stop();
-            stream->state = STREAM_STOPPED;
+            m_LockBytes1 = 0;
+            m_LockBytes2 = 0;
         }
     }
-
-    // retail FUN_06ef19d0 (thiscall, no return value). The port is x87 (/arch:IA32): the double
-    // operands are exact widenings, the division is the same single rounding step as retail, and
-    // the float locals are retail's FSTP float points (see docs/re/audio.md).
-    void PrefillAndPlay(StreamingSound* stream)
+    else
     {
-        stream->state = STREAM_PRIMING;
-        stream->wantPlay = 1;
-        // Threshold (+0xC4) clamped to 1.0, compared as a double.
-        float thresh = stream->threshold;
-        if (thresh > 1.0)
-            thresh = 1.0f;
-        unsigned long buffered = GetBufferedBytes(stream);
-        // The rate is rounded to float first. No zero-rate guard: buffered/0 is inf or NaN, and
-        // both go on to Play.
-        const float rateF = (float)(unsigned long long)stream->bytesPerSec;
-        const double seconds =
-            (double)(unsigned long long)buffered / (double)rateF;
-        if (seconds < (double)thresh)
+        if (AcmConvertBlock(m_LockPtr1, m_LockBytes1) == 0)
+            ok = 0;
+        m_LockBytes1 = m_AcmHeader.cbDstLengthUsed;
+        m_LockBytes2 = 0;
+    }
+    UnlockAdvance(m_LockBytes1, m_LockBytes2);
+    if (ok == 0)
+        return;
+
+    if (m_AcmHeader.cbSrcLengthUsed != 0)
+    {
+        AdvanceSourceOrDrain(m_AcmHeader.cbSrcLengthUsed);
+        m_AcmHeader.cbSrcLength = 0;
+        m_AcmHeader.cbSrcLengthUsed = 0;
+    }
+    m_AcmHeader.cbDstLength = 0;
+    m_AcmHeader.cbDstLengthUsed = 0;
+}
+
+// retail FUN_06ef27a0
+void StreamingSound::Fill(unsigned long want)
+{
+    if (m_State != STREAM_PRIMING && m_State != STREAM_PLAYING)
+        return;
+    unsigned long lock1 = 0;
+    unsigned long lock2 = 0;
+    const unsigned long freeValue = ComputeLockFree(&lock1, &lock2);
+    if (freeValue < m_DecodeFilled)
+        return;
+    if (freeValue < want)
+        want = freeValue;
+    if (want == 0)
+        return;
+    if (m_AcmStream != nullptr)
+        FillAcmBlock(want);
+    else
+        FillPcmLocked(want);
+}
+
+// retail FUN_06ef1990
+void StreamingSound::Stop()
+{
+    m_WantPlay = 0;
+    if (m_State == STREAM_PRIMING || m_State == STREAM_PLAYING || m_State == STREAM_DRAINING)
+    {
+        if (m_Buffer != nullptr)
+            m_Buffer->Stop();
+        m_State = STREAM_STOPPED;
+    }
+}
+
+// retail FUN_06ef19d0 (thiscall, no return value). The port is x87 (/arch:IA32): the double
+// operands are exact widenings, the division is the same single rounding step as retail, and
+// the float locals are retail's FSTP float points (see docs/re/audio.md).
+void StreamingSound::PrefillAndPlay()
+{
+    m_State = STREAM_PRIMING;
+    m_WantPlay = 1;
+    // Threshold (+0xC4) clamped to 1.0, compared as a double.
+    float thresh = m_Threshold;
+    if (thresh > 1.0)
+        thresh = 1.0f;
+    unsigned long buffered = GetBufferedBytes();
+    // The rate is rounded to float first. No zero-rate guard: buffered/0 is inf or NaN, and
+    // both go on to Play.
+    const float byteRate = (float)(unsigned long long)m_BytesPerSec;
+    const double seconds =
+        (double)(unsigned long long)buffered / (double)byteRate;
+    if (seconds < (double)thresh)
+    {
+        const unsigned long block = m_PcmBlock; // +0xE4
+        unsigned long want = 0;
+        if (block != 0)
         {
-            const unsigned long block = stream->pcmBlock; // +0xE4
-            unsigned long want = 0;
-            if (block != 0)
-            {
-                // The product of two floats is exact in double.
-                const unsigned long raw = (unsigned long)(
-                    (long long)((double)rateF * (double)thresh));
-                want = ((raw + block - 1) / block) * block;
-            }
-            FillStreamEntry(stream, want);
-            // Clamped to 0.25 and kept on the FPU.
-            float waitThresh = stream->threshold;
-            if (waitThresh > 0.25)
-                waitThresh = 0.25f;
-            buffered = GetBufferedBytes(stream);
-            // This division is by the signed rate. Equal or unordered plays.
-            const double seconds2 = (double)(unsigned long long)buffered /
-                                    (double)(long)stream->bytesPerSec;
-            if ((double)waitThresh > seconds2)
-                return;
+            // The product of two floats is exact in double.
+            const unsigned long raw = (unsigned long)(
+                (long long)((double)byteRate * (double)thresh));
+            want = ((raw + block - 1) / block) * block;
         }
-        if (stream->buffer == nullptr)
-        {
-            stream->state = STREAM_IDLE;
-            Fdump(FDUMP_ERROR, 0x265, "StreamingSound: invalid sound buffer");
+        Fill(want);
+        // Clamped to 0.25 and kept on the FPU.
+        float waitThresh = m_Threshold;
+        if (waitThresh > 0.25)
+            waitThresh = 0.25f;
+        buffered = GetBufferedBytes();
+        // This division is by the signed rate. Equal or unordered plays.
+        const double seconds2 = (double)(unsigned long long)buffered /
+                                (double)(long)m_BytesPerSec;
+        if ((double)waitThresh > seconds2)
             return;
-        }
-        const HRESULT hr = stream->buffer->Play(0, 0, DSBPLAY_LOOPING);
-        if (hr != 0)
-        {
-            stream->state = STREAM_IDLE;
-            Fdump(FDUMP_ERROR, 0x25F, "StreamingSound: failed to play");
-            return;
-        }
-        if (stream->state == STREAM_PRIMING)
-            stream->state = STREAM_PLAYING;
     }
-
-    // retail FUN_06ef1b70
-    unsigned char PumpHandle(StreamingSound* stream)
+    if (m_Buffer == nullptr)
     {
-        if (stream->state == STREAM_PRIMING)
+        m_State = STREAM_IDLE;
+        Fdump(FDUMP_ERROR, 0x265, "StreamingSound: invalid sound buffer");
+        return;
+    }
+    const HRESULT hr = m_Buffer->Play(0, 0, DSBPLAY_LOOPING);
+    if (hr != 0)
+    {
+        m_State = STREAM_IDLE;
+        Fdump(FDUMP_ERROR, 0x25F, "StreamingSound: failed to play");
+        return;
+    }
+    if (m_State == STREAM_PRIMING)
+        m_State = STREAM_PLAYING;
+}
+
+// retail FUN_06ef1b70
+unsigned char StreamingSound::Pump()
+{
+    if (m_State == STREAM_PRIMING)
+    {
+        if (m_WantPlay != 0)
+            PrefillAndPlay();
+    }
+    else if (m_State == STREAM_ENDED || m_State == STREAM_STOPPED)
+        m_WantPlay = 0;
+    else if (m_State == STREAM_DRAINING)
+    {
+        if (m_Buffer == nullptr)
         {
-            if (stream->wantPlay != 0)
-                PrefillAndPlay(stream);
+            Fdump(FDUMP_ERROR, 0x282, "StreamingSound: missing buffer?");
+            m_State = STREAM_ENDED;
+            return 0;
         }
-        else if (stream->state == STREAM_ENDED || stream->state == STREAM_STOPPED)
-            stream->wantPlay = 0;
-        else if (stream->state == STREAM_DRAINING)
+        if (m_DrainEndCursor == 0xFFFFFFFF && DecodeHeapExhausted() != 0)
+            m_DrainEndCursor = m_WriteCursor;
+        DWORD play = 0;
+        const HRESULT hr = m_Buffer->GetCurrentPosition(&play, nullptr);
+        unsigned char inside = 0;
+        if (hr >= 0)
         {
-            if (stream->buffer == nullptr)
+            const unsigned long startMark = m_DrainStartCursor;
+            const unsigned long endMark = m_DrainEndCursor;
+            if (startMark > endMark)
             {
-                Fdump(FDUMP_ERROR, 0x282, "StreamingSound: missing buffer?");
-                stream->state = STREAM_ENDED;
-                return 0;
-            }
-            if (stream->drainEndCursor == 0xFFFFFFFF && DecodeHeapExhausted(stream) != 0)
-                stream->drainEndCursor = stream->writeCursor;
-            DWORD play = 0;
-            const HRESULT hr = stream->buffer->GetCurrentPosition(&play, nullptr);
-            unsigned char inside = 0;
-            if (hr >= 0)
-            {
-                const unsigned long startMark = stream->drainStartCursor;
-                const unsigned long endMark = stream->drainEndCursor;
-                if (startMark > endMark)
-                {
-                    if (play < endMark || play >= startMark)
-                        inside = 1;
-                }
-                else if (play >= startMark && play < endMark)
+                if (play < endMark || play >= startMark)
                     inside = 1;
             }
-            else
-                Fdump(FDUMP_ERROR, 0x2AF, "StreamingSound: failed to get play position");
-            if (hr >= 0 && inside != 0)
-            {
-                if (stream->silenceBytes != 0)
-                    SilenceLocked(stream);
-            }
-            else
-            {
-                StreamingSoundStop(stream);
-                stream->state = STREAM_ENDED;
-            }
+            else if (play >= startMark && play < endMark)
+                inside = 1;
         }
-        // No buffer test.
-        if (stream->state == STREAM_PRIMING || stream->state == STREAM_PLAYING || stream->state == STREAM_DRAINING)
+        else
+            Fdump(FDUMP_ERROR, 0x2AF, "StreamingSound: failed to get play position");
+        if (hr >= 0 && inside != 0)
         {
-            stream->buffer->SetVolume(stream->volume);
-            stream->buffer->SetPan(stream->pan);
-            return 1;
+            if (m_SilenceBytes != 0)
+                SilenceLocked();
         }
-        return 0;
+        else
+        {
+            Stop();
+            m_State = STREAM_ENDED;
+        }
     }
-
+    // No buffer test.
+    if (m_State == STREAM_PRIMING || m_State == STREAM_PLAYING || m_State == STREAM_DRAINING)
+    {
+        m_Buffer->SetVolume(m_Volume);
+        m_Buffer->SetPan(m_Pan);
+        return 1;
+    }
+    return 0;
 }
 
 CStreamerInner::CStreamerInner() : m_RefCount(1), m_Self(nullptr) {}
@@ -1184,7 +1186,7 @@ void CSoundStreamer::ShutdownDevice()
     StreamingSound** scan = m_ActiveBegin;
     while (scan != m_ActiveEnd)
     {
-        StopHandle(*scan);
+        (*scan)->Stop();
         ++scan;
     }
     LeaveCriticalSection(&m_Lock);
@@ -1204,7 +1206,7 @@ void CSoundStreamer::ShutdownDevice()
         StreamingSound* stream = *scan;
         if (stream != nullptr)
         {
-            ReleaseStreamResources(stream);
+            stream->ReleaseResources();
             free(stream);
         }
         ++scan;
@@ -1216,7 +1218,7 @@ void CSoundStreamer::ShutdownDevice()
         StreamingSound* stream = *scan;
         if (stream != nullptr)
         {
-            ReleaseStreamResources(stream);
+            stream->ReleaseResources();
             free(stream);
         }
         ++scan;
@@ -1236,109 +1238,97 @@ void CSoundStreamer::ShutdownDevice()
     m_CoInitialized = 0;
 }
 
-void CSoundStreamer::ReleaseStreamResources(StreamingSound* stream)
+void StreamingSound::ReleaseResources()
 {
     // The teardown + dtor sequence every retail delete site runs (FUN_06ef1120, FUN_06ef3910,
     // FUN_06ef3ea0, FUN_06ef3ec0); the caller frees the 0x110 block. No null test on the handle.
-    stream->bufferReady = 0;
-    if (stream->buffer != nullptr)
+    m_BufferReady = 0;
+    if (m_Buffer != nullptr)
     {
-        stream->buffer->Stop();
-        stream->buffer->Release();
-        stream->buffer = nullptr;
+        m_Buffer->Stop();
+        m_Buffer->Release();
+        m_Buffer = nullptr;
     }
-    stream->dataPtr = nullptr;
-    stream->fmtBlob = nullptr;
-    if (stream->fileSystem != nullptr)
+    m_DataPtr = nullptr;
+    m_FmtBlob = nullptr;
+    if (m_FileSystem != nullptr)
     {
-        IFileSystem* fs = static_cast<IFileSystem*>(stream->fileSystem);
-        if (stream->mapHandle != 0xFFFFFFFF)
+        IFileSystem* fs = static_cast<IFileSystem*>(m_FileSystem);
+        if (m_MapHandle != 0xFFFFFFFF)
         {
-            fs->CloseFile(stream->mapHandle); // +0x10
-            stream->mapHandle = 0xFFFFFFFF;
+            fs->CloseFile(m_MapHandle); // +0x10
+            m_MapHandle = 0xFFFFFFFF;
         }
-        if (stream->fileHandle != 0xFFFFFFFF)
+        if (m_FileHandle != 0xFFFFFFFF)
         {
-            fs->CloseFile(stream->fileHandle); // +0x10
-            stream->fileHandle = 0xFFFFFFFF;
+            fs->CloseFile(m_FileHandle); // +0x10
+            m_FileHandle = 0xFFFFFFFF;
         }
-        stream->fileSystem->Release();
-        stream->fileSystem = nullptr;
+        m_FileSystem->Release();
+        m_FileSystem = nullptr;
     }
-    if (stream->acmStream != nullptr)
+    if (m_AcmStream != nullptr)
     {
-        free(stream->decodeHeap);
-        stream->decodeHeap = nullptr;
-        stream->acmHeader.pbSrc = nullptr;
-        stream->acmHeader.pbDst = nullptr;
-        acmStreamClose(stream->acmStream, 0);
-        stream->acmStream = nullptr;
+        free(m_DecodeHeap);
+        m_DecodeHeap = nullptr;
+        m_AcmHeader.pbSrc = nullptr;
+        m_AcmHeader.pbDst = nullptr;
+        acmStreamClose(m_AcmStream, 0);
+        m_AcmStream = nullptr;
     }
-    stream->state = STREAM_IDLE;
+    m_State = STREAM_IDLE;
     // FUN_06ef3ea0: +0xA8 freed again when still set (no ACM stream but a decode heap).
-    if (stream->decodeHeap != nullptr)
+    if (m_DecodeHeap != nullptr)
     {
-        free(stream->decodeHeap);
-        stream->decodeHeap = nullptr;
+        free(m_DecodeHeap);
+        m_DecodeHeap = nullptr;
     }
-    free(stream->path);
-    stream->path = nullptr;
+    free(m_Path);
+    m_Path = nullptr;
 }
 
-bool CSoundStreamer::OpenAcmStream(StreamingSound* stream)
+bool StreamingSound::OpenAcmStream()
 {
     // FUN_06ef13d0. No handle check.
-    if (stream->dataPtr == nullptr)
+    if (m_DataPtr == nullptr)
         return false;
-    WAVEFORMATEX* src = stream->fmtBlob;
-    WAVEFORMATEX* dst = reinterpret_cast<WAVEFORMATEX*>(&stream->pcmTag);
+    WAVEFORMATEX* src = m_FmtBlob;
+    WAVEFORMATEX* dst = reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag);
     dst->wFormatTag = WAVE_FORMAT_PCM;
     if (acmFormatSuggest(g_FraunhoferDriver, src, dst, 0x12, ACM_FORMATSUGGESTF_WFORMATTAG) != 0)
         return false;
-    if (acmStreamOpen(&stream->acmStream, g_FraunhoferDriver, src, dst, nullptr, 0, 0,
+    if (acmStreamOpen(&m_AcmStream, g_FraunhoferDriver, src, dst, nullptr, 0, 0,
                       ACM_STREAMOPENF_NONREALTIME) != 0)
         return false;
-    memset(&stream->acmHeader, 0, sizeof(stream->acmHeader));
-    stream->acmHeader.cbStruct = 0x54;
-    const unsigned long avg = stream->fmtBlob->nAvgBytesPerSec;
+    memset(&m_AcmHeader, 0, sizeof(m_AcmHeader));
+    m_AcmHeader.cbStruct = 0x54;
+    const unsigned long avg = m_FmtBlob->nAvgBytesPerSec;
     // Low dword of the int64 truncation.
     const double scaled = (double)(unsigned long long)avg *
-                          (double)stream->threshold;
+                          (double)m_Threshold;
     const unsigned long srcGuess = (unsigned long)(long long)scaled;
-    stream->acmHeader.cbSrcLength = srcGuess;
-    if (acmStreamSize(stream->acmStream, srcGuess, &stream->acmHeader.cbDstLength,
+    m_AcmHeader.cbSrcLength = srcGuess;
+    if (acmStreamSize(m_AcmStream, srcGuess, &m_AcmHeader.cbDstLength,
                       ACM_STREAMSIZEF_SOURCE) != 0)
         return false;
-    if (acmStreamSize(stream->acmStream, stream->acmHeader.cbDstLength, &stream->acmHeader.cbSrcLength,
+    if (acmStreamSize(m_AcmStream, m_AcmHeader.cbDstLength, &m_AcmHeader.cbSrcLength,
                       ACM_STREAMSIZEF_DESTINATION) != 0)
         return false;
     DWORD block = 0;
-    const unsigned short srcAlign = stream->fmtBlob->nBlockAlign;
-    if (acmStreamSize(stream->acmStream, srcAlign, &block, ACM_STREAMSIZEF_SOURCE) != 0)
+    const unsigned short srcAlign = m_FmtBlob->nBlockAlign;
+    if (acmStreamSize(m_AcmStream, srcAlign, &block, ACM_STREAMSIZEF_SOURCE) != 0)
         block = 0x1000;
-    stream->sourceBlock = block;
-    stream->decodeCap = block * 3;
-    stream->decodeHeap = static_cast<unsigned char*>(malloc(stream->decodeCap));
-    stream->decodeRead = 0;
-    stream->decodeFilled = 0;
+    m_SourceBlock = block;
+    m_DecodeCap = block * 3;
+    m_DecodeHeap = static_cast<unsigned char*>(malloc(m_DecodeCap));
+    m_DecodeRead = 0;
+    m_DecodeFilled = 0;
     DWORD destGuess = 0;
-    if (acmStreamSize(stream->acmStream, stream->sourceBlock, &destGuess, ACM_STREAMSIZEF_DESTINATION) == 0)
-        stream->decodeOutSize = destGuess;
+    if (acmStreamSize(m_AcmStream, m_SourceBlock, &destGuess, ACM_STREAMSIZEF_DESTINATION) == 0)
+        m_DecodeOutSize = destGuess;
     else
-        stream->decodeOutSize = srcAlign;
+        m_DecodeOutSize = srcAlign;
     return true;
-}
-
-// Direct calls of FUN_06ef27a0 / FUN_06ef1b70 from the worker and StartStream; retail passes the
-// handle straight through.
-void CSoundStreamer::FillStreamBlock(StreamingSound* stream, unsigned long want)
-{
-    FillStreamEntry(stream, want);
-}
-
-void CSoundStreamer::PumpOneStream(StreamingSound* stream)
-{
-    PumpHandle(stream);
 }
 
 void CSoundStreamer::MovePendingActive()
@@ -1350,7 +1340,7 @@ void CSoundStreamer::MovePendingActive()
     while (scan != m_ActiveEnd)
     {
         StreamingSound* stream = *scan;
-        if (stream->state == STREAM_PRIMING || stream->state == STREAM_PLAYING || stream->state == STREAM_DRAINING)
+        if (stream->m_State == STREAM_PRIMING || stream->m_State == STREAM_PLAYING || stream->m_State == STREAM_DRAINING)
         {
             ++scan;
             continue;
@@ -1363,7 +1353,7 @@ void CSoundStreamer::MovePendingActive()
     while (scan != m_PendingEnd)
     {
         StreamingSound* stream = *scan;
-        if (stream->state != STREAM_PRIMING && stream->state != STREAM_PLAYING && stream->state != STREAM_DRAINING)
+        if (stream->m_State != STREAM_PRIMING && stream->m_State != STREAM_PLAYING && stream->m_State != STREAM_DRAINING)
         {
             ++scan;
             continue;
@@ -1396,25 +1386,25 @@ unsigned long CSoundStreamer::PumpStreams()
                 ++scan;
                 if (stream == nullptr)
                     continue;
-                PumpOneStream(stream);
-                if (stream->state != STREAM_PLAYING && stream->state != STREAM_PRIMING)
+                stream->Pump();
+                if (stream->m_State != STREAM_PLAYING && stream->m_State != STREAM_PRIMING)
                     continue;
-                const unsigned long buffered = GetBufferedBytes(stream);
+                const unsigned long buffered = stream->GetBufferedBytes();
                 // A zero rate gives inf/NaN, which fails both '<' tests below, as in retail.
-                const float rate = (float)(unsigned long long)stream->bytesPerSec;
+                const float rate = (float)(unsigned long long)stream->m_BytesPerSec;
                 const double seconds =
                     (double)(unsigned long long)buffered / (double)rate;
                 if (seconds < (double)threshold)
                 {
                     unsigned long want = 0;
-                    const unsigned long block = stream->pcmBlock;
+                    const unsigned long block = stream->m_PcmBlock;
                     if (block != 0)
                     {
                         const unsigned long raw = (unsigned long)(
                             (long long)((double)threshold * (double)rate));
                         want = ((raw + block - 1) / block) * block;
                     }
-                    FillStreamBlock(stream, want);
+                    stream->Fill(want);
                 }
                 else if (seconds < (double)bestBuffered)
                 {
@@ -1428,18 +1418,18 @@ unsigned long CSoundStreamer::PumpStreams()
                 if (m_ActiveBegin != nullptr)
                     count = (unsigned long)(m_ActiveEnd - m_ActiveBegin);
                 unsigned long want = 0;
-                const unsigned long block = emptiest->pcmBlock;
+                const unsigned long block = emptiest->m_PcmBlock;
                 if (block != 0)
                 {
                     // 4.0f is DAT_06efc170; the rate is multiplied as a signed int.
                     const double raw = (double)(int)count * 4.0 *
                                        (double)0.04f *
-                                       (double)(int)emptiest->bytesPerSec;
+                                       (double)(int)emptiest->m_BytesPerSec;
                     const unsigned long bytes =
                         (unsigned long)(long long)raw;
                     want = ((bytes + block - 1) / block) * block;
                 }
-                FillStreamBlock(emptiest, want);
+                emptiest->Fill(want);
             }
             LeaveCriticalSection(&m_Lock);
         }
@@ -1450,30 +1440,28 @@ unsigned long CSoundStreamer::PumpStreams()
     return 1;
 }
 
-bool CSoundStreamer::LoadWav(StreamingSound* stream, const char* path, IDAComponent* fileSystem)
+bool StreamingSound::LoadWav(IDirectSound* directSound, float gain)
 {
-    // FUN_06ef1560: retail's arguments are the streamer's DirectSound (+8) and Gain (+0x18).
-    (void)path;
-    (void)fileSystem;
-    if (stream->bufferReady != 0 || stream->state != STREAM_IDLE)
+    // FUN_06ef1560. The caller passes the streamer's DirectSound (+8) and Gain (+0x18).
+    if (m_BufferReady != 0 || m_State != STREAM_IDLE)
         return false;
-    if (m_DirectSound == nullptr)
+    if (directSound == nullptr)
         return false;
     // Less or equal fails; greater and NaN go on.
-    stream->threshold = m_Gain;
-    if (m_Gain < 0.0f || m_Gain == 0.0f)
+    m_Threshold = gain;
+    if (gain < 0.0f || gain == 0.0f)
         return false;
-    if (stream->fileSystem == nullptr)
-        return false;
-
-    OpenNestedWavFile(stream);
-    if (MapFileView(stream) == 0)
+    if (m_FileSystem == nullptr)
         return false;
 
-    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(PeekMapped(stream, stream->readCursor, 0xC));
+    OpenNestedWavFile();
+    if (MapFileView() == 0)
+        return false;
+
+    const RIFFLIST* riff = reinterpret_cast<const RIFFLIST*>(PeekMapped(m_ReadCursor, 0xC));
     if (riff == nullptr)
         return false;
-    stream->readCursor += 0xC;
+    m_ReadCursor += 0xC;
     if (riff->fcc != 0x46464952)
         return false;
     if (riff->fccListType != 0x45564157)
@@ -1485,10 +1473,10 @@ bool CSoundStreamer::LoadWav(StreamingSound* stream, const char* path, IDACompon
     const RiffDwordChunk* trimHdr = nullptr;
     for (;;)
     {
-        RIFFCHUNK* chunk = reinterpret_cast<RIFFCHUNK*>(PeekMapped(stream, stream->readCursor, 8));
+        RIFFCHUNK* chunk = reinterpret_cast<RIFFCHUNK*>(PeekMapped(m_ReadCursor, 8));
         if (chunk == nullptr)
             break;
-        stream->readCursor += 8;
+        m_ReadCursor += 8;
         const unsigned long id = chunk->fcc;
         const unsigned long size = chunk->cb;
         if (id == 0x6D697274)
@@ -1500,12 +1488,12 @@ bool CSoundStreamer::LoadWav(StreamingSound* stream, const char* path, IDACompon
         else if (id == 0x74636166)
             factHdr = reinterpret_cast<const RiffDwordChunk*>(chunk);
         // Signed clamp to [0, mapped size].
-        long next = (long)(stream->readCursor + size);
+        long next = (long)(m_ReadCursor + size);
         if (next < 0)
             next = 0;
-        if (next > (long)stream->mappedSize)
-            next = (long)stream->mappedSize;
-        stream->readCursor = (unsigned long)next;
+        if (next > (long)m_MappedSize)
+            next = (long)m_MappedSize;
+        m_ReadCursor = (unsigned long)next;
         if (fmtHdr != nullptr && factHdr != nullptr && dataHdr != nullptr)
             break;
     }
@@ -1513,12 +1501,12 @@ bool CSoundStreamer::LoadWav(StreamingSound* stream, const char* path, IDACompon
         return false;
 
     if (factHdr != nullptr && factHdr->header.cb >= 4)
-        stream->factSamples = factHdr->value;
+        m_FactSamples = factHdr->value;
     else
-        stream->factSamples = 0xFFFFFFFF;
+        m_FactSamples = 0xFFFFFFFF;
 
-    stream->fmtBlob = reinterpret_cast<WAVEFORMATEX*>(fmtHdr + 1);
-    const unsigned short tag = stream->fmtBlob->wFormatTag;
+    m_FmtBlob = reinterpret_cast<WAVEFORMATEX*>(fmtHdr + 1);
+    const unsigned short tag = m_FmtBlob->wFormatTag;
     const unsigned long fmtSize = fmtHdr->cb;
     if (tag == 1)
     {
@@ -1529,74 +1517,74 @@ bool CSoundStreamer::LoadWav(StreamingSound* stream, const char* path, IDACompon
         return false;
 
     if (trimHdr != nullptr && trimHdr->header.cb == 4)
-        stream->trimSamples = trimHdr->value;
+        m_TrimSamples = trimHdr->value;
     else
-        stream->trimSamples = 0;
+        m_TrimSamples = 0;
 
-    stream->dataPtr = reinterpret_cast<unsigned char*>(dataHdr + 1);
-    stream->dataSize = dataHdr->cb;
-    const unsigned short blockAlign = stream->fmtBlob->nBlockAlign;
-    const unsigned long avg = stream->fmtBlob->nAvgBytesPerSec;
-    stream->alignedSize = AlignUp(avg, blockAlign);
+    m_DataPtr = reinterpret_cast<unsigned char*>(dataHdr + 1);
+    m_DataSize = dataHdr->cb;
+    const unsigned short blockAlign = m_FmtBlob->nBlockAlign;
+    const unsigned long avg = m_FmtBlob->nAvgBytesPerSec;
+    m_AlignedSize = AlignUp(avg, blockAlign);
 
-    unsigned long bufferBytes = 0;
+    unsigned long requestBytes = 0;
     char msg[0x2000];
     if (tag == 1)
     {
         // Low dword of the int64 truncation.
-        CopyBytes(&stream->pcmTag, stream->fmtBlob, 0x12);
-        stream->bytesPerSec = stream->pcmAvg;
-        const double scaled = (double)(unsigned long long)stream->pcmAvg *
-                              (double)stream->threshold;
-        bufferBytes = (unsigned long)(long long)scaled;
+        CopyBytes(&m_PcmTag, m_FmtBlob, 0x12);
+        m_BytesPerSec = m_PcmAvg;
+        const double scaled = (double)(unsigned long long)m_PcmAvg *
+                              (double)m_Threshold;
+        requestBytes = (unsigned long)(long long)scaled;
     }
     else
     {
-        if (!OpenAcmStream(stream))
+        if (!OpenAcmStream())
         {
             // "" is DAT_06efc14c.
-            const char* name = TextOrEmpty(stream->path);
+            const char* name = TextOrEmpty(m_Path);
             Fdump(FDUMP_ERROR, 0x1E7,
                   FormatStreamerMessage(msg,
                                         "StreamingSound: Error initializing ACM for WAV file  '%s'\n",
                                         name)); // 06efe14c
             return false;
         }
-        stream->bytesPerSec = stream->pcmAvg;
-        bufferBytes = stream->acmHeader.cbDstLength;
+        m_BytesPerSec = m_PcmAvg;
+        requestBytes = m_AcmHeader.cbDstLength;
     }
 
-    if (stream->buffer != nullptr)
+    if (m_Buffer != nullptr)
     {
-        stream->buffer->Release();
-        stream->buffer = nullptr;
+        m_Buffer->Release();
+        m_Buffer = nullptr;
     }
 
     DSBUFFERDESC desc = {};
     desc.dwSize = 0x14;
     desc.dwFlags = 0x100C0;
-    desc.dwBufferBytes = bufferBytes;
-    desc.lpwfxFormat = reinterpret_cast<WAVEFORMATEX*>(&stream->pcmTag);
-    const HRESULT createHr = m_DirectSound->CreateSoundBuffer(&desc, &stream->buffer, nullptr);
+    desc.dwBufferBytes = requestBytes;
+    desc.lpwfxFormat = reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag);
+    const HRESULT createHr = directSound->CreateSoundBuffer(&desc, &m_Buffer, nullptr);
     if (createHr < 0)
     {
-        const char* name = TextOrEmpty(stream->path);
+        const char* name = TextOrEmpty(m_Path);
         Fdump(FDUMP_ERROR, 0x208,
               FormatStreamerMessage(msg, "StreamingSound: '%s': createsoundbuffer failed, error=#%08X",
                                     name, (unsigned int)createHr));
         return false;
     }
     // No buffer checks.
-    stream->buffer->GetFormat(reinterpret_cast<WAVEFORMATEX*>(&stream->pcmTag), 0x12, nullptr);
-    stream->bufferBytes = desc.dwBufferBytes;
-    stream->writeCursor = 0;
-    stream->emittedPcm = 0;
-    stream->decodeRead = 0;
-    stream->decodeFilled = 0;
-    stream->buffer->SetVolume(stream->volume);
-    stream->buffer->SetPan(stream->pan);
-    stream->state = STREAM_READY;
-    stream->bufferReady = 1;
+    m_Buffer->GetFormat(reinterpret_cast<WAVEFORMATEX*>(&m_PcmTag), 0x12, nullptr);
+    m_BufferBytes = desc.dwBufferBytes;
+    m_WriteCursor = 0;
+    m_EmittedPcm = 0;
+    m_DecodeRead = 0;
+    m_DecodeFilled = 0;
+    m_Buffer->SetVolume(m_Volume);
+    m_Buffer->SetPan(m_Pan);
+    m_State = STREAM_READY;
+    m_BufferReady = 1;
     return true;
 }
 
@@ -1639,15 +1627,15 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
 
     // operator new(0x110) + FUN_06ef1200; a null allocation is dereferenced unchecked.
     StreamingSound* stream = static_cast<StreamingSound*>(calloc(1, sizeof(StreamingSound)));
-    ConstructStreamHandle(stream, name, fileSystem);
-    stream->loop = (unsigned char)((flags >> 1) & 1);
-    if (!LoadWav(stream, name, fileSystem))
+    stream->Construct(name, fileSystem);
+    stream->m_Loop = (unsigned char)((flags >> 1) & 1);
+    if (!stream->LoadWav(m_DirectSound, m_Gain))
     {
         char readMsg[0x2000];
         FdumpStreamer(FDUMP_ERROR, 0x254,
                       FormatStreamerMessage(readMsg, "StreamingSound: Error reading WAV file  '%s'\n",
                                             name));
-        ReleaseStreamResources(stream);
+        stream->ReleaseResources();
         free(stream);
         if (ownedFs != nullptr)
             ownedFs->Release();
@@ -1655,7 +1643,7 @@ void* DACOM_API CSoundStreamer::CreateStream(const char* path, IDAComponent* fil
     }
 
     if ((flags & 1) != 0)
-        StartHandle(stream);
+        stream->Start();
 
     EnterCriticalSection(&m_Lock);
     PtrListPush(&m_PendingBegin, &m_PendingEnd, &m_PendingCap, stream);
@@ -1683,7 +1671,7 @@ Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
     {
         if (*scan != nullptr)
         {
-            ReleaseStreamResources(*scan);
+            (*scan)->ReleaseResources();
             free(*scan);
         }
         memmove(scan, scan + 1, (size_t)(m_ActiveEnd - (scan + 1)) * sizeof(*scan));
@@ -1696,7 +1684,7 @@ Genresult DACOM_API CSoundStreamer::DestroyStream(void* handle)
     {
         if (*scan != nullptr)
         {
-            ReleaseStreamResources(*scan);
+            (*scan)->ReleaseResources();
             free(*scan);
         }
         memmove(scan, scan + 1, (size_t)(m_PendingEnd - (scan + 1)) * sizeof(*scan));
@@ -1711,7 +1699,7 @@ Genresult DACOM_API CSoundStreamer::StopStream(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    StopHandle(stream);
+    stream->Stop();
     return 1;
 }
 
@@ -1720,9 +1708,9 @@ Genresult DACOM_API CSoundStreamer::StartStream(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    StartHandle(stream);
+    stream->Start();
     EnterCriticalSection(&m_Lock);
-    PumpOneStream(stream);
+    stream->Pump();
     LeaveCriticalSection(&m_Lock);
     return 1;
 }
@@ -1732,9 +1720,7 @@ Genresult DACOM_API CSoundStreamer::SetVolume(void* handle, long volume)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    stream->volume = volume;
-    if (stream->buffer != nullptr)
-        stream->buffer->SetVolume(volume);
+    stream->SetVolume(volume);
     return 1;
 }
 
@@ -1743,7 +1729,7 @@ Genresult DACOM_API CSoundStreamer::GetVolume(void* handle, long* out)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    *out = QueryBufferVolume(stream);
+    *out = stream->QueryBufferVolume();
     return 1;
 }
 
@@ -1752,7 +1738,7 @@ unsigned long DACOM_API CSoundStreamer::QueryStatus(void* handle)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    switch (stream->state - 1)
+    switch (stream->m_State - 1)
     {
     case STREAM_READY - 1:
     case STREAM_PRIMING - 1:
@@ -1786,9 +1772,7 @@ Genresult DACOM_API CSoundStreamer::SetPan(void* handle, long pan)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    stream->pan = pan;
-    if (stream->buffer != nullptr)
-        stream->buffer->SetPan(pan);
+    stream->SetPan(pan);
     return 1;
 }
 
@@ -1797,7 +1781,7 @@ Genresult DACOM_API CSoundStreamer::GetPan(void* handle, long* out)
     StreamingSound* stream = static_cast<StreamingSound*>(handle);
     if (stream == nullptr || m_WorkerThread == nullptr)
         return 0;
-    *out = QueryBufferPan(stream);
+    *out = stream->QueryBufferPan();
     return 1;
 }
 

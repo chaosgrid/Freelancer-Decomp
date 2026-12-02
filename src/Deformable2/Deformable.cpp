@@ -855,7 +855,7 @@ Genresult DACOM_API CDeformable::StopAim(void* instance, void* node)
     // LAB_065f2010 → FUN_065f5950 stop_aim (node, not Event). Both null tests are retail.
     if (deformInstance == nullptr || aimNode == nullptr)
         return GR_GENERIC;
-    StopAimNode(aimNode);
+    deformInstance->StopAimNode(aimNode);
     return GR_OK;
 }
 

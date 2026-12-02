@@ -210,7 +210,6 @@ namespace
         return (unsigned char)(long long)(component * FLM_WIRE_COLOR_SCALE);
     }
 
-
     // Size of one declared property descriptor.
     const int FLM_PARAM_DESC_SIZE = 0x4C;
 
@@ -223,28 +222,32 @@ namespace
     // Colorize declared property descriptor; some fields are type-dependent.
     struct FlmMaterialParamDesc
     {
-        unsigned long path; // EntryFlags for the U/V address-mode entries, else 0
-        const char* shortTag;
-        const char* name;
-        const char* metadata; // "" (067016d4), or "flcopt" for Colorize Options
-        unsigned long type0;
-        unsigned long value0[4];
-        unsigned long type1;
-        unsigned long value1[4];
-        unsigned long type2;
-        unsigned long value2[4];
+        unsigned long m_Path; // EntryFlags for the U/V address-mode entries, else 0
+        const char* m_ShortTag;
+        const char* m_Name;
+        const char* m_Metadata; // "" (067016d4), or "flcopt" for Colorize Options
+        unsigned long m_Type0;
+        unsigned long m_Value0[4];
+        unsigned long m_Type1;
+        unsigned long m_Value1[4];
+        unsigned long m_Type2;
+        unsigned long m_Value2[4];
+
+        // FUN_066f3ca0 (thiscall), the retail constructor body: only the first payload word of
+        // each typed block is cleared. Called where retail constructs the entry.
+        FlmMaterialParamDesc* Construct();
+        // FUN_066f3de0 (thiscall).
+        void Set(int type, unsigned long flags, const char* tag, const char* nameText,
+                 const char* metadataText, const void* currentValue, const void* minimumValue,
+                 const void* maximumValue);
+        // FUN_066f3cd0 (thiscall), the retail destructor body.
+        void Reset();
     };
 
     static_assert(sizeof(FlmMaterialParamDesc) == sizeof(ShadingPropertyRecord), "shared property descriptor size");
-    static_assert(offsetof(FlmMaterialParamDesc, type0) == offsetof(ShadingPropertyRecord, current), "current value boundary");
-    static_assert(offsetof(FlmMaterialParamDesc, type1) == offsetof(ShadingPropertyRecord, minimum), "minimum value boundary");
-    static_assert(offsetof(FlmMaterialParamDesc, type2) == offsetof(ShadingPropertyRecord, maximum), "maximum value boundary");
-
-    void FlmSetDescriptorEntry(FlmMaterialParamDesc* entry, int type,
-                                unsigned long flags, const char* tag, const char* name,
-                                const char* metadata, const void* value0,
-                                const void* value1, const void* value2);
-    void FlmResetDescriptorEntry(unsigned long* entry);
+    static_assert(offsetof(FlmMaterialParamDesc, m_Type0) == offsetof(ShadingPropertyRecord, current), "current value boundary");
+    static_assert(offsetof(FlmMaterialParamDesc, m_Type1) == offsetof(ShadingPropertyRecord, minimum), "minimum value boundary");
+    static_assert(offsetof(FlmMaterialParamDesc, m_Type2) == offsetof(ShadingPropertyRecord, maximum), "maximum value boundary");
 
     // Native descriptor objects keep the three typed resources alive until
     // module teardown. An array gives reverse destruction and EH cleanup.
@@ -253,7 +256,7 @@ namespace
         FlmMaterialParamDesc entry = {};
         ~FlmOwnedDescriptor() noexcept(false)
         {
-            FlmResetDescriptorEntry((unsigned long*)(&entry));
+            entry.Reset();
         }
     };
 
@@ -265,23 +268,21 @@ namespace
         // The published first tag independently controls every later rebuild.
         void InitializeDefaults(const FlmMaterialParamDesc* seeds)
         {
-            if (m_Descriptors[0].entry.type0 != 0)
+            if (m_Descriptors[0].entry.m_Type0 != 0)
                 return;
             for (unsigned long index = 0; index < count; ++index)
             {
                 const FlmMaterialParamDesc& seed = seeds[index];
-                const bool vector = seed.type0 >= MATERIAL_PARAM_FLOAT && seed.type0 <= MATERIAL_PARAM_VECTOR4;
-                const void* value0 = vector ? seed.value0 : (const void*)(seed.value0[0]);
-                const void* value1 = vector ? seed.value1 : (const void*)(seed.value1[0]);
-                const void* value2 = vector ? seed.value2 : (const void*)(seed.value2[0]);
-                FlmSetDescriptorEntry(&m_Descriptors[index].entry, (int)(seed.type0),
-                                      seed.path, seed.shortTag, seed.name, seed.metadata,
-                                      value0, value1, value2);
+                const bool vector = seed.m_Type0 >= MATERIAL_PARAM_FLOAT && seed.m_Type0 <= MATERIAL_PARAM_VECTOR4;
+                const void* value0 = vector ? seed.m_Value0 : (const void*)(seed.m_Value0[0]);
+                const void* value1 = vector ? seed.m_Value1 : (const void*)(seed.m_Value1[0]);
+                const void* value2 = vector ? seed.m_Value2 : (const void*)(seed.m_Value2[0]);
+                m_Descriptors[index].entry.Set((int)(seed.m_Type0), seed.m_Path, seed.m_ShortTag, seed.m_Name,
+                                               seed.m_Metadata, value0, value1, value2);
             }
         }
     };
     static_assert(sizeof(FlmOwnedDescriptor) == FLM_PARAM_DESC_SIZE, "Descriptor stride");
-
 
     void FlmReleaseTypedValue(unsigned long* slot);
     void FlmSetDescriptorSubBlockValue(unsigned long* subBlock, int newType, const void* valuePtr);
@@ -294,71 +295,71 @@ namespace
     FlmWireParameterState g_FlmWireParameters = {};
     FlmWireParameterState g_FlmWire2Parameters = {};
 
-    // LAB_066f3ca0: only the first payload word of each typed block is cleared.
-    FlmMaterialParamDesc* FlmConstructWireDescriptor(FlmMaterialParamDesc* entry)
+    // FUN_066f3ca0: only the first payload word of each typed block is cleared.
+    FlmMaterialParamDesc* FlmMaterialParamDesc::Construct()
     {
-        entry->type0 = 0;
-        entry->value0[0] = 0;
-        entry->type1 = 0;
-        entry->value1[0] = 0;
-        entry->type2 = 0;
-        entry->value2[0] = 0;
-        entry->path = 0;
-        entry->shortTag = nullptr;
-        entry->name = nullptr;
-        entry->metadata = nullptr;
-        return entry;
+        m_Type0 = 0;
+        m_Value0[0] = 0;
+        m_Type1 = 0;
+        m_Value1[0] = 0;
+        m_Type2 = 0;
+        m_Value2[0] = 0;
+        m_Path = 0;
+        m_ShortTag = nullptr;
+        m_Name = nullptr;
+        m_Metadata = nullptr;
+        return this;
     }
 
     // FUN_066fba30 / FUN_066fc7f0: each callback owns its separate one-entry table.
     void FlmDestroyWireParameters()
     {
-        FlmResetDescriptorEntry((unsigned long*)(&g_FlmWireParameters.entry));
+        g_FlmWireParameters.entry.Reset();
     }
 
     void FlmDestroyWire2Parameters()
     {
-        FlmResetDescriptorEntry((unsigned long*)(&g_FlmWire2Parameters.entry));
+        g_FlmWire2Parameters.entry.Reset();
     }
 
     // LAB_066fb090 / LAB_066fbd20: construction guard precedes construction;
-    // type0 independently gates the mutable defaults on every invocation.
+    // m_Type0 independently gates the mutable defaults on every invocation.
     void* FlmWireColorDescBase(bool wire2)
     {
         FlmWireParameterState& state = wire2 ? g_FlmWire2Parameters : g_FlmWireParameters;
         if (!state.constructed)
         {
             state.constructed = true;
-            FlmConstructWireDescriptor(&state.entry);
+            state.entry.Construct();
             std::atexit(wire2 ? FlmDestroyWire2Parameters : FlmDestroyWireParameters);
         }
         FlmMaterialParamDesc& entry = state.entry;
-        if (entry.type0 != 0)
+        if (entry.m_Type0 != 0)
             return &entry;
 
         // Raw PE: 067016bc=Dc, 06702808=Color, 067016d4=empty;
         // Wire 067026cc / Wire2 06702868 both contain four 1.0f words.
         const unsigned long white[4] = {0x3f800000ul, 0x3f800000ul, 0x3f800000ul, 0x3f800000ul};
-        entry.path = 0;
-        entry.shortTag = "Dc";
-        entry.name = "Color";
-        entry.metadata = "";
-        FlmReleaseTypedValue(&entry.type0);
-        entry.value0[3] = white[3];
-        entry.value0[0] = white[0];
-        const bool releaseSecond = entry.type1 != MATERIAL_PARAM_VECTOR4;
-        entry.type0 = MATERIAL_PARAM_VECTOR4;
-        entry.value0[2] = white[2];
-        entry.value0[1] = white[1];
+        entry.m_Path = 0;
+        entry.m_ShortTag = "Dc";
+        entry.m_Name = "Color";
+        entry.m_Metadata = "";
+        FlmReleaseTypedValue(&entry.m_Type0);
+        entry.m_Value0[3] = white[3];
+        entry.m_Value0[0] = white[0];
+        const bool releaseSecond = entry.m_Type1 != MATERIAL_PARAM_VECTOR4;
+        entry.m_Type0 = MATERIAL_PARAM_VECTOR4;
+        entry.m_Value0[2] = white[2];
+        entry.m_Value0[1] = white[1];
         if (releaseSecond)
-            FlmReleaseTypedValue(&entry.type1);
+            FlmReleaseTypedValue(&entry.m_Type1);
         // Wire 067026bc / Wire2 06702858: four zero words.
-        entry.value1[3] = 0;
-        entry.value1[0] = 0;
-        entry.type1 = MATERIAL_PARAM_VECTOR4;
-        entry.value1[2] = 0;
-        entry.value1[1] = 0;
-        FlmSetDescriptorSubBlockValue(&entry.type2, MATERIAL_PARAM_VECTOR4, white);
+        entry.m_Value1[3] = 0;
+        entry.m_Value1[0] = 0;
+        entry.m_Type1 = MATERIAL_PARAM_VECTOR4;
+        entry.m_Value1[2] = 0;
+        entry.m_Value1[1] = 0;
+        FlmSetDescriptorSubBlockValue(&entry.m_Type2, MATERIAL_PARAM_VECTOR4, white);
         return &entry;
     }
 
@@ -704,38 +705,36 @@ namespace
 
     // FUN_066f3de0, including fragments LAB_066f3e5e/066f3f09:
     // header stores precede three ordered type-dependent assignments.
-    void FlmSetDescriptorEntry(FlmMaterialParamDesc* entry, int type,
-                                unsigned long flags, const char* tag, const char* name,
-                                const char* metadata, const void* value0,
-                                const void* value1, const void* value2)
+    void FlmMaterialParamDesc::Set(int type, unsigned long flags, const char* tag, const char* nameText,
+                                   const char* metadataText, const void* currentValue,
+                                   const void* minimumValue, const void* maximumValue)
     {
-        entry->path = flags;
-        entry->shortTag = tag;
-        entry->name = name;
-        entry->metadata = metadata;
-        FlmSetDescriptorSubBlockValue(&entry->type0, type, value0);
-        FlmSetDescriptorSubBlockValue(&entry->type1, type, value1);
-        FlmSetDescriptorSubBlockValue(&entry->type2, type, value2);
+        m_Path = flags;
+        m_ShortTag = tag;
+        m_Name = nameText;
+        m_Metadata = metadataText;
+        FlmSetDescriptorSubBlockValue(&m_Type0, type, currentValue);
+        FlmSetDescriptorSubBlockValue(&m_Type1, type, minimumValue);
+        FlmSetDescriptorSubBlockValue(&m_Type2, type, maximumValue);
     }
 
     // FUN_066f3cd0: borrowed header clear, then typed resource cleanup in
     // reverse order. RAII keeps earlier subblocks on the retail EH path.
-    void FlmResetDescriptorEntry(unsigned long* entry)
+    void FlmMaterialParamDesc::Reset()
     {
-        entry[0] = 0;
-        entry[1] = 0;
-        entry[2] = 0;
-        entry[3] = 0;
+        m_Path = 0;
+        m_ShortTag = nullptr;
+        m_Name = nullptr;
+        m_Metadata = nullptr;
         struct ReleaseSubBlock
         {
             unsigned long* value;
             ~ReleaseSubBlock() noexcept(false) { FlmReleaseTypedValue(value); }
         };
-        ReleaseSubBlock first{entry + 0x10 / 4};
-        ReleaseSubBlock second{entry + 0x24 / 4};
-        ReleaseSubBlock third{entry + 0x38 / 4};
+        ReleaseSubBlock first{&m_Type0};
+        ReleaseSubBlock second{&m_Type1};
+        ReleaseSubBlock third{&m_Type2};
     }
-
 
     FileSystemDesc* FlmBuildFileSystemDesc(FileSystemDesc* desc, const char* path,
                                 const char* componentName = "FileSystem")
@@ -819,7 +818,6 @@ namespace
         }
     }
 
-
     // FUN_066f24a0 write descriptors and FUN_066f3160: UTF create/write.
     void FlmBuildFileSystemDescForWrite(FileSystemDesc* desc, const char* path)
     {
@@ -871,143 +869,6 @@ namespace
         unsigned long words[5] = {};
         ~FlmScopedTypedValue() noexcept(false) { FlmReleaseTypedValue(words); }
     };
-
-    // FUN_066f1fc0: typed load result is committed through Slot26 only
-    // after successful I/O. Type6/default cases still commit their zero value.
-    bool FlmLoadDeclaredParameter(CMaterialImpl* material, IFileSystem* fileSystem,
-                                  unsigned char* entry, unsigned long index)
-    {
-        FlmScopedTypedValue value;
-        const unsigned long type = *(const unsigned long*)(entry + 0x10);
-        value.words[0] = type;
-        if (type == MATERIAL_PARAM_ADDRESS_MODE)
-        {
-            const char* path = *(const char* const*)(entry + 4);
-            unsigned long rawValue;
-            if (FlmReadPackedWord(fileSystem, path, &rawValue) < 0)
-                return false;
-            const unsigned long flags = *(const unsigned long*)entry;
-            const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
-            value.words[1] = FlmUnpackTwoBitField(rawValue, fieldIndex);
-            material->StoreParameterValue(index, entry, value.words);
-            return true;
-        }
-        if (type >= MATERIAL_PARAM_INTEGER && type <= MATERIAL_PARAM_WRAP_MODE && type != MATERIAL_PARAM_COMPONENT)
-        {
-            const char* path = *(const char* const*)(entry + 4);
-            FileSystemDesc desc;
-            FlmBuildFileSystemDesc(&desc, path);
-            IFileSystem* fs = fileSystem;
-            const unsigned long handle = fs->OpenByDesc(&desc);
-            if (handle == (unsigned long)-1)
-                return false;
-            if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
-            {
-                const unsigned long size = fs->GetSize(handle, 0);
-                char* buffer = new (std::nothrow) char[size];
-                if (buffer == nullptr)
-                {
-                    fs->CloseFile(handle);
-                    return false;
-                }
-                const bool ok = FsRead(fs, handle, buffer, size);
-                fs->CloseFile(handle);
-                if (!ok)
-                    return false; // Retail 066f2272 branches before buffer delete.
-                FlmAssignString(value.words, buffer);
-                delete[] buffer;
-            }
-            else
-            {
-                const unsigned long size = type == MATERIAL_PARAM_VECTOR3 ? 12ul : type == MATERIAL_PARAM_VECTOR4 ? 16ul : 4ul;
-                const bool ok = FsRead(fs, handle, value.words + 1, size);
-                fs->CloseFile(handle);
-                if (!ok)
-                    return false;
-                if (type == MATERIAL_PARAM_WRAP_MODE)
-                    value.words[1] = (value.words[1] >> 4) & 0xful;
-            }
-        }
-        material->StoreParameterValue(index, entry, value.words);
-        return true;
-    }
-
-    bool FlmSaveParameterToFileSystem(CMaterialImpl* material, IFileSystem* fileSystem,
-                                      const unsigned char* entry, unsigned long index)
-    {
-        FlmScopedTypedValue value;
-        const unsigned long type = *(const unsigned long*)(entry + 0x10);
-        value.words[0] = type;
-        const unsigned long* raw = (const unsigned long*)(material->GetParameterAddress(index));
-        if (raw == nullptr)
-            return false;
-        switch (type)
-        {
-        case MATERIAL_PARAM_VECTOR4: value.words[4] = raw[3]; [[fallthrough]];
-        case MATERIAL_PARAM_VECTOR3:
-            value.words[3] = raw[2];
-            value.words[2] = raw[1];
-            [[fallthrough]];
-        case MATERIAL_PARAM_INTEGER: case MATERIAL_PARAM_FLOAT: case MATERIAL_PARAM_WRAP_MODE: case MATERIAL_PARAM_ADDRESS_MODE: case 10:
-            value.words[1] = raw[0];
-            break;
-        case MATERIAL_PARAM_STRING: case MATERIAL_PARAM_TEXTURE_NAME:
-            FlmAssignString(value.words, (const char*)(raw[0]));
-            break;
-        case MATERIAL_PARAM_COMPONENT:
-            FlmAssignInterface(value.words, reinterpret_cast<IDAComponent*>((raw[0])));
-            break;
-        default:
-            break;
-        }
-        const char* path = *(const char* const*)(entry + 4);
-        if (type == MATERIAL_PARAM_COMPONENT || type == 0 || type > MATERIAL_PARAM_ADDRESS_MODE)
-            return true;
-        if (type == MATERIAL_PARAM_WRAP_MODE)
-        {
-            unsigned long packed = 0;
-            const unsigned long handle = FsOpen(fileSystem, path);
-            if (handle != (unsigned long)(-1))
-            {
-                unsigned long readValue;
-                if (FsRead(fileSystem, handle, &readValue, 4))
-                    packed = readValue;
-                FsClose(fileSystem, handle);
-            }
-            packed ^= (packed ^ (value.words[1] << 4)) & 0xf0ul;
-            // 066f28cb / 066f2924 reread the path after filesystem callbacks.
-            const char* writePath = *(const char* const*)(entry + 4);
-            return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
-        }
-        if (type == MATERIAL_PARAM_ADDRESS_MODE)
-        {
-            unsigned long packed = 0;
-            FlmReadPackedWord(fileSystem, path, &packed);
-            const unsigned long flags = *(const unsigned long*)(entry);
-            const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
-            FlmPackTwoBitField(&packed, value.words[1], fieldIndex);
-            // 066f28cb / 066f2924 reread the path after filesystem callbacks.
-            const char* writePath = *(const char* const*)(entry + 4);
-            return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
-        }
-        const void* buffer = value.words + 1;
-        unsigned long size = 4;
-        if (type == MATERIAL_PARAM_VECTOR3)
-            size = 12;
-        else if (type == MATERIAL_PARAM_VECTOR4)
-            size = 16;
-        else if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
-        {
-            buffer = (const char*)(value.words[1]);
-            size = (unsigned long)(std::strlen((const char*)(buffer))) + 1;
-        }
-        const unsigned long handle = FsOpenForWrite(fileSystem, path);
-        if (handle == (unsigned long)(-1))
-            return false;
-        const bool ok = FsWrite(fileSystem, handle, buffer, size);
-        FsClose(fileSystem, handle);
-        return ok;
-    }
 
     // The retail material binds hold the QI reference in an EH-unwound smart
     // pointer. Own the out-param before QI so an exception also releases it.
@@ -1824,6 +1685,144 @@ namespace
     }
 }
 
+// FUN_066f1fc0 (thiscall): the typed load result is committed through Slot26 only
+// after successful I/O. Type6/default cases still commit their zero value.
+bool CMaterialImpl::LoadDeclaredParameter(IFileSystem* fileSystem, unsigned char* entry,
+                                          unsigned long index)
+{
+    FlmScopedTypedValue value;
+    const unsigned long type = *(const unsigned long*)(entry + 0x10);
+    value.words[0] = type;
+    if (type == MATERIAL_PARAM_ADDRESS_MODE)
+    {
+        const char* path = *(const char* const*)(entry + 4);
+        unsigned long rawValue;
+        if (FlmReadPackedWord(fileSystem, path, &rawValue) < 0)
+            return false;
+        const unsigned long flags = *(const unsigned long*)entry;
+        const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
+        value.words[1] = FlmUnpackTwoBitField(rawValue, fieldIndex);
+        StoreParameterValue(index, entry, value.words);
+        return true;
+    }
+    if (type >= MATERIAL_PARAM_INTEGER && type <= MATERIAL_PARAM_WRAP_MODE && type != MATERIAL_PARAM_COMPONENT)
+    {
+        const char* path = *(const char* const*)(entry + 4);
+        FileSystemDesc desc;
+        FlmBuildFileSystemDesc(&desc, path);
+        IFileSystem* fs = fileSystem;
+        const unsigned long handle = fs->OpenByDesc(&desc);
+        if (handle == (unsigned long)-1)
+            return false;
+        if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
+        {
+            const unsigned long size = fs->GetSize(handle, 0);
+            char* buffer = new (std::nothrow) char[size];
+            if (buffer == nullptr)
+            {
+                fs->CloseFile(handle);
+                return false;
+            }
+            const bool ok = FsRead(fs, handle, buffer, size);
+            fs->CloseFile(handle);
+            if (!ok)
+                return false; // Retail 066f2272 branches before buffer delete.
+            FlmAssignString(value.words, buffer);
+            delete[] buffer;
+        }
+        else
+        {
+            const unsigned long size = type == MATERIAL_PARAM_VECTOR3 ? 12ul : type == MATERIAL_PARAM_VECTOR4 ? 16ul : 4ul;
+            const bool ok = FsRead(fs, handle, value.words + 1, size);
+            fs->CloseFile(handle);
+            if (!ok)
+                return false;
+            if (type == MATERIAL_PARAM_WRAP_MODE)
+                value.words[1] = (value.words[1] >> 4) & 0xful;
+        }
+    }
+    StoreParameterValue(index, entry, value.words);
+    return true;
+}
+
+// FUN_066f24a0 (thiscall).
+bool CMaterialImpl::SaveParameterToFileSystem(IFileSystem* fileSystem, const unsigned char* entry,
+                                              unsigned long index)
+{
+    FlmScopedTypedValue value;
+    const unsigned long type = *(const unsigned long*)(entry + 0x10);
+    value.words[0] = type;
+    const unsigned long* raw = (const unsigned long*)(GetParameterAddress(index));
+    if (raw == nullptr)
+        return false;
+    switch (type)
+    {
+    case MATERIAL_PARAM_VECTOR4: value.words[4] = raw[3]; [[fallthrough]];
+    case MATERIAL_PARAM_VECTOR3:
+        value.words[3] = raw[2];
+        value.words[2] = raw[1];
+        [[fallthrough]];
+    case MATERIAL_PARAM_INTEGER: case MATERIAL_PARAM_FLOAT: case MATERIAL_PARAM_WRAP_MODE: case MATERIAL_PARAM_ADDRESS_MODE: case 10:
+        value.words[1] = raw[0];
+        break;
+    case MATERIAL_PARAM_STRING: case MATERIAL_PARAM_TEXTURE_NAME:
+        FlmAssignString(value.words, (const char*)(raw[0]));
+        break;
+    case MATERIAL_PARAM_COMPONENT:
+        FlmAssignInterface(value.words, reinterpret_cast<IDAComponent*>((raw[0])));
+        break;
+    default:
+        break;
+    }
+    const char* path = *(const char* const*)(entry + 4);
+    if (type == MATERIAL_PARAM_COMPONENT || type == 0 || type > MATERIAL_PARAM_ADDRESS_MODE)
+        return true;
+    if (type == MATERIAL_PARAM_WRAP_MODE)
+    {
+        unsigned long packed = 0;
+        const unsigned long handle = FsOpen(fileSystem, path);
+        if (handle != (unsigned long)(-1))
+        {
+            unsigned long readValue;
+            if (FsRead(fileSystem, handle, &readValue, 4))
+                packed = readValue;
+            FsClose(fileSystem, handle);
+        }
+        packed ^= (packed ^ (value.words[1] << 4)) & 0xf0ul;
+        // 066f28cb / 066f2924 reread the path after filesystem callbacks.
+        const char* writePath = *(const char* const*)(entry + 4);
+        return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
+    }
+    if (type == MATERIAL_PARAM_ADDRESS_MODE)
+    {
+        unsigned long packed = 0;
+        FlmReadPackedWord(fileSystem, path, &packed);
+        const unsigned long flags = *(const unsigned long*)(entry);
+        const int fieldIndex = (flags & MATERIAL_PARAM_FLAG_ADDRESS_U) == 0 && (flags & MATERIAL_PARAM_FLAG_ADDRESS_V) != 0 ? 1 : 0;
+        FlmPackTwoBitField(&packed, value.words[1], fieldIndex);
+        // 066f28cb / 066f2924 reread the path after filesystem callbacks.
+        const char* writePath = *(const char* const*)(entry + 4);
+        return (long)(FlmWriteSmallConfigValue(fileSystem, writePath, &packed)) >= 0;
+    }
+    const void* buffer = value.words + 1;
+    unsigned long size = 4;
+    if (type == MATERIAL_PARAM_VECTOR3)
+        size = 12;
+    else if (type == MATERIAL_PARAM_VECTOR4)
+        size = 16;
+    else if (type == MATERIAL_PARAM_STRING || type == MATERIAL_PARAM_TEXTURE_NAME)
+    {
+        buffer = (const char*)(value.words[1]);
+        size = (unsigned long)(std::strlen((const char*)(buffer))) + 1;
+    }
+    const unsigned long handle = FsOpenForWrite(fileSystem, path);
+    if (handle == (unsigned long)(-1))
+        return false;
+    const bool ok = FsWrite(fileSystem, handle, buffer, size);
+    FsClose(fileSystem, handle);
+    return ok;
+}
+
 CMaterialImpl::CMaterialImpl()
     : m_Pipeline(nullptr),
       m_TextureLibrary(nullptr),
@@ -2134,7 +2133,7 @@ Genresult DACOM_API CMaterialImpl::LoadFromFileSystem(IFileSystem* fileSystem)
         unsigned char* entry = (unsigned char*)(base) + index * FLM_PARAM_DESC_SIZE;
         if ((*entry & 1) != 0)
             continue;
-        if (FlmLoadDeclaredParameter(this, fileSystem, entry, index) ||
+        if (LoadDeclaredParameter(fileSystem, entry, index) ||
             (*(const unsigned long*)(entry) & 4) == 0)
             continue;
 
@@ -2162,7 +2161,7 @@ Genresult DACOM_API CMaterialImpl::SaveProperties(IFileSystem* fileSystem)
         unsigned char* entry = (unsigned char*)(base) + index * FLM_PARAM_DESC_SIZE;
         if ((*entry & 1) != 0)
             continue;
-        if (FlmSaveParameterToFileSystem(this, fileSystem, entry, index))
+        if (SaveParameterToFileSystem(fileSystem, entry, index))
             continue;
 
         const char* instance = m_InstanceName != nullptr ? m_InstanceName : "(Unnamed)";
@@ -3610,14 +3609,14 @@ Genresult DACOM_API CColorizeMaterial::Bind(MaterialSubmitContext* context)
         // binding, then destroys range/default/current before releasing Batched.
         struct ScopedParameterDescriptor
         {
-            unsigned long words[FLM_PARAM_DESC_SIZE / sizeof(unsigned long)] = {};
-            ~ScopedParameterDescriptor() noexcept(false) { FlmResetDescriptorEntry(words); }
+            FlmMaterialParamDesc entry = {};
+            ~ScopedParameterDescriptor() noexcept(false) { entry.Reset(); }
         } descriptor;
 
-        const Genresult descriptorResult = submit->replacedMaterial->GetParameterDescriptor(5, descriptor.words);
+        const Genresult descriptorResult = submit->replacedMaterial->GetParameterDescriptor(5, &descriptor.entry);
         if (descriptorResult == GR_OK)
         {
-            const char* shortTag = (const char*)(descriptor.words[1]);
+            const char* shortTag = descriptor.entry.m_ShortTag;
             // Two characters compared, no length/null test.
             if (shortTag[0] == 'O' && shortTag[1] == 'c')
             {

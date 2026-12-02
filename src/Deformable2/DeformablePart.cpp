@@ -415,8 +415,8 @@ unsigned char CMeshArchetype::Skin(FLODHolder* holder, DeformVBDesc* vb, unsigne
                 out[4] = (float)((double)out[4] * invLen);
                 out[5] = (float)((double)out[5] * invLen);
             }
-            const unsigned int* cursor = remap[vertex].start;
-            const unsigned int* const end = remap[vertex].finish;
+            const unsigned int* cursor = remap[vertex].m_Start;
+            const unsigned int* const end = remap[vertex].m_Finish;
             while (cursor != end)
             {
                 std::memcpy(locked + (size_t)(*cursor) * (size_t)stride,
@@ -644,28 +644,28 @@ static void RemapListPush(VertexRemapList* list, unsigned int pointIndex)
         return;
     int used = 0;
     int cap = 0;
-    if (list->start != nullptr && list->finish != nullptr)
-        used = (int)(list->finish - list->start);
-    if (list->start != nullptr && list->capacityEnd != nullptr)
-        cap = (int)(list->capacityEnd - list->start);
+    if (list->m_Start != nullptr && list->m_Finish != nullptr)
+        used = (int)(list->m_Finish - list->m_Start);
+    if (list->m_Start != nullptr && list->m_CapacityEnd != nullptr)
+        cap = (int)(list->m_CapacityEnd - list->m_Start);
     if (used >= cap)
     {
         int newCap = (cap <= 0) ? 4 : cap * 2;
         unsigned int* newBuf = (unsigned int*)new (std::nothrow) unsigned char[(size_t)newCap * sizeof(unsigned int)];
         if (newBuf == nullptr)
             return;
-        if (list->start != nullptr && used > 0)
-            std::memcpy(newBuf, list->start, (size_t)used * sizeof(unsigned int));
-        if (list->start != nullptr)
-            delete[] (unsigned char*)list->start;
-        list->start = newBuf;
-        list->finish = newBuf + used;
-        list->capacityEnd = newBuf + newCap;
+        if (list->m_Start != nullptr && used > 0)
+            std::memcpy(newBuf, list->m_Start, (size_t)used * sizeof(unsigned int));
+        if (list->m_Start != nullptr)
+            delete[] (unsigned char*)list->m_Start;
+        list->m_Start = newBuf;
+        list->m_Finish = newBuf + used;
+        list->m_CapacityEnd = newBuf + newCap;
     }
-    if (list->finish == nullptr)
+    if (list->m_Finish == nullptr)
         return;
-    *list->finish = pointIndex;
-    list->finish += 1;
+    *list->m_Finish = pointIndex;
+    list->m_Finish += 1;
 }
 
 // FUN_065f75f0: remap[PointIndices[i]].push(i). vector<uint> @ mesh+0x64.

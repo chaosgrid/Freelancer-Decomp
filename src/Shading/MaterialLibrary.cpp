@@ -726,6 +726,12 @@ struct GlobalMaterialRecordBuffer
     {
         return reinterpret_cast<GlobalMaterialRecord*>(((uintptr_t)m_Data + index * 8UL));
     }
+
+    // The vector members retail calls on the record vector (thiscall).
+    void Reserve(unsigned long capacity);
+    // FUN_06ecdf00, the insert retail only calls at the end.
+    void Append(unsigned long count, const GlobalMaterialRecord& value);
+    void Resize(unsigned long size);
 };
 
 static GlobalMaterialRecordBuffer g_GlobalMaterialRecords = {};
@@ -797,56 +803,55 @@ static void FillGlobalRecords(unsigned char* destination, unsigned long count,
     }
 }
 
-static void ReserveGlobalRecords(GlobalMaterialRecordBuffer& records, unsigned long capacity)
+void GlobalMaterialRecordBuffer::Reserve(unsigned long capacity)
 {
     // Signed allocation count, wrapping 32-bit byte size.
     const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
     unsigned char* data = new unsigned char[allocationCount * 8UL];
-    CopyGlobalRecordBytes(data, records.m_Data, records.m_SizeBytes);
-    delete[] records.m_Data;
-    records.m_CapacityBytes = capacity * 8UL;
-    records.m_SizeBytes = records.Size() * 8UL;
-    records.m_Data = data;
+    CopyGlobalRecordBytes(data, m_Data, m_SizeBytes);
+    delete[] m_Data;
+    m_CapacityBytes = capacity * 8UL;
+    m_SizeBytes = Size() * 8UL;
+    m_Data = data;
 }
 
-static void AppendGlobalRecords(GlobalMaterialRecordBuffer& records, unsigned long count,
-                                const GlobalMaterialRecord& value)
+void GlobalMaterialRecordBuffer::Append(unsigned long count, const GlobalMaterialRecord& value)
 {
     // Retail's insert (06ecdf00) is only ever called at the end.
-    const unsigned long available = (unsigned long)((long)(records.m_CapacityBytes - records.m_SizeBytes) >> 3);
+    const unsigned long available = (unsigned long)((long)(m_CapacityBytes - m_SizeBytes) >> 3);
     if (available >= count)
     {
-        FillGlobalRecords(GlobalRecordAddress(records.m_Data, records.m_SizeBytes), count, value);
-        records.m_SizeBytes += count * 8UL;
+        FillGlobalRecords(GlobalRecordAddress(m_Data, m_SizeBytes), count, value);
+        m_SizeBytes += count * 8UL;
         return;
     }
-    const unsigned long size = records.Size();
+    const unsigned long size = Size();
     const unsigned long growth = size > count ? size : count;
     const unsigned long capacity = size + growth;
     const unsigned long allocationCount = (long)capacity < 0 ? 0 : capacity;
     unsigned char* data = new unsigned char[allocationCount * 8UL];
-    CopyGlobalRecordBytes(data, records.m_Data, records.m_SizeBytes);
-    FillGlobalRecords(GlobalRecordAddress(data, records.m_SizeBytes), count, value);
-    delete[] records.m_Data;
-    records.m_CapacityBytes = capacity * 8UL;
-    records.m_SizeBytes = (size + count) * 8UL;
-    records.m_Data = data;
+    CopyGlobalRecordBytes(data, m_Data, m_SizeBytes);
+    FillGlobalRecords(GlobalRecordAddress(data, m_SizeBytes), count, value);
+    delete[] m_Data;
+    m_CapacityBytes = capacity * 8UL;
+    m_SizeBytes = (size + count) * 8UL;
+    m_Data = data;
 }
 
-static void ResizeGlobalRecords(GlobalMaterialRecordBuffer& records, unsigned long size)
+void GlobalMaterialRecordBuffer::Resize(unsigned long size)
 {
-    const unsigned long oldSize = records.Size();
+    const unsigned long oldSize = Size();
     if (oldSize < size)
     {
         GlobalMaterialRecord empty;
         empty.active = 0;
         empty.value = (unsigned long)-1;
-        AppendGlobalRecords(records, size - oldSize, empty);
+        Append(size - oldSize, empty);
     }
-    else if (records.m_Data != nullptr && size < oldSize)
+    else if (m_Data != nullptr && size < oldSize)
     {
         // Retail's erase (06ece150) always runs to the end, so only the size changes.
-        records.m_SizeBytes = size * 8UL;
+        m_SizeBytes = size * 8UL;
     }
 }
 
@@ -857,8 +862,8 @@ void ActivateMaterialGlobalRecord(unsigned long index)
     if (records.Size() <= index)
     {
         if (records.Capacity() <= index && records.Capacity() < index + 6)
-            ReserveGlobalRecords(records, index + 6);
-        ResizeGlobalRecords(records, index + 1);
+            records.Reserve(index + 6);
+        records.Resize(index + 1);
     }
     GlobalMaterialRecord* record = records.Record(index);
     record->value = 1;
@@ -878,8 +883,8 @@ Genresult DACOM_API CMaterialLibrary::SetGlobalRecord(unsigned long index,
     if (records.Size() <= index)
     {
         if (records.Capacity() <= index && records.Capacity() < index + 6)
-            ReserveGlobalRecords(records, index + 6);
-        ResizeGlobalRecords(records, index + 1);
+            records.Reserve(index + 6);
+        records.Resize(index + 1);
     }
     GlobalMaterialRecord* record = records.Record(index);
     record->value = *value;

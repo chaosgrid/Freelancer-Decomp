@@ -28,8 +28,16 @@ struct TexturePlayback
         m_PlaybackDirection(1.0f), m_CurrentFrame(0), m_FrameCount(0), m_ElapsedTime(0.0),
         m_TotalDuration(0.0), m_RefCount(0), m_WrapMode(TEXTURE_WRAP_LOOP) {}
 
-    // FUN_06ebe7f0 (thiscall). Defined in g_TextureLibrary.cpp.
+    // FUN_06ebe7f0 (thiscall). Defined in TextureLibrary.cpp.
     Genresult ReadFrame(unsigned int frame, unsigned long* out);
+    // FUN_06ebe5d0 (thiscall). Defined in TextureLibrary.cpp.
+    void Initialize(TextureEntry* source);
+    // FUN_06ebe940 (thiscall). Defined in TextureLibrary.cpp.
+    Genresult SetFrame(unsigned int index);
+    // FUN_06ebe8c0 (thiscall). Defined in TextureLibrary.cpp.
+    void SetElapsed(float seconds);
+    // FUN_06ebe660 (thiscall). Defined in TextureLibrary.cpp.
+    void Advance(float milliseconds);
 };
 
 // Named group owns playback IDs, independently of canonical name records.

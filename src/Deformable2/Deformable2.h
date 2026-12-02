@@ -118,6 +118,11 @@ struct BoneVertexList
 
     // FUN_065f9430. Defined in DeformablePartArchetype.cpp.
     void Destroy();
+
+    // FUN_065f96b0 (thiscall) is the vector's insert(pos, n, value); its only caller passes
+    // (m_Finish, 1, &value), so the port's member appends one index. Defined in
+    // DeformablePartArchetype.cpp.
+    void PushBack(unsigned short vertexIndex);
 };
 
 static_assert(sizeof(BoneVertexList) == 0x10, "bone vertex list must be 0x10");
@@ -126,9 +131,13 @@ static_assert(sizeof(BoneVertexList) == 0x10, "bone vertex list must be 0x10");
 struct VertexRemapList
 {
     unsigned char Pad00[4];
-    unsigned int* start;
-    unsigned int* finish;
-    unsigned int* capacityEnd;
+    unsigned int* m_Start;
+    unsigned int* m_Finish;
+    unsigned int* m_CapacityEnd;
+
+    // FUN_065f9ba0 (thiscall), the scalar deleting destructor with flags 0. Defined in
+    // DeformablePartArchetype.cpp.
+    void Destroy();
 };
 
 static_assert(sizeof(VertexRemapList) == 0x10, "vertex remap list must be 0x10");
@@ -236,6 +245,10 @@ struct CMeshArchetype : CDeformMesh
 
     // FUN_065f7760 (thiscall). Defined in DeformablePartArchetype.cpp.
     bool LoadFaceGroups(IFileSystem* fs);
+
+    // The tail of FUN_065f89e0 (LoadTables), which retail inlines. Defined in
+    // DeformablePartArchetype.cpp.
+    void BuildBoneVertexLists(FLODHolder* holder, IFileSystem* fs);
 };
 
 static_assert(sizeof(CMeshArchetype) == 0x84, "mesh archetype must be 0x84");
@@ -543,6 +556,8 @@ enum IkStateFlag
     IK_STATE_SPHERE_AXIS = 0x2, // the DLS solve takes the sphere-axis variant (SolveDlsAlt)
 };
 
+struct IkApplyGate;
+
 // IK event owns its typed channels and serves as their owner callback.
 struct CIkEvent : IChannelOwner
 {
@@ -583,6 +598,9 @@ struct CIkEvent : IChannelOwner
 
     // FUN_065fb030 (thiscall). Defined in DeformIK.cpp.
     bool SetJointCount(unsigned int jointCount);
+
+    // The single-joint path of Apply (LAB_065fb540), which retail inlines. Defined in DeformIK.cpp.
+    void SolveSingleJoint(IkApplyGate* gate, const EngineJointBlock* bone);
 };
 
 static_assert(sizeof(CIkEvent) == 0x44, "IK event must be 0x44");
@@ -695,6 +713,9 @@ struct CDeformInstance : IChannelSink
     // FUN_065f4c80. Defined in DeformableObject.cpp.
     void DestroyAllList();
 
+    // FUN_065f5950 (thiscall; `this` is not read). Defined in DeformableObject.cpp.
+    void StopAimNode(IkListNode* node);
+
     // FUN_065f4d30. Defined in DeformableObject.cpp.
     void DestroyListByHandle(int handle);
 
@@ -790,7 +811,6 @@ CDeformMesh* LoadDeformMesh(FLODHolder* holder, IFileSystem* meshFs, const char*
 // DeformableObject.cpp
 void IkMathQuatToMatrix(Matrix* out, const Quaternion* quat);
 InstanceIndex FirstBoneInstance(CDeformInstance* instance);
-void StopAimNode(IkListNode* node);
 void IkEulerRebuild(Matrix* out, float yaw, float pitch, float roll);
 void WriteVec3(float* dest, float x, float y, float z);
 void ScaleVec3(float* out, const float* in, float scale);
