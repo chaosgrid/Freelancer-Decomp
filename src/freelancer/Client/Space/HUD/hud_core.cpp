@@ -497,9 +497,9 @@ void CHUD_Core::Draw()
 
     // Thrust percentage (CShip retail +0x2a0 / retail +0x2a4).
     double thrustRatio = 0.0;
-    if (!(ship->m_MaxThrustPower <= 0.0f))
+    if (!(ship->GetMaxThrustPower() <= 0.0f))
     {
-        thrustRatio = (double)ship->m_ThrustPower / (double)ship->m_MaxThrustPower;
+        thrustRatio = (double)ship->GetThrustPower() / (double)ship->GetMaxThrustPower();
     }
     int const thrust = (int)(thrustRatio * 100.0); // ftol
     if (m_LastThrust != thrust)

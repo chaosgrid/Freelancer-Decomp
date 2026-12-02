@@ -299,6 +299,12 @@ struct IObjRW : IObjInspect, IObjAffect, CWatchable
 
 static_assert(sizeof(IObjRW) == 0x0C, "IObjRW is two vtable pointers plus Watchable");
 
+// The original inlines it at both callers (Server FUN_06d029c0, freelancer.exe LAB_00547140).
+inline void CShip::SetFormationLeader(IObjRW* leader)
+{
+    m_FormationLeader.Set(leader != nullptr ? static_cast<CWatchable const*>(leader) : nullptr);
+}
+
 // ============================================================================
 // IObjInspectImpl — concrete implementation delegating to CObject/CSimple/CShip
 // ============================================================================

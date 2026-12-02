@@ -142,7 +142,7 @@ void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
     Matrix identity;
     SetIdentity9(&identity);
     Matrix const* source = &identity;
-    if (parent != nullptr && parent->AsWinControl() != nullptr)
+    if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
         source = &m_AttachOrientation;
     *outOrientation = *source;
 }
@@ -150,7 +150,7 @@ void CCargoBarControl::GetAttachOrientation(Matrix* outOrientation)
 void CCargoBarControl::GetAttachPosition(Vector* outPosition)
 {
     // FUN_0055eaf0 (RET 4).
-    if (parent != nullptr && parent->AsWinControl() != nullptr)
+    if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
         *outPosition = m_AttachPosition;
         return;
@@ -263,9 +263,9 @@ void CCargoBarControl::Init(char const* meshPath, Vector const* newOffset, char 
         m_AttachPosition.z = 0.0f;
         m_AttachPosition.y = 0.0f;
         m_AttachPosition.x = 0.0f;
-        if (parent != nullptr)
+        if (m_Parent != nullptr)
         {
-            CWinControl* const parentControl = parent->AsWinControl();
+            CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl != nullptr)
                 parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
         }
@@ -459,9 +459,9 @@ void CCargoBarControl::MouseEnter(Vector const* ray)
     // FUN_0055fa00 (RET 4): the parent WinControl hears 0x2c with this.
     (void)ray;
     m_Hovered = 1;
-    if (parent == nullptr)
+    if (m_Parent == nullptr)
         return;
-    CWinControl* const parentControl = parent->AsWinControl();
+    CWinControl* const parentControl = m_Parent->AsWinControl();
     if (parentControl == nullptr)
         return;
     parentControl->SetProperty(WIN_NOTIFY_HIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
@@ -472,9 +472,9 @@ void CCargoBarControl::MouseLeave(Vector const* ray)
     // FUN_0055fa40 (RET 4).
     (void)ray;
     m_Hovered = 0;
-    if (parent == nullptr)
+    if (m_Parent == nullptr)
         return;
-    CWinControl* const parentControl = parent->AsWinControl();
+    CWinControl* const parentControl = m_Parent->AsWinControl();
     if (parentControl == nullptr)
         return;
     parentControl->SetProperty(WIN_NOTIFY_UNHIGHLIGHT, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
@@ -499,9 +499,9 @@ intptr_t CCargoBarControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
     case WIN_PROP_HIDE:
         if (a != 0)
-            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            HideAndDeactivate();
         else
-            m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            ShowAndActivate();
         break;
     case WIN_PROP_DISABLE:
         m_Show = (a == 0) ? 1 : 0;

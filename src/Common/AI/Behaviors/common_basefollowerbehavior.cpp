@@ -148,10 +148,10 @@ int CBaseFollowerBehavior::OnUpdate()
             CShip const* const ownerShip = ShipOrNull(owner->Cobject());
             CShip const* const leaderShip = ShipOrNull(node->Cobject());
             if (ownerShip != nullptr && leaderShip != nullptr &&
-                ownerShip->m_IsPlayer != 0 && leaderShip->m_IsPlayer != 0)
+                ownerShip->IsPlayer() && leaderShip->IsPlayer())
             {
-                unsigned int const ownerGroup = ownerShip->m_GroupID;
-                unsigned int const leaderGroup = leaderShip->m_GroupID;
+                unsigned int const ownerGroup = ownerShip->GetGroupID();
+                unsigned int const leaderGroup = leaderShip->GetGroupID();
                 if (ownerGroup == 0 || leaderGroup == 0 || ownerGroup != leaderGroup)
                 {
                     m_UpdateResult = BEHAVIOR_UPDATE_ABORTED;

@@ -78,7 +78,7 @@ void Server_BroadcastGroupControl(unsigned int msgType, unsigned int param) {
         return;
     unsigned int const word = param & 0xffff;
     do {
-        unsigned int const target = MakeChatID(slot->m_ClientID);
+        unsigned int const target = MakeChatID(slot->GetClientID());
         GroupMsgPayload payload;
         payload.msgType = msgType;
         payload.param = word;
@@ -173,32 +173,32 @@ static void ChatGroup_Invite(unsigned int inviter, unsigned int invitee, const w
         return;
 
     // A groupless inviter founds one, joining it first.
-    CPlayerGroup* group = inviterSlot.m_GroupPtr;
+    CPlayerGroup* group = inviterSlot.GetGroup();
     if (group == nullptr) {
         group = new CPlayerGroup();                            // operator new(0x30)
         group->AddMember(inviter);
     }
 
-    if (inviterSlot.m_ClientID == inviteeSlot.m_ClientID) {
-        ChatGroup_Send(inviter, GROUP_MSG_CANNOT_INVITE_SELF, inviterSlot.m_ClientID);  // inviting yourself
+    if (inviterSlot.GetClientID() == inviteeSlot.GetClientID()) {
+        ChatGroup_Send(inviter, GROUP_MSG_CANNOT_INVITE_SELF, inviterSlot.GetClientID());  // inviting yourself
         return;
     }
-    if (inviteeSlot.m_GroupMissionID != 0) {
-        ChatGroup_Send(inviterSlot.m_ClientID, GROUP_MSG_JOIN_FAILED_MISSION, inviteeSlot.m_ClientID);
+    if (inviteeSlot.GetGroupMissionID() != 0) {
+        ChatGroup_Send(inviterSlot.GetClientID(), GROUP_MSG_JOIN_FAILED_MISSION, inviteeSlot.GetClientID());
         return;
     }
     if (group->GetMemberCount() >= 8) {
-        ChatGroup_Send(inviter, GROUP_MSG_GROUP_FULL, inviterSlot.m_ClientID);  // group full
+        ChatGroup_Send(inviter, GROUP_MSG_GROUP_FULL, inviterSlot.GetClientID());  // group full
         return;
     }
-    if (group->IsMember(inviteeSlot.m_ClientID)) {
-        ChatGroup_Send(inviter, GROUP_MSG_ALREADY_IN_YOUR_GROUP, inviteeSlot.m_ClientID);  // already a member
+    if (group->IsMember(inviteeSlot.GetClientID())) {
+        ChatGroup_Send(inviter, GROUP_MSG_ALREADY_IN_YOUR_GROUP, inviteeSlot.GetClientID());  // already a member
         return;
     }
-    // Retail re-reads the inviter's m_GroupPtr here rather than reusing the local.
-    inviterSlot.m_GroupPtr->AddInvite(inviteeSlot.m_ClientID);
-    ChatGroup_Send(inviter, GROUP_MSG_INVITE_SENT, inviteeSlot.m_ClientID);
-    ChatGroup_Send(inviteeSlot.m_ClientID, GROUP_MSG_INVITE_RECEIVED, inviter);
+    // Retail re-reads the inviter's m_Group here rather than reusing the local.
+    inviterSlot.GetGroup()->AddInvite(inviteeSlot.GetClientID());
+    ChatGroup_Send(inviter, GROUP_MSG_INVITE_SENT, inviteeSlot.GetClientID());
+    ChatGroup_Send(inviteeSlot.GetClientID(), GROUP_MSG_INVITE_RECEIVED, inviter);
 }
 
 // FUN_06d1a2e0 (cdecl): Joiner accepts Inviter's invitation.
@@ -215,34 +215,34 @@ static void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wcha
         _wcsicmp(name, inviterSlot.GetCharacterName()) != 0)
         return;
 
-    CPlayerGroup* const oldGroup = joinerSlot.m_GroupPtr;
-    CPlayerGroup* const group = inviterSlot.m_GroupPtr;
+    CPlayerGroup* const oldGroup = joinerSlot.GetGroup();
+    CPlayerGroup* const group = inviterSlot.GetGroup();
 
-    if (joinerSlot.m_ClientID == inviterSlot.m_ClientID) {
-        ChatGroup_Send(joiner, GROUP_MSG_CANNOT_JOIN_OWN_GROUP, joinerSlot.m_ClientID);
+    if (joinerSlot.GetClientID() == inviterSlot.GetClientID()) {
+        ChatGroup_Send(joiner, GROUP_MSG_CANNOT_JOIN_OWN_GROUP, joinerSlot.GetClientID());
         return;
     }
-    if (group == nullptr || !group->IsInvited(joinerSlot.m_ClientID)) {
-        ChatGroup_Send(joiner, GROUP_MSG_NOT_INVITED, joinerSlot.m_ClientID);
+    if (group == nullptr || !group->IsInvited(joinerSlot.GetClientID())) {
+        ChatGroup_Send(joiner, GROUP_MSG_NOT_INVITED, joinerSlot.GetClientID());
         return;
     }
-    if (group->IsMember(joinerSlot.m_ClientID)) {
-        ChatGroup_Send(joiner, GROUP_MSG_ALREADY_MEMBER, inviterSlot.m_ClientID);
+    if (group->IsMember(joinerSlot.GetClientID())) {
+        ChatGroup_Send(joiner, GROUP_MSG_ALREADY_MEMBER, inviterSlot.GetClientID());
         return;
     }
-    if (joinerSlot.m_GroupMissionID != 0) {
-        ChatGroup_Send(joinerSlot.m_ClientID, GROUP_MSG_JOIN_FAILED_MISSION, joinerSlot.m_ClientID);
+    if (joinerSlot.GetGroupMissionID() != 0) {
+        ChatGroup_Send(joinerSlot.GetClientID(), GROUP_MSG_JOIN_FAILED_MISSION, joinerSlot.GetClientID());
         return;
     }
     if (group->GetMemberCount() >= 8) {
-        ChatGroup_Send(joiner, GROUP_MSG_GROUP_NOW_FULL, inviterSlot.m_ClientID);
+        ChatGroup_Send(joiner, GROUP_MSG_GROUP_NOW_FULL, inviterSlot.GetClientID());
         return;
     }
     if (oldGroup != nullptr)
-        oldGroup->DelMember(joinerSlot.m_ClientID);
-    ChatGroup_Send(joinerSlot.m_ClientID, GROUP_MSG_JOINED_GROUP, inviterSlot.m_ClientID);
-    group->AddMember(joinerSlot.m_ClientID);
-    group->DelInvite(joinerSlot.m_ClientID);
+        oldGroup->DelMember(joinerSlot.GetClientID());
+    ChatGroup_Send(joinerSlot.GetClientID(), GROUP_MSG_JOINED_GROUP, inviterSlot.GetClientID());
+    group->AddMember(joinerSlot.GetClientID());
+    group->DelInvite(joinerSlot.GetClientID());
 }
 
 // FUN_06d1a6b0 (cdecl): Player leaves his group; a groupless player is told so with type
@@ -250,12 +250,12 @@ static void ChatGroup_Join(unsigned int joiner, unsigned int inviter, const wcha
 static void ChatGroup_Leave(unsigned int player)
 {
     PlayerData& slot = g_Players[player];                        // unchecked
-    CPlayerGroup* const group = slot.m_GroupPtr;
+    CPlayerGroup* const group = slot.GetGroup();
     if (group != nullptr) {
-        group->DelMember(slot.m_ClientID);
+        group->DelMember(slot.GetClientID());
         return;
     }
-    ChatGroup_Send(slot.m_ClientID, GROUP_MSG_NOT_IN_GROUP, slot.m_ClientID);
+    ChatGroup_Send(slot.GetClientID(), GROUP_MSG_NOT_IN_GROUP, slot.GetClientID());
 }
 
 // ---------------------------------------------------------------------------
@@ -711,7 +711,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
     // 9. Universe: admins and the console only.
     if (target.m_ID == CHAT_ID_UNIVERSE) {
         if (senderSlot != nullptr &&
-            !senderSlot->m_AccountPtr->m_Admin) {   // CAccount +0x32
+            !senderSlot->GetAccount()->m_Admin) {   // CAccount +0x32
             ChatNotice(0x31e, "Universe chat attempted from an account without the proper rights.\n");
             return;
         }
@@ -719,7 +719,7 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
             g_UniverseChatHook(g_ChatText, (int)senderWord);
         for (PlayerData* slot = g_Players.TraverseActive(nullptr); slot != nullptr;
              slot = g_Players.TraverseActive(slot)) {
-            g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->m_ClientID)), target,
+            g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->GetClientID())), target,
                                                       encodedSize, sendBuffer);
         }
         return;
@@ -735,11 +735,11 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
         PlayerData* slot = g_Players.TraverseActive(nullptr);
         if (g_SystemChatHook != nullptr)
             g_SystemChatHook(g_ChatText, senderSlot != nullptr
-                                             ? (int)senderSlot->m_SystemID : systemID);
+                                             ? (int)senderSlot->GetSystemID() : systemID);
         for (; slot != nullptr; slot = g_Players.TraverseActive(slot)) {
-            if ((senderSlot != nullptr && slot->m_SystemID == senderSlot->m_SystemID) ||
-                (int)slot->m_SystemID == systemID) {
-                g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->m_ClientID)), target,
+            if ((senderSlot != nullptr && slot->GetSystemID() == senderSlot->GetSystemID()) ||
+                (int)slot->GetSystemID() == systemID) {
+                g_ChatClientInterface->SendCommonChatMsg(ChatID(MakeChatID(slot->GetClientID())), target,
                                                           encodedSize, sendBuffer);
             }
         }
@@ -754,8 +754,8 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
             return;
         }
         if (g_SystemChatHook != nullptr)
-            g_SystemChatHook(g_ChatText, (int)senderSlot->m_SystemID);
-        SysDB::SysMapType::iterator found = SysDB::g_SysMap.find(senderSlot->m_SystemID);   // FUN_06d15d10
+            g_SystemChatHook(g_ChatText, (int)senderSlot->GetSystemID());
+        SysDB::SysMapType::iterator found = SysDB::g_SysMap.find(senderSlot->GetSystemID());   // FUN_06d15d10
         if (found != SysDB::g_SysMap.end()) {
             std::set<unsigned int> owners;                     // FUN_06d1b150
             found->second.CollectCreatedOwners(senderWord, &owners);
@@ -771,8 +771,8 @@ void Server_SubmitChat(ChatID sender, unsigned long size, const void* data, Chat
 
     // 12. Group.
     if (target.m_ID == CHAT_ID_GROUP) {
-        if (senderSlot != nullptr && senderSlot->m_GroupPtr != nullptr) {
-            senderSlot->m_GroupPtr->DeliverChat(encodedSize, g_ChatSendBuffer);
+        if (senderSlot != nullptr && senderSlot->GetGroup() != nullptr) {
+            senderSlot->GetGroup()->DeliverChat(encodedSize, g_ChatSendBuffer);
         } else {
             ChatNotice(0x37a, "Console group chat attempted. Feature is not implemented.\n");
         }

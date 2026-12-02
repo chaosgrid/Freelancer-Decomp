@@ -86,13 +86,13 @@ void CEThruster::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<
 
     Archetype::CThrusterArchetype const* thrustArch = ThrusterArch();
     double const cost = (double)thrustArch->m_PowerUsage * (double)eventSim->delta_time;
-    double const pool = ship->m_ThrustPower;
+    double const pool = ship->GetThrustPower();
     if (!(cost <= pool))
     {
         Notify(INotify::NOT_ENOUGH_POWER, nullptr);
         return;
     }
-    ship->m_ThrustPower = (float)(pool - cost);
+    ship->SetThrustPower((float)(pool - cost));
 
     Vector dir;
     dir.x = -m_Owner->m_Orientation.e[0][2];

@@ -2204,7 +2204,7 @@ namespace
             {
                 CShip const* const ship = static_cast<CShip const*>(m_Host->m_Object);
                 CEffectBase* const effect = m_Companion.m_Effect;
-                effect->SetIntensity(ship->m_Throttle);
+                effect->SetIntensity(ship->GetThrottle());
             }
         }
         return m_Equip != nullptr;
@@ -2760,7 +2760,7 @@ namespace
                 if (engine->m_CruiseActive != 0)
                     target = (double)ENGINE_FX_FULL;
                 else
-                    target = (double)ship->m_Throttle;
+                    target = (double)ship->GetThrottle();
             }
 
             // Step m_FXThrottle toward the target by at most Dt * MAX_DELTA_FX_THROTTLE. The

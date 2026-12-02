@@ -71,8 +71,8 @@ bool CEPower::Update(float dt, unsigned flags)
             float const thrustChargeRate =
                 IsDestroyed() ? 0.0f : PowerArch()->m_ThrustChargeRate;
             CShip* ship = static_cast<CShip*>(m_Owner);
-            double const newThrust = (double)thrustChargeRate * dt + ship->m_ThrustPower;
-            ship->m_ThrustPower = (newThrust < ship->m_MaxThrustPower) ? (float)newThrust : ship->m_MaxThrustPower;
+            double const newThrust = (double)thrustChargeRate * dt + ship->GetThrustPower();
+            ship->SetThrustPower((newThrust < ship->GetMaxThrustPower()) ? (float)newThrust : ship->GetMaxThrustPower());
         }
     }
     return CEquip::Update(dt, flags);

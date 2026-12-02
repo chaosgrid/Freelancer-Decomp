@@ -158,7 +158,7 @@ void CNNGroupControl::SetChannelTable(ChatChannelTable* table)
 void CNNGroupControl::ShowControl(CWin3D* control)
 {
     // FUN_00462a30: OR byte [ECX+0x6c],3.
-    control->m_Flags = (unsigned char)(control->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    control->ShowAndActivate();
 }
 
 bool CNNGroupControl::Create(CWin3D* newParent, void* data)
@@ -282,8 +282,8 @@ bool CNNGroupControl::Create(CWin3D* newParent, void* data)
         m_AttentionTitle->AppendNode(ref);
     }
 
-    m_BtnLeave->m_Flags = (unsigned char)(m_BtnLeave->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_BtnAccept->m_Flags = (unsigned char)(m_BtnAccept->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_BtnLeave->ShowAndActivate();
+    m_BtnAccept->ShowAndActivate();
     ShowControl(m_BtnDecline);
 
     if (g_ChatChannelTable != nullptr)
@@ -301,16 +301,16 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     // FUN_00462a40
     if (msg == WIN_MSG_SHOW)
     {
-        if (parent != nullptr)
-            SetPosition(&parent->m_Position);
+        if (m_Parent != nullptr)
+            SetPosition(&m_Parent->GetPosition());
         RefreshRequestDisplay();
         return true;
     }
     if (msg == WIN_MSG_HIDE)
     {
-        if (parent != nullptr)
-            Win3DReparent(this, nullptr);
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        if (m_Parent != nullptr)
+            CWin3D::Reparent(this, nullptr);
+        HideAndDeactivate();
         RefreshRequestDisplay();
         return true;
     }
@@ -320,7 +320,7 @@ bool CNNGroupControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
 void CNNGroupControl::UpdateInactive()
 {
     // LAB_00462ab0
-    if (m_ChannelTable != nullptr && (m_Flags & WIN3D_VISIBLE) == 0)
+    if (m_ChannelTable != nullptr && !HasFlag(WIN3D_VISIBLE))
     {
         bool changed = false;
         int const nowMs = GroupNowMsRounded();
@@ -448,8 +448,8 @@ void CNNGroupControl::RefreshRequestDisplay()
 
     if (m_ShownFrom.m_ID == CHAT_ID_NONE.m_ID)
     {
-        m_BtnAccept->m_Flags = (unsigned char)(m_BtnAccept->m_Flags & ~WIN3D_ACTIVE);
-        m_BtnDecline->m_Flags = (unsigned char)(m_BtnDecline->m_Flags & ~WIN3D_ACTIVE);
+        m_BtnAccept->ClearFlags(WIN3D_ACTIVE);
+        m_BtnDecline->ClearFlags(WIN3D_ACTIVE);
         m_RequestDisplay->ClearContent();
         CJustifyNode justify(TEXT_JUSTIFY_CENTER);    // JustifyNode(1)
         m_RequestDisplay->AppendNode(justify);
@@ -460,7 +460,7 @@ void CNNGroupControl::RefreshRequestDisplay()
 
         // g_NNMainButton && !(Flags & 2) -> FUN_0045da10(0) and
         // FUN_0045da50(0) on it (the plain request icon, no alert colour).
-        if (g_NNMainButton != nullptr && (m_Flags & WIN3D_VISIBLE) == 0)
+        if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
         {
             g_NNMainButton->SetGroupButtonAlert(false);
             g_NNMainButton->SetGroupButtonMesh(GROUP_BUTTON_MESH_REQUEST);
@@ -468,8 +468,8 @@ void CNNGroupControl::RefreshRequestDisplay()
     }
     else
     {
-        m_BtnAccept->m_Flags = (unsigned char)(m_BtnAccept->m_Flags | WIN3D_ACTIVE);
-        m_BtnDecline->m_Flags = (unsigned char)(m_BtnDecline->m_Flags | WIN3D_ACTIVE);
+        m_BtnAccept->SetFlags(WIN3D_ACTIVE);
+        m_BtnDecline->SetFlags(WIN3D_ACTIVE);
         m_RequestDisplay->ClearContent();
         {
             CJustifyNode justify(TEXT_JUSTIFY_CENTER);    // JustifyNode(1)
@@ -524,7 +524,7 @@ void CNNGroupControl::RefreshRequestDisplay()
 
         // g_NNMainButton && !(Flags & 2) -> FUN_0045da10(1) and
         // FUN_0045da50(ShipId == 0 ? 2 : 1) -- the group or the trade request icon.
-        if (g_NNMainButton != nullptr && (m_Flags & WIN3D_VISIBLE) == 0)
+        if (g_NNMainButton != nullptr && !HasFlag(WIN3D_VISIBLE))
         {
             g_NNMainButton->SetGroupButtonAlert(true);
             g_NNMainButton->SetGroupButtonMesh(m_ShownShipID == 0 ? GROUP_BUTTON_MESH_GROUP_REQUEST : GROUP_BUTTON_MESH_TRADE_REQUEST);
@@ -533,9 +533,9 @@ void CNNGroupControl::RefreshRequestDisplay()
 
     // m_BtnLeave shows while the group has members.
     if (!m_GroupMembers.empty())
-        m_BtnLeave->m_Flags = (unsigned char)(m_BtnLeave->m_Flags | WIN3D_ACTIVE);
+        m_BtnLeave->SetFlags(WIN3D_ACTIVE);
     else
-        m_BtnLeave->m_Flags = (unsigned char)(m_BtnLeave->m_Flags & ~WIN3D_ACTIVE);
+        m_BtnLeave->ClearFlags(WIN3D_ACTIVE);
 }
 
 void CNNGroupControl::AddTradeRequest(unsigned shipID)

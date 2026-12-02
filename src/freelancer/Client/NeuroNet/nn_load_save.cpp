@@ -54,17 +54,6 @@ namespace
     char const g_CloseMesh[] = "Interface\\NeuroNet\\Inventory\\x.3db";                    // 005d01d0
     // DAT_005c8ce0 -- an empty wide string.
     wchar_t const g_EmptyText[] = L"";
-
-    // Win3D +0x6c bits 0..1 (FUN_005a0c30's pair): set = shown.
-    void ShowControl(CWin3D* control)
-    {
-        control->m_Flags = (unsigned char)(control->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    }
-
-    void HideControl(CWin3D* control)
-    {
-        control->m_Flags = (unsigned char)(control->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    }
 }
 
 CNNLoadSave::CNNLoadSave()
@@ -345,31 +334,31 @@ bool CNNLoadSave::Create(CWin3D* newParent, void* data)
     if (m_Mode == NN_LOAD_SAVE_MODE_LOAD)
     {
         m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x588, 0);
-        HideControl(m_Buttons[0]);
-        ShowControl(m_Buttons[1]);
-        HideControl(m_ButtonTexts[0]);
-        ShowControl(m_ButtonTexts[1]);
+        m_Buttons[0]->HideAndDeactivate();
+        m_Buttons[1]->ShowAndActivate();
+        m_ButtonTexts[0]->HideAndDeactivate();
+        m_ButtonTexts[1]->ShowAndActivate();
     }
     else if (m_Mode == NN_LOAD_SAVE_MODE_SAVE)
     {
         m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x587, 0);
-        ShowControl(m_Buttons[0]);
-        HideControl(m_Buttons[1]);
-        ShowControl(m_ButtonTexts[0]);
-        HideControl(m_ButtonTexts[1]);
+        m_Buttons[0]->ShowAndActivate();
+        m_Buttons[1]->HideAndDeactivate();
+        m_ButtonTexts[0]->ShowAndActivate();
+        m_ButtonTexts[1]->HideAndDeactivate();
     }
     else if (m_Mode == NN_LOAD_SAVE_MODE_STORY_STAR)
     {
         m_Title->SetProperty(TEXT_PROP_SET_IDS, 0x588, 0);
-        HideControl(m_Buttons[0]);
-        ShowControl(m_Buttons[1]);
-        HideControl(m_ButtonTexts[0]);
-        ShowControl(m_ButtonTexts[1]);
-        HideControl(m_Buttons[2]);
-        HideControl(m_Buttons[4]);
-        HideControl(m_ButtonTexts[2]);
-        HideControl(m_ButtonTexts[4]);
-        HideControl(m_CloseButton);
+        m_Buttons[0]->HideAndDeactivate();
+        m_Buttons[1]->ShowAndActivate();
+        m_ButtonTexts[0]->HideAndDeactivate();
+        m_ButtonTexts[1]->ShowAndActivate();
+        m_Buttons[2]->HideAndDeactivate();
+        m_Buttons[4]->HideAndDeactivate();
+        m_ButtonTexts[2]->HideAndDeactivate();
+        m_ButtonTexts[4]->HideAndDeactivate();
+        m_CloseButton->HideAndDeactivate();
     }
     else
     {
@@ -392,7 +381,7 @@ void CNNLoadSave::ResumeAndDelete()
     m_NameList.Destroy();
     m_TimeList.Destroy();
     ReleaseMouse();
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 void CNNLoadSave::ClearListsAndSelection()
@@ -645,7 +634,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
             m_NameList.Destroy();
             m_TimeList.Destroy();
             ReleaseMouse();
-            Win3DDeleteTree(this);
+            CWin3D::DeleteTree(this);
             return 0;
         }
         if (a == reinterpret_cast<uintptr_t>(m_DescripButton))
@@ -662,7 +651,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // The pointer entered a button: its caption, when shown, highlights.
         CWinControl* const caption = ButtonTextFor(a);
-        if (caption == nullptr || (caption->m_Flags & WIN3D_ACTIVE) == 0)
+        if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
         caption->SetProperty(WIN_PROP_BLINK, 1, 0);
         return 0;
@@ -671,7 +660,7 @@ intptr_t CNNLoadSave::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // It left: the colour goes back to DAT_00679bb4.
         CWinControl* const caption = ButtonTextFor(a);
-        if (caption == nullptr || (caption->m_Flags & WIN3D_ACTIVE) == 0)
+        if (caption == nullptr || !caption->HasFlag(WIN3D_ACTIVE))
             return 0;
         caption->SetProperty(WIN_PROP_BLINK, 0, 0);
         caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(g_HUDChromeColorRGBA), 0);
@@ -829,12 +818,12 @@ void CNNLoadSave::RefreshSaveList()
     if (count - m_VisibleRows + 1 <= 1)
     {
         m_Scroll->SetRange(0.0f, 1.0f);
-        HideControl(m_Scroll);
+        m_Scroll->HideAndDeactivate();
     }
     else
     {
         m_Scroll->SetRange(0.0f, (float)count);
-        ShowControl(m_Scroll);
+        m_Scroll->ShowAndActivate();
     }
 }
 

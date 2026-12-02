@@ -283,25 +283,25 @@ void LoadCollisionGroupKey(INIReader& reader, PlayerData::SavedCharacter& record
     }
 }
 
+} // namespace
+
 // The account directory name: FUN_06d46370's "%02x-%08x" hash in MP, the
-// narrowed wide account name in SP (wcstombs(buf, slot, 0x104)).
-void BuildAccountDirName(char* out, PlayerData const& slot) {
+// narrowed wide account name in SP (wcstombs(out, m_AccountName, 0x104)).
+void PlayerData::BuildAccountDirName(char* out) const {
     if (IsMPServer()) {
-        Server_AccountDirName(out, slot.m_AccountName);
+        Server_AccountDirName(out, m_AccountName);
     } else {
         out[0] = '\0';
-        wcstombs(out, slot.m_AccountName, 0x104);
+        wcstombs(out, m_AccountName, 0x104);
     }
 }
 
 // .text:06d4ce2b / .text:06d4b64a / .text:06d4c8f9 -- <accts>\<account dir>.
-void BuildAccountDir(char* out, PlayerData const& slot) {
+void PlayerData::BuildAccountDir(char* out) const {
     char accountDirName[0x104];
-    BuildAccountDirName(accountDirName, slot);
+    BuildAccountDirName(accountDirName);
     _makepath(out, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 }
-
-} // namespace
 
 // ===========================================================================
 // PlayerData::LoadSaveRecord -- retail FUN_06d47120, thiscall on the PlayerData.
@@ -606,7 +606,7 @@ void PlayerData::ReloadSavedCharacter(char const* fileName) {
     _makepath(keyName, nullptr, nullptr, fileName, IsMPServer() ? nullptr : "fl");
 
     char accountDir[0x104];
-    BuildAccountDir(accountDir, *this);
+    BuildAccountDir(accountDir);
 
     char path[0x104];
     _makepath(path, nullptr, accountDir, keyName, nullptr);
@@ -639,7 +639,7 @@ bool PlayerData::SaveGame(char const* name, wchar_t const* description, unsigned
         fileName.assign(copy, strlen(copy));
     } else {
         char accountDir[0x104];
-        BuildAccountDir(accountDir, *this);
+        BuildAccountDir(accountDir);
 
         // Up to 200 probes of <dir>\Save%04x.fl from rand() (extension kept even in
         // MP). A name is free when GetFileAttributesA fails with ERROR_FILE_NOT_FOUND.
@@ -678,7 +678,7 @@ bool PlayerData::MissionSave(unsigned int descripStrID) {
     // Retail inlines the account-name hash and rebuilds the accounts root into
     // DAT_06d90158, which is what Server_GetAccountsRoot returns.
     char accountDirName[0x104];
-    BuildAccountDirName(accountDirName, *this);
+    BuildAccountDirName(accountDirName);
     char accountDir[0x104];
     _makepath(accountDir, nullptr, Server_GetAccountsRoot(), accountDirName, nullptr);
 
@@ -852,6 +852,25 @@ int FmtStr::MissionLogEntrySize() const {
     return size;
 }
 
+// FUN_06d505a0 (thiscall, RET 8), IServerImpl::SetMissionLog's worker. Op 0 clears the log;
+// op 1 reads a signed count of entries and inserts each before begin() (push_front); any other
+// op does nothing. The caller has checked the block.
+void PlayerData::ApplyMissionLogUpdate(unsigned char* data, int dataLen) {
+    int* const ops = reinterpret_cast<int*>(data);
+    if (ops[0] == 0) {
+        m_MissionLog.clear();
+    } else if (ops[0] == 1) {
+        dataLen -= 8;
+        int count = ops[1];
+        unsigned char* cursor = data + 8;
+        for (; count > 0; --count) {
+            FmtStr entry;
+            ExtractMissionLogData(&entry, cursor, dataLen);
+            m_MissionLog.push_front(entry);
+        }
+    }
+}
+
 // ===========================================================================
 // PlayerData::SendMissionLog -- retail FUN_06d50740, thiscall on the slot.
 // Header {1, entry count (+0x398)}, then the entries. IClient +0x184 (slot 97) gets
@@ -884,7 +903,7 @@ bool PlayerData::LoadSelectedCharacter(PlayerData::SavedCharacter const& record,
                                          unsigned int sessionID) {
     // <accts>\<account dir>\<record file name>.
     char accountDir[0x104];
-    BuildAccountDir(accountDir, *this);
+    BuildAccountDir(accountDir);
     char path[0x104];
     _makepath(path, nullptr, accountDir, record.fileName, nullptr);
 

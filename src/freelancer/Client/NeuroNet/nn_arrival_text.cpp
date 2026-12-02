@@ -34,7 +34,7 @@
 #include "Space/player_behavior.h" // OnMouseFlightRawMessage (FUN_004c80f0)
 #include "GameFlow/room_control.h"  // CRoomRuntime, GetRoomRuntimeRoomID (runtime +0x38)
 #include "Space/space_letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/win3d.h"         // Win3DDeleteTree (FUN_0043d2a0)
+#include "Interface/win3d.h"         // CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"   // WinFactoryCreate (FUN_0059db20)
 
 #include "common_goods.h"  // BaseData::get_base_id
@@ -109,7 +109,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
 
     // The colour override; no null test on the control.
     m_Caption->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&g_NNPalettePaleGreen), 1);
-    m_Caption->m_Flags = (unsigned char)(m_Caption->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_Caption->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&m_Position);
@@ -123,7 +123,7 @@ bool CNNArrivalText::Create(CWin3D* newParent, void* data)
 
 void CNNArrivalText::DestroySelf()
 {
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 void CNNArrivalText::Update()
@@ -141,16 +141,16 @@ void CNNArrivalText::Update()
     {
         if (IsLetterboxVisible())
         {
-            m_Caption->m_Flags = (unsigned char)(m_Caption->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_Caption->HideAndDeactivate();
             return;
         }
         if (m_Delay <= 0.0f)
-            m_Caption->m_Flags = (unsigned char)(m_Caption->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_Caption->ShowAndActivate();
     }
 
     // The visible bit is sampled here. A caption showing with its delay spent goes away as soon
     // as the mission-objective banner (DAT_00672400) or HUD_Comm's window is up.
-    bool const wasVisible = ((m_Caption->m_Flags >> 1) & 1) != 0;
+    bool const wasVisible = m_Caption->HasFlag(WIN3D_VISIBLE);
     if (m_Delay <= 0.0f && wasVisible)
     {
         if (g_MissionObjectiveWindow != nullptr || HUDCommIsWindowOpen())
@@ -162,7 +162,7 @@ void CNNArrivalText::Update()
 
     CWin3D::Update();
 
-    if ((m_Caption->m_Flags & WIN3D_VISIBLE) == 0)
+    if (!m_Caption->HasFlag(WIN3D_VISIBLE))
     {
         // Hidden: unless one of those windows is up, the delay runs down (in double, stored as
         // float) and a negative delay shows the caption.
@@ -170,7 +170,7 @@ void CNNArrivalText::Update()
         {
             m_Delay = (float)((double)m_Delay - GetClientFrameTimeCapped());
             if (m_Delay < 0.0f)
-                m_Caption->m_Flags = (unsigned char)(m_Caption->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_Caption->ShowAndActivate();
         }
     }
     else if (m_Caption->m_Typewriter == 0)
@@ -185,7 +185,7 @@ void CNNArrivalText::Update()
     }
 
     // A caption that became visible this frame starts typing (60 ms per character).
-    if (!wasVisible && (m_Caption->m_Flags & WIN3D_VISIBLE) != 0)
+    if (!wasVisible && m_Caption->HasFlag(WIN3D_VISIBLE))
         m_Caption->SetProperty(TEXT_PROP_TYPEWRITER, 1, 0x3c);
 }
 
@@ -297,7 +297,7 @@ void CNNArrivalText::ShowNamedArrival(unsigned nameIDs)
 bool CNNArrivalText::IsCaptionVisible() const
 {
     // FUN_0045b2c0.
-    return ((m_Caption->m_Flags >> 1) & 1) != 0;
+    return m_Caption->HasFlag(WIN3D_VISIBLE);
 }
 
 void NNArrivalTextShow()

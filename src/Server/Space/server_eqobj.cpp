@@ -155,7 +155,7 @@ PlayerData* CSrvEqObj::PlayerOfShip() const
     if (!g_Players.IsValid(owner))
         return nullptr;
     PlayerData& data = g_Players[owner];
-    if (data.m_ShipObjectID != id)
+    if (data.GetShipObjectID() != id)
         return nullptr;
     return &data;
 }
@@ -1865,7 +1865,7 @@ bool CSrvEqObj::DamageHull(float amount, DamageList& damage)
         // (PlayerData+0x3c4).
         PlayerData* const player = PlayerOfShip();
         if (player != nullptr)
-            amount = player->m_DifficultyScale * amount;
+            amount = player->GetDifficultyScale() * amount;
 
         // Armour (type 0x1000000) divides by its hit_pts_scale (Armor+0x70).
         CEquip* const armor = Ceqobj()->m_EquipManager.FindFirst(EQUIP_TYPE_ARMOR);
@@ -1904,7 +1904,7 @@ bool CSrvEqObj::DamageEquip(CEquip* equip, float damage, DamageList& out)
             applied = damage;
             PlayerData* const player = PlayerOfShip();
             if (player != nullptr)
-                applied = (double)player->m_DifficultyScale * damage;
+                applied = (double)player->GetDifficultyScale() * damage;
         }
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
@@ -1971,7 +1971,7 @@ bool CSrvEqObj::DamageShield(CEShield* shield, float damage, DamageList& out)
         double applied = damage;
         PlayerData* const player = PlayerOfShip();
         if (player != nullptr)
-            applied = (double)player->m_DifficultyScale * damage;
+            applied = (double)player->GetDifficultyScale() * damage;
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
     }
@@ -2091,7 +2091,7 @@ bool CSrvEqObj::DamageGroup(ArchGroup* group, float damage, DamageList& out)
             applied = ownedScaled;
             PlayerData* const player = PlayerOfShip();
             if (player != nullptr)
-                applied = (double)player->m_DifficultyScale * ownedScaled;
+                applied = (double)player->GetDifficultyScale() * ownedScaled;
         }
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
@@ -2234,7 +2234,7 @@ bool CSrvEqObj::DamagePower(float damage, DamageList& out)
         double applied = damage;
         PlayerData* const player = PlayerOfShip();
         if (player != nullptr)
-            applied = (double)player->m_DifficultyScale * damage;
+            applied = (double)player->GetDifficultyScale() * damage;
         double const left = current - applied;  // adj stays on the x87 stack
         newHitPts = (left > 0.0) ? (float)left : 0.0f;
     }
@@ -2977,7 +2977,7 @@ void CSrvEqObj::DecayCargo(float elapsed)
     // A valid owning player with an open trade (PlayerData+0x3cc) freezes the
     // decay.
     unsigned int const owner = Csimple()->m_OwnerPlayer;
-    if (g_Players.IsValid(owner) && g_Players[owner].m_TradeOffer != nullptr)
+    if (g_Players.IsValid(owner) && g_Players[owner].GetTradeOffer() != nullptr)
         return;
     if (!decayFlag)
         return;

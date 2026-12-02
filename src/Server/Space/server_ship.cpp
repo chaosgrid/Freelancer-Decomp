@@ -226,7 +226,7 @@ bool CSrvShip::Update(float dt)
     if (SinglePlayer() != 0)
     {
         // CShip::m_JumpedOut (+0x214).
-        if (static_cast<CShip*>(dockedObj)->m_JumpedOut == 0)
+        if (!static_cast<CShip*>(dockedObj)->HasJumpedOut())
             return true;
         ShipQueueDockExited(this);                                 // FUN_06d00130
         m_DockedObjID = 0;
@@ -234,7 +234,7 @@ bool CSrvShip::Update(float dt)
     }
 
     // MP: bail while retail CShip+0x2bd (m_IsPlayer) is set.
-    if (static_cast<CShip*>(dockedObj)->m_IsPlayer != 0)
+    if (static_cast<CShip*>(dockedObj)->IsPlayer())
         return true;
 
     // Leave unless <= 0.
@@ -281,7 +281,7 @@ void CSrvShip::TickJettison(float dt)
     if (m_JettisonTimer != 0.0f)
         return;
     // The raw CShip's BayState (+0x2ac) must be 2.
-    if (static_cast<CShip*>(m_Object)->m_BayState != BAY_OPEN)
+    if (static_cast<CShip*>(m_Object)->GetBayState() != BAY_OPEN)
         return;
 
     EquipDesc& desc = m_Jettison.m_Items.front();
@@ -480,11 +480,11 @@ bool CSrvShip::LightFuse(unsigned int sourceID, IDString const& fuseID,
     };
 
     // The end of each vector is re-read after every entry.
-    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->m_FormationFollowers.begin();
-         entry != raw->m_FormationFollowers.end(); ++entry)
+    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->GetFormationFollowerSlots().begin();
+         entry != raw->GetFormationFollowerSlots().end(); ++entry)
         notifyFollower(*entry);
-    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->m_FollowFollowers.begin();
-         entry != raw->m_FollowFollowers.end(); ++entry)
+    for (std::vector<ObjRWWatcher>::const_iterator entry = raw->GetFollowFollowerSlots().begin();
+         entry != raw->GetFollowFollowerSlots().end(); ++entry)
         notifyFollower(*entry);
     return lit;
 }
@@ -532,7 +532,7 @@ int CSrvShip::SetThrottle(float throttle)
 // .text:06d01f50: retail CShip+0x230 is the CSteering.
 int CSrvShip::SetAxisThrottle(Vector const& axisThrottle)
 {
-    static_cast<CShip*>(m_Object)->m_Steering.SetAxisThrottle(axisThrottle);
+    static_cast<CShip*>(m_Object)->SetAxisThrottle(axisThrottle);
     return 0;
 }
 
@@ -905,7 +905,7 @@ int CSrvShip::StopTradelane()
 // client update as SetFormationLeader.
 int CSrvShip::SetFormationOffset(Vector const& offset)
 {
-    static_cast<CShip*>(m_Object)->m_FormationOffset = offset;
+    static_cast<CShip*>(m_Object)->SetFormationOffset(offset);
     unsigned int const owner = Csimple()->m_OwnerPlayer;
     if (owner == 0)
         return 0;
@@ -924,9 +924,7 @@ int CSrvShip::SetFormationOffset(Vector const& offset)
 int CSrvShip::SetFormationLeader(IObjRW* leader)
 {
     CShip* const raw = static_cast<CShip*>(m_Object);
-    CWatchable const* const watched = (leader != nullptr) ? static_cast<CWatchable const*>(leader)
-                                                         : nullptr;
-    raw->m_FormationLeader.Set(watched);
+    raw->SetFormationLeader(leader);
 
     unsigned int const owner = Csimple()->m_OwnerPlayer;
     if (owner == 0)

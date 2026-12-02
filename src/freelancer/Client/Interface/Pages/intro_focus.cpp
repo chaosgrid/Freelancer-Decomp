@@ -612,7 +612,7 @@ int MenuNavState::Update(float deltaSeconds)
         }
         else if (leaving == MENU_STATE_OPTIONS)
         {
-            if (g_OptionsChild_67c20c == nullptr || (g_OptionsChild_67c20c->m_Flags & WIN3D_ACTIVE) == 0)
+            if (g_OptionsChild_67c20c == nullptr || !g_OptionsChild_67c20c->HasFlag(WIN3D_ACTIVE))
             {
                 m_CurrentState = MENU_STATE_MAIN_MENU;
                 if (g_OptionsChild_67c20c != nullptr)
@@ -705,7 +705,7 @@ int MenuNavState::Update(float deltaSeconds)
         bool const closed = static_cast<CNNPreferences*>(preferences)->m_Closed != 0;
         if (closed)
         {
-            Win3DDeleteTree(preferences);
+            CWin3D::DeleteTree(preferences);
             options.m_Preferences = nullptr;
             m_CurrentState = MENU_STATE_MAIN_MENU;
             options.m_Result = 0;

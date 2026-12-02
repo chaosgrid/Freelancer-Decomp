@@ -1320,7 +1320,7 @@ void CNeuroNetNavMap::Update()
         shipButton = 0;
     if (m_Transition != 0)
         shipButton = 0;
-    if (shipButton != (unsigned char)((m_ShipButton->m_Flags >> 1) & 1))
+    if (shipButton != (unsigned char)m_ShipButton->HasFlag(WIN3D_VISIBLE))
         m_ShipButton->SetProperty(WIN_PROP_HIDE, shipButton == 0 ? 1u : 0u, 0);
 
     // The object tools close once the cursor moved away from where they opened (squared

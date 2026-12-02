@@ -24,7 +24,7 @@
 #include "NeuroNet/Controls/nn_ui_pulse.h"         // g_NNPaletteRed (DAT_00679ba8)
 #include "Space/player_spawn.h"        // GetPlayerConnectionID (DAT_00673344)
 #include "Space/space_letterbox.h"     // SetLetterboxTarget (FUN_0041a0f0), IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/win3d.h"               // Win3DFindByName, Win3DReparent, Win3DDeleteTree, Win3DDrawChildrenOf
+#include "Interface/win3d.h"               // Win3DFindByName, CWin3D::Reparent, CWin3D::DeleteTree, Win3DDrawChildrenOf
 #include "Interface/win_factory.h"         // WINFACTORY, WinFactoryCreate (FUN_0059db20)
 
 #include "DALib.h"
@@ -125,7 +125,7 @@ namespace
                                      nullptr, &halfExtents, 0, 0, 0, 0, 0, 0, 0);
         *outButton = button;
         button->m_HomeOffset = position;
-        button->m_Flags = (unsigned char)(button->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        button->HideAndDeactivate();
 
         CWinControl* const root =
             bar->CreateButtonControl(rootName, meshPath, nullptr, "ui_select_item", nullptr,
@@ -369,7 +369,7 @@ void CNNMainButton::Draw()
         {
             Win3DDrawChildrenOf(child);
         }
-        else if ((child->m_Flags & WIN3D_VISIBLE) != 0)
+        else if (child->HasFlag(WIN3D_VISIBLE))
         {
             child->Draw();
         }
@@ -482,7 +482,7 @@ void CNNMainButton::OnMoveFinished()
     // A closing button is back home: hide it.
     if (m_ClosingButton != nullptr)
     {
-        m_ClosingButton->m_Flags = (unsigned char)(m_ClosingButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_ClosingButton->HideAndDeactivate();
         m_ClosingButton = nullptr;
         UpdateRootHighlights();
     }
@@ -502,7 +502,7 @@ void CNNMainButton::OnMoveFinished()
 
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
 
@@ -522,7 +522,7 @@ void CNNMainButton::OnScaleFinished()
         // The background has shrunk: slide the closing button home, with its tooltip back.
         if (m_ScaledBackground != nullptr)
         {
-            Win3DDeleteTree(m_ScaledBackground);
+            CWin3D::DeleteTree(m_ScaledBackground);
             m_ScaledBackground = nullptr;
         }
         if (!CButtonMover::IsActive())
@@ -547,7 +547,7 @@ void CNNMainButton::OnScaleFinished()
     {
         if (m_ScaledBackground != nullptr)
         {
-            Win3DDeleteTree(m_ScaledBackground);
+            CWin3D::DeleteTree(m_ScaledBackground);
             m_ScaledBackground = nullptr;
         }
     }
@@ -563,7 +563,7 @@ void CNNMainButton::OnScaleFinished()
     // a window.
     if (m_ForceMissionLog == 0 && g_NNScreenUp)
     {
-        m_OpenButton->m_Flags = (unsigned char)(m_OpenButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_OpenButton->HideAndDeactivate();
         m_OpenButton = nullptr;
         UpdateRootHighlights();
         return;
@@ -576,7 +576,7 @@ void CNNMainButton::OnScaleFinished()
     }
     else
     {
-        Win3DReparent(window, m_OpenButton);
+        CWin3D::Reparent(window, m_OpenButton);
     }
     m_SavedToolTipIDs = m_OpenButton->m_ToolTipIDs;
     m_OpenButton->m_ToolTipIDs = 0;
@@ -587,7 +587,7 @@ void CNNMainButton::OnScaleFinished()
 
     m_OpenButton->SetPosition(&m_PanelOrigin[NNPanelSlot(m_OpenPanelID)]);
     window->ProcessMessage(WIN_MSG_SHOW, 0, 0);
-    window->m_Flags = (unsigned char)(window->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    window->ShowAndActivate();
     PlayOrRewindUISoundSlot(UI_SOUND_WINDOW_OPEN);
     PushCancelHandler(0);
     UpdateRootHighlights();
@@ -645,7 +645,7 @@ void CNNMainButton::OpenPanel(CWinControl* button, int panelID)
     // Slide the button from its rest offset to the slot's open target ({0, -0.075, -1.25} in
     // the info-card layout).
     PlayOrRewindUISoundSlot(UI_SOUND_MOTION_SWISH);
-    button->m_Flags = (unsigned char)(button->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    button->ShowAndActivate();
     CButtonMover::Start(ANIM_SECONDS);
     int const slot = NNPanelSlot(panelID);
     Vector target;
@@ -671,12 +671,12 @@ void CNNMainButton::ResetPanel()
     // FUN_0045cef0.
     if (m_OpenButton != nullptr)
     {
-        m_OpenButton->m_Flags = (unsigned char)(m_OpenButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_OpenButton->HideAndDeactivate();
     }
     m_OpenButton = nullptr;
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
     CButtonMover::Finish(); // tail call FUN_0055e290
@@ -733,7 +733,7 @@ void CNNMainButton::MakeScaledBackground(float scale)
     // FUN_0045d770 (RET 4).
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
 
@@ -835,7 +835,7 @@ void CNNMainButton::FreeScaledBackground()
     // FUN_0045dc60.
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
 }

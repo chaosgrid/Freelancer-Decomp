@@ -132,14 +132,14 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
         }
         for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
              active = g_Players.TraverseActive(active)) {
-            g_ClientInterface->SendServerSetReputation(active->m_ClientID, info);
+            g_ClientInterface->SendServerSetReputation(active->GetClientID(), info);
         }
         ::operator delete(info.relations);                              // FUN_06d5ffb0
         return;
     }
 
     if (sessionID == 0 || (sessionID - 1) >= PlayerDB_GetMaxPlayers()) return;
-    if (g_Players[sessionID].m_ClientID == 0) return;
+    if (g_Players[sessionID].GetClientID() == 0) return;
 
     ServerSetReputationInfo info;
     info.affiliation = 0;                    // stack residue in retail
@@ -151,7 +151,7 @@ static void Server_NotifyRepChange(int const* vibeHandle, unsigned int sessionID
     info.Pad_0x15[2] = 0;
     info.displayName[0] = L'\0';
     info.vibeHandle = *vibeHandle;
-    int const playerVibe = g_Players[sessionID].m_RepVibe;
+    int const playerVibe = g_Players[sessionID].GetRepVibe();
     info.attitude = 0.0f;
     GlobalReputation::Vibe::AttitudeTowards(info.vibeHandle, playerVibe,
                                             info.attitude);
@@ -287,7 +287,7 @@ SERVER_API int __cdecl SetRank(const int& vibeHandle, float rank) {
         return 0;
     for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
          active = g_Players.TraverseActive(active)) {
-        g_ClientInterface->SendServerMiscObjUpdateRank(active->m_ClientID, clientID,
+        g_ClientInterface->SendServerMiscObjUpdateRank(active->GetClientID(), clientID,
                                                         (int)newRank);
     }
     return 0;

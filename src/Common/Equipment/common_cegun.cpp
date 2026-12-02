@@ -290,7 +290,7 @@ bool CEGun::Activate(bool on)
     if (wasActive != result && m_Owner != nullptr &&
         IsObjectClass(m_Owner, CObject::CLASS_SHIP))
     {
-        static_cast<CShip*>(m_Owner)->m_GunStatsDirty = 1;
+        static_cast<CShip*>(m_Owner)->SetGunStatsDirty();
     }
     return result;
 }

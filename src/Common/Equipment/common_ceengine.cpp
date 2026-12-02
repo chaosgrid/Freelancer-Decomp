@@ -229,7 +229,7 @@ bool CEEngine::Update(float dt, unsigned flags)
         // A changed, non-zero throttle wakes the controller.
         if ((CObject::NO_DYNAMICS & flags) == 0)
         {
-            float const throttle = OwnerShipOrNull(m_Owner)->m_Throttle;
+            float const throttle = OwnerShipOrNull(m_Owner)->GetThrottle();
             if (throttle != m_LastWakeThrottle && throttle != 0.0f)
             {
                 Wakeup();
@@ -413,8 +413,8 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     {
         if (m_CruiseChargeTimeElapsed < engineArch->m_CruiseChargeTime)
         {
-            double thrust = ship->m_Throttle;
-            if (ship->m_Throttle < 0.0f)
+            double thrust = ship->GetThrottle();
+            if (ship->GetThrottle() < 0.0f)
                 thrust = thrust * engineArch->m_ReverseFraction;
             force = (float)(thrust * engineArch->m_ThrustMultiplier);
         }
@@ -428,7 +428,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
             if (accel < EngineEquipConsts::g_CruiseAccelTime)
                 ramp = (float)(accel / EngineEquipConsts::g_CruiseAccelTime);
             // The throttle is read before the call.
-            float const throttle = ship->m_Throttle;
+            float const throttle = ship->GetThrottle();
             force = (float)((double)(OwnerShipOrNull(m_Owner)->GetLinearDrag()) *
                                        EngineEquipConsts::g_CruisingSpeed * throttle * ramp);
         }
@@ -437,7 +437,7 @@ void CEEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vector<IV
     else
     {
         // GetPowerDraw inlined, unrounded.
-        float const throttle = ship->m_Throttle;
+        float const throttle = ship->GetThrottle();
         powerRate = 0.0;
         if (IsFunctioning())
             powerRate = (double)(fabsf(throttle)) * engineArch->m_PowerDrawFactor;

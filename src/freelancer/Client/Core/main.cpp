@@ -576,8 +576,8 @@ namespace
         ClearButtonMontage();       // FUN_00559d20
         // The DAT_0067ecb4 tree (FUN_0043d2a0 inlined). The root is always null in retail
         // (globals.h).
-        Win3DDeleteTree(g_WinDebugRoot);
-        Win3DShutdownManager(); // FUN_0059d6d0
+        CWin3D::DeleteTree(g_WinDebugRoot);
+        CWin3D::ShutdownManager(); // FUN_0059d6d0
         ShutdownUISoundTable(); // FUN_00564540
         StopAllClientSounds();  // FUN_004284f0
         DataConfig::Shutdown();

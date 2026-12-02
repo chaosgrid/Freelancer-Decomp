@@ -259,7 +259,7 @@ CScrollControl::~CScrollControl()
     // A held thumb, back plate or button drops the capture.
     if (m_Dragging != 0 || m_Paging != 0 || m_NextPressed != 0 || m_PrevPressed != 0)
     {
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
         g_ScrollControlDragging = 0;
     }
 }
@@ -301,7 +301,7 @@ void CScrollControl::UpdateLayout()
     // FUN_005803d0. With a WinControl parent the working transforms are rebuilt: each is its
     // hardpoint transform moved by (offset + position) + WinControl::Offset. The thumb's start
     // and end add in a different order, as retail.
-    if (parent != nullptr && parent->AsWinControl() != nullptr)
+    if (m_Parent != nullptr && m_Parent->AsWinControl() != nullptr)
     {
         Vector const position = {CWin3D::m_Position.x, CWin3D::m_Position.y, CWin3D::m_Position.z};
         Vector const controlOffset = {m_Offset.x, m_Offset.y, m_Offset.z};
@@ -566,9 +566,9 @@ void CScrollControl::DragThumb(unsigned screenX, unsigned screenY)
 void CScrollControl::NotifyValue()
 {
     // FUN_00581560.
-    if (parent == nullptr)
+    if (m_Parent == nullptr)
         return;
-    CWinControl* const owner = parent->AsWinControl();
+    CWinControl* const owner = m_Parent->AsWinControl();
     if (owner == nullptr)
         return;
     int const current = m_Value;
@@ -580,7 +580,7 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
 {
     // LAB_005815a0 (RET 8): Win3D::Create's body inlined, then the [ScrollControl] keys from the
     // INI_Reader in Data.
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
@@ -722,9 +722,9 @@ bool CScrollControl::Create(CWin3D* newParent, void* data)
     }
 
     // The linked parent re-applies its own position.
-    CWin3D* const linkedParent = parent;
+    CWin3D* const linkedParent = m_Parent;
     if (linkedParent != nullptr)
-        linkedParent->SetPosition(&linkedParent->m_Position);
+        linkedParent->SetPosition(&linkedParent->GetPosition());
     return true;
 }
 
@@ -748,8 +748,8 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
     if (backHP != nullptr)
     {
         TransformSetIdentity(m_Back.hp);
-        if (parent != nullptr)
-            AskHardpoint(parent, backHP, &m_Back.hp);
+        if (m_Parent != nullptr)
+            AskHardpoint(m_Parent, backHP, &m_Back.hp);
     }
     m_Back.mouseSize = {backMouse->x, backMouse->y, backMouse->z};
     m_Back.noMeshRender = backNoMeshRender ? 1 : 0;
@@ -762,8 +762,8 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
     if (nextHP != nullptr)
     {
         TransformSetIdentity(m_Next.hp);
-        if (parent != nullptr)
-            AskHardpoint(parent, nextHP, &m_Next.hp);
+        if (m_Parent != nullptr)
+            AskHardpoint(m_Parent, nextHP, &m_Next.hp);
     }
     m_Next.mouseSize = {nextMouse->x, nextMouse->y, nextMouse->z};
     m_Next.noMeshRender = nextNoMeshRender ? 1 : 0;
@@ -778,8 +778,8 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
         if (prevHP != nullptr)
         {
             TransformSetIdentity(m_Prev.hp);
-            if (parent != nullptr)
-                AskHardpoint(parent, prevHP, &m_Prev.hp);
+            if (m_Parent != nullptr)
+                AskHardpoint(m_Parent, prevHP, &m_Prev.hp);
         }
         m_Prev.mouseSize = {prevMouse->x, prevMouse->y, prevMouse->z};
         m_Prev.noMeshRender = prevNoMeshRender ? 1 : 0;
@@ -796,14 +796,14 @@ void CScrollControl::Init(char const* backMesh, Vector const* backOffset, char c
     if (newThumbHP0 != nullptr)
     {
         TransformSetIdentity(m_ThumbHP0);
-        if (parent != nullptr)
-            AskHardpoint(parent, newThumbHP0, &m_ThumbHP0);
+        if (m_Parent != nullptr)
+            AskHardpoint(m_Parent, newThumbHP0, &m_ThumbHP0);
     }
     if (newThumbHP1 != nullptr)
     {
         TransformSetIdentity(m_ThumbHP1);
-        if (parent != nullptr)
-            AskHardpoint(parent, newThumbHP1, &m_ThumbHP1);
+        if (m_Parent != nullptr)
+            AskHardpoint(m_Parent, newThumbHP1, &m_ThumbHP1);
     }
 
     m_ThumbMouse ={newThumbMouse->x, newThumbMouse->y, newThumbMouse->z};
@@ -850,7 +850,7 @@ void CScrollControl::Update()
 
     if (m_ThumbValid == 0)
     {
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
         g_ScrollControlDragging = 0;
         m_Dragging = 0;
         m_Paging = 0;
@@ -1015,7 +1015,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     {
         if (release)
         {
-            Win3DRemoveCapture(this);
+            CWin3D::RemoveCapture(this);
             m_Dragging = 0;
             g_ScrollControlDragging = 0;
         }
@@ -1025,7 +1025,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     {
         if (release)
         {
-            Win3DRemoveCapture(this);
+            CWin3D::RemoveCapture(this);
             m_NextPressed = 0;
         }
         return true;
@@ -1034,7 +1034,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     {
         if (release)
         {
-            Win3DRemoveCapture(this);
+            CWin3D::RemoveCapture(this);
             m_PrevPressed = 0;
         }
         return true;
@@ -1043,7 +1043,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     {
         if (release)
         {
-            Win3DRemoveCapture(this);
+            CWin3D::RemoveCapture(this);
             m_Paging = 0;
         }
         return true;
@@ -1079,13 +1079,13 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     bool startDrag = false;
     if (m_ThumbValid != 0 && RayHits(m_ThumbMouse, m_ThumbXform, &ray))
     {
-        Win3DPushCapture(this);
+        CWin3D::PushCapture(this);
         startDrag = true;
     }
     else if (RayHits(m_Next.mouseSize, m_Next.xform, &ray))
     {
         // One step up at once, then auto-repeat from Update.
-        Win3DPushCapture(this);
+        CWin3D::PushCapture(this);
         if (m_Value < m_MaxRange)
         {
             m_Value += m_Step;
@@ -1100,7 +1100,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
     }
     else if (RayHits(m_Prev.mouseSize, m_Prev.xform, &ray))
     {
-        Win3DPushCapture(this);
+        CWin3D::PushCapture(this);
         if (m_Value > m_MinRange)
         {
             m_Value -= m_Step;
@@ -1120,7 +1120,7 @@ bool CScrollControl::MouseEvent(Win3DMouseEvent const* event)
             return true;
         if (!RayHits(m_Back.mouseSize, m_Back.xform, &ray))
             return true;
-        Win3DPushCapture(this);
+        CWin3D::PushCapture(this);
         if (m_SliderBehavior == 0)
         {
             // Page, and keep paging from Update.

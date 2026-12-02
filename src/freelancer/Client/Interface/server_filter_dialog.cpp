@@ -221,15 +221,7 @@ void CServerFilterDialog::WriteControls()
 void CServerFilterDialog::Close()
 {
     ReleaseMouse();
-    CWin3D* child = childHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child);
-        child = next;
-    }
-    Destroy();
-    delete this;
+    CWin3D::DeleteTree(this);
 }
 
 bool CServerFilterDialog::Create(CWin3D* newParent, void* data)

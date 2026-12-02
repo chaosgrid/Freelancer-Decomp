@@ -136,9 +136,9 @@ namespace
         }
         else
         {
-            outXform->translation.x = control->m_Position.x + control->m_Offset.x;
-            outXform->translation.y = control->m_Position.y + control->m_Offset.y;
-            outXform->translation.z = control->m_Position.z + control->m_Offset.z;
+            outXform->translation.x = control->GetPosition().x + control->m_Offset.x;
+            outXform->translation.y = control->GetPosition().y + control->m_Offset.y;
+            outXform->translation.z = control->GetPosition().z + control->m_Offset.z;
         }
         outXform->translation.x = outXform->translation.x + control->m_HitOffset.x;
         outXform->translation.y = outXform->translation.y + control->m_HitOffset.y;
@@ -730,7 +730,7 @@ void CHUD_Maneuvers::UpdateButtons()
     {
         // Retail walks Buttons[] as far as the vector's size (hud.ini has four lines).
         CWinControl* const button = m_Buttons[i];
-        if ((button->m_Flags & WIN3D_VISIBLE) == 0)
+        if (!button->HasFlag(WIN3D_VISIBLE))
             continue;
         Vector const pos = {x, 0.1777f, 0.5f};    // 0x3e35f6fd, 0x3f000000
         button->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&pos), 0);

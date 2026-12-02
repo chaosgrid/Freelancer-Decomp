@@ -188,13 +188,13 @@ void IServerImpl::DisConnect(unsigned int sessionID, FLConnection type) {
         (void)type;
         if (!g_Players.IsValid(sessionID)) return;
         // Retail calls through the global object, not `this`.
-        if ((g_Players[sessionID].m_CurrentLocation & 0x3fffffff) != 0) {
-            g_Server.LocationInfoRequest(g_Players[sessionID].m_CurrentLocation, sessionID, false);
-            g_Server.LocationExit(g_Players[sessionID].m_CurrentLocation, sessionID);
+        if ((g_Players[sessionID].GetCurrentLocation() & 0x3fffffff) != 0) {
+            g_Server.LocationInfoRequest(g_Players[sessionID].GetCurrentLocation(), sessionID, false);
+            g_Server.LocationExit(g_Players[sessionID].GetCurrentLocation(), sessionID);
         }
-        if ((g_Players[sessionID].m_CurrentBase & 0x3fffffff) != 0) {
-            g_Server.BaseInfoRequest(g_Players[sessionID].m_CurrentBase, sessionID, false);
-            g_Server.BaseExit(g_Players[sessionID].m_CurrentBase, sessionID);
+        if ((g_Players[sessionID].GetCurrentBase() & 0x3fffffff) != 0) {
+            g_Server.BaseInfoRequest(g_Players[sessionID].GetCurrentBase(), sessionID, false);
+            g_Server.BaseExit(g_Players[sessionID].GetCurrentBase(), sessionID);
         }
         g_Players.Logout(sessionID);
     }
@@ -212,7 +212,7 @@ void IServerImpl::Login(const LoginInfo& info, unsigned int sessionID) {
         bool isSP = SinglePlayer();
         if (!isSP) {
             PlayerSlot* player = GetPlayerBySession(sessionID);
-            if (player && player->m_ClientID != 0) return;
+            if (player && player->GetClientID() != 0) return;
         }
         unsigned char result = g_Players.Login(info, sessionID);
         if (result == LOGIN_ACCEPTED) Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGIN, &sessionID);
@@ -262,7 +262,7 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
         info.Pad_0x15[1] = 0;
         info.Pad_0x15[2] = 0;
         info.displayName[0] = L'\0';
-        info.vibeHandle = slot.m_RepVibe;
+        info.vibeHandle = slot.GetRepVibe();
         info.relations = static_cast< ::Reputation::Relation*>(
             ::operator new(::Reputation::GroupCount() * 8));
         wchar_t const* vibeName = nullptr;
@@ -278,11 +278,11 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
         // To every active slot.
         for (PlayerData* active = g_Players.TraverseActive(nullptr); active != nullptr;
              active = g_Players.TraverseActive(active)) {
-            g_ClientInterface->SendServerSetReputation(active->m_ClientID, info);
+            g_ClientInterface->SendServerSetReputation(active->GetClientID(), info);
         }
 
         unsigned int enterEvent[7];
-        enterEvent[0] = slot.m_SystemID;
+        enterEvent[0] = slot.GetSystemID();
         enterEvent[1] = 0;
         enterEvent[2] = sessionID;
         enterEvent[3] = 0;
@@ -299,11 +299,11 @@ void IServerImpl::CharacterSelect(const CharacterID& charID, unsigned int sessio
         g_ClientInterface->SendServerCharSelectVerified(sessionID, verified);
 
         // The result code is not tested.
-        int affiliationVibe = slot.m_RepVibe;
+        int affiliationVibe = slot.GetRepVibe();
         unsigned int affiliation = NO_AFFILIATION;
         ::Reputation::Vibe::GetAffiliation(affiliationVibe, affiliation, false);
 
-        g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.m_ShipObjectID, affiliation);
+        g_ClientInterface->SendServerMiscObjUpdateAffiliation(sessionID, slot.GetShipObjectID(), affiliation);
 
         ::operator delete(info.relations);
     }
@@ -348,7 +348,7 @@ void IServerImpl::CharacterSkipAutosave(unsigned int sessionID) {
 
     // ReqShipArch -- retail .text:06d17300; FUN_06d4ec10 is PlayerData::SetShipArch.
 void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID) {
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         g_Players[sessionID].SetShipArch(archID);
     }
     // ReqHullStatus -- retail .text:06d17340, the one member of the family that validates
@@ -356,19 +356,19 @@ void IServerImpl::ReqShipArch(unsigned int archID, unsigned int sessionID) {
     // FUN_06d4ed10 is PlayerData::SetRelativeHealth.
 void IServerImpl::ReqHullStatus(float hullStatus, unsigned int sessionID) {
         if (!g_Players.IsValid(sessionID)) return;
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
-        if ((g_Players[sessionID].m_CurrentBase & 0x3fffffff) == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
+        if ((g_Players[sessionID].GetCurrentBase() & 0x3fffffff) == 0) return;
         if (hullStatus < 0.0f) hullStatus = 0.0f;
         g_Players[sessionID].SetRelativeHealth(hullStatus, true);
     }
     // ReqCollisionGroups -- retail .text:06d173e0; FUN_06d4f320.
 void IServerImpl::ReqCollisionGroups(const std::list<CollisionGroupDesc>& groups, unsigned int sessionID) {
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         g_Players[sessionID].SetCollisionGroups(groups);
     }
     // ReqEquipment -- retail .text:06d17420; FUN_06d4eeb0.
 void IServerImpl::ReqEquipment(const EquipDescList& equipment, unsigned int sessionID) {
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         g_Players[sessionID].LoadEquipment(equipment);
     }
 
@@ -385,7 +385,7 @@ void IServerImpl::ReqCargo(const EquipDescList& cargo, unsigned int sessionID) {
     // its empty string).
 void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int count, float health,
                     unsigned char mounted, unsigned int sessionID) {
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         CacheString hp;
         hp.m_Value = StringAlloc(hardpoint, false);
         g_Players[sessionID].AddEquipment(archID, hp, count, health, mounted,
@@ -394,14 +394,14 @@ void IServerImpl::ReqAddItem(unsigned int archID, const char* hardpoint, int cou
     // ReqRemoveItem -- retail .text:06d174e0, tail call to FUN_06d4f100 with bNotify = 0:
     // no IClient slot 27, the client asked for the removal and already knows.
 void IServerImpl::ReqRemoveItem(unsigned short equipID, int count, unsigned int sessionID) {
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         g_Players[sessionID].RemoveEquipment(equipID, count, /*bNotify*/false);
     }
     // ReqModifyItem -- retail .text:06d17530; FUN_06d4f170 takes six stack dwords but reads
     // five, so the port drops the trailing literal 0.
 void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, int count, float health,
                        unsigned char mounted, unsigned int sessionID) {
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         CacheString hp;
         hp.m_Value = StringAlloc(hardpoint, false);
         g_Players[sessionID].ModifyEquipment(equipID, hp, count, health, mounted);
@@ -410,14 +410,14 @@ void IServerImpl::ReqModifyItem(unsigned short equipID, const char* hardpoint, i
 void IServerImpl::ReqSetCash(int cash, unsigned int sessionID) {
         // Retail .text:06d175a0: the in-base gate, then FUN_06d4f480 (PlayerData::SetCash).
         // Cash is an int (?ReqSetCash@...@@UAEXHI@Z).
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         g_Players[sessionID].SetCash(cash);
     }
 
 void IServerImpl::ReqChangeCash(int delta, unsigned int sessionID) {
         // Retail .text:06d175e0: the in-base gate, then FUN_06d4f4e0(delta, false) --
         // PlayerData::AdjustCash without the +0x320 total.
-        if (!SinglePlayer() && g_Players[sessionID].m_EnteredBaseID == 0) return;
+        if (!SinglePlayer() && g_Players[sessionID].GetEnteredBaseID() == 0) return;
         g_Players[sessionID].AdjustCash(delta, false);
     }
 
@@ -432,25 +432,25 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
         // then uses a player state it has not made; the port ignores the request until a
         // character is selected.
         if (!slot.HasSelectedCharacter()) return;
-        if ((slot.m_EnteredBaseID & 0x3fffffff) != 0) return;
+        if ((slot.GetEnteredBaseID() & 0x3fffffff) != 0) return;
 
-        unsigned int const exitedBase = slot.m_ExitedBaseID;
+        unsigned int const exitedBase = slot.GetExitedBaseID();
         Universe::IBase const* base = Universe::GetBase(baseID);
         if (base == nullptr) return;
 
         if (exitedBase != 0 && baseID != 0 && exitedBase != baseID) {
-            unsigned int const oldSystem = slot.m_SystemID;
+            unsigned int const oldSystem = slot.GetSystemID();
             unsigned int const newSystem = base->m_SystemID;   // IBase vtable +0x10
             unsigned int leaveEvent[3] = { oldSystem, newSystem, sessionID };
             Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, leaveEvent);
-            slot.m_SystemID = newSystem;
+            slot.SetSystemID(newSystem);
             unsigned int enterEvent[7] = { newSystem, oldSystem, sessionID, 0, 0, 0, 0 };
             Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_ENTER, enterEvent);
         }
 
-        slot.m_CurrentBase = baseID;
-        slot.m_LastBaseID = baseID;
-        slot.m_EnteredBaseID = baseID;
+        slot.SetCurrentBase(baseID);
+        slot.SetLastBaseID(baseID);
+        slot.SetEnteredBaseID(baseID);
 
         GetBaseDB()->LoadBase(sessionID, baseID);   // FUN_06d14230
 
@@ -468,17 +468,17 @@ void IServerImpl::BaseEnter(unsigned int baseID, unsigned int sessionID) {
     // compared raw against m_EnteredBaseID. FUN_06d4c430 is the autosave.
 void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
         if (!g_Players.IsValid(sessionID)) return;
-        if ((g_Players[sessionID].m_EnteredBaseID & 0x3fffffff) == 0) {
+        if ((g_Players[sessionID].GetEnteredBaseID() & 0x3fffffff) == 0) {
             g_Players[sessionID].SendClientNullPacket();
             return;
         }
-        if (baseID != g_Players[sessionID].m_EnteredBaseID) {
+        if (baseID != g_Players[sessionID].GetEnteredBaseID()) {
             g_Players[sessionID].SendClientNullPacket();
             return;
         }
-        if ((g_Players[sessionID].m_CurrentLocation & 0x3fffffff) != 0) {
-            LocationInfoRequest(g_Players[sessionID].m_CurrentLocation, sessionID, false);
-            LocationExit(g_Players[sessionID].m_CurrentLocation, sessionID);
+        if ((g_Players[sessionID].GetCurrentLocation() & 0x3fffffff) != 0) {
+            LocationInfoRequest(g_Players[sessionID].GetCurrentLocation(), sessionID, false);
+            LocationExit(g_Players[sessionID].GetCurrentLocation(), sessionID);
         }
 
         unsigned int exitEvent[2] = { baseID, sessionID };
@@ -486,19 +486,19 @@ void IServerImpl::BaseExit(unsigned int baseID, unsigned int sessionID) {
         GetBaseDB()->UnloadBase(sessionID, baseID);   // FUN_06d142c0
         g_Players[sessionID].AutoSave();
 
-        g_Players[sessionID].m_ExitedBaseID = g_Players[sessionID].m_CurrentBase;
-        g_Players[sessionID].m_CurrentBase = 0;
-        g_Players[sessionID].m_EnteredBaseID = 0;
+        g_Players[sessionID].SetExitedBaseID(g_Players[sessionID].GetCurrentBase());
+        g_Players[sessionID].SetCurrentBase(0);
+        g_Players[sessionID].SetEnteredBaseID(0);
     }
 
     // IServerImpl::LocationEnter -- retail .text:06d17970. A FindLocation miss FDUMPs
     // inside BaseDB.
 void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID) {
         if (!g_Players.IsValid(sessionID)) return;
-        if ((g_Players[sessionID].m_CurrentLocation & 0x3fffffff) != 0) return;
-        if ((g_Players[sessionID].m_CurrentBase & 0x3fffffff) == 0) return;
+        if ((g_Players[sessionID].GetCurrentLocation() & 0x3fffffff) != 0) return;
+        if ((g_Players[sessionID].GetCurrentBase() & 0x3fffffff) == 0) return;
         if (GetBaseDB()->FindLocation(locationID) == nullptr) return;
-        g_Players[sessionID].m_CurrentLocation = locationID;
+        g_Players[sessionID].SetCurrentLocation(locationID);
         GetBaseDB()->EnterLocation(sessionID, locationID);
         unsigned int roomEvent[2] = { locationID, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_ENTER, roomEvent);
@@ -509,16 +509,16 @@ void IServerImpl::LocationEnter(unsigned int locationID, unsigned int sessionID)
     // unsubscribe is LocationInfoRequest(.., false)'s job.
 void IServerImpl::LocationExit(unsigned int locationID, unsigned int sessionID) {
         if (!g_Players.IsValid(sessionID)) return;
-        if ((g_Players[sessionID].m_CurrentBase & 0x3fffffff) == 0 ||
-            (g_Players[sessionID].m_CurrentLocation & 0x3fffffff) == 0 ||
-            g_Players[sessionID].m_CurrentLocation != locationID) {
+        if ((g_Players[sessionID].GetCurrentBase() & 0x3fffffff) == 0 ||
+            (g_Players[sessionID].GetCurrentLocation() & 0x3fffffff) == 0 ||
+            g_Players[sessionID].GetCurrentLocation() != locationID) {
             g_Players[sessionID].SendClientNullPacket();
             return;
         }
         unsigned int roomEvent[2] = { locationID, sessionID };
         Server_ControllerDispatch(0, pub::Controller::Message::LOCATION_EXIT, roomEvent);
         GetBaseDB()->ExitLocation(sessionID, locationID);   // FUN_06d143e0
-        g_Players[sessionID].m_CurrentLocation = 0;
+        g_Players[sessionID].SetCurrentLocation(0);
     }
 
     // IServerImpl::BaseInfoRequest -- retail .text:06d17ad0, then FUN_06d14570.
@@ -528,7 +528,7 @@ void IServerImpl::BaseInfoRequest(unsigned int baseID, unsigned int sessionID, b
         PlayerSlot* player = &g_Players[sessionID];
         // A subscribe is honoured only for the base the player is in (raw compare, no
         // 0x3fffffff mask).
-        if (full && baseID != player->m_CurrentBase) return;
+        if (full && baseID != player->GetCurrentBase()) return;
 
         // Retail tests the accessor's result (FUN_06d15650 returns a static's address, so
         // this never fails).
@@ -541,7 +541,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
         if (!g_Players.IsValid(sessionID)) return;
         PlayerSlot* player = &g_Players[sessionID];
         // Unmasked compare.
-        if (full && locationID != player->m_CurrentLocation) return;
+        if (full && locationID != player->GetCurrentLocation()) return;
 
         if (GetBaseDB() == nullptr) return;
         GetBaseDB()->LocationInfo(sessionID, locationID, full);
@@ -549,7 +549,7 @@ void IServerImpl::LocationInfoRequest(unsigned int locationID, unsigned int sess
     // IServerImpl::GFObjSelect -- retail .text:06d45710. Slot indexed raw, no session
     // validation at all.
 void IServerImpl::GFObjSelect(unsigned int objectID, unsigned int sessionID) {
-        unsigned int const currentBase = g_Players[sessionID].m_CurrentBase;
+        unsigned int const currentBase = g_Players[sessionID].GetCurrentBase();
         if ((currentBase & 0x3fffffff) == 0) return;
         if (Universe::GetBase(currentBase) == nullptr) return;
         unsigned int selectEvent[2] = { objectID, sessionID };
@@ -626,7 +626,7 @@ void IServerImpl::SaveGame(const CharacterID& charID, const wchar_t* description
         if (!SinglePlayer()) return;
         PlayerSlot* p = GetPlayerBySession(sessionID);
         if (!p) return;
-        if ((p->m_ShipObjectID & 0x3fffffff) != 0) return;
+        if ((p->GetShipObjectID() & 0x3fffffff) != 0) return;
         p->SaveGame(charID.m_Buffer, description, 0);
     }
     // MissionSaveB -- retail .text:06d45a30: SP only, a live session, then
@@ -669,7 +669,7 @@ void IServerImpl::ReqDifficultyScale(float scale, unsigned int sessionID) {
         // unordered then takes the 2.0f arm (.rdata:06d6b734).
         if (!(scale > 0.0f)) scale = 0.0f;
         if (!(scale < 2.0f)) scale = 2.0f;
-        p->m_DifficultyScale = scale;
+        p->SetDifficultyScale(scale);
     }
     // Retail .text:06d453d0 ignores `this` and reads Players + 0x8 (PlayerDB::m_ServerID)
     // through an immediate global address -- retail's IServerImpl embeds no PlayerDB.

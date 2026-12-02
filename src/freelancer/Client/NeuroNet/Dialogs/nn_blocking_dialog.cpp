@@ -78,13 +78,5 @@ void BlockingDialogClose()
         dialog->m_CursorDrawFlag = 0;
     NNModalResumeGame(dialog->m_CursorDrawFlag);
     dialog->ReleaseMouse();
-    CWin3D* child = dialog->childHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child);
-        child = next;
-    }
-    dialog->Destroy();
-    delete dialog;
+    CWin3D::DeleteTree(dialog);
 }

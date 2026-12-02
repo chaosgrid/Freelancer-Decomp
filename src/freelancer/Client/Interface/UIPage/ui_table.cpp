@@ -50,7 +50,7 @@ namespace
     // table space through the +0xf4 inverse.
     Vector UITableRayToLocal(CUITable const* table, Vector const* ray)
     {
-        double const scale = (double)table->m_Position.z / ray->z;
+        double const scale = (double)table->GetPosition().z / ray->z;
         Vector scaled;
         scaled.x = (float)(ray->x * scale);
         scaled.y = (float)(ray->y * scale);
@@ -231,7 +231,7 @@ void CUITable::Layout(unsigned rowStart, unsigned rowCount, unsigned colStart, u
 bool CUITable::Create(CWin3D* newParent, void* data)
 {
     // LAB_00598490
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     if (data != nullptr)
@@ -435,7 +435,7 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
             if (m_DragArmed != 0)
             {
                 // Press on an edge: take the capture and start dragging.
-                Win3DPushCapture(this);
+                CWin3D::PushCapture(this);
                 m_Dragging = 1;
                 return true;
             }
@@ -443,13 +443,13 @@ bool CUITable::MouseEvent(Win3DMouseEvent const* event)
         else if (Win3DGetCapture() == this && m_Dragging != 0)
         {
             m_Dragging = 0;
-            Win3DRemoveCapture(this);
+            CWin3D::RemoveCapture(this);
             return true;
         }
     }
     // Bubble to the parent, false at the root.
-    if (parent != nullptr)
-        return parent->MouseEvent(event);
+    if (m_Parent != nullptr)
+        return m_Parent->MouseEvent(event);
     return false;
 }
 

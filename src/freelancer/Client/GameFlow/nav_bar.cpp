@@ -31,7 +31,7 @@
 #include "NeuroNet/Controls/nn_tooltip.h"             // NNToolTipHideGlobal (FUN_004be390)
 #include "GameFlow/room_control.h"
 #include "GameFlow/room_control_hotspot.h"  // HotspotBehavior
-#include "Interface/win3d.h"                  // Win3DFindByName (FUN_0059da10), Win3DDeleteTree (FUN_0043d2a0)
+#include "Interface/win3d.h"                  // Win3DFindByName (FUN_0059da10), CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"            // WINFACTORY, WinFactoryCreate (FUN_0059db20)
 
 #include "DALib.h"
@@ -174,10 +174,10 @@ namespace
         control->SetProperty(WIN_PROP_CLOSE_FROM_OUTSIDE, 0, 0);
     }
 
-    // A Win3D shown and parented: [+0x6c] & 2 and [+0x04].
-    bool IsShownWindow(CWin3D const* window)
+    // A Win3D shown and parented: [+0x6c] & 2 and [+0x04]. False for null.
+    bool IsShownAndParented(CWin3D const* window)
     {
-        return window != nullptr && (window->m_Flags & WIN3D_VISIBLE) != 0 && window->GetParent() != nullptr;
+        return window != nullptr && window->HasFlag(WIN3D_VISIBLE) && window->GetParent() != nullptr;
     }
 
     // FUN_0059da10("NavBar") -> slot 2 (the wrappers' shared head).
@@ -297,7 +297,7 @@ CNavBar::~CNavBar()
     // FUN_0043da70. The background subtree first.
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
     // Every m_INIValues buffer freed, then the map emptied. The lists,
@@ -330,9 +330,9 @@ bool CNavBar::Create(CWin3D* newParent, void* data)
     if (!CWin3D::Create(newParent, data))
     {
         if (m_ManeuverFrame != nullptr)
-            Win3DDeleteTree(m_ManeuverFrame);
+            CWin3D::DeleteTree(m_ManeuverFrame);
         if (m_ManeuverTab != nullptr)
-            Win3DDeleteTree(m_ManeuverTab);
+            CWin3D::DeleteTree(m_ManeuverTab);
         return false;
     }
 
@@ -1296,7 +1296,7 @@ void CNavBar::OnScaleFinished()
         // The shrunk background deleted.
         if (m_ScaledBackground != nullptr)
         {
-            Win3DDeleteTree(m_ScaledBackground);
+            CWin3D::DeleteTree(m_ScaledBackground);
             m_ScaledBackground = nullptr;
         }
         // The closing tab slides home from its target and is enabled
@@ -1334,7 +1334,7 @@ void CNavBar::OnScaleFinished()
     // The grown background deleted.
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
 
@@ -1405,7 +1405,7 @@ void CNavBar::OnMoveFinished()
 
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
 
@@ -1515,7 +1515,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
         CNavBar* const bar = static_cast<CNavBar*>(found);
         if (bar->m_ScaledBackground != nullptr)
         {
-            Win3DDeleteTree(bar->m_ScaledBackground);
+            CWin3D::DeleteTree(bar->m_ScaledBackground);
             bar->m_ScaledBackground = nullptr;
         }
         NavBarDeleteRoomControls();
@@ -1634,7 +1634,7 @@ void CNavBar::OnButtonClicked(NavBarButton* button)
     {
         // 0xb and every type outside 2..0xc: a shown NN_Inventory is
         // closed (command 0x6b), then the room's controllers told.
-        if (IsShownWindow(Win3DFindByName("NN_Inventory")))
+        if (IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, 0);
         room->NotifyControllers(-1, 3, (int)button->type);
         return;
@@ -1727,8 +1727,8 @@ void CNavBar::ActivateButton(NavBarButton* from, NavBarButton* to)
             else if (_stricmp(m_VirtualRoom.c_str(), "ShipDealer") == 0)
                 camera = "Camera_Ship_Desk";
         }
-        if (IsShownWindow(Win3DFindByName("NN_Dealer")) &&
-            IsShownWindow(Win3DFindByName("NN_Inventory")))
+        if (IsShownAndParented(Win3DFindByName("NN_Dealer")) &&
+            IsShownAndParented(Win3DFindByName("NN_Inventory")))
             HUDPostCommand(USER_INVENTORY_CLOSE, 0);
         NotifyServiceWindow("NN_ShipTrader");
         RoomControlSetCameraMoveSkippable(room, 1);
@@ -1845,7 +1845,7 @@ bool CNavBar::CharacterClicked(CCharacterObject* character, int role)
     // NN_Dealer takes it.
     if (m_CharacterPending != 0)
         return false;
-    if (IsShownWindow(Win3DFindByName("NN_Dealer")))
+    if (IsShownAndParented(Win3DFindByName("NN_Dealer")))
         return true;
 
     // The dealer's room -- not when already in it; its room button.
@@ -1895,7 +1895,7 @@ void CNavBar::MakeScaledBackground(float scale, char const* mesh, Vector const* 
     // FUN_00441ea0. The old background deleted first.
     if (m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(m_ScaledBackground);
+        CWin3D::DeleteTree(m_ScaledBackground);
         m_ScaledBackground = nullptr;
     }
 
@@ -1974,7 +1974,7 @@ void NavBarDestroy()
     CNavBar* const bar = static_cast<CNavBar*>(found);
     if (bar->m_ScaledBackground != nullptr)
     {
-        Win3DDeleteTree(bar->m_ScaledBackground);
+        CWin3D::DeleteTree(bar->m_ScaledBackground);
         bar->m_ScaledBackground = nullptr;
     }
     NavBarDeleteRoomControls();

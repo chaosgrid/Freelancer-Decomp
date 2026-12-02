@@ -24,13 +24,13 @@ CUIStaticText::~CUIStaticText()
 bool CUIStaticText::Create(CWin3D* newParent, void* payload)
 {
     // FUN_00599ac0 (RET 8).
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
     InitTextDefaults();
 
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_ACTIVE);
+    ClearFlags(WIN3D_ACTIVE);
     m_Width = 0.1f;
     m_Height = 0.1f;
     m_DrawBackground = 0;

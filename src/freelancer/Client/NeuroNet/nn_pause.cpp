@@ -218,7 +218,7 @@ void CNNPause::Update()
         SetClientMouseCursorDrawFlag(1);
     if (m_ClosePending == 0)
         return;
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 void CNNPause::Draw()
@@ -288,7 +288,7 @@ void CNNPause::ResumeAndDelete()
 {
     NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 void CNNPause::DoAction(int action)

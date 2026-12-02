@@ -141,9 +141,6 @@ static_assert(sizeof(ThornRetailLightTarget) == 0x68, "retail compact light targ
     void ConvertCompactLight(ThornLightProps* blob)
 ;
 
-    void UnpackEntityLightProps(CThornEntity* entity, const ThornLightProps* in)
-;
-
 
 struct ThornSceneFogSnapshot
 {
@@ -156,7 +153,5 @@ static_assert(offsetof(ThornSceneFogSnapshot, fog) == 7 * sizeof(unsigned int), 
     int LightColorToInteger(const float* value)
 ;
 
-    void ApplyEntityLightRuntimeProps(CThornEntity* entity, const ThornLightProps* props)
-;
 
 

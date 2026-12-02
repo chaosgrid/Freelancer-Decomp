@@ -29,10 +29,10 @@ CTextWin::~CTextWin()
 {
     // FUN_005a1af0: the text cleared and the Win3D Destroy body inlined.
     m_Text.ClearContents();
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    HideAndDeactivate();
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
-    Win3DUnregister(this);
+    CWin3D::Unregister(this);
 }
 
 bool CTextWin::HitTest(Vector const* ray)
@@ -57,7 +57,7 @@ bool CTextWin::HitTest(Vector const* ray)
 bool CTextWin::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_004b5180 (RET 8).
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     InitTextDefaults();
@@ -70,10 +70,10 @@ void CTextWin::Destroy()
 {
     // FUN_005a1c10.
     m_Text.ClearContents();
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    HideAndDeactivate();
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
-    Win3DUnregister(this);
+    CWin3D::Unregister(this);
 }
 
 void CTextWin::Draw()
@@ -81,7 +81,7 @@ void CTextWin::Draw()
     // FUN_005a1d40.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0)
         return;
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
         return;
 
     m_Bounds[3] = -m_Height;

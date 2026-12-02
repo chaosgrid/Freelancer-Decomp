@@ -236,13 +236,13 @@ void CNNDealer::CreateControls()
         Vector const infoOffset = {0.09f, -0.537f, 0.0f};
         CreateRichTextWin("InfoCard_Info", 1.09f, 0.255f, &infoOffset, true);
         m_InfoCardFacts = CreateRichTextWin("InfoCard_Facts", 0.5f, 0.265f, &infoOffset, true); // +0x398
-        m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardFacts->HideAndDeactivate();
         Vector const statsOffset = {0.69f, -0.537f, 0.0f};
         m_InfoCardStats = CreateRichTextWin("InfoCard_Stats", 0.29f, 0.265f, &statsOffset, true); // +0x39c
-        m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardStats->HideAndDeactivate();
         Vector const valuesOffset = {0.99f, -0.537f, 0.0f};
         m_InfoCardValues = CreateRichTextWin("InfoCard_Values", 0.17f, 0.265f, &valuesOffset, true); // +0x3a0
-        m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardValues->HideAndDeactivate();
     }
 
     // "Inventory_Scroll" (FUN_005a17e0); the result is not kept.
@@ -441,7 +441,7 @@ void CNNDealer::CreateControls()
             "TransferItemGoodDeal", "Interface\\NeuroNet\\Inventory\\INV_green_square.3db",
             &dealPosition, nullptr, &dealHalfExtents, 0, 0, 0, 1, 0, 0, 1, 0, 0, 0,
             &zeroVector); // FUN_005a0db0
-        m_TransferItemGoodDeal->m_HitPriority = 100; // +0x74, no null test
+        m_TransferItemGoodDeal->SetHitPriority(100); // +0x74, no null test
     }
 
     // The quantity panel's rows; the ship dealer's sit higher.
@@ -581,7 +581,7 @@ void CNNDealer::Update()
     // while it has none, this window's three info card panes.
     if (m_Inventory != nullptr)
     {
-        m_Flags = (unsigned char)((m_Flags & ~WIN3D_VISIBLE) | (m_Inventory->m_Flags & WIN3D_VISIBLE));
+        m_Flags = (unsigned char)((m_Flags & ~WIN3D_VISIBLE) | (m_Inventory->GetFlags() & WIN3D_VISIBLE));
         if (m_Inventory->m_InfoCardFacts == nullptr)
         {
             m_Inventory->m_InfoCardFacts = m_InfoCardFacts;   // +0x398
@@ -592,11 +592,11 @@ void CNNDealer::Update()
 
     // Every child -- bit0 ? slot 11 : slot 12, the next sibling read before
     // the call.
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
-        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+        CWin3D* const next = child->GetNextSibling();
+        if (child->HasFlag(WIN3D_ACTIVE))
             child->Update();
         else
             child->UpdateInactive();
@@ -604,7 +604,7 @@ void CNNDealer::Update()
     }
 
     // The rest only while active.
-    if ((m_Flags & WIN3D_ACTIVE) == 0)
+    if (!HasFlag(WIN3D_ACTIVE))
         return;
 
     if (m_TradeMode == TRADE_MODE_COMMODITY || m_TradeMode == TRADE_MODE_EQUIPMENT)
@@ -664,7 +664,7 @@ void CNNDealer::Update()
     // plays UI sound 0x25 on a buy (WireStaticControl +0x380).
     if (m_TradeMode != TRADE_MODE_COMMODITY)
     {
-        m_TransferItemGoodDeal->m_Flags = (unsigned char)(m_TransferItemGoodDeal->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_TransferItemGoodDeal->HideAndDeactivate();
     }
     else
     {
@@ -919,9 +919,9 @@ void CNNDealer::Update()
     if (m_TradeMode == TRADE_MODE_SHIP)
     {
         if (m_SelectedIndex == -1 && m_Inventory->m_SelectedIndex == -1)
-            m_WelcomeHelp->m_Flags = (unsigned char)(m_WelcomeHelp->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_WelcomeHelp->ShowAndActivate();
         else
-            m_WelcomeHelp->m_Flags = (unsigned char)(m_WelcomeHelp->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_WelcomeHelp->HideAndDeactivate();
 
         int const ownResale = NNLoadoutResaleValue(&m_Ship.m_Loadout, &m_Ship,
                                                    &m_Inventory->m_SavedLoadout); // FUN_004c6f70

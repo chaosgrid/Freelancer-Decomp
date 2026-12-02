@@ -880,7 +880,7 @@ CommChannel::~CommChannel()
     // FUN_004ca940; the window's and the voice's destructors follow.
     if (m_CommText != nullptr)
     {
-        Win3DDeleteTree(m_CommText); // FUN_0043d2a0, inlined
+        CWin3D::DeleteTree(m_CommText); // FUN_0043d2a0, inlined
         m_CommText = nullptr;
     }
     StopStatic();
@@ -901,7 +901,7 @@ void CommChannel::Reset()
     // `if (watched) set_pointer(0)` in FUN_004ca910; both leave it empty.
     if (m_CommText != nullptr)
     {
-        Win3DDeleteTree(m_CommText);
+        CWin3D::DeleteTree(m_CommText);
         m_CommText = nullptr;
     }
     StopStatic();
@@ -921,7 +921,7 @@ void CommChannel::PlayNoPortrait(CommMessage const* msg, bool positionalArg)
     // FUN_004cad10.
     if (m_CommText != nullptr)
     {
-        Win3DDeleteTree(m_CommText);
+        CWin3D::DeleteTree(m_CommText);
         m_CommText = nullptr;
     }
     StopStatic();
@@ -946,7 +946,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     (void)receiverUnused;
     if (m_CommText != nullptr)
     {
-        Win3DDeleteTree(m_CommText);
+        CWin3D::DeleteTree(m_CommText);
         m_CommText = nullptr;
     }
     StopVoice(); // FUN_004cbb40
@@ -1113,7 +1113,7 @@ void CommChannel::Appearance(CObject* speakerObject, CObject* receiverUnused,
     {
         return;
     }
-    m_CommText->m_Flags = (unsigned char)(m_CommText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_CommText->ShowAndActivate();
     Vector const textPos = {-0.51f, 0.229f, -1.0f};
     m_CommText->Init("Normal", &textPos, nullptr, 0.129f, 0.06f, 1.0f, 0, 1, 0, 1); // FUN_0058a110
     FontString* const font = m_CommText->GetFontString();
@@ -1302,7 +1302,7 @@ void CommChannel::CloseWindow()
     m_Body = nullptr;
     if (m_CommText != nullptr)
     {
-        m_CommText->m_Flags = (unsigned char)(m_CommText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_CommText->HideAndDeactivate();
     }
 }
 
@@ -1543,7 +1543,7 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     memset(&m_FemaleOffset, 0, sizeof(m_FemaleOffset));
     m_Camera.Construct(); // FUN_0051b2f0
 
-    Win3DReparent(this, nullptr); // FUN_0059dd00
+    CWin3D::Reparent(this, nullptr); // FUN_0059dd00
     Win3DRegister(this);          // FUN_0059dbf0
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     CHUDItem::m_Name = "RadioReceiver"; // FUN_00417c50(+0x84, 0x20, ...)
@@ -1644,13 +1644,13 @@ CHUD_Receiver::CHUD_Receiver(INIReader& reader) : m_Light(nullptr), m_LowEndComm
     static_cast<CNNButtonControl*>(m_LowEndCommButton)
         ->Init("interface\\HUD\\HUD_genericcomm.3db", nullptr, nullptr, nullptr,
                &commButtonOffset, nullptr, &commButtonHalfExtents, 0, 0, 0, 0, 0, 0, 0);
-    m_LowEndCommButton->m_Flags = (unsigned char)(m_LowEndCommButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_LowEndCommButton->HideAndDeactivate();
 }
 
 CHUD_Receiver::~CHUD_Receiver()
 {
     // FUN_004ce8f0.
-    Win3DDeleteTree(m_LowEndCommButton);
+    CWin3D::DeleteTree(m_LowEndCommButton);
     if (m_Backdrop.m_Texture != nullptr)
     {
         DALib::g_TextureLib->ReleaseTextureRecord(m_Backdrop.m_Texture); // slot +0x38
@@ -1689,22 +1689,22 @@ void CHUD_Receiver::Update()
     if (m_ChannelA.m_Window.m_Open != 0 &&
         (!((double)GetPerfOptionSlot(PERF_SLOT_DYNAMIC_COMM_HEAD) > 0.0) || m_ChannelA.m_NoPortrait == 1))
     {
-        m_LowEndCommButton->m_Flags = (unsigned char)(m_LowEndCommButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_LowEndCommButton->ShowAndActivate();
     }
     else
     {
-        m_LowEndCommButton->m_Flags = (unsigned char)(m_LowEndCommButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_LowEndCommButton->HideAndDeactivate();
     }
     if (ShouldSkipLocalServerTick()) // FUN_0042d740
     {
         return;
     }
     // Win3D's child walk, the next sibling read first.
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
-        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+        CWin3D* const next = child->GetNextSibling();
+        if (child->HasFlag(WIN3D_ACTIVE))
         {
             child->Update();
         }

@@ -255,14 +255,14 @@ bool CPageCharacterCreate::Create(CWin3D* newParent, void* /*Payload*/)
     m_SlideT = -1.0;
     m_LeaveDirection = 0;
     m_Leaving = 0;
-    m_DataFrameHome = m_DataFrame->m_Position;
+    m_DataFrameHome = m_DataFrame->GetPosition();
 
     // Hidden until the slide ends.
-    HideWin3D(m_CharacterName);
-    HideWin3D(m_BaseCostume);
-    HideWin3D(m_NameLabel);
-    HideWin3D(m_StartingDesc);
-    HideWin3D(m_Title);
+    m_CharacterName->HideAndDeactivate();
+    m_BaseCostume->HideAndDeactivate();
+    m_NameLabel->HideAndDeactivate();
+    m_StartingDesc->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
 
     m_Back->SetSkipUpload(true);
     m_SelectShip->SetSkipUpload(true);
@@ -474,11 +474,11 @@ void CPageCharacterCreate::BeginLeave()
     m_Leaving = 1;
     m_SlideT = 0.0;
 
-    HideWin3D(m_CharacterName);
-    HideWin3D(m_BaseCostume);
-    HideWin3D(m_NameLabel);
-    HideWin3D(m_StartingDesc);
-    HideWin3D(m_Title);
+    m_CharacterName->HideAndDeactivate();
+    m_BaseCostume->HideAndDeactivate();
+    m_NameLabel->HideAndDeactivate();
+    m_StartingDesc->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
 
     m_Back->m_Interactive = 0;
     m_SelectShip->m_Interactive = 0;
@@ -496,10 +496,9 @@ void CPageCharacterCreate::Update()
 {
     // LAB_00561790.
     // m_SelectShip is enabled only while the name box holds text.
-    unsigned char const oldFlags = m_SelectShip->m_Flags;
     unsigned char const hasName = (m_CharacterName->m_TextDisplay.GetElementCount() != 0) ? 1 : 0;
-    m_SelectShip->m_Flags = (unsigned char)((oldFlags & ~WIN3D_ACTIVE) | hasName);
-    m_SelectShip->m_Interactive = (unsigned char)(m_SelectShip->m_Flags & WIN3D_ACTIVE);
+    m_SelectShip->AssignFlag(WIN3D_ACTIVE, hasName != 0);
+    m_SelectShip->m_Interactive = (unsigned char)m_SelectShip->HasFlag(WIN3D_ACTIVE);
 
     // The compares below follow retail's x87 tests: an unordered m_SlideT skips the slide-in
     // (1.0, DAT_005c89b8), counts as arrived (0.0) and plays no sound.
@@ -527,11 +526,11 @@ void CPageCharacterCreate::Update()
             SetButtonOffset(m_Back, &zero);
             SetButtonOffset(m_SelectShip, &zero);
             m_DataFrame->SetPosition(&m_DataFrameHome);
-            ShowWin3D(m_CharacterName);
-            ShowWin3D(m_BaseCostume);
-            ShowWin3D(m_NameLabel);
-            ShowWin3D(m_StartingDesc);
-            ShowWin3D(m_Title);
+            m_CharacterName->ShowAndActivate();
+            m_BaseCostume->ShowAndActivate();
+            m_NameLabel->ShowAndActivate();
+            m_StartingDesc->ShowAndActivate();
+            m_Title->ShowAndActivate();
             m_Back->SetSkipUpload(false);
             m_SelectShip->SetSkipUpload(false);
             m_CharacterName->SetToolTipEnabled(true);

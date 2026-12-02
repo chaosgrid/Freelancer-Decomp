@@ -907,7 +907,7 @@ void CTumbleAction::Trigger(unsigned sourceID, unsigned short subObjID)
                 if (cq->GetBehaviorInterface() == nullptr)
                 {
                     CShip* ship = static_cast<CShip*>(m_Owner->Cobj());
-                    ship->m_AngularDragFactor = m_AngDragScale;
+                    ship->SetAngularDragFactor(m_AngDragScale);
 
                     // Three random turn throttles, in x, y, z order.
                     Vector axis;

@@ -249,7 +249,7 @@ namespace UIPage
     bool CMasterWin::Create(CWin3D* newParent, void* /*Payload*/)
     {
         // FUN_00591cd0 (RET 8).
-        Win3DReparent(this, newParent);
+        CWin3D::Reparent(this, newParent);
         Win3DRegister(this);
         m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
@@ -294,10 +294,10 @@ namespace UIPage
             delete m_PageObject;
             m_PageObject = nullptr;
         }
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        HideAndDeactivate();
+        for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
             child->Destroy();
-        Win3DUnregister(this);
+        CWin3D::Unregister(this);
     }
 
     unsigned CMasterWin::GetCount()

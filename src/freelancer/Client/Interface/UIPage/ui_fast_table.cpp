@@ -590,8 +590,8 @@ bool CUIFastTable::SelectRow(unsigned row)
     bool const changed = !(m_Selected != 0 && m_SelectedRow == row);
     m_SelectedRow = row;
     m_Selected = 1;
-    if (parent != nullptr && changed)
-        parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, (unsigned)reinterpret_cast<uintptr_t>(this), row);
+    if (m_Parent != nullptr && changed)
+        m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, (unsigned)reinterpret_cast<uintptr_t>(this), row);
     return true;
 }
 
@@ -1232,10 +1232,10 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
         m_SelectedRow = row;
         m_Selected = 1;
         unsigned const self = (unsigned)reinterpret_cast<uintptr_t>(this);
-        if (parent != nullptr && changed)
-            parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
-        if (parent != nullptr)
-            parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, self, row);
+        if (m_Parent != nullptr && changed)
+            m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
+        if (m_Parent != nullptr)
+            m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, self, row);
         return true;
     }
 
@@ -1250,27 +1250,27 @@ bool CUIFastTable::MouseEvent(Win3DMouseEvent const* event)
                 bool const changed = !(m_Selected != 0 && m_SelectedRow == row);
                 m_SelectedRow = row;
                 m_Selected = 1;
-                if (parent != nullptr && changed)
-                    parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
+                if (m_Parent != nullptr && changed)
+                    m_Parent->ProcessMessage(WIN_MSG_SELECTION_CHANGED, self, row);
                 return true;
             }
         }
         else if (m_DragArmed != 0)
         {
-            Win3DPushCapture(this);
+            CWin3D::PushCapture(this);
             m_Dragging = 1;
             return true;
         }
         // The press lands on a cell that is not selected: (row << 16) | column to the parent,
         // which is read without a null test.
-        parent->ProcessMessage(WIN_MSG_PRESS, self, (m_HoverRow << 16) | m_HoverColumn);
+        m_Parent->ProcessMessage(WIN_MSG_PRESS, self, (m_HoverRow << 16) | m_HoverColumn);
         return true;
     }
 
     if (Win3DGetCapture() == this && m_Dragging != 0)
     {
         m_Dragging = 0;
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
         return true;
     }
     return CWinControl::MouseEvent(event);
@@ -1331,12 +1331,11 @@ void CUIScrollTable::SetItemCount(unsigned newItemCount, unsigned newFixedRows)
     {
         // Everything fits: value 0 and the bar hidden.
         m_ScrollBar->SetValue(0.0f);
-        m_ScrollBar->m_Flags =
-            (unsigned char)(m_ScrollBar->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_ScrollBar->HideAndDeactivate();
         MarkDirty(true, true);
         return;
     }
-    m_ScrollBar->m_Flags = (unsigned char)(m_ScrollBar->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_ScrollBar->ShowAndActivate();
     // The range converts as signed, the page as unsigned.
     m_ScrollBar->SetRange(0.0f, (float)(int)newItemCount);
     m_ScrollBar->SetPage((float)(

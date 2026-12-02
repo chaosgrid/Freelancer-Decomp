@@ -29,7 +29,7 @@
 #include "NeuroNet/Controls/nn_ui_pulse.h"            // g_NNPaletteGreen
 #include "Interface/ship_view_control.h"      // ShipViewEquipmentHPClass (FUN_005835f0)
 #include "Interface/UIPage/ui_scroll.h"
-#include "Interface/win3d.h"                  // Win3DReparent, Win3DFindByName, Win3DDeleteTree
+#include "Interface/win3d.h"                  // CWin3D::Reparent, Win3DFindByName, CWin3D::DeleteTree
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
 
@@ -194,7 +194,7 @@ bool CNNRepair::Create(CWin3D* newParent, void* data)
             m_SmallIcons[index] = CreateStaticControl(name, g_BlackBoxMesh, &position, nullptr, &smallObject, 0,
                                                     0, 0, 1, 0, 1, 1, 0x6e, 0, 0, &zero);
             // Not pickable.
-            m_SmallIcons[index]->m_Flags = (unsigned char)(m_SmallIcons[index]->m_Flags & ~WIN3D_PICKABLE);
+            m_SmallIcons[index]->ClearFlags(WIN3D_PICKABLE);
         }
         sprintf(name, "RepairTextArea%d", index);
         {
@@ -304,9 +304,9 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
         // Closed from outside: no NavBar.
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        Win3DReparent(this, nullptr); // FUN_0059dd00
-        Win3DDeleteTree(this);
+        HideAndDeactivate();
+        CWin3D::Reparent(this, nullptr); // FUN_0059dd00
+        CWin3D::DeleteTree(this);
         return 0;
     }
     case WIN_NOTIFY_TOGGLED:
@@ -362,10 +362,10 @@ intptr_t CNNRepair::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if (a == PointerArg(m_CancelButton))
         {
-            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            Win3DReparent(this, nullptr); // FUN_0059dd00
+            HideAndDeactivate();
+            CWin3D::Reparent(this, nullptr); // FUN_0059dd00
             NavBarCloseService(false);    // FUN_004424f0(0)
-            Win3DDeleteTree(this);
+            CWin3D::DeleteTree(this);
             return 0;
         }
         if (a != PointerArg(m_ToggleChecks))
@@ -695,15 +695,15 @@ void CNNRepair::Draw()
     }
 
     // The hovered row's frames draw at 0x65.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->m_DrawLayer = 0x64;
+        child->SetDrawLayer(0x64);
         if (m_Hovered < 0)
             continue;
         CWinControl* const control = child->AsWinControl(); // slot 2
         if (control == m_CheckBoxFrames[m_Hovered] || control == m_IconFrames[m_Hovered] ||
             control == m_TextAreas[m_Hovered])
-            child->m_DrawLayer = 0x65;
+            child->SetDrawLayer(0x65);
     }
 
     WireControlsJoinColumn(m_IconFrames, 9);     // FUN_005a4b50
@@ -747,7 +747,7 @@ void CNNRepair::Update()
     // `this` first).
     if (GetClientLocationCurrentBase() == 0)
     {
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
         return;
     }
 
@@ -773,9 +773,9 @@ bool CNNRepair::OnEvent(unsigned msgID)
     // cancel button. (Retail tests the adjusted `this` for null.)
     if (msgID != USER_STACKABLE_CANCEL)
         return false;
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    Win3DReparent(this, nullptr); // FUN_0059dd00
+    HideAndDeactivate();
+    CWin3D::Reparent(this, nullptr); // FUN_0059dd00
     NavBarCloseService(false);    // FUN_004424f0(0)
-    Win3DDeleteTree(this);
+    CWin3D::DeleteTree(this);
     return true;
 }

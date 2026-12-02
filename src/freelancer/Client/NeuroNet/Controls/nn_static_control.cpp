@@ -88,9 +88,9 @@ namespace
     {
         float transform[12];
         SetIdentityTransform(transform);
-        transform[9] = self->m_Offset.x + self->m_Position.x;
-        transform[10] = self->m_Offset.y + self->m_Position.y;
-        transform[11] = self->m_Offset.z + self->m_Position.z;
+        transform[9] = self->m_Offset.x + self->GetPosition().x;
+        transform[10] = self->m_Offset.y + self->GetPosition().y;
+        transform[11] = self->m_Offset.z + self->GetPosition().z;
         DALib::g_Engine->SetInstanceMatrix(self->m_MeshHolder.m_EngineInstance, (const ::Transform*)transform);
         DALib::g_Engine->UpdateInstance(self->m_MeshHolder.m_EngineInstance, 0, nullptr);
     }
@@ -205,7 +205,7 @@ void CNNStaticControl::SetPosition(Vector const* newPosition)
         DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
     }
 
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetPosition(&m_Position);
 }
 
@@ -236,7 +236,7 @@ void CNNStaticControl::SetOrientation(Matrix const* newOrientation)
 bool CNNStaticControl::Create(CWin3D* newParent, void* data)
 {
     // LAB_00587fc0 (RET 8).
-    Win3DReparent(this, newParent); // FUN_0059dd00
+    CWin3D::Reparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
@@ -350,8 +350,8 @@ bool CNNStaticControl::Create(CWin3D* newParent, void* data)
     }
 
     // The parent is re-placed at its own position, which positions this control with it.
-    if (parent != nullptr)
-        parent->SetPosition(&parent->m_Position);
+    if (m_Parent != nullptr)
+        m_Parent->SetPosition(&m_Parent->GetPosition());
     return true;
 }
 
@@ -428,7 +428,7 @@ void CNNStaticControl::Draw()
         memcpy(mesh, &g_NNPaletteCyan, sizeof(mesh));
         memcpy(wire, &g_NNPaletteCyan, sizeof(wire));
     }
-    if ((m_Flags & WIN3D_ACTIVE) == 0)
+    if (!HasFlag(WIN3D_ACTIVE))
         memcpy(wire, &g_NNPaletteGrey, sizeof(wire));
     if (m_NoColoring != 0)
     {
@@ -575,9 +575,9 @@ bool CNNStaticControl::MouseEvent(Win3DMouseEvent const* event)
     // 0x1b for a double click, 0x1a otherwise (release included).
     if (event->button != WIN3D_MOUSE_LEFT)
         return false;
-    if (parent == nullptr)
+    if (m_Parent == nullptr)
         return true;
-    CWinControl* const parentControl = parent->AsWinControl();
+    CWinControl* const parentControl = m_Parent->AsWinControl();
     if (parentControl == nullptr)
         return true;
     int const msg = (event->action == WIN3D_MOUSE_DOUBLE_CLICK) ? 0x1b : 0x1a;
@@ -718,9 +718,9 @@ void CNNStaticControl::Init(char const* newMeshPath, Vector const* newOffset, ch
         strcpy(m_HardpointName, hardpoint);
         MatrixSetIdentity(m_AttachOrientation);
         m_AttachPosition = {0.0f, 0.0f, 0.0f};
-        if (parent != nullptr)
+        if (m_Parent != nullptr)
         {
-            CWinControl* const parentControl = parent->AsWinControl();
+            CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl != nullptr)
                 m_Attached = parentControl->GetHardpointTransform(hardpoint, &m_AttachXform) ? 1
                                                                                                : 0;

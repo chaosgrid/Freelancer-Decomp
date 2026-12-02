@@ -122,13 +122,13 @@ bool CNNToolTipControl::HitTest(Vector const* /*Ray*/)
 bool CNNToolTipControl::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_004bd830 (RET 8).
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     InitTextDefaults(); // FUN_005a1c50
     m_Width = 0.1f;
     m_Height = 0.1f;
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+    ClearFlags(WIN3D_VISIBLE);
     m_DrawSubLayer = 7;
     return true;
 }
@@ -226,7 +226,7 @@ void CNNToolTipControl::Draw()
     {
         return;
     }
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
     {
         return;
     }
@@ -349,7 +349,7 @@ void CNNToolTipControl::ApplyHover(ToolTipHoverInfo const* info)
     if (_wcsicmp(resolved, L" ") == 0)
     {
         m_HasText = 0;
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         return;
     }
 
@@ -379,7 +379,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         m_HasText = 0;
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         return;
     }
 
@@ -401,7 +401,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
                         && m_Hover.m_WorldPos[1] == info->m_WorldPos[1]);
         if (sameIDs && sameLive && samePos)
         {
-            m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+            ClearFlags(WIN3D_VISIBLE);
             return;
         }
         m_HasText = 0;
@@ -421,7 +421,7 @@ void CNNToolTipControl::UpdateFromHover(ToolTipHoverInfo const* info)
             return;
         ApplyHover(info);
     }
-    m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    ShowAndActivate();
 }
 
 void CNNToolTipControl::TickToolTip(double deltaSeconds)
@@ -429,7 +429,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     // FUN_004bdda0.
     if (m_FedThisFrame == 0)
     {
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         m_HasText = 0;
     }
     m_FedThisFrame = 0;
@@ -437,7 +437,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
     if (GetClientMouseCursorDrawFlag() == 0)
     {
         m_HasText = 0;
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         return;
     }
 
@@ -457,8 +457,8 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
         m_DelayRemain = m_DelayThreshold;
     }
 
-    m_Built = (unsigned char)((m_Flags >> 1) & 1);
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+    m_Built = (unsigned char)HasFlag(WIN3D_VISIBLE);
+    ClearFlags(WIN3D_VISIBLE);
 
     int cursorX = 0;
     int cursorY = 0;
@@ -482,7 +482,7 @@ void CNNToolTipControl::TickToolTip(double deltaSeconds)
 void CNNToolTipControl::HideNow()
 {
     // FUN_004be390.
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+    ClearFlags(WIN3D_VISIBLE);
     m_HasText = 0;
 }
 
@@ -563,9 +563,9 @@ CWin3D* CToolTipFactory::Create(CWin3D* parent, void* payload)
 {
     // FUN_004be420 (RET 8): operator new(0x170); the singleton is DAT_0067244c.
     CNNToolTipControl* const tip = new CNNToolTipControl();
-    tip->m_Flags = (unsigned char)(tip->m_Flags & ~WIN3D_VISIBLE);
+    tip->ClearFlags(WIN3D_VISIBLE);
     g_ToolTipSingleton = tip;
-    tip->m_ClassName = m_ClassName;
+    tip->SetWinClassName(m_ClassName);
     if (!tip->Create(parent, payload))
     {
         delete tip;

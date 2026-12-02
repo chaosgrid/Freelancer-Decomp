@@ -89,23 +89,23 @@ CWinControl::~CWinControl()
     if (m_Captured != 0)
     {
         m_Captured = 0;
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
     }
     m_MeshHolder.ReleaseWithAnim();
 
     // Retail also dynamic_casts each child to WinControl here and discards the result.
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
         child->Destroy();
         delete child;
-        child = childHead;
+        child = m_ChildHead;
     }
 
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    for (CWin3D* rest = childHead; rest != nullptr; rest = rest->nextSibling)
+    HideAndDeactivate();
+    for (CWin3D* rest = m_ChildHead; rest != nullptr; rest = rest->GetNextSibling())
         rest->Destroy();
-    Win3DUnregister(this);
+    CWin3D::Unregister(this);
 
     // Then ~CClientMeshHolder (FUN_0059ef20) and the Win3D dtor FUN_004b4fd0.
 }
@@ -144,9 +144,9 @@ bool CWinControl::HitTest(Vector const* ray)
 
     // The parent hears property 0x25, then 0x4f when a tooltip id is set; a non-zero answer to
     // 0x4f suppresses this control's own tooltip.
-    if (parent != nullptr)
+    if (m_Parent != nullptr)
     {
-        CWinControl* const parentControl = parent->AsWinControl();
+        CWinControl* const parentControl = m_Parent->AsWinControl();
         if (parentControl != nullptr)
         {
             parentControl->SetProperty(WIN_NOTIFY_HOVER, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
@@ -158,7 +158,7 @@ bool CWinControl::HitTest(Vector const* ray)
         }
     }
 
-    if (m_ToolTipIDs != 0 && (m_Flags & WIN3D_ACTIVE) != 0 && (m_Flags & WIN3D_VISIBLE) != 0)
+    if (m_ToolTipIDs != 0 && HasFlag(WIN3D_ACTIVE) && HasFlag(WIN3D_VISIBLE))
         ShowToolTip();
     return hit;
 }
@@ -183,7 +183,7 @@ void CWinControl::SetPosition(Vector const* newPosition)
         SetInstancePositionAndUpdate(m_MeshHolder.m_EngineInstance, &placed);
     }
 
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetPosition(&m_Position);
 }
 
@@ -197,7 +197,7 @@ void CWinControl::SetOrientation(Matrix const* newOrientation)
                                               const_cast<Matrix*>(newOrientation));
         DALib::g_Engine->UpdateInstance(m_MeshHolder.m_EngineInstance, 0, nullptr);
     }
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->SetOrientation(newOrientation);
 }
 
@@ -205,17 +205,17 @@ void CWinControl::Destroy()
 {
     // FUN_0059fb60.
     m_MeshHolder.ReleaseWithAnim();
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
         child->Destroy();
         delete child;
-        child = childHead;
+        child = m_ChildHead;
     }
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    for (CWin3D* rest = childHead; rest != nullptr; rest = rest->nextSibling)
+    HideAndDeactivate();
+    for (CWin3D* rest = m_ChildHead; rest != nullptr; rest = rest->GetNextSibling())
         rest->Destroy();
-    Win3DUnregister(this);
+    CWin3D::Unregister(this);
 }
 
 void CWinControl::Draw()
@@ -251,7 +251,7 @@ void CWinControl::DrawStaticMesh()
 void CWinControl::SetHiddenWithChildren(bool hide)
 {
     // FUN_005a0c30.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         CWinControl* const asControl = child->AsWinControl();
         if (asControl != nullptr)
@@ -260,9 +260,9 @@ void CWinControl::SetHiddenWithChildren(bool hide)
         }
     }
     if (hide)
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        HideAndDeactivate();
     else
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        ShowAndActivate();
 }
 
 bool CWinControl::MouseEvent(Win3DMouseEvent const* event)
@@ -280,14 +280,14 @@ bool CWinControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /*B*/)
     // FUN_005a0840.
     if (msg == WIN_MSG_SHOW)
     {
-        if (parent != nullptr)
-            SetPosition(&parent->m_Position);
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        if (m_Parent != nullptr)
+            SetPosition(&m_Parent->GetPosition());
+        ShowAndActivate();
         return true;
     }
     if (msg == WIN_MSG_HIDE)
     {
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        HideAndDeactivate();
         return true;
     }
     return false;
@@ -393,14 +393,14 @@ void CWinControl::SetOffset(float x, float y, float z)
     delta.y = y - m_Offset.y;
     delta.z = z - m_Offset.z;
     m_Offset = {x, y, z};
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         CWinControl* const childControl = child->AsWinControl();
         if (childControl != nullptr)
             childControl->AddAttachOffset(&delta);
     }
-    if (parent != nullptr)
-        SetPosition(&parent->m_Position);
+    if (m_Parent != nullptr)
+        SetPosition(&m_Parent->GetPosition());
     else
         SetPosition(&m_Position);
 }
@@ -411,7 +411,7 @@ void CWinControl::CaptureMouse()
     if (m_Captured != 0)
         return;
     m_Captured = 1;
-    Win3DPushCapture(this);
+    CWin3D::PushCapture(this);
 }
 
 void CWinControl::ReleaseMouse()
@@ -420,7 +420,7 @@ void CWinControl::ReleaseMouse()
     if (m_Captured == 0)
         return;
     m_Captured = 0;
-    Win3DRemoveCapture(this);
+    CWin3D::RemoveCapture(this);
 }
 
 void CWinControl::ShowToolTip()
@@ -440,26 +440,26 @@ void CWinControl::RefreshAttachment()
 {
     // FUN_005a09d0: last, the PARENT (not this) is re-placed at its own position, which moves
     // this control along with its siblings.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
         CWinControl* const childControl = child->AsWinControl();
         if (childControl != nullptr)
             childControl->RefreshAttachment();
     }
-    if (parent != nullptr)
+    if (m_Parent != nullptr)
     {
         SetIdentity3X3(&m_AttachOrientation);
         m_AttachPosition.z = 0.0f;
         m_AttachPosition.y = 0.0f;
         m_AttachPosition.x = 0.0f;
-        CWinControl* const parentControl = parent->AsWinControl();
+        CWinControl* const parentControl = m_Parent->AsWinControl();
         if (parentControl != nullptr)
             m_Attached = parentControl->GetHardpointTransform(m_HardpointName, &m_AttachXform)
                             ? 1
                             : 0;
     }
-    if (parent != nullptr)
-        parent->SetPosition(&parent->m_Position);
+    if (m_Parent != nullptr)
+        m_Parent->SetPosition(&m_Parent->GetPosition());
 }
 
 bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
@@ -499,9 +499,9 @@ bool CWinControl::GetHardpointTransform(char const* name, Transform* outXform)
 CWinControl* CWinControl::FindChild(char const* childName)
 {
     // FUN_005a0bc0.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        if (strcmp(child->m_Name, childName) == 0)
+        if (strcmp(child->GetName(), childName) == 0)
             return child->AsWinControl();
     }
     return nullptr;
@@ -537,7 +537,7 @@ void CWinControl::PostDraw()
 void CWinControl::GetAttachOrientation(Matrix* outOrientation)
 {
     // FUN_005a1670.
-    if (parent != nullptr && m_Attached != 0 && parent->AsWinControl() != nullptr)
+    if (m_Parent != nullptr && m_Attached != 0 && m_Parent->AsWinControl() != nullptr)
     {
         *outOrientation = m_AttachOrientation;
         return;
@@ -550,7 +550,7 @@ void CWinControl::GetAttachOrientation(Matrix* outOrientation)
 void CWinControl::GetAttachPosition(Vector* outPosition)
 {
     // FUN_005a1750.
-    if (parent != nullptr && m_Attached != 0 && parent->AsWinControl() != nullptr)
+    if (m_Parent != nullptr && m_Attached != 0 && m_Parent->AsWinControl() != nullptr)
     {
         *outPosition = m_AttachPosition;
         return;
@@ -565,9 +565,9 @@ intptr_t CWinControl::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
     case WIN_PROP_HIDE:
         if (a == 1)
-            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            HideAndDeactivate();
         else
-            m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            ShowAndActivate();
         return 1;
     case WIN_PROP_DISABLE:
         m_Flags = (unsigned char)((m_Flags & ~WIN3D_ACTIVE) | (a == 0 ? 1 : 0));
@@ -646,7 +646,7 @@ void CWinControl::AddAttachOffset(Vector const* delta)
 bool CWinControl::NameEquals(char const* otherName)
 {
     // FUN_00585090.
-    return strcmp(m_Name, otherName) == 0;
+    return strcmp(GetName(), otherName) == 0;
 }
 
 // Retail DAT_0067dd14 -- WINFACTORY<WinControl> static (initializer LAB_0059f830, atexit

@@ -487,7 +487,7 @@ void IClientImpl::SendCommonPlayerTradeInitiateTrade(unsigned int /*ClientId*/, 
     WinFactoryCreate("NN_Trade", "NN_Trade", nullptr, nullptr);
     Vector const where = {0.0f, 0.35f, -1.4f};
     g_NNTrade->SetPosition(&where);
-    g_NNTrade->m_Flags = (unsigned char)(g_NNTrade->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    g_NNTrade->ShowAndActivate();
     g_NNTrade->SetTarget(shipID); // FUN_004c2510
     ChatGroupTradeRequestRemoved(shipID); // FUN_0046b520
 }

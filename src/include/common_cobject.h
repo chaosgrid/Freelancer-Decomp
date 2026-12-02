@@ -1545,18 +1545,12 @@ public:
     // Listing 0x52a20. Launches ship from dock/base.
     void Launch(IObjRW* dockObj, CEqObj* baseObj, int dockPortIndex);  // retail: launch
     int GetStatus(char* p1, int p2) const;  // retail: get_status
-    // Checks if this ship is player-controlled.
-    bool IsPlayer() const;  // retail: is_player
 
     // Physics setters
     void SetThrottle(float throttleValue);  // retail: set_throttle
-    void SetAxisThrottle(Vector const& axisThrottleValue);  // retail: set_axis_throttle
     void SetNudgeVec(Vector const& nudgeValue);  // retail: set_nudge_vec
     void SetStrafeDir(StrafeDir dir);  // retail: set_strafe_dir
-    void SetAngularDragFactor(float factor);  // retail: set_angular_drag_factor
-    void SetThrustPower(float power);  // retail: set_thrust_power
     void SetSubTarget(unsigned short subTargetID);  // retail: set_sub_target
-    void SetGunStatsDirty();  // retail: set_gun_stats_dirty
 
     // Tradelane methods
     void UseTradelane(bool useTradelane);  // retail: use_tradelane
@@ -1625,8 +1619,6 @@ public:
     int GetRepairKitCapacityRemaining() const;  // retail: get_repair_kit_capacity_remaining
     // Listing 0x53180. Returns remaining shield battery capacity.
     int GetShieldBatteryCapacityRemaining() const;  // retail: get_shield_battery_capacity_remaining
-    // Listing 0x27b50. Returns bay door state enum.
-    enum BayState GetBayState() const;  // retail: get_bay_state
     // Listing 0x53220. Returns ammo capacity for given equipment type.
     // retail: get_ammo_capacity_remaining
     int GetAmmoCapacityRemaining(unsigned equipClassType) const;
@@ -1735,16 +1727,8 @@ public:
     // retail: get_angular_distance_travelled
     float GetAngularDistanceTravelled(float pitchThrottle, float yawThrottle,
                                          float fromAngVel, float time) const;
-    // Listing 0x27b60. Returns current throttle value.
-    float GetThrottle() const;  // retail: get_throttle
-    // Listing 0x27b70. Returns axis throttle vector.
-    Vector const& GetAxisThrottle() const;  // retail: get_axis_throttle
     // Listing 0x27ba0. Returns maximum bank angle.
     float GetMaxBankAngle() const;  // retail: get_max_bank_angle
-    // Listing 0x28240. Returns current thrust power.
-    float GetThrustPower() const;  // retail: get_thrust_power
-    // Listing 0x28260. Returns maximum thrust power.
-    float GetMaxThrustPower() const;  // retail: get_max_thrust_power
     // Listing 0x28270. Returns thrust power ratio.
     float GetThrustPowerRatio() const;  // retail: get_thrust_power_ratio
     // Listing 0x51190. Verifies current target is valid.
@@ -1783,6 +1767,41 @@ private:
                                           IVP_U_Vector<IVP_Core>* coreList) override;
 
 public:
+    // Field access. The retail-named ones are inline in the original too (their exported
+    // copies sit among the emitted inline members, .text:06287b40..062882a0).
+    bool IsPlayer() const { return m_IsPlayer != 0; }  // retail: is_player
+    // The member m_BayState hides the enum inside CShip, hence the elaborated type specifier.
+    enum BayState GetBayState() const { return (enum BayState)m_BayState; }  // retail: get_bay_state
+    float GetThrottle() const { return m_Throttle; }  // retail: get_throttle
+    Vector const& GetAxisThrottle() const { return m_Steering.GetAxisThrottle(); }  // retail: get_axis_throttle
+    void SetAxisThrottle(Vector const& axisThrottleValue) { m_Steering.SetAxisThrottle(axisThrottleValue); }  // retail: set_axis_throttle
+    float GetThrustPower() const { return m_ThrustPower; }  // retail: get_thrust_power
+    void SetThrustPower(float power) { m_ThrustPower = power; }  // retail: set_thrust_power
+    float GetMaxThrustPower() const { return m_MaxThrustPower; }  // retail: get_max_thrust_power
+    void SetAngularDragFactor(float factor) { m_AngularDragFactor = factor; }  // retail: set_angular_drag_factor
+    void SetGunStatsDirty() { m_GunStatsDirty = 1; }  // retail: set_gun_stats_dirty
+
+    unsigned GetGroupID() const { return m_GroupID; }
+    void SetGroupID(unsigned groupID) { m_GroupID = groupID; }
+    // The stored id; GetGroupName falls back to the vibe's affiliation when it is 0.
+    unsigned GetGroupNameID() const { return m_GroupNameID; }
+
+    ObjRWWatcher const& GetFormationLeader() const { return m_FormationLeader; }
+    // Inline, defined in common_iface.h after IObjRW (the conversion needs the complete type).
+    void SetFormationLeader(IObjRW* leader);
+    Vector const& GetFormationOffset() const { return m_FormationOffset; }
+    void SetFormationOffset(Vector const& offset) { m_FormationOffset = offset; }
+    // Slot lists: a removed follower leaves a cleared watcher behind; readers skip null owners.
+    std::vector<ObjRWWatcher> const& GetFormationFollowerSlots() const { return m_FormationFollowers; }
+    std::vector<ObjRWWatcher> const& GetFollowFollowerSlots() const { return m_FollowFollowers; }
+
+    bool HasJumpedOut() const { return m_JumpedOut != 0; }
+    void SetJumpedOut(bool jumpedOut) { m_JumpedOut = jumpedOut; }
+    CSolar* GetAtmosphereSolar() const { return m_AtmosphereSolar; }
+
+private:
+    struct LayoutCheck;  // the offset static_asserts after the class
+
     // The offsets below are the port's. Its PhySys::CController base (+0x1a4) and the three
     // controllers embedded below are each 4 bytes smaller than retail's (CController leaves out
     // retail's unused +0x0c), so the members sit 4 lower than retail's up to m_Steering, 8 lower
@@ -1855,33 +1874,36 @@ public:
     mutable ShipGunStats m_GunStats;    // +0x2b8
 };
 
-static_assert(offsetof(CShip, m_GroupID) == 0x1b0, "CShip GroupId +0x1b0");
-static_assert(offsetof(CShip, m_FormationLeader) == 0x1b4, "CShip+0x1b4 formation leader");
-static_assert(offsetof(CShip, m_FormationOffset) == 0x1bc, "CShip+0x1bc formation offset");
-static_assert(offsetof(CShip, m_FormationSpeed) == 0x1c8, "CShip+0x1c8 formation speed");
-static_assert(offsetof(CShip, m_FormationFollowers) == 0x1cc, "CShip+0x1cc formation followers");
-static_assert(offsetof(CShip, m_FollowLeader) == 0x1dc, "CShip+0x1dc follow leader");
-static_assert(offsetof(CShip, m_FollowFollowers) == 0x1f0, "CShip+0x1f0 follow followers");
-static_assert(offsetof(CShip, m_Targeters) == 0x200, "CShip+0x200 targeters");
-static_assert(offsetof(CShip, m_JumpedOut) == 0x210, "CShip+0x210 jumped-out flag");
-static_assert(offsetof(CShip, m_AtmosphereSolar) == 0x214, "CShip+0x214 atmosphere solar");
-static_assert(offsetof(CShip, m_GroupNameID) == 0x218, "CShip+0x218");
-static_assert(offsetof(CShip, m_Target) == 0x21c, "CShip+0x21c target");
-static_assert(offsetof(CShip, m_SubTargetIndex) == 0x224, "CShip+0x224 sub target");
-static_assert(offsetof(CShip, m_BayAnim) == 0x228, "CShip+0x228 anim");
-static_assert(offsetof(CShip, m_Steering) == 0x22c, "CShip+0x22c Steering");
-static_assert(offsetof(CShip, m_NudgeEngine) == 0x250, "CShip+0x250 NudgeEngine");
-static_assert(offsetof(CShip, m_StrafeEngine) == 0x274, "CShip+0x274 StrafeEngine");
-static_assert(offsetof(CShip, m_Throttle) == 0x28c, "CShip+0x28c Throttle");
-static_assert(offsetof(CShip, m_ThrustPower) == 0x290, "CShip+0x290");
-static_assert(offsetof(CShip, m_MaxThrustPower) == 0x294, "CShip+0x294");
-static_assert(offsetof(CShip, m_Actions) == 0x2a0, "CShip+0x2a0 Actions");
-static_assert(offsetof(CShip, m_TradelaneSpeed) == 0x2a8, "CShip+0x2a8 TradelaneSpeed");
-static_assert(offsetof(CShip, m_UsingTradelane) == 0x2ac, "CShip+0x2ac");
-static_assert(offsetof(CShip, m_IsPlayer) == 0x2ad, "CShip+0x2ad player flag");
-static_assert(offsetof(CShip, m_AngularDragFactor) == 0x2b0, "CShip+0x2b0 angular drag factor");
-static_assert(offsetof(CShip, m_GunStatsDirty) == 0x2b4, "CShip+0x2b4 GunStatsDirty");
-static_assert(offsetof(CShip, m_GunStats) == 0x2b8, "CShip+0x2b8 GunStats");
+struct CShip::LayoutCheck
+{
+    static_assert(offsetof(CShip, m_GroupID) == 0x1b0, "CShip GroupId +0x1b0");
+    static_assert(offsetof(CShip, m_FormationLeader) == 0x1b4, "CShip+0x1b4 formation leader");
+    static_assert(offsetof(CShip, m_FormationOffset) == 0x1bc, "CShip+0x1bc formation offset");
+    static_assert(offsetof(CShip, m_FormationSpeed) == 0x1c8, "CShip+0x1c8 formation speed");
+    static_assert(offsetof(CShip, m_FormationFollowers) == 0x1cc, "CShip+0x1cc formation followers");
+    static_assert(offsetof(CShip, m_FollowLeader) == 0x1dc, "CShip+0x1dc follow leader");
+    static_assert(offsetof(CShip, m_FollowFollowers) == 0x1f0, "CShip+0x1f0 follow followers");
+    static_assert(offsetof(CShip, m_Targeters) == 0x200, "CShip+0x200 targeters");
+    static_assert(offsetof(CShip, m_JumpedOut) == 0x210, "CShip+0x210 jumped-out flag");
+    static_assert(offsetof(CShip, m_AtmosphereSolar) == 0x214, "CShip+0x214 atmosphere solar");
+    static_assert(offsetof(CShip, m_GroupNameID) == 0x218, "CShip+0x218");
+    static_assert(offsetof(CShip, m_Target) == 0x21c, "CShip+0x21c target");
+    static_assert(offsetof(CShip, m_SubTargetIndex) == 0x224, "CShip+0x224 sub target");
+    static_assert(offsetof(CShip, m_BayAnim) == 0x228, "CShip+0x228 anim");
+    static_assert(offsetof(CShip, m_Steering) == 0x22c, "CShip+0x22c Steering");
+    static_assert(offsetof(CShip, m_NudgeEngine) == 0x250, "CShip+0x250 NudgeEngine");
+    static_assert(offsetof(CShip, m_StrafeEngine) == 0x274, "CShip+0x274 StrafeEngine");
+    static_assert(offsetof(CShip, m_Throttle) == 0x28c, "CShip+0x28c Throttle");
+    static_assert(offsetof(CShip, m_ThrustPower) == 0x290, "CShip+0x290");
+    static_assert(offsetof(CShip, m_MaxThrustPower) == 0x294, "CShip+0x294");
+    static_assert(offsetof(CShip, m_Actions) == 0x2a0, "CShip+0x2a0 Actions");
+    static_assert(offsetof(CShip, m_TradelaneSpeed) == 0x2a8, "CShip+0x2a8 TradelaneSpeed");
+    static_assert(offsetof(CShip, m_UsingTradelane) == 0x2ac, "CShip+0x2ac");
+    static_assert(offsetof(CShip, m_IsPlayer) == 0x2ad, "CShip+0x2ad player flag");
+    static_assert(offsetof(CShip, m_AngularDragFactor) == 0x2b0, "CShip+0x2b0 angular drag factor");
+    static_assert(offsetof(CShip, m_GunStatsDirty) == 0x2b4, "CShip+0x2b4 GunStatsDirty");
+    static_assert(offsetof(CShip, m_GunStats) == 0x2b8, "CShip+0x2b8 GunStats");
+};
 static_assert(sizeof(CShip) == 0x2cc, "CShip sizeof 0x2cc (retail 0x2dc)");
 
 struct COMMON_API CSolar : public CEqObj

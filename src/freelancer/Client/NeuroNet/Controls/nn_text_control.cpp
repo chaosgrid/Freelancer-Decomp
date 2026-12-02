@@ -52,7 +52,7 @@ namespace
     // The second argument every Font::String scale call (FUN_004145d0) of this class gets.
     float TextDepth(CNNTextControl const* self)
     {
-        return self->m_Offset.z + self->m_Position.z;
+        return self->m_Offset.z + self->GetPosition().z;
     }
 
     // Property 0x23 carries the two trim values as float bits in its dword arguments.
@@ -141,7 +141,7 @@ CNNTextControl::~CNNTextControl()
     m_FontString = nullptr;
 
     if (m_InCaptureList != 0)
-        Win3DRemoveCapture(this);   // FUN_0059d960
+        CWin3D::RemoveCapture(this);   // FUN_0059d960
 
     if (m_PendingText != nullptr)
     {
@@ -265,7 +265,7 @@ bool CNNTextControl::Create(CWin3D* newParent, void* data)
     // The parent is re-placed at its own position, which positions this control with it.
     CWin3D* const parentWin = GetParent();
     if (parentWin != nullptr)
-        parentWin->SetPosition(&parentWin->m_Position);
+        parentWin->SetPosition(&parentWin->GetPosition());
     return true;
 }
 
@@ -325,9 +325,9 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
         return false;
 
     if (event->button == WIN3D_MOUSE_LEFT && event->action == WIN3D_MOUSE_DOUBLE_CLICK &&
-        parent != nullptr)
+        m_Parent != nullptr)
     {
-        CWinControl* const parentControl = parent->AsWinControl();
+        CWinControl* const parentControl = m_Parent->AsWinControl();
         if (parentControl != nullptr)
             parentControl->SetProperty(WIN_NOTIFY_DOUBLE_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
     }
@@ -335,16 +335,16 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
     if (m_InCaptureList != 0)
     {
         m_InCaptureList = 0;
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
         if (event->button != WIN3D_MOUSE_LEFT)
             return false;
         if (event->action == WIN3D_MOUSE_RELEASE)
         {
             // True with or without a parent.
-            if (parent == nullptr)
+            if (m_Parent == nullptr)
                 return true;
 
-            CWinControl* const parentControl = parent->AsWinControl();
+            CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl != nullptr)
                 parentControl->SetProperty(WIN_NOTIFY_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()),
                                            0);
@@ -356,7 +356,7 @@ bool CNNTextControl::MouseEvent(Win3DMouseEvent const* event)
     if (event->button != WIN3D_MOUSE_LEFT || event->action == WIN3D_MOUSE_RELEASE)
         return false;
     m_InCaptureList = 1;
-    Win3DPushCapture(this);
+    CWin3D::PushCapture(this);
     return true;
 }
 
@@ -377,9 +377,9 @@ void CNNTextControl::SetOrientation(Matrix const* newOrientation)
 void CNNTextControl::UpdateInactive()
 {
     // LAB_0058afd0. Slot 12 on every inactive child.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        if ((child->m_Flags & WIN3D_ACTIVE) == 0)
+        if (!child->HasFlag(WIN3D_ACTIVE))
             child->UpdateInactive();
     }
     // The typewriter stops: the same flush as property 0x50.
@@ -404,7 +404,7 @@ void CNNTextControl::Update()
     // (FUN_0042d740).
     bool const hasChildren =
         m_FontString->m_ChildBegin != nullptr && (m_FontString->m_ChildEnd - m_FontString->m_ChildBegin) != 0;
-    if (m_Typewriter != 0 && hasChildren && (m_Flags & WIN3D_VISIBLE) != 0 && !ShouldSkipLocalServerTick())
+    if (m_Typewriter != 0 && hasChildren && HasFlag(WIN3D_VISIBLE) && !ShouldSkipLocalServerTick())
     {
         // An empty pending text takes a copy of the Font::String's text; with no text there, a
         // non-empty pending text is emptied.
@@ -468,7 +468,7 @@ void CNNTextControl::Update()
     {
         // A run in progress ends when the control is hidden or its Font::String has no child
         // slot.
-        if ((m_Flags & WIN3D_VISIBLE) == 0 || !hasChildren)
+        if (!HasFlag(WIN3D_VISIBLE) || !hasChildren)
         {
             m_Typing = 0;
             g_TextControlTypingCount = g_TextControlTypingCount - 1;
@@ -694,7 +694,7 @@ void CNNTextControl::Draw()
     {
         FontAtlasSetDrawColor((unsigned)g_NNPaletteAmber);
     }
-    else if ((m_Flags & WIN3D_ACTIVE) == 0)
+    else if (!HasFlag(WIN3D_ACTIVE))
     {
         FontAtlasSetDrawColor(0xff808080); // bytes 80 80 80 ff
     }
@@ -993,17 +993,17 @@ void CNNEditControl::Update()
 bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
 {
     // LAB_0058b7a0 (slot 20, RET 8). Only an active (Flags bit 0), editable control.
-    if ((m_Flags & WIN3D_ACTIVE) == 0 || m_Editable == 0)
+    if (!HasFlag(WIN3D_ACTIVE) || m_Editable == 0)
         return false;
 
     if (key == VK_RETURN && (*modifiers & WIN3D_KEY_RELEASED) != 0)
     {
         // Enter. Without a parent nothing happens (but it is taken).
-        if (parent == nullptr)
+        if (m_Parent == nullptr)
             return true;
         RemoveCursor(); // inline in retail
         m_CursorTimer = 0.0f;
-        CWinControl* const owner = parent->AsWinControl(); // slot 2
+        CWinControl* const owner = m_Parent->AsWinControl(); // slot 2
         if (owner != nullptr)
             owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->m_Text), 1);
         return true;
@@ -1033,7 +1033,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         // Retail (0x0058b9b7) calls Parent->AsWinControl() without testing Parent, unlike Enter;
         // the port treats a missing parent like a parent that is no WinControl: the text is
         // edited and nobody is notified.
-        CWinControl* const owner = parent != nullptr ? parent->AsWinControl() : nullptr;
+        CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
         if (len - 1 > 0)
         {
             if (owner != nullptr)
@@ -1089,7 +1089,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     // Retail (0x0058bc5b) does not test Parent here either; the port handles a missing parent
     // as in the Backspace path.
     SetText(copy.m_Text);
-    CWinControl* const owner = parent != nullptr ? parent->AsWinControl() : nullptr;
+    CWinControl* const owner = m_Parent != nullptr ? m_Parent->AsWinControl() : nullptr;
     if (owner != nullptr)
         owner->SetProperty(WIN_NOTIFY_EDIT_CHANGED, reinterpret_cast<uintptr_t>(m_FontString->m_Text), 0);
     copy.Free();

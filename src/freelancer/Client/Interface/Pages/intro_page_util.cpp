@@ -51,16 +51,6 @@ namespace IntroPageUtil
         return attrs;
     }
 
-    void HideWin3D(CWin3D* object)
-    {
-        object->m_Flags = static_cast<unsigned char>(object->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    }
-
-    void ShowWin3D(CWin3D* object)
-    {
-        object->m_Flags = static_cast<unsigned char>(object->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    }
-
     unsigned long const* ChromeColor()
     {
         return reinterpret_cast<unsigned long const*>(g_HUDChromeColorRGBA);

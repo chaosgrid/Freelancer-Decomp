@@ -424,7 +424,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         wchar_t text[0x100];
         swprintf(text, 0x100, format, (versionWord >> 8) & 0xff, versionWord & 0xff);
         versionText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-        HideWin3D(m_Version);
+        m_Version->HideAndDeactivate();
     }
 
     RegisterEvent(USER_CANCEL);
@@ -512,7 +512,7 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
         (float)(unsigned)(EdgeCount(m_ServerTable->m_RowEdges) - 1));
     m_ServerScroll->SetStep(1.0f);
     m_ServerScroll->SetValue(0.0f);
-    HideWin3D(m_ServerScroll);
+    m_ServerScroll->HideAndDeactivate();
     m_ServerDetails->SetAutoScrollbar(true);
 
     // The saved edges from HKCU\...\m_ServerTable (KEY_READ).
@@ -622,21 +622,21 @@ bool CPageServerSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_SlideT = -1.5;
     m_Leaving = 0;
     m_LeaveDirection = 0;
-    HideWin3D(m_ServerTable);
-    HideWin3D(m_ServerScroll);
-    HideWin3D(m_Legend);
-    HideWin3D(m_ServerDetails);
-    HideWin3D(m_Title);
-    HideWin3D(m_SubTitle);
-    HideWin3D(m_ListServerStatus);
+    m_ServerTable->HideAndDeactivate();
+    m_ServerScroll->HideAndDeactivate();
+    m_Legend->HideAndDeactivate();
+    m_ServerDetails->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
+    m_SubTitle->HideAndDeactivate();
+    m_ListServerStatus->HideAndDeactivate();
     m_Connect->SetSkipUpload(true);
     m_MainMenu->SetSkipUpload(true);
     m_SetFilter->SetSkipUpload(true);
     m_Refresh->SetSkipUpload(true);
     for (int axis = 0; axis < 3; ++axis)
     {
-        (&m_InfoBoxHome.x)[axis] = (&m_ServerInfoBox->m_Position.x)[axis];
-        (&m_SelectBoxHome.x)[axis] = (&m_ServerSelectBox->m_Position.x)[axis];
+        (&m_InfoBoxHome.x)[axis] = (&m_ServerInfoBox->GetPosition().x)[axis];
+        (&m_SelectBoxHome.x)[axis] = (&m_ServerSelectBox->GetPosition().x)[axis];
     }
 
     // Retail inlines RefreshDetailsText a second time here.
@@ -758,9 +758,9 @@ void CPageServerSelect::RebuildTable()
     m_ServerScroll->SetStep(1.0f);
     m_FirstVisible = (int)m_ServerScroll->GetValue();
     if (serverCount > visibleRows && m_Leaving == 0)
-        ShowWin3D(m_ServerScroll);
+        m_ServerScroll->ShowAndActivate();
     else
-        HideWin3D(m_ServerScroll);
+        m_ServerScroll->HideAndDeactivate();
 
     int row = 1;
     for (int index = m_FirstVisible; index < serverCount; ++index, ++row)
@@ -1150,14 +1150,14 @@ void CPageServerSelect::BeginLeave()
     // FUN_00571fc0.
     m_Leaving = 1;
     m_SlideT = 0.0;
-    HideWin3D(m_ServerTable);
-    HideWin3D(m_ServerScroll);
-    HideWin3D(m_Legend);
-    HideWin3D(m_ServerDetails);
-    HideWin3D(m_Title);
-    HideWin3D(m_SubTitle);
-    HideWin3D(m_ListServerStatus);
-    HideWin3D(m_Version);
+    m_ServerTable->HideAndDeactivate();
+    m_ServerScroll->HideAndDeactivate();
+    m_Legend->HideAndDeactivate();
+    m_ServerDetails->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
+    m_SubTitle->HideAndDeactivate();
+    m_ListServerStatus->HideAndDeactivate();
+    m_Version->HideAndDeactivate();
     m_Connect->m_Interactive = 0;
     m_MainMenu->m_Interactive = 0;
     m_SetFilter->m_Interactive = 0;
@@ -1220,12 +1220,12 @@ void CPageServerSelect::Update()
         unsigned selectedRow = 0;
         if (!m_ServerTable->GetSelectedRow(&selectedRow) && m_SelectedServerID == 0xffffffff)
         {
-            m_Connect->m_Flags = (unsigned char)(m_Connect->m_Flags & ~WIN3D_ACTIVE);
+            m_Connect->ClearFlags(WIN3D_ACTIVE);
             m_Connect->m_Interactive = 0;
         }
         else
         {
-            m_Connect->m_Flags = (unsigned char)(m_Connect->m_Flags | WIN3D_ACTIVE);
+            m_Connect->SetFlags(WIN3D_ACTIVE);
             m_Connect->m_Interactive = 1;
         }
     }
@@ -1264,13 +1264,13 @@ void CPageServerSelect::Update()
             m_Refresh->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
             m_ServerInfoBox->SetPosition(&m_InfoBoxHome);
             m_ServerSelectBox->SetPosition(&m_SelectBoxHome);
-            ShowWin3D(m_ServerTable);
-            ShowWin3D(m_Legend);
-            ShowWin3D(m_ServerDetails);
-            ShowWin3D(m_Title);
-            ShowWin3D(m_SubTitle);
-            ShowWin3D(m_ListServerStatus);
-            ShowWin3D(m_Version);
+            m_ServerTable->ShowAndActivate();
+            m_Legend->ShowAndActivate();
+            m_ServerDetails->ShowAndActivate();
+            m_Title->ShowAndActivate();
+            m_SubTitle->ShowAndActivate();
+            m_ListServerStatus->ShowAndActivate();
+            m_Version->ShowAndActivate();
             m_Connect->SetSkipUpload(false);
             m_MainMenu->SetSkipUpload(false);
             m_SetFilter->SetSkipUpload(false);
@@ -1309,13 +1309,13 @@ void CPageServerSelect::Update()
         // -1.5 is DAT_005e2bb0.
         if (m_SlideT <= -1.5)
         {
-            HideWin3D(m_MainMenu);
-            HideWin3D(m_SetFilter);
-            HideWin3D(m_Connect);
-            HideWin3D(m_Refresh);
-            HideWin3D(m_ServerInfoBox);
-            HideWin3D(m_ServerSelectBox);
-            HideWin3D(m_Version);
+            m_MainMenu->HideAndDeactivate();
+            m_SetFilter->HideAndDeactivate();
+            m_Connect->HideAndDeactivate();
+            m_Refresh->HideAndDeactivate();
+            m_ServerInfoBox->HideAndDeactivate();
+            m_ServerSelectBox->HideAndDeactivate();
+            m_Version->HideAndDeactivate();
             if (m_LeaveDirection == 1)
             {
                 m_Result = MENU_STATE_LOGIN;

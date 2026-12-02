@@ -420,16 +420,8 @@ CJumpInAction::CJumpInAction(IObjRW* jumpObj, Vector const& pos, Matrix const& o
     // Retail quirk kept: Target is dereferenced with no null test (a non-ship crashes).
     CShip* targetShip = static_cast<CShip*>(target);
     targetShip->EnableCollisionsR(false);
-    targetShip->m_Throttle = 0.0f;
-
-    CEquip* engineEquip = const_cast<CEquip*>(targetShip->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
-    if (engineEquip != nullptr)
-    {
-        if (!engineEquip->IsActive())
-        {
-            engineEquip->Activate(true);
-        }
-    }
+    // set_throttle, which the original inlines here (.text:062b2e92).
+    targetShip->SetThrottle(0.0f);
 
     targetShip->BeamObject(pos, orient, false);
     PhySys::CController::Register(this, targetShip);
@@ -510,10 +502,8 @@ void CJumpInAction::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
 
     m_JumpComplete = true;
     targetShip->BeamObject(m_JumpPos, m_JumpOrient, false);
-    targetShip->m_Throttle = 0.0f;
-    CEquip* engineEquip = const_cast<CEquip*>(targetShip->m_EquipManager.FindFirst(EQUIP_TYPE_ENGINE));
-    if (engineEquip != nullptr && !engineEquip->IsActive())
-        engineEquip->Activate(true);
+    // set_throttle, which the original inlines here (.text:062afc6f).
+    targetShip->SetThrottle(0.0f);
 
     // IObjAffect JumpInComplete (+0x74; ship gameobjects send JumpInComplete with it) gets
     // the id of the ship's system.

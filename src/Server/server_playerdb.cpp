@@ -233,9 +233,9 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
                                         unsigned int sessionID) {
     {
         CiWString loginName(info.accountName, wcslen(info.accountName));
-        m_AccountPtr = g_Players.FindAccountFromName(loginName);
+        m_Account = g_Players.FindAccountFromName(loginName);
     }
-    CAccount* account = m_AccountPtr;
+    CAccount* account = m_Account;
     if (account != nullptr) {
         if (account->m_Locked)
             return LOGIN_ACCOUNT_LOCKED;
@@ -280,7 +280,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
                 g_Fdump(FDUMP_NOTICE, "LOG: Login on account %S (\"%s\")\n",
                       info.accountName, accountDir);
             }
-            m_AccountPtr->m_DirectoryPath = accountDir;
+            m_Account->m_DirectoryPath = accountDir;
         }
     }
 
@@ -294,7 +294,7 @@ unsigned char PlayerData::LoginAccount(const char* accountDir, const LoginInfo& 
     m_CharacterID = 0;
     {
         CiWString loginName(info.accountName, wcslen(info.accountName));
-        m_AccountPtr = g_Players.FindAccountFromName(loginName);
+        m_Account = g_Players.FindAccountFromName(loginName);
     }
     m_ExitedBaseID = 0;
     return result;
@@ -372,8 +372,8 @@ void PlayerData::Teardown() {
     m_ClientID = 0;
     m_CheatReported = 0;
 
-    // (d) m_AccountPtr itself is NOT cleared.
-    CAccount* account = m_AccountPtr;
+    // (d) m_Account itself is NOT cleared.
+    CAccount* account = m_Account;
     if (account != nullptr) {
         account->m_ClientID = 0;
     }
@@ -393,7 +393,7 @@ void PlayerData::Teardown() {
     m_StartingRing = CreateID("NO WHERE");
     m_SelectedCharacter.Invalidate();
     // m_GroupMissionID (+0x408) is left alone.
-    m_GroupPtr = nullptr;
+    m_Group = nullptr;
     m_GroupMissionSetBy = 0;
     m_VisitMap.clear();
     // Not touched by retail: m_RankLevel, +0x288, m_TotalEarned, the equipment
@@ -420,13 +420,13 @@ PlayerData::PlayerData()
       m_EnteredBaseID(0), m_Equipment(), m_CollisionGroups(), m_EquipSnapshotArch(0),
       m_EquipSnapshot(), m_VoiceLength(0), m_RankLevel(0), m_MoneyNeededToNextRank(0),
       m_DifficultyScale(1.0f), m_NumKills(0), m_NumMissionSuccesses(0),
-      m_NumMissionFailures(0), m_RepVibe(-1), m_RelativeHealth(0.0f), m_GroupPtr(nullptr),
+      m_NumMissionFailures(0), m_RepVibe(-1), m_RelativeHealth(0.0f), m_Group(nullptr),
       m_GroupMissionID(0), m_GroupMissionSetBy(0), m_TotalEarned(0), m_ClientID(0),
       m_CheatReported(0), m_SkipNextAutosave(0), m_SaveFailureCount(0), m_StartingRing(0),
       m_SelectedCharacter(), m_WeaponGroupName(), m_InterfaceState(0), m_MissionLog(),
       m_VisitMap(), m_VisitedStates(), m_EquipIDMaker(), m_TradeOffer(nullptr),
       m_TradeRequestPartner(0), m_InboundTradeRequests(), m_ShipObjectID(0),
-      m_LastBaseID(0), m_AccountPtr(nullptr), m_SavedCharacters(), m_CreatedShipID(0),
+      m_LastBaseID(0), m_Account(nullptr), m_SavedCharacters(), m_CreatedShipID(0),
       m_CharacterID(0), m_ExitedBaseID(0) {
     for (int part = 0; part < 4; ++part) {
         m_ComCostume.m_PartIDs[part] = 0;
@@ -714,8 +714,8 @@ void PlayerData::DeselectCharacter(unsigned int sessionID) {
 
     Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
-    if (owner.m_GroupPtr != nullptr)
-        owner.m_GroupPtr->HandleClientLogout(sessionID);
+    if (owner.m_Group != nullptr)
+        owner.m_Group->HandleClientLogout(sessionID);
 
     // No null test on the interface.
     unsigned int const maxPlayers = g_Players.GetMaxPlayerCount();
@@ -748,8 +748,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
         PlayerData& owner = g_Players[sessionID];
 
         unsigned int ownGroupID = 0;
-        if (g_Players.IsValid(sessionID) && owner.m_GroupPtr != nullptr)
-            ownGroupID = owner.m_GroupPtr->GetID();
+        if (g_Players.IsValid(sessionID) && owner.m_Group != nullptr)
+            ownGroupID = owner.m_Group->GetID();
 
         // Only when a character is already selected.
         if (m_SelectedCharacter.m_Buffer[0] != '\0') {
@@ -773,8 +773,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
                 Server_ControllerDispatch(0, pub::Controller::Message::PLAYER_LOGOUT, &sessionID);
 
                 // The cached group id drops to 0.
-                if (owner.m_GroupPtr != nullptr) {
-                    owner.m_GroupPtr->HandleClientLogout(sessionID);
+                if (owner.m_Group != nullptr) {
+                    owner.m_Group->HandleClientLogout(sessionID);
                     ownGroupID = 0;
                 }
 
@@ -810,8 +810,8 @@ bool PlayerData::SelectCharacter(CharacterID const& id, unsigned int sessionID) 
             ::Reputation::Vibe::GetRank(otherVibe, otherRank);
 
             unsigned int otherGroupID = 0;
-            if (g_Players.IsValid(other) && otherSlot.m_GroupPtr != nullptr)
-                otherGroupID = otherSlot.m_GroupPtr->GetID();
+            if (g_Players.IsValid(other) && otherSlot.m_Group != nullptr)
+                otherGroupID = otherSlot.m_Group->GetID();
 
             // Tell the selecting session about everyone else.
             if (other != sessionID) {
@@ -865,6 +865,23 @@ void PlayerData::QueueVisit(unsigned int key, unsigned char flags) {
     state.systemID = key;
     state.visitFlags = flags;
     m_VisitedStates.push_back(state);
+}
+
+// FUN_06d508a0 (thiscall, RET 8): ORs visitFlags into the committed byte for systemID (+0x3a0),
+// inserting the key when absent. IServerImpl::SetVisitedState calls it once per record.
+void PlayerData::MergeVisitFlags(unsigned int systemID, unsigned char visitFlags) {
+    std::map<unsigned int, unsigned char>::iterator existing = m_VisitMap.find(systemID);
+    if (existing != m_VisitMap.end()) {
+        existing->second = (unsigned char)(existing->second | visitFlags);
+    } else {
+        m_VisitMap[systemID] = visitFlags;
+    }
+}
+
+// CPlayerGroup and pub::Player::SetMsnID always write both, mission first.
+void PlayerData::SetGroupMission(unsigned int missionID, unsigned int setBy) {
+    m_GroupMissionID = missionID;
+    m_GroupMissionSetBy = setBy;
 }
 
 // PlayerData::FlushPendingVisits -- retail FUN_06d4b450 (fastcall on the slot): commits the
@@ -2934,11 +2951,11 @@ CAccount* PlayerDB::FindAccountFromCharacterID(CiString& charID) {
 }
 
 CAccount* PlayerDB::FindAccountFromClientID(unsigned int clientID) {
-    // Retail (0x06d52b40) returns slot[ClientId-1].m_AccountPtr with NO bounds check; the
+    // Retail (0x06d52b40) returns slot[ClientId-1].m_Account with NO bounds check; the
     // port's range test is an addition.
     if (clientID == 0) return nullptr;
     if (clientID > m_MaxPlayers || !m_PlayerArray) return nullptr;
-    return m_PlayerArray[clientID - 1].m_AccountPtr;
+    return m_PlayerArray[clientID - 1].GetAccount();
 }
 
 // FindAccountFromCharacterName -- RVA 0x72B60, export 126: the hashed character id
@@ -3064,7 +3081,7 @@ unsigned char PlayerDB::Login(const LoginInfo& info, unsigned int sessionID) {
 
     PlayerData* current = TraverseActive(nullptr);
     while (current != nullptr) {
-        if (_wcsicmp(current->m_AccountName, loginName) == 0) {
+        if (_wcsicmp(current->GetAccountName(), loginName) == 0) {
             return LOGIN_ALREADY_LOGGED_IN;
         }
         current = TraverseActive(current);
@@ -3080,7 +3097,7 @@ PlayerData* PlayerDB::TraverseActive(PlayerData* current) const {
     // recomputed from MaxPlayers.
     PlayerData* start = (current == nullptr) ? m_PlayerArray : current + 1;
     for (PlayerData* slot = start; slot < m_PlayerArrayEnd; ++slot) {
-        if (slot->m_ClientID != 0) return slot;
+        if (slot->GetClientID() != 0) return slot;
     }
     return nullptr;
 }
@@ -3301,7 +3318,7 @@ bool PlayerDB::CreateNewCharacter(const CreateCharacterInfo& info, unsigned int 
 
     // The slot is indexed directly; no null test on the account.
     PlayerData* player = &m_PlayerArray[sessionID - 1];
-    CAccount* account = player->m_AccountPtr;
+    CAccount* account = player->GetAccount();
 
     if (account->m_Characters.size() >= 5) {
         return true;
@@ -3333,7 +3350,7 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
 
     // Vestigial in retail: leaving the system has already zeroed system_id, so this guard
     // cannot pass in a normal teardown. Kept for shape.
-    unsigned int systemField = slot.m_SystemID;
+    unsigned int systemField = slot.GetSystemID();
     if ((systemField & 0x3fffffff) != 0) {
         unsigned int payload[3];
         payload[0] = systemField;
@@ -3342,7 +3359,7 @@ void PlayerDB::Cleanup(unsigned int sessionID) {
         Server_ControllerDispatch(0, pub::Controller::Message::SYSTEM_EXIT, payload);
     }
 
-    if (slot.m_TradeOffer != nullptr) {
+    if (slot.GetTradeOffer() != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 }
@@ -3363,7 +3380,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     PlayerDB_LeaveBase(slot, sessionID);
 
     // (3) Event 0x3a, vestigial as in cleanup.
-    unsigned int systemField = slot.m_SystemID;
+    unsigned int systemField = slot.GetSystemID();
     if ((systemField & 0x3fffffff) != 0) {
         unsigned int payload[3];
         payload[0] = systemField;
@@ -3373,7 +3390,7 @@ void PlayerDB::Logout(unsigned int sessionID) {
     }
 
     // (4)
-    if (slot.m_TradeOffer != nullptr) {
+    if (slot.GetTradeOffer() != nullptr) {
         GetServerInterface()->TerminateTrade(sessionID, 4);
     }
 
@@ -3385,28 +3402,28 @@ void PlayerDB::Logout(unsigned int sessionID) {
     ++g_ServerStats.logoutCount;
 
     // (7) Tell the player's group, if any (+0x404).
-    if (slot.m_GroupPtr != nullptr) {
-        slot.m_GroupPtr->HandleClientLogout(sessionID);
+    if (slot.GetGroup() != nullptr) {
+        slot.GetGroup()->HandleClientLogout(sessionID);
     }
 
     // (8) Every OTHER occupied session drops this player from its player list
     //     (FLPACKET_SERVER_PLAYERLIST), when this session actually picked a character.
-    if ((!IsMPServer() || slot.m_SelectedCharacter.IsValid())
+    if ((!IsMPServer() || slot.GetSelectedCharacter().IsValid())
         && m_MaxPlayers != 0) {
         for (unsigned int other = 1; other <= m_MaxPlayers; ++other) {
             if (other == sessionID) continue;
-            if (m_PlayerArray[other - 1].m_ClientID == 0) continue;
+            if (m_PlayerArray[other - 1].GetClientID() == 0) continue;
             g_ClientInterface->SendServerPlayerListRemove(other, sessionID);
         }
     }
 
     // (9) On an MP server, log the logout. The second field is the account DIRECTORY PATH
     //     (CAccount+0x14, filled at login by FUN_06d48e80).
-    CiWString logoutName(slot.m_AccountName);
+    CiWString logoutName(slot.GetAccountName());
     CAccount* account = FindAccountFromName(logoutName);
     if (account != nullptr && !SinglePlayer()) {
         g_Fdump(FDUMP_NOTICE, "LOG: Logout on account %S (\"%s\")\n",
-              slot.m_AccountName, account->m_DirectoryPath.c_str());
+              slot.GetAccountName(), account->m_DirectoryPath.c_str());
     }
 
     // (10) The slot teardown; clearing m_ClientID is what frees the slot for reuse.
@@ -3422,7 +3439,7 @@ void PlayerDB::LogoutAll() {
         if (current == nullptr) break;
 
         // The session id is the slot's m_ClientID.
-        unsigned int sessionID = current->m_ClientID;
+        unsigned int sessionID = current->GetClientID();
         if (sessionID != 0) {
             Logout(sessionID);
         }
@@ -3435,8 +3452,8 @@ void PlayerDB::LogoutAll() {
 const wchar_t* PlayerDB::GetActiveCharacterName(unsigned int sessionID) const {
     if (sessionID == 0 || sessionID > m_MaxPlayers || !m_PlayerArray) return nullptr;
     const PlayerData& slot = m_PlayerArray[sessionID - 1];
-    if (slot.m_ClientID == 0) return nullptr;
-    if (IsMPServer() && !slot.m_SelectedCharacter.IsValid()) return nullptr;
+    if (slot.GetClientID() == 0) return nullptr;
+    if (IsMPServer() && !slot.GetSelectedCharacter().IsValid()) return nullptr;
     return slot.GetCharacterName();
 }
 
@@ -3445,7 +3462,7 @@ unsigned int PlayerDB::CountPlayersInSystem(int systemID) {
     if (!m_PlayerArray) return 0;
     for (unsigned int index = 0; index < m_MaxPlayers; ++index) {
         const PlayerData& slot = m_PlayerArray[index];
-        if (slot.m_ClientID != 0 && (int)slot.m_SystemID == systemID) {
+        if (slot.GetClientID() != 0 && (int)slot.GetSystemID() == systemID) {
             count++;
         }
     }
@@ -3460,7 +3477,7 @@ void PlayerDB::SetMOTD(std::wstring& message) {
     extern IClient* g_ClientInterface;
 
     for (unsigned int index = 1; index <= m_MaxPlayers; ++index) {
-        if (m_PlayerArray[index - 1].m_ClientID != 0) {
+        if (m_PlayerArray[index - 1].GetClientID() != 0) {
             g_ClientInterface->SendServerMiscObjUpdateMotd(index, message);
         }
     }
@@ -3468,7 +3485,7 @@ void PlayerDB::SetMOTD(std::wstring& message) {
 
 unsigned int PlayerDB::GetGroupID(unsigned int playerID) {
     if (!IsValid(playerID)) return 0;
-    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].m_GroupPtr;
+    CPlayerGroup* groupPtr = m_PlayerArray[playerID - 1].GetGroup();
     if (groupPtr != nullptr) {
         CPlayerGroup* group = groupPtr;
         return group->GetID();

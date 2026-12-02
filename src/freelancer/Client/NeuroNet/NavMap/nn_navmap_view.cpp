@@ -457,7 +457,7 @@ void CNeuroNetNavMap::SyncSidePanels()
     unsigned char anyShown = 0;
     for (int index = 0; controls[index] != nullptr; ++index)
     {
-        if ((controls[index]->m_Flags & WIN3D_VISIBLE) != 0)
+        if (controls[index]->HasFlag(WIN3D_VISIBLE))
         {
             anyShown = 1;
             break;
@@ -470,20 +470,20 @@ void CNeuroNetNavMap::SyncSidePanels()
         for (int index = 0; index < 3; ++index)
         {
             CWinControl* const objective = m_MissionObjective[index];
-            if (objective != nullptr && (objective->m_Flags & WIN3D_VISIBLE) != 0)
+            if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE))
             {
                 anyShown = 1;
                 break;
             }
             CWinControl* const text = m_ObjectiveText[index];
-            if (text != nullptr && (text->m_Flags & WIN3D_VISIBLE) != 0)
+            if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
             {
                 anyShown = 1;
                 break;
             }
         }
     }
-    if (anyShown == 0 && (m_InfoText->m_Flags & WIN3D_VISIBLE) != 0)
+    if (anyShown == 0 && m_InfoText->HasFlag(WIN3D_VISIBLE))
         anyShown = 1;
 
     if (anyShown != m_SidePanelsOpen)

@@ -1025,9 +1025,9 @@ void CNeuroNetNavMap::ShowInfoCard(int idsName, int idsInfo, unsigned char visit
 
     // Show the card and its close button, filter mode 6 (the mode
     // before it kept), the faction labels and the object tools hidden.
-    m_InfoCard->m_Flags = (unsigned char)(m_InfoCard->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_InfoCard->ShowAndActivate();
+    m_CloseInfocardButton->ShowAndActivate();
+    m_CloseInfocardText->ShowAndActivate();
     m_InfoCard->ClearContent();       // FUN_0057b370
     m_InfoCard->AppendContent(card);  // FUN_0057b3e0
     m_InfoCard->SetScrollOrigin(0, 0); // FUN_005798b0
@@ -1052,7 +1052,7 @@ void CNeuroNetNavMap::AskAbortMission()
     GetIDsStringWWithRawFallback(SinglePlayer() ? 0x4db : 0x689, g_NNTextScratchA,
                                  g_NNTextScratchCapacity);
     wcscat(g_NNTextScratchB, g_NNTextScratchA);
-    m_InfoText->m_Flags = (unsigned char)(m_InfoText->m_Flags | WIN3D_VISIBLE);
+    m_InfoText->SetFlags(WIN3D_VISIBLE);
 
     RenderDisplayList text;
     {
@@ -1091,7 +1091,7 @@ void CNeuroNetNavMap::ConfirmAbortMission()
     m_InfoText->ClearContent();
     m_InfoText->AppendContent(text);
     m_InfoText->SetScrollOrigin(0, 0);
-    m_InfoText->m_Flags = (unsigned char)(m_InfoText->m_Flags & ~WIN3D_VISIBLE);
+    m_InfoText->ClearFlags(WIN3D_VISIBLE);
     for (int row = 0; row < 3; ++row)
         m_ObjectiveText[row]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     m_ObjectiveScroll->Disable();
@@ -1236,12 +1236,12 @@ void CNeuroNetNavMap::RefreshBaseList()
         CWinControl* const systemText = m_BaseSystemTexts[row];
         if (index >= count)
         {
-            baseText->m_Flags = (unsigned char)(baseText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            systemText->m_Flags = (unsigned char)(systemText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            baseText->HideAndDeactivate();
+            systemText->HideAndDeactivate();
             continue;
         }
-        baseText->m_Flags = (unsigned char)(baseText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        systemText->m_Flags = (unsigned char)(systemText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        baseText->ShowAndActivate();
+        systemText->ShowAndActivate();
         NavMapBaseEntry const* const entry = m_BaseEntries.data() + index;
         baseText->SetProperty(TEXT_PROP_SET_TEXT,
                               reinterpret_cast<uintptr_t>(m_BaseNames[entry->baseIndex].c_str()), 0);
@@ -1255,10 +1255,10 @@ void CNeuroNetNavMap::RefreshBaseList()
     if (extra <= 0)
     {
         scroll->Disable();
-        scroll->m_Flags = (unsigned char)(scroll->m_Flags & ~WIN3D_VISIBLE);
+        scroll->ClearFlags(WIN3D_VISIBLE);
         return;
     }
     scroll->Enable();
-    scroll->m_Flags = (unsigned char)(scroll->m_Flags | WIN3D_VISIBLE);
+    scroll->SetFlags(WIN3D_VISIBLE);
     scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
 }

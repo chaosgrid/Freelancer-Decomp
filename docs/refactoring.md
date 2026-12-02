@@ -65,12 +65,16 @@ it.
    global or class whose name starts with a module tag keeps the tag and its underscore, and both
    parts are written by the rules (`Movie_IsPlaying`, `DACOM_Acquire`). Other underscores are left
    out (`INIReader`).
-3. Members of a class: `m_` and a capitalised name (`m_Server`). A record without virtual
-   functions has `m_` members too when its fields are used mostly inside its own member
-   functions (`StreamingSound`). A record that other code reads and writes as data has fields
-   without prefix, first word in lower case (`accountName`), also when it has methods: `Vector`
-   has `x`, `y` and `z`. In a member function of such a record, no parameter or local has the
-   name of a field. Static members: `s_` (`s_TheMaker`). Globals: `g_` (`g_Engine`).
+3. Data members. A record with behaviour keeps its data members private, or protected where
+   derived classes use them directly (see [Access](#access)), and names them `m_` and a
+   capitalised name (`m_Server`). A record has behaviour when its fields are used mostly inside
+   its own member functions; it can be a class (`CShip`) or a record without virtual functions
+   (`StreamingSound`). A data record has public fields without prefix, first word in lower case
+   (`accountName`), also when it has helper methods: `Vector` has `x`, `y` and `z`. Data records
+   are descriptions, parameter blocks, packet and file payloads and math types. A record that
+   only carries data is a data record also when it has virtual functions and a `C` name by
+   rule 1 (`CShipCreateInfo`). In a member function, no parameter or local has the name of a
+   member or field. Static members: `s_` (`s_TheMaker`). Globals: `g_` (`g_Engine`).
 4. Constants and enumerators: upper case with underscores (`NO_AFFILIATION`), also a constant
    declared inside a function (`COLUMNS`). An enumerator of an unscoped enum starts with the words
    that name its group (`EQUIP_TYPE_NONE`, `CLASS_SHIP`, `PACKET_CHANNEL_COMMON`).
@@ -184,6 +188,32 @@ the original module the code comes from, or says that the file exists only in th
 - A vector or matrix set from constants is one braced assignment (`pos = {0.0f, 0.0f, 0.0f};`).
   Common's physics and AI code writes the components one by one where a braced assignment would
   change how intermediate values are stored.
+
+### Access
+
+- The data members of a class are private. A member is protected when derived classes use it
+  on their own object in ways the public functions do not cover: writes in overrides and
+  constructors, composite updates, address arithmetic. All other code, including a derived class
+  working on another object, uses the public member functions.
+- A trivial accessor is defined inline in the class body. A getter `GetX() const` returns the
+  value, or a const reference for a class type; a setter `SetX(value)` stores the value; a
+  predicate is named `IsX` or `HasX`. A getter that hands out a non-const reference says so in its
+  name (`GetMutableSnap`). Where the original has the accessor under another name, a `// retail:`
+  comment gives that name.
+- Where outside code writes a member in a recurring pattern, such as two fields always written
+  together or a flag bit set and cleared, the class has a named operation for it
+  (`SetGroupMission`, `ShowAndActivate`) and the sites call it.
+- A direct write becomes a call of a plain setter. An accessor or operation that does more than
+  the write replaces a direct write only where the original calls or inlines it at that place.
+  `CShip::SetThrottle` also switches the engine on; it replaces the written-out blocks at the
+  two places where the original has `set_throttle` inlined.
+- Functions that work on one class's data become its member functions in the same change.
+- A class is completed together with its bases, base first. A base shared by many classes keeps
+  its access until it is done as one unit.
+- Offset checks that private members keep out of namespace scope go into a nested
+  `struct LayoutCheck`, declared in the class and defined after it.
+- MSVC does not check access to the members of an anonymous union. Their uses from outside the
+  class are found by search.
 
 ## Bugs
 

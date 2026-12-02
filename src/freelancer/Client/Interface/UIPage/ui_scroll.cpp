@@ -478,10 +478,10 @@ Vector CUIScroll::RayToLocalViaHUD(Vector const* ray) const
 void CUIScroll::NotifyParent()
 {
     // Inlined at every site in retail.
-    if (parent == nullptr)
+    if (m_Parent == nullptr)
         return;
-    parent->ProcessMessage(WIN_MSG_SCROLL, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
-    CWinControl* const owner = parent->AsWinControl();
+    m_Parent->ProcessMessage(WIN_MSG_SCROLL, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+    CWinControl* const owner = m_Parent->AsWinControl();
     if (owner == nullptr)
         return;
     owner->SetProperty(WIN_NOTIFY_SCROLL_VALUE, reinterpret_cast<uintptr_t>(this),
@@ -494,9 +494,9 @@ bool CUIScroll::HitTest(Vector const* ray)
     Vector const local = RayToLocal(ray);
     if (!ScrollInsideBox(local.x, local.y, m_Width, m_Height))
         return false;
-    if (parent != nullptr)
+    if (m_Parent != nullptr)
     {
-        CWinControl* const owner = parent->AsWinControl();
+        CWinControl* const owner = m_Parent->AsWinControl();
         if (owner != nullptr)
             owner->SetProperty(WIN_NOTIFY_HOVER, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
     }
@@ -849,9 +849,9 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     m_DragPart = -1;
     int const kind = event->action;
     bool const press = kind == WIN3D_MOUSE_PRESS || kind == WIN3D_MOUSE_DOUBLE_CLICK;
-    if (!press && parent != nullptr)
+    if (!press && m_Parent != nullptr)
     {
-        CWinControl* const owner = parent->AsWinControl();
+        CWinControl* const owner = m_Parent->AsWinControl();
         if (owner != nullptr)
             owner->SetProperty(WIN_NOTIFY_RELEASE, reinterpret_cast<uintptr_t>(AsWinControl()), 0);
     }
@@ -866,7 +866,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
                 m_Dragging = true;
                 m_DragOffset = m_Horizontal ? m_Thumb.x0 - local.x : m_Thumb.y0 - local.y;
                 if (Win3DGetCapture() != this)
-                    Win3DPushCapture(this);
+                    CWin3D::PushCapture(this);
             }
         }
         else if (press)
@@ -940,7 +940,7 @@ bool CUIScroll::MouseEvent(Win3DMouseEvent const* event)
     {
         m_Dragging = false;
         if (Win3DGetCapture() == this)
-            Win3DRemoveCapture(this);
+            CWin3D::RemoveCapture(this);
         return true;
     }
     if (handled)
@@ -986,11 +986,11 @@ intptr_t CUIScroll::SetProperty(int msg, uintptr_t a, uintptr_t b)
         m_Page = m_DefaultPage;
         if ((double)(maximum - minimum) < (double)m_Page)
         {
-            m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            HideAndDeactivate();
         }
         else
         {
-            m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            ShowAndActivate();
             maximum = (int)((double)maximum + 1.0);
         }
         m_RangeMin = (float)minimum;

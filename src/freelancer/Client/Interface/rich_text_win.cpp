@@ -270,19 +270,19 @@ void CBaseRichTextWin::UpdateInactive()
 {
     // LAB_0057b140. The next sibling is read after the call.
     FeedToolTipIfHovered();
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        if ((child->m_Flags & WIN3D_ACTIVE) == 0)
+        if (!child->HasFlag(WIN3D_ACTIVE))
             child->UpdateInactive();
-        child = child->nextSibling;
+        child = child->GetNextSibling();
     }
 }
 
 void CBaseRichTextWin::Draw()
 {
     // FUN_0057ab10.
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
         return;
 
     EnsureSurface();
@@ -1174,7 +1174,7 @@ void CRichTextEditWin::Draw()
     }
 
     // The caret only while shown, holding the input focus and in its visible blink phase.
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
         return;
     if (HUDGetInputFocus() != AsHUDCmdHandler())
         return;
@@ -1263,7 +1263,7 @@ void CRichTextEditWin::Draw()
 bool CRichTextEditWin::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_0057d1d0.
-    CWin3D* const up = parent;
+    CWin3D* const up = m_Parent;
     if (up != nullptr)
         return up->MouseEvent(event);
     return CWinControl::MouseEvent(event);
@@ -1280,7 +1280,7 @@ void CRichTextEditWin::CreateSized(CWin3D* newParent, float width, float height)
 bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 {
     // FUN_0057c9b0 (RET 4).
-    if ((m_Flags & WIN3D_ACTIVE) == 0)
+    if (!HasFlag(WIN3D_ACTIVE))
         return false;
 
     // A key-up leaves at once, without the IME forward.
@@ -1316,15 +1316,15 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
             // Enter: the IME box sees the key, the parent gets 0xf004.
             if (m_IMEBox != nullptr)
                 m_IMEBox->HandleKey(key);
-            if (parent != nullptr)
-                parent->ProcessMessage(WIN_MSG_ENTER, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+            if (m_Parent != nullptr)
+                m_Parent->ProcessMessage(WIN_MSG_ENTER, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
             return true;
         case VK_ESCAPE:
             // Escape: the same with 0xf003.
             if (m_IMEBox != nullptr)
                 m_IMEBox->HandleKey(key);
-            if (parent != nullptr)
-                parent->ProcessMessage(WIN_MSG_ESCAPE, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
+            if (m_Parent != nullptr)
+                m_Parent->ProcessMessage(WIN_MSG_ESCAPE, (unsigned)reinterpret_cast<uintptr_t>(this), 0);
             return true;
         case VK_END:
             // End.
@@ -1434,7 +1434,7 @@ bool CRichTextEditWin::OnKeyDown(HUDCmdRecord const* record)
 bool CRichTextEditWin::OnChar(HUDCmdRecord const* record)
 {
     // LAB_0057ceb0 (RET 4).
-    if ((m_Flags & WIN3D_ACTIVE) == 0)
+    if (!HasFlag(WIN3D_ACTIVE))
         return false;
 
     // The character is the record's wParam word; a control character is consumed and nothing
@@ -1647,7 +1647,7 @@ int CRichTextEditWin::GetText(wchar_t* buffer, int maxChars)
 void CRichTextEditWin::Activate()
 {
     // FUN_0057c750.
-    m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    ShowAndActivate();
     HUDPushInputFocus(AsHUDCmdHandler());
     RegisterEvent(USER_KEY);
     RegisterEvent(USER_CHAR);
@@ -1673,7 +1673,7 @@ void CRichTextEditWin::Deactivate(bool hide)
     UnregisterEvent(USER_CANCEL);
     HUDPopInputFocus(AsHUDCmdHandler());
     if (hide)
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        HideAndDeactivate();
     if (m_IMEEnabled != 0)
     {
         IMEFocus* const focus = IMEFocus::GetSingleton();

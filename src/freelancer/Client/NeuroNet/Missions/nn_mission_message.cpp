@@ -345,7 +345,7 @@ bool CNeuroNetMissionMessage::Create(CWin3D* newParent, void* data)
 
     // FUN_004b5060 with the window's OWN +0x04 parent, not the one Create was given (the
     // factory is always called with null, so it is a root window).
-    return CWin3D::Create(parent, data);
+    return CWin3D::Create(m_Parent, data);
 }
 
 void CNeuroNetMissionMessage::Update()
@@ -360,7 +360,7 @@ void CNeuroNetMissionMessage::Update()
     {
         if (m_Kind == KIND_POP_UP)
             g_Server->PopUpDialog(GetPlayerConnectionID(), 4);
-        Win3DDeleteTree(this); // children, slot 10, slot 0 with 1
+        CWin3D::DeleteTree(this); // children, slot 10, slot 0 with 1
         return;
     }
 
@@ -388,7 +388,7 @@ void CNeuroNetMissionMessage::Update()
     double const sum = GetClientFrameTimeCapped() + (double)m_Elapsed;
     m_Elapsed = (float)sum;
     if (sum > 20.0)
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
 }
 
 void CNeuroNetMissionMessage::Draw()
@@ -462,6 +462,6 @@ intptr_t CNeuroNetMissionMessage::SetProperty(int msg, uintptr_t a, uintptr_t b)
         return 0;
     }
 
-    Win3DDeleteTree(this);
+    CWin3D::DeleteTree(this);
     return 1;
 }

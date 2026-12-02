@@ -140,7 +140,7 @@ void CDeathCamera::Attach(IObjRW* object)
     if (eqObj != nullptr)
     {
         const unsigned typeWord = (unsigned)eqObj->m_ObjectClass;
-        CSolar const* const atmosphereSolar = eqObj->m_AtmosphereSolar;
+        CSolar const* const atmosphereSolar = eqObj->GetAtmosphereSolar();
         if ((typeWord & EQ_OBJ_SHIP_TYPE_MASK) == EQ_OBJ_SHIP_TYPE_MASK && atmosphereSolar != nullptr)
         {
             m_MaxDriftSpeed = DEATH_SHIP_MAX_DRIFT_SPEED;

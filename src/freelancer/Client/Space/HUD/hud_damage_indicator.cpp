@@ -289,7 +289,7 @@ void CHUD_DamageIndicator::Update()
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
+        SetFlags(WIN3D_ACTIVE);
     }
     else
     {

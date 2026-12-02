@@ -238,7 +238,7 @@ void CObserver::Update(double dt)
     // (PlayerData::m_ShipObjectID). No PlayerDB::is_valid: the slot is indexed raw off
     // Players. The lookup is FUN_06d006c0; a failed lookup skips the copy.
     {
-        unsigned int const shipID = g_Players[playerID].m_ShipObjectID;
+        unsigned int const shipID = g_Players[playerID].GetShipObjectID();
         CSrvGameObject* const self = Server_LookupGameObject(shipID);
         if (self != nullptr)
             this->m_Position = self->GetPosition();
@@ -351,7 +351,7 @@ void CObserver::Update(double dt)
 
             // Record +0xd4 = PlayerData::m_RepVibe (Players + id*0x418 - 0x100), indexed
             // raw without PlayerDB::is_valid.
-            info.m_VibeOtherGroupID = g_Players[playerID].m_RepVibe;
+            info.m_VibeOtherGroupID = g_Players[playerID].GetRepVibe();
             // Record +0xa8 (FUN_06cef450).
             info.m_MarkedBy =
                 (unsigned char)(obj->IsMarkedBy(playerID) ? 1 : 0);
@@ -519,7 +519,7 @@ void CObserver::Update(double dt)
         CObject* const raw = obj->Cobj();
         CShip* const ship = ObjectCast<CShip>(raw, CObject::CLASS_SHIP);
         if (ship != nullptr) {
-            msg.throttle = ship->m_Throttle;   // retail CShip+0x29c
+            msg.throttle = ship->GetThrottle();   // retail CShip+0x29c
             // get_behavior_id (vt+0x148), stored as a byte.
             msg.state =
                 (unsigned char)obj->GetBehaviorID();
@@ -643,7 +643,7 @@ void CStarSystem::DamageObject(CSrvGameObject* obj, DamageList* damage)
 
     bool const mirror =
         g_Players.IsValid(ownerPlayer) &&
-        g_Players[ownerPlayer].m_ShipObjectID == objID &&
+        g_Players[ownerPlayer].GetShipObjectID() == objID &&
         eqObj != nullptr;
 
     if (mirror) {
@@ -798,7 +798,7 @@ void CObserver::CreateShipForPlayer(CShipCreateInfo* info, CSrvGameObject* obj)
         return;
 
     // Raw slot, no is_valid; the same value goes into CREATESOLAR's payload.
-    info->m_VibeOtherGroupID = g_Players[m_PlayerID].m_RepVibe;
+    info->m_VibeOtherGroupID = g_Players[m_PlayerID].GetRepVibe();
 
     // The player id goes by VALUE.
     g_ClientInterface->SendServerCreateShip(m_PlayerID, *info);
@@ -977,7 +977,7 @@ void CObserver::SendComm(unsigned int senderID, unsigned int receiverID, unsigne
     }
 
     bool const receiverIsOwnShip =
-        receiverID == g_Players[m_PlayerID].m_ShipObjectID;
+        receiverID == g_Players[m_PlayerID].GetShipObjectID();
     static_assert(sizeof(Costume) == 13 * sizeof(unsigned int), "Costume is 13 dwords");
     g_ClientInterface->SendServerSendComm(m_PlayerID, senderID, receiverID, voiceID,
                                            cost, captionIDs, textIDs, textCount, permutationIDs, duration,
@@ -1140,7 +1140,7 @@ void CObserver::OnObjectLeftSystem(unsigned int const* objID, unsigned int const
     m_PendingDamageIDs.clear();
 
     // The latch: the player's own ship (raw slot, no is_valid).
-    if (*objID == g_Players[m_PlayerID].m_ShipObjectID)
+    if (*objID == g_Players[m_PlayerID].GetShipObjectID())
         m_ShipGone = 1;
 
     // Sent when EITHER the dropped record had been created on the client OR m_ShipGone is set.
@@ -1181,11 +1181,11 @@ void CObserver::OnObjectLanded(unsigned int const* objID, unsigned int const* ar
 
     // A record never created on the client only goes out for this player's own ship.
     PlayerData& owner = g_Players[m_PlayerID];
-    if (!wasCreatedOnClient && wire.shipID != owner.m_ShipObjectID)
+    if (!wasCreatedOnClient && wire.shipID != owner.GetShipObjectID())
         return;
 
     // Outside single player, the player's own ship landing autosaves the slot.
-    if (!SinglePlayer() && *objID == owner.m_ShipObjectID)
+    if (!SinglePlayer() && *objID == owner.GetShipObjectID())
         owner.AutoSave();                                 // FUN_06d4c430
 
     g_ClientInterface->SendServerLand(m_PlayerID, wire);
@@ -1206,7 +1206,7 @@ void CObserver::SendGroupChange(unsigned int objID)
         return;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return;
-    unsigned int const groupID = static_cast<CShip const*>(cobj)->m_GroupID;
+    unsigned int const groupID = static_cast<CShip const*>(cobj)->GetGroupID();
     g_ClientInterface->SendServerMiscObjUpdateObjectGroup(m_PlayerID, objID, groupID);
 }
 
@@ -1296,8 +1296,8 @@ bool CObserver::ShouldBeVisible(CSrvGameObject* obj)
 
     // Group mates see each other further. Both slots are indexed raw (no is_valid). A group
     // mate outside 10000 falls through to the stranger test, which it then fails as well.
-    void const* const myGroup = g_Players[m_PlayerID].m_GroupPtr;
-    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].m_GroupPtr) {
+    void const* const myGroup = g_Players[m_PlayerID].GetGroup();
+    if (myGroup != nullptr && myGroup == g_Players[ownerPlayer].GetGroup()) {
         if (distSq <= VIEW_RADIUS_SQ_GROUP_MATE)
             return true;
     }

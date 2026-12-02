@@ -117,27 +117,6 @@ namespace
         return true;
     }
 
-    // FUN_0059e7d0 (thiscall on a LinkTree's child-head field, RET 4): unlink Child from the
-    // sibling chain starting at *ChildHeadField. Silently returns when it is not there.
-    void LinkTreeRemoveChild(CWin3D** childHeadField, CWin3D* child)
-    {
-        CWin3D* walk = *childHeadField;
-        CWin3D* prev = nullptr;
-        if (walk == nullptr)
-            return;
-        while (walk != child)
-        {
-            prev = walk;
-            walk = walk->nextSibling;
-            if (walk == nullptr)
-                return;
-        }
-        if (prev != nullptr)
-            prev->nextSibling = walk->nextSibling;
-        else
-            *childHeadField = walk->nextSibling;
-    }
-
     // The unlink-and-free of one registry node, repeated inline four times in retail.
     void RegistryEraseNode(Win3DListNode* node)
     {
@@ -184,9 +163,9 @@ namespace
     // compare, equal keys keeping insertion order.
     void InsertSorted(CWin3D** sorted, unsigned* count, CWin3D* object)
     {
-        unsigned const layer = object->m_DrawLayer;
+        unsigned const layer = object->GetDrawLayer();
         unsigned const size = *count;
-        if (size == 0 || layer > sorted[size - 1]->m_DrawLayer)
+        if (size == 0 || layer > sorted[size - 1]->GetDrawLayer())
         {
             if (size >= 0x400)
                 return;
@@ -204,9 +183,9 @@ namespace
         while (insertAt < size)
         {
             CWin3D* const other = sorted[insertAt];
-            if (layer < other->m_DrawLayer)
+            if (layer < other->GetDrawLayer())
                 break;
-            if (layer == other->m_DrawLayer && object->m_Position.z < other->m_Position.z)
+            if (layer == other->GetDrawLayer() && object->GetPosition().z < other->GetPosition().z)
                 break;
             insertAt = insertAt + 1;
         }
@@ -230,7 +209,7 @@ namespace
     void UpdateWidescreen(CWin3D* object)
     {
         WidescreenHUDShiftScope const scope(WidescreenHUDShiftPixelsFor(object), false);
-        if ((object->m_Flags & WIN3D_ACTIVE) != 0)
+        if (object->HasFlag(WIN3D_ACTIVE))
             object->Update();
         else
             object->UpdateInactive();
@@ -285,11 +264,11 @@ namespace
     {
         CWin3D* sorted[0x400];
         unsigned count = 0;
-        for (CWin3D* child = parent->childHead; child != nullptr; child = child->nextSibling)
+        for (CWin3D* child = parent->GetChildHead(); child != nullptr; child = child->GetNextSibling())
         {
-            if ((child->m_Flags & WIN3D_VISIBLE) == 0)
+            if (!child->HasFlag(WIN3D_VISIBLE))
                 continue;
-            if (child->m_DrawLayer == 0)
+            if (child->GetDrawLayer() == 0)
             {
                 DrawWidescreen(child);
                 continue;
@@ -315,9 +294,9 @@ int g_ModalCaptureCount = 0;
 CWin3D::CWin3D()
 {
     // FUN_004b6790. m_Name[1..31] and the upper flag bits are left as allocated.
-    childHead = nullptr;
-    nextSibling = nullptr;
-    parent = nullptr;
+    m_ChildHead = nullptr;
+    m_NextSibling = nullptr;
+    m_Parent = nullptr;
     m_NameLength = 0;
     m_Name[0] = '\0';
     MatrixSetIdentity(m_Orientation);
@@ -337,10 +316,10 @@ CWin3D::~CWin3D()
 {
     // FUN_004b4fd0. Children are destroyed, not deleted.
     g_Win3DLiveCount = g_Win3DLiveCount - 1;
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    HideAndDeactivate();
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
-    Win3DUnregister(this);
+    Unregister(this);
 }
 
 bool CWin3D::Slot1(unsigned /*A*/, unsigned /*B*/)
@@ -358,7 +337,7 @@ CWinControl* CWin3D::AsWinControl()
 bool CWin3D::IsDescendantOf(CWin3D* ancestor)
 {
     // LAB_0043d8b0.
-    CWin3D* const up = parent;
+    CWin3D* const up = m_Parent;
     if (up == ancestor)
         return true;
     if (up != nullptr)
@@ -400,7 +379,7 @@ void CWin3D::SetTransform(Transform const* newXform)
 bool CWin3D::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_004b5060 (RET 8).
-    Win3DReparent(this, newParent);
+    Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     return true;
@@ -409,19 +388,19 @@ bool CWin3D::Create(CWin3D* newParent, void* /*Data*/)
 void CWin3D::Destroy()
 {
     // FUN_004b5090.
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    HideAndDeactivate();
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
-    Win3DUnregister(this);
+    Unregister(this);
 }
 
 void CWin3D::Update()
 {
     // FUN_005a17b0: the next sibling is read before each call.
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
+        CWin3D* const next = child->GetNextSibling();
         UpdateWidescreen(child);
         child = next;
     }
@@ -430,9 +409,9 @@ void CWin3D::Update()
 void CWin3D::UpdateInactive()
 {
     // LAB_004682f0: the next sibling is read after each call.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+        if (child->HasFlag(WIN3D_ACTIVE))
             continue;
 
         UpdateWidescreen(child);
@@ -474,7 +453,7 @@ bool CWin3D::MouseWheelEvent(int /*Value*/)
 bool CWin3D::MouseEvent(Win3DMouseEvent const* event)
 {
     // LAB_004b50c0.
-    CWin3D* const up = parent;
+    CWin3D* const up = m_Parent;
     if (up != nullptr)
         return up->MouseEvent(event);
     return false;
@@ -507,7 +486,7 @@ bool CWin3D::ProcessMessage(unsigned /*Msg*/, unsigned /*A*/, unsigned /*B*/)
 void CWin3D::Slot24(unsigned a)
 {
     // LAB_0043d900.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Slot24(a);
 }
 
@@ -556,7 +535,7 @@ void Win3DSetKeyFocus(CWin3D* focus)
     g_KeyFocus = focus;
 }
 
-void Win3DPushCapture(CWin3D* object)
+void CWin3D::PushCapture(CWin3D* object)
 {
     // FUN_0059d8d0. A non-zero +0x38 means the object may already be on the stack: it is moved
     // to the head. A zero +0x38 means it is the tail or absent -- either way it is pushed
@@ -564,10 +543,10 @@ void Win3DPushCapture(CWin3D* object)
     // cyclic; that acts as a counted push (the first removal pops one occurrence). A walk
     // loops forever only for an unhandled button event or a removal of a window outside the
     // cycle.
-    CWin3D* const oldNext = object->m_CaptureNext;
+    CWin3D* const oldNext = object->GetCaptureNext();
     if (oldNext == nullptr)
     {
-        object->m_CaptureNext = g_CaptureHead;
+        object->SetCaptureNext(g_CaptureHead);
         g_CaptureHead = object;
         return;
     }
@@ -581,26 +560,26 @@ void Win3DPushCapture(CWin3D* object)
         {
             if (prev != nullptr)
             {
-                prev->m_CaptureNext = oldNext;
-                object->m_CaptureNext = nullptr;
-                object->m_CaptureNext = g_CaptureHead;
+                prev->SetCaptureNext(oldNext);
+                object->SetCaptureNext(nullptr);
+                object->SetCaptureNext(g_CaptureHead);
                 g_CaptureHead = object;
                 return;
             }
             g_CaptureHead = oldNext;
-            object->m_CaptureNext = nullptr;
-            object->m_CaptureNext = g_CaptureHead;
+            object->SetCaptureNext(nullptr);
+            object->SetCaptureNext(g_CaptureHead);
             g_CaptureHead = object;
             return;
         }
         prev = walk;
-        walk = walk->m_CaptureNext;
+        walk = walk->GetCaptureNext();
     }
-    object->m_CaptureNext = head;
+    object->SetCaptureNext(head);
     g_CaptureHead = object;
 }
 
-void Win3DRemoveCapture(CWin3D* object)
+void CWin3D::RemoveCapture(CWin3D* object)
 {
     // FUN_0059d960.
     CWin3D* walk = g_CaptureHead;
@@ -611,16 +590,16 @@ void Win3DRemoveCapture(CWin3D* object)
         {
             if (prev != nullptr)
             {
-                prev->m_CaptureNext = object->m_CaptureNext;
-                object->m_CaptureNext = nullptr;
+                prev->SetCaptureNext(object->GetCaptureNext());
+                object->SetCaptureNext(nullptr);
                 return;
             }
-            g_CaptureHead = object->m_CaptureNext;
-            object->m_CaptureNext = nullptr;
+            g_CaptureHead = object->GetCaptureNext();
+            object->SetCaptureNext(nullptr);
             return;
         }
         prev = walk;
-        walk = walk->m_CaptureNext;
+        walk = walk->GetCaptureNext();
     }
 }
 
@@ -636,9 +615,9 @@ CWin3D* Win3DFindByClassName(char const* className)
     for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
-        if (object == nullptr || object->m_ClassName == nullptr)
+        if (object == nullptr || object->GetWinClassName() == nullptr)
             continue;
-        if (_stricmp(object->m_ClassName, className) == 0)
+        if (_stricmp(object->GetWinClassName(), className) == 0)
             return object;
     }
     return nullptr;
@@ -652,7 +631,7 @@ CWin3D* Win3DFindByName(char const* name)
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
             continue;
-        if (_stricmp(object->m_Name, name) == 0)
+        if (_stricmp(object->GetName(), name) == 0)
             return object;
     }
     return nullptr;
@@ -708,12 +687,12 @@ void Win3DRegister(CWin3D* object)
     g_Registry.PushBack(object);
 }
 
-bool Win3DUnregister(CWin3D* object)
+bool CWin3D::Unregister(CWin3D* object)
 {
     // FUN_0059dc00.
-    if ((object->m_Flags & WIN3D_UNREGISTERED) != 0)
+    if (object->HasFlag(WIN3D_UNREGISTERED))
         return true;
-    object->m_Flags = (unsigned char)(object->m_Flags | WIN3D_UNREGISTERED);
+    object->SetFlags(WIN3D_UNREGISTERED);
     if (g_KeyFocus == object)
         g_KeyFocus = nullptr;
     // Retail: the whole capture stack is dropped, not just its head popped.
@@ -728,42 +707,73 @@ bool Win3DUnregister(CWin3D* object)
     if (node == nullptr || node->payload == nullptr)
         return false;
 
-    CWin3D* const up = object->parent;
+    CWin3D* const up = object->GetParent();
     if (up != nullptr)
     {
-        LinkTreeRemoveChild(&up->childHead, object);
-        object->parent = nullptr;
+        up->RemoveChild(object);
+        object->SetParent(nullptr);
     }
     g_PendingRemove.PushBack(node);
     node->payload = nullptr;
     return true;
 }
 
-void Win3DReparent(CWin3D* child, CWin3D* newParent)
+void CWin3D::Reparent(CWin3D* child, CWin3D* newParent)
 {
     // FUN_0059dd00 (cdecl).
     if (child == nullptr)
         return;
-    CWin3D* const oldParent = child->parent;
+    CWin3D* const oldParent = child->GetParent();
     if (oldParent == newParent)
         return;
     if (oldParent != nullptr)
-        LinkTreeRemoveChild(&oldParent->childHead, child);
-    child->parent = newParent;
+        oldParent->RemoveChild(child);
+    child->SetParent(newParent);
     if (newParent == nullptr)
         return;
-    CWin3D* tail = newParent->childHead;
+    newParent->AppendChild(child);
+}
+
+// FUN_0059e7d0 (thiscall on the child-head field +0x0c, RET 4): unlink child from the sibling
+// chain. Silently returns when it is not there.
+template <class T>
+void LinkTree<T>::RemoveChild(T* child)
+{
+    T* walk = m_ChildHead;
+    T* prev = nullptr;
+    if (walk == nullptr)
+        return;
+    while (walk != child)
+    {
+        prev = walk;
+        walk = walk->m_NextSibling;
+        if (walk == nullptr)
+            return;
+    }
+    if (prev != nullptr)
+        prev->m_NextSibling = walk->m_NextSibling;
+    else
+        m_ChildHead = walk->m_NextSibling;
+}
+
+// The tail append inlined in CWin3D::Reparent (FUN_0059dd00).
+template <class T>
+void LinkTree<T>::AppendChild(T* child)
+{
+    T* tail = m_ChildHead;
     if (tail == nullptr)
     {
-        child->nextSibling = nullptr;
-        newParent->childHead = child;
+        child->m_NextSibling = nullptr;
+        m_ChildHead = child;
         return;
     }
-    while (tail->nextSibling != nullptr)
-        tail = tail->nextSibling;
-    tail->nextSibling = child;
-    child->nextSibling = nullptr;
+    while (tail->m_NextSibling != nullptr)
+        tail = tail->m_NextSibling;
+    tail->m_NextSibling = child;
+    child->m_NextSibling = nullptr;
 }
+
+template struct LinkTree<CWin3D>;
 
 bool Win3DDispatchKey(HUDCmdRecord const* record)
 {
@@ -812,16 +822,16 @@ CWin3D* Win3DPick(Vector const* ray)
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
             continue;
-        unsigned char const objectFlags = object->m_Flags;
+        unsigned char const objectFlags = object->GetFlags();
         if ((objectFlags & WIN3D_ACTIVE) == 0 || (objectFlags & WIN3D_VISIBLE) == 0 ||
             (objectFlags & WIN3D_PICKABLE) == 0)
             continue;
 
         // Every ancestor (and the object itself) must be visible.
         bool visibleChain = true;
-        for (CWin3D* walk = object; walk != nullptr; walk = walk->parent)
+        for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
         {
-            if ((walk->m_Flags & WIN3D_VISIBLE) == 0)
+            if (!walk->HasFlag(WIN3D_VISIBLE))
             {
                 visibleChain = false;
                 break;
@@ -833,7 +843,7 @@ CWin3D* Win3DPick(Vector const* ray)
         int depth = object->GetHitPriority();
         if (depth == 0)
         {
-            for (CWin3D* walk = object; walk != nullptr; walk = walk->parent)
+            for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
                 depth = depth + 1;
         }
         if (depth > bestDepth)
@@ -848,7 +858,7 @@ CWin3D* Win3DPick(Vector const* ray)
         if (depth != bestDepth)
             continue;
         // Only a strictly greater +0x68 competes (unordered does not).
-        if (!(object->m_Position.z > best->m_Position.z))
+        if (!(object->GetPosition().z > best->GetPosition().z))
             continue;
         if (HitTestWidescreen(object, ray))
         {
@@ -870,7 +880,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
         if (object == nullptr)
             continue;
-        unsigned char const objectFlags = object->m_Flags;
+        unsigned char const objectFlags = object->GetFlags();
         if ((objectFlags & WIN3D_ACTIVE) == 0 || (objectFlags & WIN3D_VISIBLE) == 0 ||
             (objectFlags & WIN3D_PICKABLE) == 0)
             continue;
@@ -880,15 +890,15 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
         int depth = object->GetHitPriority();
         if (depth == 0)
         {
-            for (CWin3D* walk = object; walk != nullptr; walk = walk->parent)
+            for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
                 depth = depth + 1;
         }
         if (depth > bestDepth)
         {
             bool visibleChain = true;
-            for (CWin3D* walk = object; walk != nullptr; walk = walk->parent)
+            for (CWin3D* walk = object; walk != nullptr; walk = walk->GetParent())
             {
-                if ((walk->m_Flags & WIN3D_VISIBLE) == 0)
+                if (!walk->HasFlag(WIN3D_VISIBLE))
                 {
                     visibleChain = false;
                     break;
@@ -905,7 +915,7 @@ CWin3D* Win3DPickWithin(CWin3D* capture, Vector const* ray)
         }
         if (depth != bestDepth)
             continue;
-        if (!(object->m_Position.z > best->m_Position.z))
+        if (!(object->GetPosition().z > best->GetPosition().z))
             continue;
         if (HitTestWidescreen(object, ray))
         {
@@ -1010,7 +1020,7 @@ void Win3DUpdateAll(double deltaSeconds)
     for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
-        if (object != nullptr && object->parent == nullptr)
+        if (object != nullptr && object->GetParent() == nullptr)
         {
             UpdateWidescreen(object);
         }
@@ -1061,11 +1071,11 @@ void Win3DDrawAll()
     for (Win3DListNode* node = g_Registry.m_Head; node != nullptr; node = node->next)
     {
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
-        if (object == nullptr || object->parent != nullptr)
+        if (object == nullptr || object->GetParent() != nullptr)
             continue;
-        if ((object->m_Flags & WIN3D_VISIBLE) == 0)
+        if (!object->HasFlag(WIN3D_VISIBLE))
             continue;
-        if (object->m_DrawLayer == 0)
+        if (object->GetDrawLayer() == 0)
         {
             DrawWidescreen(object);
             continue;
@@ -1077,7 +1087,7 @@ void Win3DDrawAll()
     {
         for (unsigned index = 0; index < count; ++index)
         {
-            if (sorted[index]->m_DrawSubLayer == subLayer)
+            if (sorted[index]->GetDrawSubLayer() == subLayer)
                 DrawWidescreen(sorted[index]);
         }
     }
@@ -1102,16 +1112,16 @@ void Win3DDrawChildrenOf(CWin3D* parent)
     DrawChildrenSorted(parent);
 }
 
-void Win3DDeleteTree(CWin3D* root)
+void CWin3D::DeleteTree(CWin3D* root)
 {
     // FUN_0043d2a0 (cdecl). The next sibling is read before the child's subtree goes.
     if (root == nullptr)
         return;
-    CWin3D* child = root->childHead;
+    CWin3D* child = root->GetChildHead();
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child);
+        CWin3D* const next = child->GetNextSibling();
+        DeleteTree(child);
         child = next;
     }
     root->Destroy();
@@ -1177,7 +1187,7 @@ void Win3DStartupManager(int width, int height)
         fsOut->Release();
 }
 
-void Win3DShutdownManager()
+void CWin3D::ShutdownManager()
 {
     // FUN_0059d6d0.
     g_KeyFocus = nullptr;
@@ -1202,15 +1212,15 @@ void Win3DShutdownManager()
     g_PendingRemove.m_Tail = nullptr;
     g_PendingRemove.m_Head = nullptr;
 
-    // Win3DUnregister inlined on every registered object (the next node is read first).
+    // CWin3D::Unregister inlined on every registered object (the next node is read first).
     Win3DListNode* node = g_Registry.m_Head;
     while (node != nullptr)
     {
         Win3DListNode* const next = node->next;
         CWin3D* const object = static_cast<CWin3D*>(node->payload);
-        if (object != nullptr && (object->m_Flags & WIN3D_UNREGISTERED) == 0)
+        if (object != nullptr && !object->HasFlag(WIN3D_UNREGISTERED))
         {
-            object->m_Flags = (unsigned char)(object->m_Flags | WIN3D_UNREGISTERED);
+            object->SetFlags(WIN3D_UNREGISTERED);
             if (g_KeyFocus == object)
                 g_KeyFocus = nullptr;
             if (g_CaptureHead == object)
@@ -1222,11 +1232,11 @@ void Win3DShutdownManager()
                 found = found->next;
             if (found != nullptr && found->payload != nullptr)
             {
-                CWin3D* const up = object->parent;
+                CWin3D* const up = object->GetParent();
                 if (up != nullptr)
                 {
-                    LinkTreeRemoveChild(&up->childHead, object);
-                    object->parent = nullptr;
+                    up->RemoveChild(object);
+                    object->SetParent(nullptr);
                 }
                 g_PendingRemove.PushBack(found);
                 found->payload = nullptr;
@@ -1443,7 +1453,7 @@ namespace
             {
                 if (handled)
                     return handled;
-                CWin3D* const next = capture->m_CaptureNext;
+                CWin3D* const next = capture->GetCaptureNext();
                 CWin3D* const hit = Win3DPickWithin(capture, reinterpret_cast<Vector const*>(g_MouseRay));
                 if (hit != nullptr)
                     handled = MouseEventWidescreen(hit, &event);

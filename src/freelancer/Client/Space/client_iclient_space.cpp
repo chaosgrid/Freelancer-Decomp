@@ -565,7 +565,7 @@ namespace
 
         ship->Init(parms);
 
-        ship->m_GroupID = info->m_GroupID;
+        ship->SetGroupID(info->m_GroupID);
         PhySys::RCBegin(ship, info->m_Position, info->m_Velocity, info->m_Orientation,
                         info->m_AngularVelocity);
         return true;
@@ -1878,7 +1878,7 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*ClientId*/, 
     {
         return;
     }
-    ship->m_GroupID = groupID;
+    ship->SetGroupID(groupID);
 }
 
 // LAB_0053e370 -- MISCOBJUPDATE 0x0002, the multiplayer mission-offer answer: DAT_0067334c =

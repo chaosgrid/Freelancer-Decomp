@@ -924,19 +924,11 @@ CNNInventory::~CNNInventory()
     // FUN_00477da0. An attached dealer window is torn down and the NavBar's dealer tab put back.
     if (m_Dealer != nullptr)
     {
-        Win3DReparent(m_Dealer, nullptr);
+        CWin3D::Reparent(m_Dealer, nullptr);
         CNNDealer* const attached = m_Dealer;
         if (attached != nullptr)
         {
-            CWin3D* child = attached->childHead;
-            while (child != nullptr)
-            {
-                CWin3D* const next = child->nextSibling;
-                Win3DDeleteTree(child);
-                child = next;
-            }
-            attached->Destroy();
-            delete attached;
+            CWin3D::DeleteTree(attached);
         }
         m_Dealer = nullptr;
         NavBarShowDealerTab(); // FUN_00442850
@@ -958,9 +950,9 @@ bool CNNInventory::Create(CWin3D* newParent, void* data)
 {
     // FUN_0047b3e0. Data is not read.
     (void)data;
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED));
+    ClearFlags(WIN3D_ACTIVE | WIN3D_VISIBLE | WIN3D_UNREGISTERED);
     m_NeedBind = 1;
     return true;
 }
@@ -968,11 +960,11 @@ bool CNNInventory::Create(CWin3D* newParent, void* data)
 void CNNInventory::Update()
 {
     // FUN_0047b310. The next sibling is read before the call.
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
-        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+        CWin3D* const next = child->GetNextSibling();
+        if (child->HasFlag(WIN3D_ACTIVE))
             child->Update();
         else
             child->UpdateInactive();
@@ -1003,9 +995,9 @@ void CNNInventory::Update()
 void CNNInventory::Close()
 {
     // FUN_0047ad20.
-    if (m_Dealer != nullptr && (m_Dealer->m_Flags & WIN3D_VISIBLE) != 0)
+    if (m_Dealer != nullptr && m_Dealer->HasFlag(WIN3D_VISIBLE))
     {
-        m_Dealer->m_Flags = (unsigned char)(m_Dealer->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_Dealer->HideAndDeactivate();
         if (m_Dealer->m_TradeMode != TRADE_MODE_NONE)
             m_Dealer->m_TradeMode = TRADE_MODE_NONE;
     }
@@ -1019,8 +1011,8 @@ void CNNInventory::Close()
         m_ResultFn = nullptr;
     }
 
-    Win3DReparent(this, nullptr);
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::Reparent(this, nullptr);
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
@@ -1037,7 +1029,7 @@ bool CNNInventory::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     {
         CWinControl::ProcessMessage(WIN_MSG_SHOW, a, b);
         if (m_Dealer != nullptr)
-            m_Dealer->m_Flags = (unsigned char)(m_Dealer->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_Dealer->ShowAndActivate();
         Update();
         if (m_Dealer == nullptr)
             return true;
@@ -1063,19 +1055,19 @@ void CNNInventory::ShowQuantityControls(bool show)
     if (show)
     {
         for (int index = 0; index < 8; ++index)
-            m_QuantityControl[index]->m_Flags = (unsigned char)(m_QuantityControl[index]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_QuantityControl[index]->ShowAndActivate();
         if (m_InfoCardInfo == nullptr || m_InfoCardTitle == nullptr)
             return;
-        m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_InfoCardTitle->m_Flags = (unsigned char)(m_InfoCardTitle->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCardInfo->HideAndDeactivate();
+        m_InfoCardTitle->HideAndDeactivate();
         return;
     }
     for (int index = 0; index < 8; ++index)
-        m_QuantityControl[index]->m_Flags = (unsigned char)(m_QuantityControl[index]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_QuantityControl[index]->HideAndDeactivate();
     if (m_InfoCardInfo == nullptr || m_InfoCardTitle == nullptr)
         return;
-    m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_InfoCardTitle->m_Flags = (unsigned char)(m_InfoCardTitle->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_InfoCardInfo->ShowAndActivate();
+    m_InfoCardTitle->ShowAndActivate();
 }
 
 bool CNNInventory::IsScanner()
@@ -1916,7 +1908,7 @@ void CNNInventory::CreateControls()
         CWinControl* const view = CreateShipViewControl(
             "ShipView_Control", &rotSpeed, &viewPosition, &ypr, &viewSize, nullptr, false, false,
             reinterpret_cast<unsigned const*>(g_HUDChromeColorRGBA), &wireColor);
-        view->m_Flags = (unsigned char)(view->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        view->HideAndDeactivate();
     }
 
     if (GetPlayerShipArchetypeIDRetail() != 0) // FUN_004c3e10
@@ -2010,12 +2002,12 @@ void CNNInventory::CreateControls()
 static void NNInventoryDrawBarQuad(CWinControl const* bar, float x, float halfX, float halfY)
 {
     float frame[12];
-    float const* const barOrientation = &bar->m_Orientation.e[0][0];
+    float const* const barOrientation = &bar->GetOrientation().e[0][0];
     for (int index = 0; index < 9; ++index)
         frame[index] = barOrientation[index];
-    frame[9] = bar->m_Offset.x + bar->m_Position.x;
-    frame[10] = bar->m_Offset.y + bar->m_Position.y;
-    frame[11] = bar->m_Offset.z + bar->m_Position.z;
+    frame[9] = bar->m_Offset.x + bar->GetPosition().x;
+    frame[10] = bar->m_Offset.y + bar->GetPosition().y;
+    frame[11] = bar->m_Offset.z + bar->GetPosition().z;
     Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
     Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
     Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -2053,9 +2045,9 @@ void CNNInventory::Draw()
     }
 
     // Draw layer (+0x70): 1 for the hovered row's controls, 2 for the selected row's.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->m_DrawLayer = 0;
+        child->SetDrawLayer(0);
         if (hoverRow >= 0)
         {
             CWinControl* const asControl = child->AsWinControl(); // slot 2
@@ -2063,7 +2055,7 @@ void CNNInventory::Draw()
                 || asControl == m_ItemDamage[hoverRow] || asControl == m_EquipToggle[hoverRow]
                 || asControl == m_ItemMesh[hoverRow])
             {
-                child->m_DrawLayer = 1;
+                child->SetDrawLayer(1);
             }
         }
         if (selectedRow < 0)
@@ -2074,7 +2066,7 @@ void CNNInventory::Draw()
             || asControl == m_ItemDamage[selectedRow] || asControl == m_EquipToggle[selectedRow]
             || asControl == m_ItemMesh[selectedRow])
         {
-            child->m_DrawLayer = 2;
+            child->SetDrawLayer(2);
         }
     }
 
@@ -2244,7 +2236,7 @@ intptr_t CNNInventory::SetProperty(int msg, uintptr_t a, uintptr_t b)
         if (row == NN_INVENTORY_ROWS)
             return 0;
         CWinControl* const toggle = m_EquipToggle[row];
-        if (toggle == nullptr || (toggle->m_Flags & WIN3D_VISIBLE) == 0)
+        if (toggle == nullptr || !toggle->HasFlag(WIN3D_VISIBLE))
             return 0;
         if (control->m_ToolTipIDs == 0)
             return 0;
@@ -3110,16 +3102,16 @@ bool CNNInventory::FillItemRow(int* counter, unsigned archID, int filterMode, in
                 if (transfer != 0)
                 {
                     m_TransferItemPrice->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_ToolTipText), 0);
-                    m_TransferItemGoodDeal->m_Flags = (unsigned char)(m_TransferItemGoodDeal->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                    m_TransferItemGoodDeal->ShowAndActivate();
                     bool showDeal = true;
                     if (m_DealerMode != 0)
                         showDeal = static_cast<CNNDealer*>(this)->m_TradeMode == TRADE_MODE_COMMODITY;
                     else if (m_Dealer != nullptr)
                         showDeal = m_Dealer->m_TradeMode == TRADE_MODE_COMMODITY;
                     if (showDeal)
-                        m_TransferItemGoodDeal->m_Flags = (unsigned char)(m_TransferItemGoodDeal->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                        m_TransferItemGoodDeal->ShowAndActivate();
                     else
-                        m_TransferItemGoodDeal->m_Flags = (unsigned char)(m_TransferItemGoodDeal->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+                        m_TransferItemGoodDeal->HideAndDeactivate();
                 }
                 if (m_ItemGoodDeal[row] != nullptr)
                     m_ItemGoodDeal[row]->Enable();
@@ -3357,14 +3349,14 @@ void CNNInventory::BindControls()
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
     {
         if (m_ItemGoodDeal[row] != nullptr)
-            m_ItemGoodDeal[row]->m_HitPriority = 100;
+            m_ItemGoodDeal[row]->SetHitPriority(100);
         if (m_CargoMissionText[row] != nullptr)
-            m_CargoMissionText[row]->m_HitPriority = 100;
+            m_CargoMissionText[row]->SetHitPriority(100);
         if (m_ItemDamage[row] != nullptr)
             m_ItemDamage[row]->SetProperty(WIN_PROP_RENDER_FLAGS, RENDER_ARG_NO_WIRE_RENDER, 0);
         if (m_EquipToggle[row] != nullptr)
         {
-            m_EquipToggle[row]->m_HitPriority = 100;
+            m_EquipToggle[row]->SetHitPriority(100);
             m_EquipToggle[row]->SetProperty(WIN_PROP_DRAW_INACTIVE, 1, 0);
         }
         if (m_ItemButton[row] != nullptr)
@@ -3378,7 +3370,7 @@ void CNNInventory::BindControls()
     m_InfoCardView = FindChild("InfoCard_View");
     m_InfoCardScroll = FindChild("InfoCard_Scroll");
     if (m_InfoCardClose != nullptr)
-        m_InfoCardClose->m_HitPriority = 100;
+        m_InfoCardClose->SetHitPriority(100);
     if (m_InfoCardView != nullptr)
     {
         // +0x518; the view is a ShipViewControl.
@@ -3451,7 +3443,7 @@ void CNNInventory::ClearInfoCard()
 void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
 {
     // FUN_0047ba90 (RET 8).
-    if (m_QuantityControl[0] != nullptr && (m_QuantityControl[0]->m_Flags & WIN3D_VISIBLE) != 0)
+    if (m_QuantityControl[0] != nullptr && m_QuantityControl[0]->HasFlag(WIN3D_VISIBLE))
         return;
 
     // Borrow the partner dealer's card when this window has none.
@@ -3507,10 +3499,10 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
         // title (+0x944).
         if (m_InfoCardFacts != nullptr)
         {
-            m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_InfoCardFacts->HideAndDeactivate();
+            m_InfoCardStats->HideAndDeactivate();
+            m_InfoCardValues->HideAndDeactivate();
+            m_InfoCardInfo->ShowAndActivate();
         }
         else if (m_InfoCardTitle != nullptr)
         {
@@ -3565,10 +3557,10 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
                 LoadIDsIntoRdl((unsigned)shipArch->m_IDsInfo1, facts);
 
                 // The single card is not null-tested.
-                m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-                m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-                m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-                m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+                m_InfoCardFacts->ShowAndActivate();
+                m_InfoCardStats->ShowAndActivate();
+                m_InfoCardValues->ShowAndActivate();
+                m_InfoCardInfo->HideAndDeactivate();
 
                 m_InfoCardFacts->SetScrollOrigin(0, 0);
                 m_InfoCardFacts->ClearContent();
@@ -3666,10 +3658,10 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
             if (twoColumn)
             {
                 // The info text goes to pane 1.
-                m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-                m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-                m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-                m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+                m_InfoCardFacts->ShowAndActivate();
+                m_InfoCardStats->ShowAndActivate();
+                m_InfoCardValues->ShowAndActivate();
+                m_InfoCardInfo->HideAndDeactivate();
                 m_InfoCardFacts->SetScrollOrigin(0, 0);
                 m_InfoCardFacts->ClearContent();
                 m_InfoCardFacts->AppendContent(card);
@@ -3711,10 +3703,10 @@ void CNNInventory::ShowInfoCard(unsigned archID, unsigned ids)
     // The single card; a window without panes relabels its title (+0x944, not null-tested).
     if (m_InfoCardFacts != nullptr)
     {
-        m_InfoCardFacts->m_Flags = (unsigned char)(m_InfoCardFacts->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_InfoCardStats->m_Flags = (unsigned char)(m_InfoCardStats->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_InfoCardValues->m_Flags = (unsigned char)(m_InfoCardValues->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_InfoCardInfo->m_Flags = (unsigned char)(m_InfoCardInfo->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_InfoCardFacts->HideAndDeactivate();
+        m_InfoCardStats->HideAndDeactivate();
+        m_InfoCardValues->HideAndDeactivate();
+        m_InfoCardInfo->ShowAndActivate();
     }
     else if (m_ShowShipInfoCard != 0)
     {
@@ -3755,7 +3747,7 @@ void CNNInventory::UpdateRowVisibility(int count)
 
         // The price columns also hide while the partner dealer is hidden.
         bool hidePrice = hide;
-        if (m_Dealer != nullptr && (m_Dealer->m_Flags & WIN3D_VISIBLE) == 0)
+        if (m_Dealer != nullptr && !m_Dealer->HasFlag(WIN3D_VISIBLE))
             hidePrice = true;
 
         // ...and when no price applies: an own inventory next to no dealer, a commodity trader
@@ -3836,15 +3828,15 @@ void CNNInventory::UpdateRowVisibility(int count)
 
     // IsScanner is slot 46 (true for NN_Scanner).
     if (m_Mode == NN_FILTER_COMMODITY && m_SelectedIndex != -1 && !mission && !IsScanner() &&
-        (m_QuantityControl[0] == nullptr || (m_QuantityControl[0]->m_Flags & WIN3D_VISIBLE) == 0))
+        (m_QuantityControl[0] == nullptr || !m_QuantityControl[0]->HasFlag(WIN3D_VISIBLE)))
     {
-        m_TradeRouteButton->m_Flags = (unsigned char)(m_TradeRouteButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        m_TradeRouteText->m_Flags = (unsigned char)(m_TradeRouteText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_TradeRouteButton->ShowAndActivate();
+        m_TradeRouteText->ShowAndActivate();
         return;
     }
 
-    m_TradeRouteButton->m_Flags = (unsigned char)(m_TradeRouteButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    m_TradeRouteText->m_Flags = (unsigned char)(m_TradeRouteText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_TradeRouteButton->HideAndDeactivate();
+    m_TradeRouteText->HideAndDeactivate();
 }
 
 // DAT_00611a24 -- the info-card text of an empty hardpoint row, by ShipViewHPEntry::Class
@@ -4413,13 +4405,13 @@ void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* re
     // Made anew when there is none or it carries flag 4.
     CWin3D* window = Win3DFindByName("NN_Inventory");
     bool created = false;
-    if (window == nullptr || (window->m_Flags & WIN3D_UNREGISTERED) != 0)
+    if (window == nullptr || window->HasFlag(WIN3D_UNREGISTERED))
     {
         window = WinFactoryCreate("NN_Inventory", "NN_Inventory", NNMainButtonGetPanelButton(USER_INVENTORY),
                                   nullptr);
         if (window == nullptr)
             return;
-        window->m_Flags = (unsigned char)(window->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        window->HideAndDeactivate();
         created = true;
     }
 
@@ -4433,10 +4425,10 @@ void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* re
     CNNInventory* const inventory = static_cast<CNNInventory*>(window->AsWinControl());
 
     CWin3D* const dealerWindow =
-        WinFactoryCreate("NN_Dealer", "NN_Dealer", inventory->parent, nullptr);
+        WinFactoryCreate("NN_Dealer", "NN_Dealer", inventory->GetParent(), nullptr);
     if (dealerWindow != nullptr)
     {
-        dealerWindow->m_Flags = (unsigned char)(dealerWindow->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        dealerWindow->HideAndDeactivate();
         inventory->m_Dealer = static_cast<CNNDealer*>(dealerWindow->AsWinControl());
         inventory->SetProperty(INV_PROP_SET_TRADE_MODE, (uintptr_t)tradeMode, 0);
         // The dealer is not null-tested here.
@@ -4446,7 +4438,7 @@ void NNInventoryOpenDealer(int tradeMode, NNInventoryResultFn resultFn, void* re
         if (inventory->m_Dealer != nullptr)
         {
             inventory->m_Dealer->m_Inventory = inventory; // +0x974
-            inventory->m_Dealer->m_Flags = (unsigned char)(inventory->m_Dealer->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            inventory->m_Dealer->HideAndDeactivate();
         }
     }
 

@@ -151,8 +151,8 @@ void StoryStarReset()
     // The banner unlinked and deleted with its subtree (FUN_0043d2a0 inline).
     if (g_MissionObjectiveWindow != nullptr)
     {
-        Win3DReparent(g_MissionObjectiveWindow, nullptr);
-        Win3DDeleteTree(g_MissionObjectiveWindow);
+        CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
+        CWin3D::DeleteTree(g_MissionObjectiveWindow);
     }
 }
 
@@ -208,8 +208,8 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
             }
             if (g_MissionObjectiveWindow != nullptr)
             {
-                Win3DReparent(g_MissionObjectiveWindow, nullptr);
-                Win3DDeleteTree(g_MissionObjectiveWindow);
+                CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
+                CWin3D::DeleteTree(g_MissionObjectiveWindow);
             }
             if (type == 3)
                 heading.BeginMadLib(0x4cf);
@@ -249,8 +249,8 @@ void StoryStarOnMissionMessage(FmtStr const* text, int type)
     // An open story star goes, and NN_MainButton drops its panel.
     if (g_NeuroNetStoryStar != nullptr)
     {
-        Win3DReparent(g_NeuroNetStoryStar, nullptr);
-        Win3DDeleteTree(g_NeuroNetStoryStar);
+        CWin3D::Reparent(g_NeuroNetStoryStar, nullptr);
+        CWin3D::DeleteTree(g_NeuroNetStoryStar);
         g_NNMainButton->ResetPanel(); // FUN_0045cef0
     }
     g_NNMainButton->SetForceMissionLog(true);
@@ -332,8 +332,8 @@ void StoryStarPruneHistory()
     if (g_MissionObjectiveWindow != nullptr && g_StoryStarPending.size() != 0 &&
         g_StoryStarPending.front().m_MadLibID != IDS_RANK_UP)
     {
-        Win3DReparent(g_MissionObjectiveWindow, nullptr);
-        Win3DDeleteTree(g_MissionObjectiveWindow);
+        CWin3D::Reparent(g_MissionObjectiveWindow, nullptr);
+        CWin3D::DeleteTree(g_MissionObjectiveWindow);
     }
 
     // The pending list emptied, whatever DAT_0066d35a.
@@ -648,7 +648,7 @@ void CMissionObjectiveWindow::Update()
             return;
         if (m_Interrupted == 0)
             g_StoryStarPending.pop_front();
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
         return;
     }
 
@@ -713,7 +713,7 @@ void CMissionObjectiveWindow::Update()
         {
             if (m_Interrupted == 0)
                 g_StoryStarPending.pop_front();
-            Win3DDeleteTree(this);
+            CWin3D::DeleteTree(this);
             return;
         }
         // alpha - (char)ftol(alpha * Elapsed).
@@ -962,7 +962,7 @@ bool CNeuroNetStoryStar::Create(CWin3D* newParent, void* data)
     SetMissionMode(mission);
 
     SetOffset(0.0f, 0.0f, 0.0f);
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    HideAndDeactivate();
     return CWin3D::Create(newParent, data);
 }
 
@@ -1003,16 +1003,16 @@ bool CNeuroNetStoryStar::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         // Onto the parent's position, shown.
-        if (parent != nullptr)
-            SetPosition(&parent->m_Position);
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        if (m_Parent != nullptr)
+            SetPosition(&m_Parent->GetPosition());
+        ShowAndActivate();
         return true;
     }
     if (msg == WIN_MSG_HIDE)
     {
         // Unlinked and deleted with the subtree.
-        Win3DReparent(this, nullptr);
-        Win3DDeleteTree(this);
+        CWin3D::Reparent(this, nullptr);
+        CWin3D::DeleteTree(this);
         return true;
     }
     return false;
@@ -1322,7 +1322,7 @@ void CMissionLogMoveToNNWindow::Update()
     // subtree; otherwise the base update and the mover.
     if (!CButtonMover::IsActive())
     {
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
         return;
     }
     CWin3D::Update();

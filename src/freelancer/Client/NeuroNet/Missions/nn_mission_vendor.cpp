@@ -20,7 +20,7 @@
 #include "Space/player_spawn.h"           // GetPlayerConnectionID (DAT_00673344)
 #include "Interface/rich_text_win.h"
 #include "Interface/UIPage/ui_scroll.h"
-#include "Interface/win3d.h"                  // Win3DFindByName, Win3DFindByClassName, Win3DDeleteTree
+#include "Interface/win3d.h"                  // Win3DFindByName, Win3DFindByClassName, CWin3D::DeleteTree
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/chat_init.h"        // ChatTextStyle
@@ -551,15 +551,15 @@ void CNNMissionVendor::Draw()
         int const hoveredRow = m_Hovered - m_ScrollOffset;
         size_t const framesOffset = offsetof(CNNMissionVendor, m_IconFrames);
         size_t const boxesOffset = offsetof(CNNMissionVendor, m_SummaryBoxes);
-        for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         {
-            child->m_DrawLayer = 0x64;
+            child->SetDrawLayer(0x64);
             if (m_Hovered >= 0)
             {
                 uintptr_t const control = PointerArg(child->AsWinControl()); // slot 2
                 if (control == RowDword(framesOffset, hoveredRow) ||
                     control == RowDword(boxesOffset, hoveredRow))
-                    child->m_DrawLayer = 0x65;
+                    child->SetDrawLayer(0x65);
             }
             if (m_Clicked < 0)
                 continue;
@@ -567,13 +567,13 @@ void CNNMissionVendor::Draw()
             uintptr_t const control = PointerArg(child->AsWinControl());
             if (control == RowDword(framesOffset, selectedRow) ||
                 control == RowDword(boxesOffset, selectedRow))
-                child->m_DrawLayer = 0x66;
+                child->SetDrawLayer(0x66);
         }
 
         WireControlsJoinColumn(m_IconFrames, 5);   // FUN_005a4b50
         WireControlsJoinColumn(m_SummaryBoxes, 5);
-        m_Background->m_DrawLayer = 0x63;
-        m_FullText->m_DrawLayer = 0x67;
+        m_Background->SetDrawLayer(0x63);
+        m_FullText->SetDrawLayer(0x67);
     }
     CWinControl::Draw(); // FUN_005a0760 (tail jump)
 }
@@ -587,7 +587,7 @@ void CNNMissionVendor::Update()
     {
         m_CloseRequested = 0;
         NavBarCloseService(false); // FUN_004424f0(0)
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
     }
 }
 
@@ -599,7 +599,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
     case WIN_PROP_CLOSE_FROM_OUTSIDE:
     {
         // Closed from outside: no callback, no NavBar. (Retail tests `this` first.)
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
         return 0;
     }
     case WIN_NOTIFY_SCROLL_VALUE:
@@ -642,7 +642,7 @@ intptr_t CNNMissionVendor::SetProperty(int msg, uintptr_t a, uintptr_t b)
             if (m_ResultCallback != nullptr)
                 m_ResultCallback(m_ResultContext, 0);
             NavBarCloseService(false);
-            Win3DDeleteTree(this);
+            CWin3D::DeleteTree(this);
             return 0;
         }
         if (a == PointerArg(m_AcceptButton))
@@ -689,7 +689,7 @@ bool CNNMissionVendor::OnEvent(unsigned msgID)
     if (m_ResultCallback != nullptr)
         m_ResultCallback(m_ResultContext, 0);
     NavBarCloseService(false);
-    Win3DDeleteTree(this);
+    CWin3D::DeleteTree(this);
     return true;
 }
 
@@ -697,7 +697,7 @@ void CNNMissionVendor::CloseWindow()
 {
     // FUN_0048c720. The NavBar goes first; retail then tests `this` (its caller already has).
     NavBarCloseService(false);
-    Win3DDeleteTree(this);
+    CWin3D::DeleteTree(this);
 }
 
 void CNNMissionVendor::OnAcceptResult(MissionVendorAcceptanceInfo const& result)

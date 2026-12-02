@@ -118,13 +118,13 @@ bool CNNRolloverControl::HitTest(Vector const* /*Ray*/)
 bool CNNRolloverControl::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_004b54d0 (RET 8).
-    Win3DReparent(this, newParent); // FUN_0059dd00
+    CWin3D::Reparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     InitTextDefaults(); // FUN_005a1c50
     m_Width = 0.1f;       // +0xb4 = 0x3dcccccd
     m_Height = 0.1f;      // +0xb8
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+    ClearFlags(WIN3D_VISIBLE);
     m_DrawSubLayer = 7;         // +0x78
     m_FlagE0 = 0;               // +0xe0
     m_TextScale = 0.0011f;      // +0xb0 = 0x3a902de0
@@ -176,7 +176,7 @@ bool CNNRolloverControl::ProcessMessage(unsigned msg, unsigned /*A*/, unsigned /
     // LAB_004b5700 (RET 0xc).
     if (msg != WIN_MSG_HIDE)
         return false;
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+    ClearFlags(WIN3D_VISIBLE);
     return true;
 }
 
@@ -185,16 +185,16 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
     // FUN_004b5600 (RET 8, the frame time as a double).
     if (GetClientMouseCursorDrawFlag() == 0) // FUN_0041dd90
     {
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         m_HoldSeconds = 0.0f;
         return;
     }
 
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
     {
         // Hidden: the grace time runs down while positive and is clamped to 0 when the
         // unrounded difference goes below 0.
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_ACTIVE);
+        ClearFlags(WIN3D_ACTIVE);
         if (m_HiddenGrace > 0.0f)
         {
             double const left = (double)m_HiddenGrace - deltaSeconds;
@@ -208,7 +208,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
         m_HiddenGrace = 0.5f;
     }
 
-    m_WasVisible = (unsigned char)((m_Flags >> 1) & 1); // +0x178
+    m_WasVisible = (unsigned char)HasFlag(WIN3D_VISIBLE); // +0x178
 
     // The cursor (DAT_00616840 / DAT_00616844) against the last one seen.
     int cursorX = 0;
@@ -235,7 +235,7 @@ void CNNRolloverControl::TickRollover(double deltaSeconds)
             return;
         m_HoldSeconds = 0.0f;
     }
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+    ClearFlags(WIN3D_VISIBLE);
 }
 
 void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
@@ -245,7 +245,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         return;
     }
     if (!IsRolloverEnabled())
@@ -279,10 +279,10 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
         record.m_CaptionW[0] = L'\0';
     }
 
-    m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
+    SetFlags(WIN3D_ACTIVE);
     if (m_Entry.m_IDs == record.m_IDs)
     {
-        m_Flags = (unsigned char)(m_Flags | WIN3D_VISIBLE);
+        SetFlags(WIN3D_VISIBLE);
         return;
     }
 
@@ -290,7 +290,7 @@ void CNNRolloverControl::FeedHover(ToolTipHoverInfo const* info)
     m_Anchor.y = 0.385f;
     m_Anchor.z = -1.0f;
     m_Entry.m_IDs = record.m_IDs;
-    m_Flags = (unsigned char)(m_Flags | WIN3D_VISIBLE);
+    SetFlags(WIN3D_VISIBLE);
     m_Entry.m_IDsAlt = record.m_IDsAlt;
     if (record.m_IDsAlt != 0)
     {
@@ -313,16 +313,16 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         return;
     }
     if (!IsRolloverEnabled())
         return;
-    m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
+    SetFlags(WIN3D_ACTIVE);
     // The same record while it is still held only turns visible again.
     if (m_Entry.m_IDs == info->m_IDs && m_HoldSeconds > 0.0f)
     {
-        m_Flags = (unsigned char)(m_Flags | WIN3D_VISIBLE);
+        SetFlags(WIN3D_VISIBLE);
         return;
     }
 
@@ -330,7 +330,7 @@ void CNNRolloverControl::ShowHover(ToolTipHoverInfo const* info, float hold)
     m_Anchor.y = 0.385f; // 0x3ec51eb8
     m_Anchor.z = -1.0f;  // 0xbf800000
     m_HoldSeconds = hold; // +0x164
-    m_Flags = (unsigned char)(m_Flags | WIN3D_VISIBLE);
+    SetFlags(WIN3D_VISIBLE);
     m_Entry.m_IDs = info->m_IDs;       // +0xec
     m_Entry.m_IDsAlt = info->m_IDsAlt; // +0xf0
     if (info->m_IDsAlt != 0)
@@ -354,21 +354,21 @@ void CNNRolloverControl::ShowHoverAt(ToolTipHoverInfo const* info, float hold, f
         return;
     if (GetClientMouseCursorDrawFlag() == 0)
     {
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+        ClearFlags(WIN3D_VISIBLE);
         return;
     }
     if (!IsRolloverEnabled())
         return;
-    m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
+    SetFlags(WIN3D_ACTIVE);
     if (m_Entry.m_IDs == info->m_IDs && m_HoldSeconds > 0.0f)
     {
-        m_Flags = (unsigned char)(m_Flags | WIN3D_VISIBLE);
+        SetFlags(WIN3D_VISIBLE);
         return;
     }
 
     m_Anchor = {anchorX, 0.385f, -1.0f};
     m_HoldSeconds = hold;
-    m_Flags = (unsigned char)(m_Flags | WIN3D_VISIBLE);
+    SetFlags(WIN3D_VISIBLE);
     m_Entry.m_IDs = info->m_IDs;
     m_Entry.m_IDsAlt = info->m_IDsAlt;
     if (info->m_IDsAlt != 0)
@@ -390,7 +390,7 @@ void CNNRolloverControl::Draw()
     // LAB_004b5720.
     if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0) // FUN_005792b0(6)
         return;
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
         return;
     if (IsLetterboxVisible()) // FUN_0041a3e0
         return;
@@ -467,16 +467,16 @@ void CNNRolloverControl::Draw()
 void CNNRolloverControl::HideRollover()
 {
     m_HoldSeconds = 0.0f;
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_VISIBLE);
+    ClearFlags(WIN3D_VISIBLE);
 }
 
 CWin3D* CRolloverFactory::Create(CWin3D* parent, void* payload)
 {
     // FUN_004b6630: operator new(0x18c); the singleton is DAT_00672288.
     CNNRolloverControl* const tip = new CNNRolloverControl();
-    tip->m_Flags = (unsigned char)(tip->m_Flags & ~WIN3D_VISIBLE);
+    tip->ClearFlags(WIN3D_VISIBLE);
     g_RolloverSingleton = tip;
-    tip->m_ClassName = m_ClassName;
+    tip->SetWinClassName(m_ClassName);
     if (!tip->Create(parent, payload))
     {
         delete tip;

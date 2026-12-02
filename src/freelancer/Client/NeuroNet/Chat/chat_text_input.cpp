@@ -549,7 +549,7 @@ void CChatTextInputDisplay::Draw()
 bool CChatTextInputDisplay::OnKeyDown(HUDCmdRecord const* record)
 {
     // FUN_0045f700: key-downs of an active line only.
-    if (record->keyDown != 0 && (m_Flags & WIN3D_ACTIVE) != 0)
+    if (record->keyDown != 0 && HasFlag(WIN3D_ACTIVE))
     {
         switch (record->key)
         {

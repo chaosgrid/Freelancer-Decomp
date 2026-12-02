@@ -190,11 +190,11 @@ void CWinButton::Update()
     HolderSetMatrixAndUpdate(&m_MeshHolder, &m_Orientation.e[0][0]);
 
     // The Win3D child walk (FUN_005a17b0 inlined).
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const nextChild = child->nextSibling;
-        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+        CWin3D* const nextChild = child->GetNextSibling();
+        if (child->HasFlag(WIN3D_ACTIVE))
             child->Update();
         else
             child->UpdateInactive();
@@ -210,7 +210,7 @@ void CWinButton::Draw()
     if (GetGameOption(GAME_OPT_NEURONET) == 0)
         return;
 
-    if ((m_Flags & WIN3D_VISIBLE) != 0)
+    if (HasFlag(WIN3D_VISIBLE))
     {
         m_MeshHolder.SubmitWin3DEngineInstance(Win3DGetCamera(), 0, 1.0f, 0);
         // With bit 0 of +0xa4 the tinted pass (FUN_00434630).
@@ -221,7 +221,7 @@ void CWinButton::Draw()
         }
     }
 
-    if (childHead != nullptr)
+    if (m_ChildHead != nullptr)
         DrawChildren();
 }
 

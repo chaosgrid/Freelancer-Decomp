@@ -25,7 +25,7 @@
 #include "Interface/rich_text_win.h"
 #include "Space/Environment/star_sphere.h"            // Win3DBindModelview (FUN_00422690)
 #include "Interface/UIPage/ui_scroll.h"
-#include "Interface/win3d.h"                  // Win3DReparent (FUN_0059dd00), Win3DDeleteTree
+#include "Interface/win3d.h"                  // CWin3D::Reparent (FUN_0059dd00), CWin3D::DeleteTree
                                     // (FUN_0043d2a0), Win3DGetCamera (DAT_0067dbf8)
 #include "Interface/win3d_immediate.h"        // Win3DBegin / Win3DVertex3f / Win3DEnd / ...
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
@@ -109,12 +109,12 @@ namespace
     void BindBarFrame(CWinControl const* bar)
     {
         float frame[12];
-        float const* const barOrientation = &bar->m_Orientation.e[0][0];
+        float const* const barOrientation = &bar->GetOrientation().e[0][0];
         for (int index = 0; index < 9; ++index)
             frame[index] = barOrientation[index];
-        frame[9] = bar->m_Offset.x + bar->m_Position.x;
-        frame[10] = bar->m_Offset.y + bar->m_Position.y;
-        frame[11] = bar->m_Offset.z + bar->m_Position.z;
+        frame[9] = bar->m_Offset.x + bar->GetPosition().x;
+        frame[10] = bar->m_Offset.y + bar->GetPosition().y;
+        frame[11] = bar->m_Offset.z + bar->GetPosition().z;
         Win3DBindModelview(nullptr, reinterpret_cast<Transform const*>(frame)); // FUN_00422690(0, &Transform)
         Win3DDisable(WIN3D_TEXTURE2D);          // FUN_00421ed0(0xde1)
         Win3DEnable(WIN3D_BLEND);               // FUN_00421dd0(0xbe2)
@@ -129,7 +129,7 @@ CWin3D* CNNPlayerInfoFactory::Create(CWin3D* parent, void* payload)
     // FUN_004a9100: operator_new(0x428), the ctor inlined.
     CNNPlayerInfo* const window =
         new CNNPlayerInfo((unsigned char)reinterpret_cast<uintptr_t>(payload));
-    window->m_ClassName = m_ClassName;
+    window->SetWinClassName(m_ClassName);
     if (!window->Create(parent, payload))
     {
         delete window;
@@ -214,7 +214,7 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
     {
         Vector const position = {0.01f, 0.172f, 0.0f}; // 0x3c23d70a, 0x3e3020c5
         m_FactionInfoCard = CreateRichTextWin("FactionInfoCard", 0.384f, 0.34f, &position, true);
-        m_FactionInfoCard->m_Flags = (unsigned char)(m_FactionInfoCard->m_Flags & ~WIN3D_VISIBLE);
+        m_FactionInfoCard->ClearFlags(WIN3D_VISIBLE);
     }
     // ids 0x32b "Close the Infocard."
     {
@@ -230,8 +230,8 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
         m_CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &position,
                                               nullptr, 0.262f, 0.03f, 1.9f, IDS_CLOSE, 1, 0, 1);
     }
-    m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_CloseInfocardButton->HideAndDeactivate();
+    m_CloseInfocardText->HideAndDeactivate();
 
     // Six faction rows.
     char controlName[0x80];
@@ -329,8 +329,8 @@ bool CNNPlayerInfo::Create(CWin3D* newParent, void* data)
 
             if (!SinglePlayer() && (tableIndex == 1 || tableIndex == 2))
             {
-                heading->m_Flags = (unsigned char)(heading->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-                m_StatValues[pair]->m_Flags = (unsigned char)(m_StatValues[pair]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+                heading->HideAndDeactivate();
+                m_StatValues[pair]->HideAndDeactivate();
             }
             else
             {
@@ -373,16 +373,15 @@ intptr_t CNNPlayerInfo::SetProperty(int msg, uintptr_t a, uintptr_t b)
     {
         // Every statistic shown again (outside single player not the worth and next-level
         // pairs).
-        m_FactionInfoCard->m_Flags = (unsigned char)(m_FactionInfoCard->m_Flags & ~WIN3D_VISIBLE);
-        m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_FactionInfoCard->ClearFlags(WIN3D_VISIBLE);
+        m_CloseInfocardButton->HideAndDeactivate();
+        m_CloseInfocardText->HideAndDeactivate();
         for (int stat = 0; stat < 13; ++stat)
         {
             if (SinglePlayer() || (stat != 1 && stat != 2))
             {
-                m_StatValues[stat]->m_Flags = (unsigned char)(m_StatValues[stat]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-                m_StatHeadings[stat]->m_Flags =
-                    (unsigned char)(m_StatHeadings[stat]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_StatValues[stat]->ShowAndActivate();
+                m_StatHeadings[stat]->ShowAndActivate();
             }
         }
         m_PlayerStatsTitle->SetProperty(TEXT_PROP_SET_IDS, 0x640, 0);
@@ -407,8 +406,8 @@ bool CNNPlayerInfo::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         return CWinControl::ProcessMessage(msg, a, b); // FUN_005a0840
 
     // No parent test.
-    Win3DReparent(this, nullptr); // FUN_0059dd00
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::Reparent(this, nullptr); // FUN_0059dd00
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
     return true;
 }
 
@@ -425,18 +424,16 @@ void CNNPlayerInfo::Draw()
         int const index = m_FirstRow + row;
         if (index >= m_FactionCount)
         {
-            m_FactionNames[row]->m_Flags = (unsigned char)(m_FactionNames[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            m_FactionFrames[row]->m_Flags =
-                (unsigned char)(m_FactionFrames[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            m_UnfriendlyBars[row]->m_Flags =
-                (unsigned char)(m_UnfriendlyBars[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            m_FriendlyBars[row]->m_Flags = (unsigned char)(m_FriendlyBars[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            m_FactionNames[row]->HideAndDeactivate();
+            m_FactionFrames[row]->HideAndDeactivate();
+            m_UnfriendlyBars[row]->HideAndDeactivate();
+            m_FriendlyBars[row]->HideAndDeactivate();
             continue;
         }
-        m_FactionNames[row]->m_Flags = (unsigned char)(m_FactionNames[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        m_FactionFrames[row]->m_Flags = (unsigned char)(m_FactionFrames[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        m_UnfriendlyBars[row]->m_Flags = (unsigned char)(m_UnfriendlyBars[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        m_FriendlyBars[row]->m_Flags = (unsigned char)(m_FriendlyBars[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_FactionNames[row]->ShowAndActivate();
+        m_FactionFrames[row]->ShowAndActivate();
+        m_UnfriendlyBars[row]->ShowAndActivate();
+        m_FriendlyBars[row]->ShowAndActivate();
 
         NNPlayerInfoFaction const& faction = m_Factions.data()[index];
 
@@ -670,12 +667,12 @@ void CNNPlayerInfo::ShowFactionInfocard(int row)
 
     for (int stat = 0; stat < 13; ++stat)
     {
-        m_StatValues[stat]->m_Flags = (unsigned char)(m_StatValues[stat]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_StatHeadings[stat]->m_Flags = (unsigned char)(m_StatHeadings[stat]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_StatValues[stat]->HideAndDeactivate();
+        m_StatHeadings[stat]->HideAndDeactivate();
     }
-    m_FactionInfoCard->m_Flags = (unsigned char)(m_FactionInfoCard->m_Flags | WIN3D_VISIBLE);
-    m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_FactionInfoCard->SetFlags(WIN3D_VISIBLE);
+    m_CloseInfocardButton->ShowAndActivate();
+    m_CloseInfocardText->ShowAndActivate();
 
     RenderDisplayList card;
     {

@@ -317,7 +317,7 @@ void RoomEntry::Enter(unsigned int sessionID)
 
     // A local copy of the 0x34-byte Costume at slot+0x2e4, then the four part ids, the
     // accessory count and the first `count` accessories -- not the whole struct.
-    Costume const source = slot.m_Costume;
+    Costume const source = slot.GetCostume();
     record->m_Props.m_Cost.m_PartIDs[0] = source.m_PartIDs[0];
     record->m_Props.m_Cost.m_PartIDs[1] = source.m_PartIDs[1];
     record->m_Props.m_Cost.m_PartIDs[2] = source.m_PartIDs[2];
@@ -328,7 +328,7 @@ void RoomEntry::Enter(unsigned int sessionID)
 
     MallocStrcpy(&record->m_Props.m_Script, "scripts\\extras\\player_fidget.thn");
     record->m_Props.m_BehaviorID = 0xffffffff;
-    record->m_Props.m_VoiceID = CreateID(slot.m_Voice);
+    record->m_Props.m_VoiceID = CreateID(slot.GetVoice());
     record->m_Props.m_NameAnsi = nullptr;
     record->m_Props.m_CharType = SETPOINT_CHAR_PC;
     record->m_Props.m_Posture = SETPOINT_POSTURE_STAND;

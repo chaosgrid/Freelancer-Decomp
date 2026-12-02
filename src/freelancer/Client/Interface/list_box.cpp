@@ -89,7 +89,7 @@ bool CUIListBoxBase::Create(CWin3D* newParent, void* /*Data*/)
     m_VisibleRows = 0x10;
     m_DrawFrame = 1;
     m_Selectable = 1;
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
     return true;
@@ -282,7 +282,7 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
     m_SelectedIndex = m_HoverIndex;
     if (m_HoverIndex >= m_ItemCount)
         m_SelectedIndex = -1;
-    if (parent == nullptr)
+    if (m_Parent == nullptr)
         return false;
 
     wchar_t const* text = nullptr;
@@ -293,12 +293,12 @@ bool CUIListBoxBase::MouseEvent(Win3DMouseEvent const* event)
     unsigned const textArg = (unsigned)reinterpret_cast<uintptr_t>(text);
     if (event->action == WIN3D_MOUSE_PRESS)
     {
-        parent->ProcessMessage(WIN_MSG_PRESS, textArg, (unsigned)m_SelectedIndex);
+        m_Parent->ProcessMessage(WIN_MSG_PRESS, textArg, (unsigned)m_SelectedIndex);
         return true;
     }
     if (event->action == WIN3D_MOUSE_DOUBLE_CLICK)
     {
-        parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, textArg, (unsigned)m_SelectedIndex);
+        m_Parent->ProcessMessage(WIN_MSG_DOUBLE_CLICK, textArg, (unsigned)m_SelectedIndex);
         return true;
     }
     return false;

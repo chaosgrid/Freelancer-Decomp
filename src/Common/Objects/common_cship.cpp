@@ -1410,34 +1410,10 @@ float CShip::GetAngularDistanceTravelled(float throttle, float fromAngVel, float
     return (float)(terminal * t + ((1.0 - decay) * ((startSpeed - terminal) * inertia.z)) / drag);
 }
 
-float CShip::GetThrottle() const
-{
-    // FUN_06287b60 (retail +0x29c)
-    return m_Throttle;
-}
-
-Vector const& CShip::GetAxisThrottle() const
-{
-    // FUN_06287b70 (retail +0x24c, Steering+0x1c)
-    return m_Steering.GetAxisThrottle();
-}
-
 float CShip::GetMaxBankAngle() const
 {
     // FUN_06287ba0. No null test on the archetype.
     return Shiparch()->m_MaxBankAngle;
-}
-
-float CShip::GetThrustPower() const
-{
-    // FUN_06288240 (retail +0x2a0)
-    return m_ThrustPower;
-}
-
-float CShip::GetMaxThrustPower() const
-{
-    // FUN_06288260 (retail +0x2a4)
-    return m_MaxThrustPower;
 }
 
 float CShip::GetThrustPowerRatio() const
@@ -1446,13 +1422,6 @@ float CShip::GetThrustPowerRatio() const
     if (m_MaxThrustPower <= 0.0f)
         return 0.0f;
     return m_ThrustPower / m_MaxThrustPower;
-}
-
-enum BayState CShip::GetBayState() const
-{
-    // FUN_06287b50 (retail +0x2ac). The member of the same name shadows the enum inside CShip, hence
-    // the elaborated type specifier.
-    return (enum BayState)m_BayState;
 }
 
 void CShip::VerifyTarget()
@@ -1848,11 +1817,6 @@ int CShip::GetStatus(char* p1, int p2) const
     return 0;
 }
 
-bool CShip::IsPlayer() const
-{
-    return m_IsPlayer != 0;
-}
-
 // ============================================================================
 // CShip setters
 // ============================================================================
@@ -1869,12 +1833,6 @@ void CShip::SetThrottle(float throttleValue)
     }
 }
 
-void CShip::SetAxisThrottle(Vector const& axisThrottleValue)
-{
-    // Steering +0x1c (retail +0x24c)
-    m_Steering.SetAxisThrottle(axisThrottleValue);
-}
-
 void CShip::SetNudgeVec(Vector const& nudgeValue)
 {
     // m_NudgeEngine +0x1c (retail +0x274)
@@ -1887,29 +1845,12 @@ void CShip::SetStrafeDir(StrafeDir strafeDirValue)
     m_StrafeEngine.SetStrafe((StrafeDir)strafeDirValue);
 }
 
-void CShip::SetAngularDragFactor(float factor)
-{
-    // FUN_06287b90 (retail +0x2c0)
-    m_AngularDragFactor = factor;
-}
-
-void CShip::SetThrustPower(float power)
-{
-    // FUN_06288250 (retail +0x2a0)
-    m_ThrustPower = power;
-}
-
 void CShip::SetSubTarget(unsigned short subTargetID)
 {
     // FUN_062b22f0 (retail +0x228)
     m_SubTargetIndex = subTargetID;
 }
 
-void CShip::SetGunStatsDirty()
-{
-    // retail +0x2c4
-    m_GunStatsDirty = 1;
-}
 
 // ============================================================================
 // CShip tradelane methods

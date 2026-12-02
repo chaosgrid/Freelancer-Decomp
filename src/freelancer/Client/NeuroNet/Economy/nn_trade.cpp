@@ -575,7 +575,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_PlayerCardInfo->SetNormSize(0.23f, 0.205f);             // FUN_00579cc0
     Vector const playerInfoAt = {-0.124f, 0.0325f, 0.0f};
     m_PlayerCardInfo->SetAttachOffset(&playerInfoAt);          // FUN_00579c40
-    m_PlayerCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_PlayerCardInfo->HideAndDeactivate();
 
     // The other player's info card, the same, a little further right.
     Vector const targetFrameAt = {0.01f, -0.007f, 0.0f};
@@ -615,7 +615,7 @@ bool CNNTrade::Create(CWin3D* newParent, void* data)
     m_TargetCardInfo->SetNormSize(0.23f, 0.205f);
     Vector const targetInfoAt = {-0.117f, 0.0325f, 0.0f};
     m_TargetCardInfo->SetAttachOffset(&targetInfoAt);
-    m_TargetCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_TargetCardInfo->HideAndDeactivate();
 
     FormatTradeWidgetName("TradeClose");
     m_TradeClose = CreateButtonControl(g_TradeWidgetName, g_CloseMesh, g_CloseMesh, nullptr, nullptr,
@@ -1181,12 +1181,12 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
             LoadIDsIntoRdl((unsigned)idsInfo, card); // FUN_0057da40
             m_PlayerCardInfo->ClearContent();                      // FUN_0057b370
             m_PlayerCardInfo->AppendContent(card);                 // FUN_0057b3e0
-            m_PlayerCardInfo->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+            m_PlayerCardInfo->ShowAndActivate();
             m_PlayerCardInfo->ShowScrollBarV(true);                // FUN_00579bd0
         }
         else
         {
-            m_PlayerCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_PlayerCardInfo->HideAndDeactivate();
             m_PlayerCardInfo->ShowScrollBarV(false);
         }
     }
@@ -1213,12 +1213,12 @@ void CNNTrade::ShowInfoCard(CTradeEquipList* list, unsigned char show)
             LoadIDsIntoRdl((unsigned)idsInfo, card);
             m_TargetCardInfo->ClearContent();
             m_TargetCardInfo->AppendContent(card);
-            m_TargetCardInfo->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+            m_TargetCardInfo->ShowAndActivate();
             m_TargetCardInfo->ShowScrollBarV(true);
         }
         else
         {
-            m_TargetCardInfo->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_TargetCardInfo->HideAndDeactivate();
             m_TargetCardInfo->ShowScrollBarV(false);
         }
     }
@@ -1269,13 +1269,13 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
         }
         if ((line->m_IconFrame->GetButtonBits() & BUTTON_SELECTED) != 0)
             layer = 2;
-        line->m_IconFrame->m_DrawLayer = layer;
-        line->m_IconMesh->m_DrawLayer = layer;
-        line->m_InfoFrame->m_DrawLayer = layer;
-        line->m_HealthBar->m_DrawLayer = layer;
-        line->m_ItemCount->m_DrawLayer = layer;
+        line->m_IconFrame->SetDrawLayer(layer);
+        line->m_IconMesh->SetDrawLayer(layer);
+        line->m_InfoFrame->SetDrawLayer(layer);
+        line->m_HealthBar->SetDrawLayer(layer);
+        line->m_ItemCount->SetDrawLayer(layer);
         if (line->m_InfoCard != nullptr)
-            line->m_InfoCard->m_DrawLayer = layer;
+            line->m_InfoCard->SetDrawLayer(layer);
         return 0;
     }
 
@@ -1314,8 +1314,8 @@ intptr_t CNNTrade::SetProperty(int msg, uintptr_t a, uintptr_t b)
                 target->ToggleExpanded();
         }
         ChatPlaceMsgWinForTrade(0); // FUN_0046b450(0)
-        Win3DReparent(this, nullptr); // FUN_0059dd00
-        Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+        CWin3D::Reparent(this, nullptr); // FUN_0059dd00
+        CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
         return 0;
     }
 

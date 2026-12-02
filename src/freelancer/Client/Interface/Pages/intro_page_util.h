@@ -33,10 +33,6 @@ namespace IntroPageUtil
     TextRenderAttributes PackTextAttributes(unsigned char a, unsigned char b, unsigned char c,
                                             unsigned char d, unsigned long rgb);
 
-    // The low two bits of Win3D +0x6c cleared / set, inlined at every use.
-    void HideWin3D(CWin3D* object);
-    void ShowWin3D(CWin3D* object);
-
     // &DAT_00679bb4, the HUD chrome colour.
     unsigned long const* ChromeColor();
 

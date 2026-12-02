@@ -70,16 +70,6 @@ namespace
     char const g_KeyListPath[] = "../Data/interface/keylist.ini"; // 0x005d4cbc
     char const g_PerfOptionsFile[] = "PerfOptions.ini";           // 0x005d5088
 
-    void ShowControl(CWin3D* control)
-    {
-        control->m_Flags = (unsigned char)(control->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    }
-
-    void HideControl(CWin3D* control)
-    {
-        control->m_Flags = (unsigned char)(control->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    }
-
     // The ids text (FUN_004347e0, 0x40 chars) into the control.
     void SetTextIDs(CWinControl* text, unsigned ids)
     {
@@ -157,10 +147,10 @@ void CNNPreferences::Draw()
     // FUN_004abdb0: flush, then every visible child (Flags bit 1) draws; the set-key frame
     // flushes the overlay batch again before it draws.
     Win3DFlushBeforeOverlayDraw();
-    CWin3D* child = childHead;
-    for (; child != nullptr; child = child->nextSibling)
+    CWin3D* child = m_ChildHead;
+    for (; child != nullptr; child = child->GetNextSibling())
     {
-        if ((child->m_Flags & WIN3D_VISIBLE) == 0)
+        if (!child->HasFlag(WIN3D_VISIBLE))
             continue;
         if (child->AsWinControl() == m_SetKeyFrame)
             Win3DFlushBeforeOverlayDraw();
@@ -262,8 +252,8 @@ void CNNPreferences::Update()
         {
             for (int index = 0; index < 6; ++index)
             {
-                HideControl(buttons[index]);
-                HideControl(texts[index]);
+                buttons[index]->HideAndDeactivate();
+                texts[index]->HideAndDeactivate();
             }
             m_Closed = 1;
             g_NNScreenUp = false;
@@ -353,35 +343,35 @@ void CNNPreferences::SetRowsHidden(bool hide)
         {
             if (hide)
             {
-                HideControl(m_KeyBtnRows[index]);
-                HideControl(m_KeyAltBtnRows[index]);
+                m_KeyBtnRows[index]->HideAndDeactivate();
+                m_KeyAltBtnRows[index]->HideAndDeactivate();
                 m_KeyRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 0, 0);
                 m_KeyAltRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 0, 0);
-                HideControl(m_CommandRows[index]);
-                HideControl(m_KeyRows[index]);
-                HideControl(m_KeyAltRows[index]);
-                HideControl(m_StaticRows[index]);
+                m_CommandRows[index]->HideAndDeactivate();
+                m_KeyRows[index]->HideAndDeactivate();
+                m_KeyAltRows[index]->HideAndDeactivate();
+                m_StaticRows[index]->HideAndDeactivate();
             }
             else
             {
-                ShowControl(m_KeyBtnRows[index]);
-                ShowControl(m_KeyAltBtnRows[index]);
-                ShowControl(m_CommandRows[index]);
-                ShowControl(m_KeyRows[index]);
-                ShowControl(m_KeyAltRows[index]);
-                ShowControl(m_StaticRows[index]);
+                m_KeyBtnRows[index]->ShowAndActivate();
+                m_KeyAltBtnRows[index]->ShowAndActivate();
+                m_CommandRows[index]->ShowAndActivate();
+                m_KeyRows[index]->ShowAndActivate();
+                m_KeyAltRows[index]->ShowAndActivate();
+                m_StaticRows[index]->ShowAndActivate();
                 m_KeyRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
                 m_KeyAltRows[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
             }
         }
         if (!hide)
         {
-            ShowControl(m_KeyScroll);
-            ShowControl(m_StaticRows[13]);
+            m_KeyScroll->ShowAndActivate();
+            m_StaticRows[13]->ShowAndActivate();
             return;
         }
-        HideControl(m_KeyScroll);
-        HideControl(m_StaticRows[13]);
+        m_KeyScroll->HideAndDeactivate();
+        m_StaticRows[13]->HideAndDeactivate();
     }
     else if (m_CurPage == PREF_PAGE_INTERFACE || m_CurPage == PREF_PAGE_VIDEO || m_CurPage == PREF_PAGE_AUDIO)
     {
@@ -389,10 +379,10 @@ void CNNPreferences::SetRowsHidden(bool hide)
         {
             if (hide)
             {
-                HideControl(m_OptToggle[index]);
-                HideControl(m_OptScroll[index]);
-                HideControl(m_SmallButton[index]);
-                HideControl(m_SmallButtonText[index]);
+                m_OptToggle[index]->HideAndDeactivate();
+                m_OptScroll[index]->HideAndDeactivate();
+                m_SmallButton[index]->HideAndDeactivate();
+                m_SmallButtonText[index]->HideAndDeactivate();
                 m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 0, 0);
             }
             else
@@ -407,7 +397,7 @@ void CNNPreferences::SetRowsHidden(bool hide)
         }
     }
     if (hide)
-        HideControl(m_CreditsText);
+        m_CreditsText->HideAndDeactivate();
 }
 
 void CNNPreferences::ShowKeyDialog()
@@ -415,17 +405,17 @@ void CNNPreferences::ShowKeyDialog()
     // FUN_004abfb0
     SetTextIDs(m_DialogButtonText[0], IDS_CONTINUE);
     SetTextIDs(m_DialogButtonText[1], IDS_DIALOG_CANCEL);
-    ShowControl(m_SetKeyFrame);
+    m_SetKeyFrame->ShowAndActivate();
     SetRowsHidden(true);
-    ShowControl(m_OverwriteButton);
-    ShowControl(m_DialogCancelButton);
-    ShowControl(m_DialogButtonText[0]);
-    ShowControl(m_DialogButtonText[1]);
-    ShowControl(m_DialogText[0]);
+    m_OverwriteButton->ShowAndActivate();
+    m_DialogCancelButton->ShowAndActivate();
+    m_DialogButtonText[0]->ShowAndActivate();
+    m_DialogButtonText[1]->ShowAndActivate();
+    m_DialogText[0]->ShowAndActivate();
     if (m_VideoConfirm != 0 || m_KeyCapture != 0)
     {
-        ShowControl(m_DialogText[1]);
-        ShowControl(m_DialogText[2]);
+        m_DialogText[1]->ShowAndActivate();
+        m_DialogText[2]->ShowAndActivate();
     }
 }
 
@@ -434,22 +424,22 @@ void CNNPreferences::CloseKeyDialogRestoreRows()
     // Port-only helper, inlined in retail at 0x004ac3d0 / 0x004ac649 / 0x004ac85e / 0x004ac90b /
     // 0x004ad834 / 0x004adb40 (the callers clear m_KeyCapture and release the capture first
     // where retail does).
-    HideControl(m_DialogText[0]);
-    HideControl(m_DialogText[1]);
-    HideControl(m_DialogText[2]);
-    HideControl(m_DialogButtonText[0]);
-    HideControl(m_DialogButtonText[1]);
-    HideControl(m_OverwriteButton);
-    HideControl(m_DialogCancelButton);
-    HideControl(m_SetKeyFrame);
+    m_DialogText[0]->HideAndDeactivate();
+    m_DialogText[1]->HideAndDeactivate();
+    m_DialogText[2]->HideAndDeactivate();
+    m_DialogButtonText[0]->HideAndDeactivate();
+    m_DialogButtonText[1]->HideAndDeactivate();
+    m_OverwriteButton->HideAndDeactivate();
+    m_DialogCancelButton->HideAndDeactivate();
+    m_SetKeyFrame->HideAndDeactivate();
     SetRowsHidden(false);
     for (int index = 0; index < 13; ++index)
     {
-        ShowControl(m_KeyBtnRows[index]);
-        ShowControl(m_KeyAltBtnRows[index]);
-        ShowControl(m_StaticRows[index]);
+        m_KeyBtnRows[index]->ShowAndActivate();
+        m_KeyAltBtnRows[index]->ShowAndActivate();
+        m_StaticRows[index]->ShowAndActivate();
     }
-    ShowControl(m_KeyBtnRows[0]);
+    m_KeyBtnRows[0]->ShowAndActivate();
 }
 
 void CNNPreferences::MarkKeyMapDirtyAndReload()
@@ -603,7 +593,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
                                     capKey.virtualKey, capKey.modifiers);
                 UpdateKeyCmdBinding(m_ConflictCommand, 0, 0, rowKey.virtualKey, rowKey.modifiers);
                 m_KeyCapture = 0;
-                Win3DRemoveCapture(this);
+                CWin3D::RemoveCapture(this);
                 CloseKeyDialogRestoreRows();
                 MarkKeyMapDirtyAndReload();
                 m_Conflict = 0;
@@ -612,7 +602,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             UpdateKeyCmdBinding(m_CaptureRow.commandID, 0, 0, capKey.virtualKey, capKey.modifiers);
             MarkKeyMapDirtyAndReload();
             m_KeyCapture = 0;
-            Win3DRemoveCapture(this);
+            CWin3D::RemoveCapture(this);
             CloseKeyDialogRestoreRows();
             return 1;
         }
@@ -620,7 +610,7 @@ intptr_t CNNPreferences::SetProperty(int msg, uintptr_t a, uintptr_t b)
             return 0;
 
         m_KeyCapture = 0;
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
         CloseKeyDialogRestoreRows();
         return 1;
     }
@@ -915,7 +905,7 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
         UpdateKeyCmdBinding(m_CaptureRow.commandID, vk, mods, capKey.virtualKey, capKey.modifiers);
         MarkKeyMapDirtyAndReload();
         m_KeyCapture = 0;
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
         CloseKeyDialogRestoreRows();
         return true;
     }
@@ -923,11 +913,11 @@ bool CNNPreferences::TryBindKey(int vk, unsigned mods)
     // Conflict: hide the rows and ask.
     for (int index = 0; index < 13; ++index)
     {
-        HideControl(m_KeyBtnRows[index]);
-        HideControl(m_KeyAltBtnRows[index]);
-        HideControl(m_StaticRows[index]);
+        m_KeyBtnRows[index]->HideAndDeactivate();
+        m_KeyAltBtnRows[index]->HideAndDeactivate();
+        m_StaticRows[index]->HideAndDeactivate();
     }
-    HideControl(m_KeyBtnRows[0]);
+    m_KeyBtnRows[0]->HideAndDeactivate();
     KeyRow row;
     {
         std::vector<KeyRow> const rows = GetCategoryRows(m_ConflictCategory);
@@ -988,7 +978,7 @@ bool CNNPreferences::KeyEvent(unsigned key, unsigned char* modifiers)
             if (key == VK_ESCAPE)
             {
                 m_KeyCapture = 0;
-                Win3DRemoveCapture(this);
+                CWin3D::RemoveCapture(this);
                 CloseKeyDialogRestoreRows();
                 return true;
             }
@@ -1056,25 +1046,25 @@ void CNNPreferences::SelectGroup(int group)
         {
             m_KeyBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyBtnRows[index]->m_ButtonState | WIRE_BUTTON_ENABLED);
             m_KeyAltBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyAltBtnRows[index]->m_ButtonState | WIRE_BUTTON_ENABLED);
-            ShowControl(m_CommandRows[index]);
-            ShowControl(m_KeyRows[index]);
-            ShowControl(m_KeyAltRows[index]);
+            m_CommandRows[index]->ShowAndActivate();
+            m_KeyRows[index]->ShowAndActivate();
+            m_KeyAltRows[index]->ShowAndActivate();
         }
         else
         {
             m_KeyBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyBtnRows[index]->m_ButtonState & ~WIRE_BUTTON_ENABLED);
             m_KeyAltBtnRows[index]->m_ButtonState = (unsigned char)(m_KeyAltBtnRows[index]->m_ButtonState & ~WIRE_BUTTON_ENABLED);
-            HideControl(m_CommandRows[index]);
-            HideControl(m_KeyRows[index]);
-            HideControl(m_KeyAltRows[index]);
+            m_CommandRows[index]->HideAndDeactivate();
+            m_KeyRows[index]->HideAndDeactivate();
+            m_KeyAltRows[index]->HideAndDeactivate();
         }
     }
     FillKeyRows(0);
     unsigned const rows = (unsigned)GetCurGroupRows().size();
     if (rows > 13)
-        ShowControl(m_KeyScroll);
+        m_KeyScroll->ShowAndActivate();
     else
-        HideControl(m_KeyScroll);
+        m_KeyScroll->HideAndDeactivate();
     for (int index = 0; index < 3; ++index)
     {
         if (index != group)
@@ -1100,29 +1090,29 @@ void CNNPreferences::EnterKeyMapPage()
     SelectGroup(0);
     for (int index = 0; index < 13; ++index)
     {
-        ShowControl(m_CommandRows[index]);
-        ShowControl(m_KeyRows[index]);
-        ShowControl(m_KeyBtnRows[index]);
-        ShowControl(m_KeyAltRows[index]);
-        ShowControl(m_KeyAltBtnRows[index]);
+        m_CommandRows[index]->ShowAndActivate();
+        m_KeyRows[index]->ShowAndActivate();
+        m_KeyBtnRows[index]->ShowAndActivate();
+        m_KeyAltRows[index]->ShowAndActivate();
+        m_KeyAltBtnRows[index]->ShowAndActivate();
     }
     for (int index = 0; index < 14; ++index)
-        ShowControl(m_StaticRows[index]);
+        m_StaticRows[index]->ShowAndActivate();
     for (int index = 0; index < 3; ++index)
     {
-        ShowControl(m_GroupTexts[index]);
-        ShowControl(m_GroupButtons[index]);
+        m_GroupTexts[index]->ShowAndActivate();
+        m_GroupButtons[index]->ShowAndActivate();
     }
-    ShowControl(m_KeyColumn1);
-    ShowControl(m_KeyColumn2);
-    ShowControl(m_CancelButton);
-    ShowControl(m_CancelText);
-    ShowControl(m_DefaultsButton);
-    ShowControl(m_DefaultsText);
-    ShowControl(m_Title);
+    m_KeyColumn1->ShowAndActivate();
+    m_KeyColumn2->ShowAndActivate();
+    m_CancelButton->ShowAndActivate();
+    m_CancelText->ShowAndActivate();
+    m_DefaultsButton->ShowAndActivate();
+    m_DefaultsText->ShowAndActivate();
+    m_Title->ShowAndActivate();
     SetTextIDs(m_Title, IDS_CONTROL_OPTIONS);
     SetRowsHidden(false);
-    HideControl(m_CreditsText);
+    m_CreditsText->HideAndDeactivate();
 }
 
 namespace
@@ -1152,11 +1142,11 @@ void CNNPreferences::EnterInterfacePage()
     TakeSnapshot();
     m_Dirty = 0;
     ResetCancelGrey(m_CancelText, m_CancelButton);
-    ShowControl(m_CancelButton);
-    ShowControl(m_CancelText);
-    ShowControl(m_DefaultsButton);
-    ShowControl(m_DefaultsText);
-    ShowControl(m_Title);
+    m_CancelButton->ShowAndActivate();
+    m_CancelText->ShowAndActivate();
+    m_DefaultsButton->ShowAndActivate();
+    m_DefaultsText->ShowAndActivate();
+    m_Title->ShowAndActivate();
     SetTextIDs(m_Title, IDS_GENERAL_OPTIONS);
     SetRowsHidden(false);
     ProbeModes(-1);
@@ -1178,12 +1168,12 @@ void CNNPreferences::EnterVideoPage()
     TakeSnapshot();
     m_Dirty = 0;
     ResetCancelGrey(m_CancelText, m_CancelButton);
-    ShowControl(m_CancelButton);
-    ShowControl(m_CancelText);
-    ShowControl(m_DefaultsButton);
-    ShowControl(m_DefaultsText);
-    ShowControl(m_Title);
-    ShowControl(m_StaticBar);
+    m_CancelButton->ShowAndActivate();
+    m_CancelText->ShowAndActivate();
+    m_DefaultsButton->ShowAndActivate();
+    m_DefaultsText->ShowAndActivate();
+    m_Title->ShowAndActivate();
+    m_StaticBar->ShowAndActivate();
     SetTextIDs(m_Title, IDS_PERFORMANCE_OPTIONS);
     SetRowsHidden(false);
 }
@@ -1204,11 +1194,11 @@ void CNNPreferences::EnterAudioPage()
     TakeSnapshot();
     m_Dirty = 0;
     ResetCancelGrey(m_CancelText, m_CancelButton);
-    ShowControl(m_CancelButton);
-    ShowControl(m_CancelText);
-    ShowControl(m_DefaultsButton);
-    ShowControl(m_DefaultsText);
-    ShowControl(m_Title);
+    m_CancelButton->ShowAndActivate();
+    m_CancelText->ShowAndActivate();
+    m_DefaultsButton->ShowAndActivate();
+    m_DefaultsText->ShowAndActivate();
+    m_Title->ShowAndActivate();
     SetTextIDs(m_Title, IDS_AUDIO_OPTIONS);
     SetRowsHidden(false);
 }
@@ -1227,10 +1217,10 @@ void CNNPreferences::EnterCreditsPage()
     }
     SetTextIDs(m_DefaultsText, IDS_REPLAY);
     m_CreditsScroll = 0.0;
-    ShowControl(m_CreditsText);
-    ShowControl(m_DefaultsButton);
-    ShowControl(m_DefaultsText);
-    ShowControl(m_Title);
+    m_CreditsText->ShowAndActivate();
+    m_DefaultsButton->ShowAndActivate();
+    m_DefaultsText->ShowAndActivate();
+    m_Title->ShowAndActivate();
     SetTextIDs(m_Title, IDS_CREDITS);
     SetRowsHidden(false);
 }
@@ -1245,27 +1235,27 @@ void CNNPreferences::LeaveKeyMapPage()
     }
     for (int index = 0; index < 13; ++index)
     {
-        HideControl(m_CommandRows[index]);
-        HideControl(m_KeyRows[index]);
-        HideControl(m_KeyAltRows[index]);
-        HideControl(m_KeyBtnRows[index]);
-        HideControl(m_KeyAltBtnRows[index]);
+        m_CommandRows[index]->HideAndDeactivate();
+        m_KeyRows[index]->HideAndDeactivate();
+        m_KeyAltRows[index]->HideAndDeactivate();
+        m_KeyBtnRows[index]->HideAndDeactivate();
+        m_KeyAltBtnRows[index]->HideAndDeactivate();
     }
     for (int index = 0; index < 14; ++index)
-        HideControl(m_StaticRows[index]);
+        m_StaticRows[index]->HideAndDeactivate();
     for (int index = 0; index < 3; ++index)
     {
-        HideControl(m_GroupTexts[index]);
-        HideControl(m_GroupButtons[index]);
+        m_GroupTexts[index]->HideAndDeactivate();
+        m_GroupButtons[index]->HideAndDeactivate();
     }
-    HideControl(m_KeyColumn1);
-    HideControl(m_KeyColumn2);
-    HideControl(m_KeyScroll);
-    HideControl(m_CancelButton);
-    HideControl(m_CancelText);
-    HideControl(m_DefaultsButton);
-    HideControl(m_DefaultsText);
-    HideControl(m_Title);
+    m_KeyColumn1->HideAndDeactivate();
+    m_KeyColumn2->HideAndDeactivate();
+    m_KeyScroll->HideAndDeactivate();
+    m_CancelButton->HideAndDeactivate();
+    m_CancelText->HideAndDeactivate();
+    m_DefaultsButton->HideAndDeactivate();
+    m_DefaultsText->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
     m_PageTexts[0]->m_TextColour = g_NNPaletteCyan;
 }
 
@@ -1274,16 +1264,16 @@ namespace
     // The row hides shared by FUN_004aebb0 / 4aeca0 / 4aed70.
     void HideOptionRow(CNNPreferences* self, int index)
     {
-        HideControl(self->m_OptTitleText[index]);
-        HideControl(self->m_OptText[index]);
-        HideControl(self->m_OptToggle[index]);
-        HideControl(self->m_OptScroll[index]);
-        HideControl(self->m_SmallText[index]);
-        HideControl(self->m_ScrollTextLeft[index]);
-        HideControl(self->m_ScrollTextRight[index]);
-        HideControl(self->m_SmallButton[index]);
-        HideControl(self->m_SmallButtonText[index]);
-        HideControl(self->m_OptToggleText[index]);
+        self->m_OptTitleText[index]->HideAndDeactivate();
+        self->m_OptText[index]->HideAndDeactivate();
+        self->m_OptToggle[index]->HideAndDeactivate();
+        self->m_OptScroll[index]->HideAndDeactivate();
+        self->m_SmallText[index]->HideAndDeactivate();
+        self->m_ScrollTextLeft[index]->HideAndDeactivate();
+        self->m_ScrollTextRight[index]->HideAndDeactivate();
+        self->m_SmallButton[index]->HideAndDeactivate();
+        self->m_SmallButtonText[index]->HideAndDeactivate();
+        self->m_OptToggleText[index]->HideAndDeactivate();
     }
 }
 
@@ -1300,15 +1290,15 @@ void CNNPreferences::LeaveInterfacePage()
         HideOptionRow(this, index);
         m_OptToggle[index]->m_ButtonBits2 = (unsigned char)(m_OptToggle[index]->m_ButtonBits2 | BUTTON_ENABLED);
     }
-    HideControl(m_VideoModeCycle);
-    HideControl(m_VideoBox);
-    HideControl(m_VideoBox2);
-    HideControl(m_VideoModeText);
-    HideControl(m_Title);
-    HideControl(m_CancelButton);
-    HideControl(m_CancelText);
-    HideControl(m_DefaultsButton);
-    HideControl(m_DefaultsText);
+    m_VideoModeCycle->HideAndDeactivate();
+    m_VideoBox->HideAndDeactivate();
+    m_VideoBox2->HideAndDeactivate();
+    m_VideoModeText->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
+    m_CancelButton->HideAndDeactivate();
+    m_CancelText->HideAndDeactivate();
+    m_DefaultsButton->HideAndDeactivate();
+    m_DefaultsText->HideAndDeactivate();
     m_PageTexts[1]->m_TextColour = g_NNPaletteCyan;
 }
 
@@ -1322,12 +1312,12 @@ void CNNPreferences::LeaveVideoPage()
     }
     for (int index = 0; index < 14; ++index)
         HideOptionRow(this, index);
-    HideControl(m_Title);
-    HideControl(m_CancelButton);
-    HideControl(m_CancelText);
-    HideControl(m_DefaultsButton);
-    HideControl(m_DefaultsText);
-    HideControl(m_StaticBar);
+    m_Title->HideAndDeactivate();
+    m_CancelButton->HideAndDeactivate();
+    m_CancelText->HideAndDeactivate();
+    m_DefaultsButton->HideAndDeactivate();
+    m_DefaultsText->HideAndDeactivate();
+    m_StaticBar->HideAndDeactivate();
     m_PageTexts[2]->m_TextColour = g_NNPaletteCyan;
 }
 
@@ -1341,11 +1331,11 @@ void CNNPreferences::LeaveAudioPage()
     }
     for (int index = 0; index < 14; ++index)
         HideOptionRow(this, index);
-    HideControl(m_Title);
-    HideControl(m_CancelButton);
-    HideControl(m_CancelText);
-    HideControl(m_DefaultsButton);
-    HideControl(m_DefaultsText);
+    m_Title->HideAndDeactivate();
+    m_CancelButton->HideAndDeactivate();
+    m_CancelText->HideAndDeactivate();
+    m_DefaultsButton->HideAndDeactivate();
+    m_DefaultsText->HideAndDeactivate();
     m_PageTexts[3]->m_TextColour = g_NNPaletteCyan;
 }
 
@@ -1353,12 +1343,12 @@ void CNNPreferences::LeaveCreditsPage()
 {
     // Port-only helper, inlined in retail at 0x004ac2f9 / 0x004ad3bf / 0x004ad4a6 / 0x004adcf1 /
     // 0x004aefb9.
-    HideControl(m_CreditsText);
+    m_CreditsText->HideAndDeactivate();
     m_PageTexts[4]->m_TextColour = g_NNPaletteCyan;
     SetTextIDs(m_DefaultsText, IDS_DEFAULT);
-    HideControl(m_DefaultsButton);
-    HideControl(m_DefaultsText);
-    HideControl(m_Title);
+    m_DefaultsButton->HideAndDeactivate();
+    m_DefaultsText->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
 }
 
 void CNNPreferences::LeaveCurrentPage()
@@ -1423,21 +1413,21 @@ void CNNPreferences::GotoRequestedPage()
     default:
         return;
     }
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 namespace
 {
     void HideVideoConfirmDialog(CNNPreferences* self)
     {
-        HideControl(self->m_DialogText[0]);
-        HideControl(self->m_DialogText[1]);
-        HideControl(self->m_DialogText[2]);
-        HideControl(self->m_DialogButtonText[0]);
-        HideControl(self->m_DialogButtonText[1]);
-        HideControl(self->m_OverwriteButton);
-        HideControl(self->m_DialogCancelButton);
-        HideControl(self->m_SetKeyFrame);
+        self->m_DialogText[0]->HideAndDeactivate();
+        self->m_DialogText[1]->HideAndDeactivate();
+        self->m_DialogText[2]->HideAndDeactivate();
+        self->m_DialogButtonText[0]->HideAndDeactivate();
+        self->m_DialogButtonText[1]->HideAndDeactivate();
+        self->m_OverwriteButton->HideAndDeactivate();
+        self->m_DialogCancelButton->HideAndDeactivate();
+        self->m_SetKeyFrame->HideAndDeactivate();
         self->SetRowsHiddenPublic(false);
         for (int index = 0; index < 14; ++index)
             self->m_OptText[index]->SetProperty(TEXT_PROP_CLICKABLE, 1, 0);
@@ -1871,18 +1861,18 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
     if (entry.bindingKind == KEY_BINDING_NONE || entry.editable == 0)
         return;
     m_KeyCapture = 1;
-    Win3DPushCapture(this);
+    CWin3D::PushCapture(this);
     m_CaptureRow = entry;
     SetTextIDs(m_DialogText[0], IDS_PRESS_NEW_KEY_FOR);
     SetTextIDs(m_DialogText[1], (unsigned)entry.nameIDs);
     SetTextIDs(m_DialogButtonText[0], IDS_CLEAR);
     SetTextIDs(m_DialogButtonText[1], IDS_DIALOG_CANCEL);
     SetRowsHidden(true);
-    ShowControl(m_SetKeyFrame);
-    ShowControl(m_DialogText[0]);
-    ShowControl(m_DialogText[1]);
-    ShowControl(m_DialogCancelButton);
-    ShowControl(m_DialogButtonText[1]);
+    m_SetKeyFrame->ShowAndActivate();
+    m_DialogText[0]->ShowAndActivate();
+    m_DialogText[1]->ShowAndActivate();
+    m_DialogCancelButton->ShowAndActivate();
+    m_DialogButtonText[1]->ShowAndActivate();
     bool overwrite = false;
     if (alt)
     {
@@ -1896,8 +1886,8 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
     }
     if (overwrite)
     {
-        ShowControl(m_OverwriteButton);
-        ShowControl(m_DialogButtonText[0]);
+        m_OverwriteButton->ShowAndActivate();
+        m_DialogButtonText[0]->ShowAndActivate();
     }
 }
 
@@ -2049,14 +2039,14 @@ void CNNPreferences::ShowConfirmDialog(bool show)
     m_ConfirmMode = (unsigned char)show;
     if (!show)
     {
-        HideControl(m_DialogText[0]);
-        HideControl(m_DialogText[1]);
-        HideControl(m_DialogText[2]);
-        HideControl(m_DialogButtonText[0]);
-        HideControl(m_DialogButtonText[1]);
-        HideControl(m_OverwriteButton);
-        HideControl(m_DialogCancelButton);
-        HideControl(m_SetKeyFrame);
+        m_DialogText[0]->HideAndDeactivate();
+        m_DialogText[1]->HideAndDeactivate();
+        m_DialogText[2]->HideAndDeactivate();
+        m_DialogButtonText[0]->HideAndDeactivate();
+        m_DialogButtonText[1]->HideAndDeactivate();
+        m_OverwriteButton->HideAndDeactivate();
+        m_DialogCancelButton->HideAndDeactivate();
+        m_SetKeyFrame->HideAndDeactivate();
         SetRowsHidden(false);
         return;
     }
@@ -2069,7 +2059,7 @@ void CNNPreferences::ShowConfirmDialog(bool show)
             wchar_t text[0x40];
             GetIDsStringWWithRawFallback(IDS_REVERTING_IN, text, 0x40);
             m_DialogText[1]->SetText(text);
-            HideControl(m_CreditsText);
+            m_CreditsText->HideAndDeactivate();
         }
         else
         {
@@ -2527,7 +2517,7 @@ void CNNPreferences::UpdateDirty(int id, float value)
             continue;
         }
         // Toggles count only while visible.
-        if ((m_OptToggle[index]->m_Flags & WIN3D_VISIBLE) == 0)
+        if (!m_OptToggle[index]->HasFlag(WIN3D_VISIBLE))
             continue;
         if (row.m_ID == id)
         {
@@ -2689,7 +2679,7 @@ void CNNPreferences::Revert(bool apply)
             continue;
         }
         // Toggles only while their text is visible.
-        if ((m_OptToggleText[index]->m_Flags & WIN3D_VISIBLE) == 0)
+        if (!m_OptToggleText[index]->HasFlag(WIN3D_VISIBLE))
             continue;
         // "Less than 0.999" (and unordered) is off; the button and the option get the opposite.
         int const on = (double)m_Snapshot[index] >= 0.999 ? 1 : 0;
@@ -2794,18 +2784,18 @@ void CNNPreferences::RefreshRows(int id)
             continue;
 
         m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, 100);
-        HideControl(m_OptToggle[index]);
-        HideControl(m_OptTitleText[index]);
-        HideControl(m_OptScroll[index]);
-        HideControl(m_SmallText[index]);
-        HideControl(m_ScrollTextLeft[index]);
-        HideControl(m_ScrollTextRight[index]);
-        HideControl(m_SmallButton[index]);
-        HideControl(m_SmallButtonText[index]);
-        HideControl(m_OptToggleText[index]);
+        m_OptToggle[index]->HideAndDeactivate();
+        m_OptTitleText[index]->HideAndDeactivate();
+        m_OptScroll[index]->HideAndDeactivate();
+        m_SmallText[index]->HideAndDeactivate();
+        m_ScrollTextLeft[index]->HideAndDeactivate();
+        m_ScrollTextRight[index]->HideAndDeactivate();
+        m_SmallButton[index]->HideAndDeactivate();
+        m_SmallButtonText[index]->HideAndDeactivate();
+        m_OptToggleText[index]->HideAndDeactivate();
         if (rowID == -1)
         {
-            HideControl(m_OptText[index]);
+            m_OptText[index]->HideAndDeactivate();
             continue;
         }
 
@@ -2813,10 +2803,10 @@ void CNNPreferences::RefreshRows(int id)
         if (row.m_Header != 0)
         {
             // A header row is its title only.
-            HideControl(m_OptText[index]);
+            m_OptText[index]->HideAndDeactivate();
             GetIDsStringWWithRawFallback((unsigned)rowID, text, 0x40);
             m_OptTitleText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-            ShowControl(m_OptTitleText[index]);
+            m_OptTitleText[index]->ShowAndActivate();
             continue;
         }
         if (disabled)
@@ -2824,7 +2814,7 @@ void CNNPreferences::RefreshRows(int id)
 
         // "Not in game" rows (m_DisabledInGame) are greyed while the window is open in game.
         SetOptionRowGreyed(this, index, row.m_DisabledInGame != 0 && m_InGame != 0);
-        ShowControl(m_OptText[index]);
+        m_OptText[index]->ShowAndActivate();
         GetIDsStringWWithRawFallback((unsigned)rowID, text, 0x40);
         m_OptText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
 
@@ -2835,17 +2825,17 @@ void CNNPreferences::RefreshRows(int id)
             {
                 m_OptScroll[index]->SetProperty(
                     0x38, (uintptr_t)static_cast<int>(static_cast<double>(option->applied) * 100.0), 0);
-                ShowControl(m_OptScroll[index]);
+                m_OptScroll[index]->ShowAndActivate();
             }
             else
             {
                 // Only "greater than 0.999" is on.
                 int const on = static_cast<double>(option->applied) > 0.999 ? 1 : 0;
                 m_OptToggle[index]->SetProperty(BUTTON_TOGGLE_PROP_SET_STATE, (uintptr_t)on, 0);
-                ShowControl(m_OptToggle[index]);
+                m_OptToggle[index]->ShowAndActivate();
                 GetIDsStringWWithRawFallback(on != 0 ? 0x65fu : 0x67au, text, 0x40);
                 m_OptToggleText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-                ShowControl(m_OptToggleText[index]);
+                m_OptToggleText[index]->ShowAndActivate();
             }
         }
 
@@ -2859,7 +2849,7 @@ void CNNPreferences::RefreshRows(int id)
             wchar_t value[0x40];
             swprintf(value, 0x40, L"%3.2f", static_cast<double>(option->applied)); // 0x005d5164
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(value), 0);
-            ShowControl(m_SmallText[index]);
+            m_SmallText[index]->ShowAndActivate();
             break;
         }
         case 0x536:
@@ -2912,17 +2902,17 @@ void CNNPreferences::RefreshRows(int id)
                 swprintf(modeText, 0x40, m_Sel32 != 0 ? L"%ls x 32" : L"%ls x 16", size);
             }
             m_VideoModeText->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(modeText), 0);
-            ShowControl(m_VideoModeCycle);
-            ShowControl(m_VideoBox);
-            ShowControl(m_VideoBox2);
-            ShowControl(m_VideoModeText);
+            m_VideoModeCycle->ShowAndActivate();
+            m_VideoBox->ShowAndActivate();
+            m_VideoBox2->ShowAndActivate();
+            m_VideoModeText->ShowAndActivate();
             break;
         }
         case 0x57e:
         {
             // The "apply" button, live while a different mode is selected.
-            ShowControl(m_SmallButton[index]);
-            ShowControl(m_SmallButtonText[index]);
+            m_SmallButton[index]->ShowAndActivate();
+            m_SmallButtonText[index]->ShowAndActivate();
             GetIDsStringWWithRawFallback(IDS_APPLY, text, 0x40);
             m_SmallButtonText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
             if (m_SelWidth == m_CurWidth && m_SelHeight == m_CurHeight && m_Sel32 == m_Cur32)
@@ -2946,7 +2936,7 @@ void CNNPreferences::RefreshRows(int id)
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 0, 3);
             int const level = static_cast<int>(static_cast<double>(applied) + static_cast<double>(applied));
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)level, 0);
-            ShowControl(m_OptScroll[index]);
+            m_OptScroll[index]->ShowAndActivate();
             // Jump table 0x004b143c: ids 0x702..0x705. Deviation: retail leaves the buffer as it
             // was for any other level; the port blanks it.
             wchar_t levelText[0x40];
@@ -2954,7 +2944,7 @@ void CNNPreferences::RefreshRows(int id)
             if ((unsigned)level <= 3)
                 GetIDsStringWWithRawFallback(0x702 + (unsigned)level, levelText, 0x40);
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(levelText), 0);
-            ShowControl(m_SmallText[index]);
+            m_SmallText[index]->ShowAndActivate();
             break;
         }
         case 0x687:
@@ -2965,11 +2955,11 @@ void CNNPreferences::RefreshRows(int id)
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_RANGE, 8, 0x20);
             float const count = static_cast<float>(GetMaxSubmittedSounds()); // FUN_005b3860
             m_OptScroll[index]->SetProperty(SCROLL_PROP_SET_VALUE, (uintptr_t)static_cast<int>(count), 0);
-            ShowControl(m_OptScroll[index]);
+            m_OptScroll[index]->ShowAndActivate();
             wchar_t countText[0x40];
             swprintf(countText, 0x40, L"%1.0f", static_cast<double>(count)); // 0x005d5048
             m_SmallText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(countText), 0);
-            ShowControl(m_SmallText[index]);
+            m_SmallText[index]->ShowAndActivate();
             break;
         }
         case 0x767:
@@ -2983,7 +2973,7 @@ void CNNPreferences::RefreshRows(int id)
                 m_OptScroll[index]->SetProperty(
                     0x38, (uintptr_t)static_cast<int>(static_cast<double>(general->applied) * 100.0), 0);
             }
-            ShowControl(m_OptScroll[index]);
+            m_OptScroll[index]->ShowAndActivate();
             m_OptText[index]->SetWidth(NNFloatBits(0x3e3d70a4));
             m_OptText[index]->SetFontByName("PageHeader");
             break;
@@ -2993,10 +2983,10 @@ void CNNPreferences::RefreshRows(int id)
             // A row without a perf option shows its caption only.
             if (option != nullptr)
                 break;
-            HideControl(m_OptText[index]);
+            m_OptText[index]->HideAndDeactivate();
             GetIDsStringWWithRawFallback((unsigned)rowID, text, 0x40);
             m_OptText[index]->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(text), 0);
-            ShowControl(m_OptText[index]);
+            m_OptText[index]->ShowAndActivate();
             break;
         }
         }
@@ -3491,12 +3481,12 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
     // LeaveCreditsPage's body, inlined in retail.
     if (m_InGame == 0)
     {
-        HideControl(m_CreditsText);
+        m_CreditsText->HideAndDeactivate();
         m_PageTexts[4]->m_TextColour = g_NNPaletteCyan;
         SetTextIDs(m_DefaultsText, IDS_DEFAULT);
-        HideControl(m_DefaultsButton);
-        HideControl(m_DefaultsText);
-        HideControl(m_Title);
+        m_DefaultsButton->HideAndDeactivate();
+        m_DefaultsText->HideAndDeactivate();
+        m_Title->HideAndDeactivate();
     }
 
     {
@@ -3542,14 +3532,14 @@ bool CNNPreferences::Create(CWin3D* newParent, void* data)
                                                 NNFloatBits(0x3fc00000), IDS_DIALOG_CANCEL, 1, 0, 0);
     }
 
-    HideControl(m_DialogText[0]);
-    HideControl(m_DialogText[1]);
-    HideControl(m_DialogText[2]);
-    HideControl(m_DialogButtonText[0]);
-    HideControl(m_DialogButtonText[1]);
-    HideControl(m_OverwriteButton);
-    HideControl(m_DialogCancelButton);
-    HideControl(m_SetKeyFrame);
+    m_DialogText[0]->HideAndDeactivate();
+    m_DialogText[1]->HideAndDeactivate();
+    m_DialogText[2]->HideAndDeactivate();
+    m_DialogButtonText[0]->HideAndDeactivate();
+    m_DialogButtonText[1]->HideAndDeactivate();
+    m_OverwriteButton->HideAndDeactivate();
+    m_DialogCancelButton->HideAndDeactivate();
+    m_SetKeyFrame->HideAndDeactivate();
 
     SetRowsHidden(false);
     SetRowsHidden(true);

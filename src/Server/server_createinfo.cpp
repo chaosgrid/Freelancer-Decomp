@@ -97,7 +97,7 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
     ship->GetCollisionGroupDescription(info->m_CollisionGroups);
 
     // Moved as a dword in retail; the field is a float (rpclocal's encoder quantizes it).
-    info->m_Throttle = ship->m_Throttle;
+    info->m_Throttle = ship->GetThrottle();
 
     // The costume: four part ids, the count, then exactly `count` accessories.
     info->m_VibeGroupID = (int)ship->m_VibeID;
@@ -111,11 +111,11 @@ void __cdecl CShipCreateInfoFill(CShipCreateInfo* info, CShip* ship)
         info->m_CostumeAccessory[index] = ship->m_SpaceCostume.m_AccessoryIDs[index];
 
     info->m_VoiceID = ship->m_VoiceID;
-    info->m_GroupNameID = ship->m_GroupNameID;
+    info->m_GroupNameID = ship->GetGroupNameID();
     info->m_OwnerPlayer = ship->m_OwnerPlayer;
     info->m_DockingBaseID = ship->m_DockingBaseID;
     // The multiplayer group id.
-    info->m_GroupID = ship->m_GroupID;
+    info->m_GroupID = ship->GetGroupID();
 
     // ftol: truncated toward zero.
     info->m_HitPts = (int)ship->GetHitPts();

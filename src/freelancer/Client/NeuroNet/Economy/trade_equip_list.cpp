@@ -188,7 +188,7 @@ void CTradeEquipListLine::Init(CWinControl* parent, Vector const* position)
             0, 0, 0, 1, 0, 0, 0);
         m_InfoCard->m_OwnerData = PointerField(this);
         WinControlHalfExtentsFromMesh(&m_InfoCard->m_HalfExtents, &m_InfoCard->m_MeshHolder);
-        m_InfoCard->m_HitPriority = 1000;
+        m_InfoCard->SetHitPriority(1000);
         m_InfoCard->Hide();
     }
     else
@@ -358,13 +358,13 @@ void CTradeEquipListLine::SetItem(EquipDesc* newItem)
         layer = 1;
     else
         layer = 0;
-    m_IconFrame->m_DrawLayer = layer;
-    m_IconMesh->m_DrawLayer = layer;
-    m_InfoFrame->m_DrawLayer = layer;
-    m_HealthBar->m_DrawLayer = layer;
-    m_ItemCount->m_DrawLayer = layer;
+    m_IconFrame->SetDrawLayer(layer);
+    m_IconMesh->SetDrawLayer(layer);
+    m_InfoFrame->SetDrawLayer(layer);
+    m_HealthBar->SetDrawLayer(layer);
+    m_ItemCount->SetDrawLayer(layer);
     if (m_InfoCard != nullptr)
-        m_InfoCard->m_DrawLayer = layer;
+        m_InfoCard->SetDrawLayer(layer);
     m_InUse = 1;
 }
 

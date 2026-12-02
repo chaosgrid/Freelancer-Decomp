@@ -463,7 +463,7 @@ static void FormationSendIDsToOwner(IObjRW const* obj, std::vector<unsigned int>
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return;
     CShip const* const shipCobj = static_cast<CShip const*>(cobj);
-    if (shipCobj->m_IsPlayer == 0)                                  // +0x2bd
+    if (!shipCobj->IsPlayer())                                  // +0x2bd
         return;
     g_ClientInterface->SendServerMiscObjUpdateFormation(shipCobj->m_OwnerPlayer, ids);   // +0xb4
 }

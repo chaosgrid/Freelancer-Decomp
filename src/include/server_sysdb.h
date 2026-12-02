@@ -385,7 +385,7 @@ public:
     //   and reads -0x14 off that (.text:06cf72f9/.text:06cf72ff and
     //   .text:06cf731e/.text:06cf7324), and 0x418 - 0x14 = 0x404. It is only ever
     //   tested for zero and compared between two players, which is exactly what
-    //   server_playerdata.h already names PlayerData::m_GroupPtr, the
+    //   server_playerdata.h already names PlayerData::m_Group, the
     //   CPlayerGroup*.
     bool ShouldBeVisible(CSrvGameObject* obj);
 
@@ -1110,7 +1110,7 @@ public:
     //     +0x24; +0x6c != 0 -> Equipment = Loadout::Get(+0x6c)->Items;
     //     EquipDescVector::append(copy +0x70); archGroupDescs = copy +0x80;
     //     +0xec <- +0xb0, +0x5c <- +0x0c; CShip::init (vt +0x10c); owner != 0
-    //     and Players[owner].m_GroupPtr != 0 -> CShip retail +0x1b4 = group +0x04; the
+    //     and Players[owner].m_Group != 0 -> CShip retail +0x1b4 = group +0x04; the
     //     parms destroyed
     //   .text:06d0ad19 .. 06d0ad4c  Ship::EquipState from Req +0xe0 / +0xe4;
     //                               Req +0xe8 & 0x3fffffff -> MarkForPlayer(it, 1)

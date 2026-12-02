@@ -11,7 +11,7 @@
 #include "GameFlow/location_controller.h" // ApplyClientLocationAudio / QueueClientLocationChange
 #include "GameFlow/nav_bar.h"            // NavBarCloseService (FUN_004424f0)
 #include "NeuroNet/Missions/nn_mission_vendor.h"  // CNNMissionVendor::CloseWindow (FUN_0048c720)
-#include "Interface/win3d.h"              // Win3DFindByName (FUN_0059da10), Win3DDeleteTree (FUN_0043d2a0)
+#include "Interface/win3d.h"              // Win3DFindByName (FUN_0059da10), CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"        // WinFactoryCreate (FUN_0059db20)
 
 CRoomButton::CRoomButton()
@@ -121,7 +121,7 @@ CNewsVendorButton::~CNewsVendorButton()
     {
         NavBarCloseService(false);
         // FUN_0043d2a0's body inlined.
-        Win3DDeleteTree(window);
+        CWin3D::DeleteTree(window);
     }
 }
 
@@ -132,7 +132,7 @@ void CNewsVendorButton::Activate()
     if (window != nullptr)
     {
         NavBarCloseService(false);
-        Win3DDeleteTree(window);
+        CWin3D::DeleteTree(window);
     }
     // The result is dropped.
     WinFactoryCreate("NN_News", "NN_News", nullptr, nullptr);

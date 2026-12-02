@@ -237,7 +237,7 @@ void CNeuroNetNavMap::RefreshMissionInfo()
         m_AbortMissionText->Hide();
         wcscpy(g_NNTextScratchB, L" ");
         m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
-        m_InfoText->m_Flags = (unsigned char)(m_InfoText->m_Flags & ~WIN3D_VISIBLE);
+        m_InfoText->ClearFlags(WIN3D_VISIBLE);
 
         RenderDisplayList text;
         {
@@ -256,7 +256,7 @@ void CNeuroNetNavMap::RefreshMissionInfo()
     path->title.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
     m_InfoTitle->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(g_NNTextScratchB), 0);
     path->text.Sprintf(g_NNTextScratchB, g_NNTextScratchCapacity);
-    m_InfoText->m_Flags = (unsigned char)(m_InfoText->m_Flags | WIN3D_VISIBLE);
+    m_InfoText->SetFlags(WIN3D_VISIBLE);
 
     {
         RenderDisplayList text;
@@ -446,9 +446,9 @@ void CNeuroNetNavMap::SetFilterMode(int mode)
     // what it covered.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD || g_NavMapFilterMode == NAV_MAP_FILTER_BASE_LIST)
     {
-        m_InfoCard->m_Flags = (unsigned char)(m_InfoCard->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_InfoCard->HideAndDeactivate();
+        m_CloseInfocardButton->HideAndDeactivate();
+        m_CloseInfocardText->HideAndDeactivate();
         if (m_ViewMode == NAV_MAP_VIEW_UNIVERSE)
         {
             for (int index = 0; index < 4; ++index)
@@ -456,15 +456,15 @@ void CNeuroNetNavMap::SetFilterMode(int mode)
         }
         else
         {
-            m_PhysicalFilter->m_Flags = (unsigned char)(m_PhysicalFilter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-            m_PoliticalFilter->m_Flags = (unsigned char)(m_PoliticalFilter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-            m_PatrolFilter->m_Flags = (unsigned char)(m_PatrolFilter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-            m_LegendFilter->m_Flags = (unsigned char)(m_LegendFilter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-            m_BaseListFilter->m_Flags = (unsigned char)(m_BaseListFilter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-            m_MineableFilter->m_Flags = (unsigned char)(m_MineableFilter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-            m_LabelButton->m_Flags = (unsigned char)(m_LabelButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            m_PhysicalFilter->ShowAndActivate();
+            m_PoliticalFilter->ShowAndActivate();
+            m_PatrolFilter->ShowAndActivate();
+            m_LegendFilter->ShowAndActivate();
+            m_BaseListFilter->ShowAndActivate();
+            m_MineableFilter->ShowAndActivate();
+            m_LabelButton->ShowAndActivate();
             if (!m_MissionZoneIDs.empty())
-                m_MissionFilter->m_Flags = (unsigned char)(m_MissionFilter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_MissionFilter->ShowAndActivate();
         }
     }
 
@@ -495,14 +495,14 @@ void CNeuroNetNavMap::SetFilterMode(int mode)
     // Mode 6 (the info card) hides the filter row.
     if (g_NavMapFilterMode == NAV_MAP_FILTER_INFO_CARD)
     {
-        m_PhysicalFilter->m_Flags = (unsigned char)(m_PhysicalFilter->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_PoliticalFilter->m_Flags = (unsigned char)(m_PoliticalFilter->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_PatrolFilter->m_Flags = (unsigned char)(m_PatrolFilter->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_MissionFilter->m_Flags = (unsigned char)(m_MissionFilter->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_LegendFilter->m_Flags = (unsigned char)(m_LegendFilter->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_BaseListFilter->m_Flags = (unsigned char)(m_BaseListFilter->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_MineableFilter->m_Flags = (unsigned char)(m_MineableFilter->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_LabelButton->m_Flags = (unsigned char)(m_LabelButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_PhysicalFilter->HideAndDeactivate();
+        m_PoliticalFilter->HideAndDeactivate();
+        m_PatrolFilter->HideAndDeactivate();
+        m_MissionFilter->HideAndDeactivate();
+        m_LegendFilter->HideAndDeactivate();
+        m_BaseListFilter->HideAndDeactivate();
+        m_MineableFilter->HideAndDeactivate();
+        m_LabelButton->HideAndDeactivate();
     }
 
     // The title (the mode indexes DAT_00611c84 unchecked, as in retail).

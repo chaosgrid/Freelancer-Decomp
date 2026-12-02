@@ -96,11 +96,11 @@ void CNNScanner::Update()
         return;
     }
 
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
-        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+        CWin3D* const next = child->GetNextSibling();
+        if (child->HasFlag(WIN3D_ACTIVE))
             child->Update();
         else
             child->UpdateInactive();
@@ -157,7 +157,7 @@ void CNNScanner::Update()
 
     // The damage bars hidden (no null test).
     for (int row = 0; row < NN_INVENTORY_ROWS; ++row)
-        m_ItemDamage[row]->m_Flags = (unsigned char)(m_ItemDamage[row]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_ItemDamage[row]->HideAndDeactivate();
 
     if (m_SelectedIndex == -1)
         m_ShowShipInfoCard = 1;
@@ -198,7 +198,7 @@ intptr_t CNNScanner::SetProperty(int msg, uintptr_t a, uintptr_t b)
     }
     else if (msg == 0x4a)
     {
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        ShowAndActivate();
     }
 
     return CNNInventory::SetProperty(msg, a, b);

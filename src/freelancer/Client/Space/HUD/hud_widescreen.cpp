@@ -34,16 +34,16 @@ namespace
     // "ScaledBackground" grows into the frame of the centred NeuroNet screen.
     bool IsCentredChild(CWin3D const* object)
     {
-        return strcmp(object->m_Name, "SpecialModeText") == 0 ||
-               strcmp(object->m_Name, "SpecialModeTextCancel") == 0 ||
-               strcmp(object->m_Name, "ScaledBackground") == 0;
+        return strcmp(object->GetName(), "SpecialModeText") == 0 ||
+               strcmp(object->GetName(), "SpecialModeTextCancel") == 0 ||
+               strcmp(object->GetName(), "ScaledBackground") == 0;
     }
 
     bool ChainContains(CWin3D const* object, CWin3D const* root, CWin3D const* wanted)
     {
         if (wanted == nullptr)
             return false;
-        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->parent)
+        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
         {
             if (walk == wanted)
                 return true;
@@ -69,9 +69,9 @@ namespace
     // window (Root is Object's root).
     float CornerShare(CWin3D const* root, CWin3D const* object)
     {
-        if (strcmp(root->m_Name, "HUD_Status") == 0)
+        if (strcmp(root->GetName(), "HUD_Status") == 0)
             return 1.0f;
-        if (strcmp(root->m_Name, "HUD_Target") == 0 || strcmp(root->m_Name, "HUD_ContactList") == 0)
+        if (strcmp(root->GetName(), "HUD_Target") == 0 || strcmp(root->GetName(), "HUD_ContactList") == 0)
             return -1.0f;
         if (dynamic_cast<CHUD_Receiver const*>(root) != nullptr)
             return -1.0f;
@@ -82,9 +82,9 @@ namespace
         if (dynamic_cast<CTypeSelect const*>(root) == nullptr)
             return 0.0f;
 
-        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->parent)
+        for (CWin3D const* walk = object; walk != nullptr && walk != root; walk = walk->GetParent())
         {
-            if (strcmp(walk->m_Name, "Version") == 0)
+            if (strcmp(walk->GetName(), "Version") == 0)
                 return 1.0f;
         }
         return -1.0f;
@@ -147,7 +147,7 @@ float WidescreenHUDShiftPixelsFor(CWin3D const* object)
     if (object == nullptr)
         return 0.0f;
     CWin3D const* root = object;
-    for (CWin3D const* walk = object; walk != nullptr; walk = walk->parent)
+    for (CWin3D const* walk = object; walk != nullptr; walk = walk->GetParent())
     {
         if (IsCentredChild(walk))
             return 0.0f;

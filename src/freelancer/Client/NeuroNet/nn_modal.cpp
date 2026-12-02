@@ -32,7 +32,7 @@
 #include "Space/player_behavior.h" // OnMouseFlightRawMessage (FUN_004c80f0)
 #include "GameFlow/room_control.h"  // CRoomRuntime, GetRoomRuntimeRoomID (runtime +0x38)
 #include "Space/space_letterbox.h" // IsLetterboxVisible (FUN_0041a3e0)
-#include "Interface/win3d.h"         // Win3DDeleteTree (FUN_0043d2a0)
+#include "Interface/win3d.h"         // CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"   // WinFactoryCreate (FUN_0059db20)
 
 #include "common_goods.h"  // BaseData::get_base_id
@@ -95,7 +95,7 @@ void NNMissionMessageDestroy()
     if (window == nullptr)
         return;
     g_NNScreenUp = false;
-    Win3DDeleteTree(window);
+    CWin3D::DeleteTree(window);
 }
 
 unsigned char g_NNStoryStarKeepPending = 0; // DAT_0066d35a

@@ -478,9 +478,9 @@ void CShipViewControl::Init(Vector const* newRotSpeed, Vector const* newOffset, 
         m_AttachPosition.z = 0.0f;
         m_AttachPosition.y = 0.0f;
         m_AttachPosition.x = 0.0f;
-        if (parent != nullptr)
+        if (m_Parent != nullptr)
         {
-            CWinControl* const parentControl = parent->AsWinControl();
+            CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl != nullptr)
             {
                 parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);

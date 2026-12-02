@@ -85,7 +85,7 @@ void CNNNetworkOperation::Close()
     if (m_ResultFn != nullptr)
         m_ResultFn(m_ResultArg, 0);
     ReleaseMouse();
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 void CNNNetworkOperation::Draw()

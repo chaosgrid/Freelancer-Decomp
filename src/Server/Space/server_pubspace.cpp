@@ -1219,8 +1219,8 @@ SERVER_API int __cdecl Dock(const unsigned int& shipID, const unsigned int& targ
         CObject* const raw = obj->m_Object;
         if (raw != nullptr && IsObjectClass(raw, CObject::CLASS_SHIP)) {
             CShip* const cship = static_cast<CShip*>(raw);
-            for (std::vector<ObjRWWatcher>::const_iterator entry = cship->m_FollowFollowers.begin();
-                 entry != cship->m_FollowFollowers.end(); ++entry) {
+            for (std::vector<ObjRWWatcher>::const_iterator entry = cship->GetFollowFollowerSlots().begin();
+                 entry != cship->GetFollowFollowerSlots().end(); ++entry) {
                 IObjRW* const follower = entry->Get();
                 if (follower == nullptr) continue;
                 IBehaviorManager* const manager = GetBehaviorManager(follower);

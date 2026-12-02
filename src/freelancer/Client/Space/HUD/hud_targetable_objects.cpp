@@ -443,10 +443,10 @@ Vector* CHUDTargetableObjects::GetAimPoint(Vector* out) const
 void CHUDTargetableObjects::HideAlerts()
 {
     // FUN_004ec400's body.
-    m_MissileAlert->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_TrailAlert->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_RadiationAlert->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_LagAlert->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_MissileAlert->HideAndDeactivate();
+    m_TrailAlert->HideAndDeactivate();
+    m_RadiationAlert->HideAndDeactivate();
+    m_LagAlert->HideAndDeactivate();
 }
 
 void HUDTargetableObjectsHideAlertsInLetterbox()
@@ -665,7 +665,7 @@ void CHUDTargetableObjects::RebuildContacts()
             continue;
         CObject const* const target = object->Cobject();
         if (target != nullptr && IsObjectClass(target, CObject::CLASS_SHIP) &&
-            static_cast<CShip const*>(target)->m_IsPlayer != 0)
+            static_cast<CShip const*>(target)->IsPlayer())
         {
             record.playerShip = 1;
         }
@@ -2299,7 +2299,7 @@ void CHUDTargetableObjects::DrawTargetReticle()
     CObject const* const targetObject = shipTarget->Cobject();
     if (targetObject != nullptr &&
         IsObjectClass(targetObject, CObject::CLASS_SHIP) &&
-        static_cast<CShip const*>(targetObject)->m_IsPlayer != 0)
+        static_cast<CShip const*>(targetObject)->IsPlayer())
     {
         targetRecord.playerShip = 1;
     }
@@ -4068,7 +4068,7 @@ void HUDHazardWarning::Update(float deltaSeconds)
     if (newFlags != m_ZoneFlags)
     {
         // Radiation is only reported outside an atmosphere.
-        bool const shipHullOk = (ship != nullptr && ship->m_AtmosphereSolar == nullptr);
+        bool const shipHullOk = (ship != nullptr && ship->GetAtmosphereSolar() == nullptr);
         unsigned const radiation = newFlags & Universe::ZONE_PROP_DAMAGE;
         if (radiation != 0)
         {

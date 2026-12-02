@@ -39,7 +39,7 @@
 #include "Space/player_behavior.h"        // GetPlayerObjRW (FUN_0054baf0)
 #include "Interface/rich_text_win.h"
 #include "Space/Environment/star_sys.h"               // GetAttitudeClass (FUN_0045a490)
-#include "Interface/win3d.h"                  // Win3DReparent (FUN_0059dd00), Win3DDeleteTree (FUN_0043d2a0)
+#include "Interface/win3d.h"                  // CWin3D::Reparent (FUN_0059dd00), CWin3D::DeleteTree (FUN_0043d2a0)
 #include "Interface/win_factory.h"
 
 #include "common_archetype.h"       // Archetype::GetEquipment / GetShip
@@ -553,17 +553,9 @@ bool CNNHelp::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg != WIN_MSG_HIDE)
         return CWinControl::ProcessMessage(msg, a, b); // FUN_005a0840
 
-    // Out of the parent (no parent test), every child deleted, Destroy, delete.
-    Win3DReparent(this, nullptr); // FUN_0059dd00
-    CWin3D* child = childHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child); // FUN_0043d2a0
-        child = next;
-    }
-    Destroy();
-    delete this;
+    // Out of the parent (no parent test), then the whole subtree deleted (FUN_0043d2a0).
+    CWin3D::Reparent(this, nullptr); // FUN_0059dd00
+    CWin3D::DeleteTree(this);
     return true;
 }
 

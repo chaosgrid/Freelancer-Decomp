@@ -259,12 +259,12 @@ namespace
                 const int handle = (int)reinterpret_cast<std::intptr_t>(
                     GetEntityHandle((int)index));
                 const CThornEntity* entity = m_Scene.EntityAt(handle);
-                if (entity->m_Snap.type == THORN_ENTITY_MONITOR)
+                if (entity->GetType() == THORN_ENTITY_MONITOR)
                 {
                     ++monitorCount;
                     monitorIndex = (int)index;
                 }
-                else if (entity->m_Snap.type == THORN_ENTITY_CAMERA)
+                else if (entity->GetType() == THORN_ENTITY_CAMERA)
                 {
                     ++cameraCount;
                     cameraIndex = (int)index;

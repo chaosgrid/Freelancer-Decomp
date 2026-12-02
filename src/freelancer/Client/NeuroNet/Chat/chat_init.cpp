@@ -562,7 +562,7 @@ void ChatInit()
     {
         Vector const position = {0.0f, 0.0f, -1.0f};
         g_ChatGroupControl->SetPosition(&position);
-        g_ChatGroupControl->m_Flags = (unsigned char)(g_ChatGroupControl->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        g_ChatGroupControl->HideAndDeactivate();
     }
 }
 
@@ -572,12 +572,12 @@ void ChatShutdown()
     if (g_ChatGroupControl != nullptr)
     {
         // FUN_0043d2a0 inlined.
-        Win3DDeleteTree(g_ChatGroupControl);
+        CWin3D::DeleteTree(g_ChatGroupControl);
         g_ChatGroupControl = nullptr;
     }
     if (g_ChatMsgWin != nullptr)
     {
-        Win3DDeleteTree(g_ChatMsgWin);
+        CWin3D::DeleteTree(g_ChatMsgWin);
         g_ChatMsgWin = nullptr;
     }
     if (g_ChatChannelTable != nullptr)
@@ -837,7 +837,7 @@ namespace
 
         g_ChatMsgWinWanted = false;
         if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->m_Flags = (unsigned char)(g_ChatMsgWin->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            g_ChatMsgWin->HideAndDeactivate();
 
         ChatSetInputOpen(false);   // FUN_0046a3c0(0)
 
@@ -874,12 +874,12 @@ void ChatShowMsgWin(bool show)
     if (show)
     {
         if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->m_Flags = (unsigned char)(g_ChatMsgWin->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            g_ChatMsgWin->ShowAndActivate();
     }
     else
     {
         if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->m_Flags = (unsigned char)(g_ChatMsgWin->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            g_ChatMsgWin->HideAndDeactivate();
     }
 }
 
@@ -888,7 +888,7 @@ void ChatDestroyMsgWin()
     // FUN_0046b650: FUN_0043d2a0 inlined on DAT_0066da80.
     if (g_ChatMsgWin == nullptr)
         return;
-    Win3DDeleteTree(g_ChatMsgWin);
+    CWin3D::DeleteTree(g_ChatMsgWin);
     g_ChatMsgWin = nullptr;
 }
 
@@ -1021,7 +1021,7 @@ void ChatCreateMsgWin()
     // Retail does not test the window again here.
     g_ChatMsgWin->m_Snapshot = g_ChatRecentMessages;
     g_ChatMsgWin->m_SnapshotGeneration = 0;
-    g_ChatMsgWin->m_Flags = (unsigned char)(g_ChatMsgWin->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    g_ChatMsgWin->ShowAndActivate();
     g_ChatMsgWin->SetDrawFrame(false);
     g_ChatMsgWin->SetAlignMode(RICH_ALIGN_BOTTOM);
     g_ChatMsgWin->SetAutoScrollbar(false);

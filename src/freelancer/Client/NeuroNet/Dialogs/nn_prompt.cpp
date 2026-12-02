@@ -206,7 +206,7 @@ void CNNPrompt::CopyEditText()
 void CNNPrompt::Close()
 {
     ReleaseMouse(); // slot 33 (+0x84)
-    Win3DDeleteTree(this); // FUN_0043d2a0, inlined in retail
+    CWin3D::DeleteTree(this); // FUN_0043d2a0, inlined in retail
 }
 
 bool CNNPrompt::OnEvent(unsigned msgID)
@@ -291,7 +291,7 @@ intptr_t CNNPrompt::SetProperty(int msg, uintptr_t a, uintptr_t b)
 
     // Close's steps; here retail calls FUN_0043d2a0(this) rather than inlining it.
     ReleaseMouse();
-    Win3DDeleteTree(this);
+    CWin3D::DeleteTree(this);
     return 0;
 }
 

@@ -199,9 +199,9 @@ namespace
         }
         else
         {
-            where.x = button->m_Offset.x + button->m_Position.x;
-            where.y = button->m_Position.y + button->m_Offset.y;
-            where.z = button->m_Position.z + button->m_Offset.z;
+            where.x = button->m_Offset.x + button->GetPosition().x;
+            where.y = button->GetPosition().y + button->m_Offset.y;
+            where.z = button->GetPosition().z + button->m_Offset.z;
         }
 
         if (NNMontageDrawTileAt(tile, &where.x, rgba, size, 0, 0.0f)) // FUN_00559900
@@ -294,7 +294,7 @@ CNNButtonControl::~CNNButtonControl()
     // FUN_0055d610: a button still holding the capture leaves the capture stack
     // (FUN_0059d960); then the two strings (+0x360 first) and WinControl's FUN_0059fa50.
     if ((m_ButtonBits & BUTTON_CAPTURED) != 0)
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
 }
 
 void CNNButtonControl::SetPosition(Vector const* newPosition)
@@ -357,7 +357,7 @@ void CNNButtonControl::SetOrientation(Matrix const* newOrientation)
 bool CNNButtonControl::Create(CWin3D* newParent, void* data)
 {
     // FUN_0055a6b0 (RET 8).
-    Win3DReparent(this, newParent); // FUN_0059dd00
+    CWin3D::Reparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
@@ -475,8 +475,8 @@ bool CNNButtonControl::Create(CWin3D* newParent, void* data)
 
     // The parent is re-placed at its own position (slot 5), which positions this
     // control with it.
-    if (parent != nullptr)
-        parent->SetPosition(&parent->m_Position);
+    if (m_Parent != nullptr)
+        m_Parent->SetPosition(&m_Parent->GetPosition());
     return true;
 }
 
@@ -497,7 +497,7 @@ void CNNButtonControl::Update()
             {
                 m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_LIT_WHILE_PRESSED);
                 TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
-                if (parent != nullptr)
+                if (m_Parent != nullptr)
                 {
                     NNUIPulseReset(); // FUN_0059d580
                     TellParent(this, WIN_NOTIFY_HIGHLIGHT);
@@ -543,9 +543,9 @@ void CNNButtonControl::Draw()
         return;
     if (GetGameOption(GAME_OPT_DRAW_BUTTON_CONTROLS) == 0) // (0x14)
         return;
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
         return;
-    if ((m_ButtonBits2 & BUTTON_DRAW_WHILE_INACTIVE) == 0 && (m_Flags & WIN3D_ACTIVE) == 0)
+    if ((m_ButtonBits2 & BUTTON_DRAW_WHILE_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
         return;
     if (m_Blink != 0 && m_BlinkPhase != 0)
         return;
@@ -599,7 +599,7 @@ void CNNButtonControl::Draw()
     // so the test is not repeated.
     unsigned char glow[4] = {0, 0, 0, 0};
     unsigned char body[4] = {0, 0, 0, 0};
-    if ((m_Flags & WIN3D_ACTIVE) == 0)
+    if (!HasFlag(WIN3D_ACTIVE))
     {
         // Inactive: grey, and the selected / lit bits are dropped.
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_SELECTED | BUTTON_LIT_WHILE_PRESSED));
@@ -672,7 +672,7 @@ void CNNButtonControl::Draw()
 void CNNButtonControl::MouseEnter(Vector const* /*Ray*/)
 {
     // FUN_0055b8a0 (RET 4).
-    if (parent != nullptr)
+    if (m_Parent != nullptr)
     {
         NNUIPulseReset(); // FUN_0059d580
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
@@ -698,9 +698,9 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         return false;
     // While some control holds the mouse, a button whose WinControl parent does
     // not hold it ignores the event.
-    if (parent != nullptr && Win3DAnyCaptured()) // FUN_0059e6a0
+    if (m_Parent != nullptr && Win3DAnyCaptured()) // FUN_0059e6a0
     {
-        CWinControl* const parentControl = parent->AsWinControl();
+        CWinControl* const parentControl = m_Parent->AsWinControl();
         if (parentControl != nullptr && parentControl->m_Captured == 0)
             return false;
     }
@@ -711,7 +711,7 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         if (event->button != WIN3D_MOUSE_LEFT || event->action != WIN3D_MOUSE_RELEASE)
             return false;
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~(BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED));
-        Win3DRemoveCapture(this); // FUN_0059d960
+        CWin3D::RemoveCapture(this); // FUN_0059d960
 
         // The cursor ray (FUN_004bdd40), through the math engine.
         Vector ray;
@@ -760,12 +760,12 @@ bool CNNButtonControl::MouseEvent(Win3DMouseEvent const* event)
         m_ButtonBits = (unsigned char)(m_ButtonBits & ~BUTTON_DOUBLE_CLICK);
     TellParent(this, WIN_NOTIFY_PRESS);
     m_ButtonBits = (unsigned char)(m_ButtonBits | BUTTON_CAPTURED | BUTTON_LIT_WHILE_PRESSED);
-    if (parent != nullptr)
+    if (m_Parent != nullptr)
     {
         NNUIPulseReset(); // FUN_0059d580
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
-    Win3DPushCapture(this); // FUN_0059d8d0
+    CWin3D::PushCapture(this); // FUN_0059d8d0
     return true;
 }
 
@@ -906,9 +906,9 @@ void CNNButtonControl::Init(char const* newMeshPath, char const* newMesh2,
         strcpy(m_HardpointName, hardpoint);
         MatrixSetIdentity(m_AttachOrientation);
         m_AttachPosition = {0.0f, 0.0f, 0.0f};
-        if (parent != nullptr)
+        if (m_Parent != nullptr)
         {
-            CWinControl* const parentControl = parent->AsWinControl();
+            CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl != nullptr)
                 parentControl->GetHardpointTransform(hardpoint, &m_AttachXform);
         }
@@ -1161,7 +1161,7 @@ void CNNToggleButtonControl::Update()
             if ((bits & BUTTON_HOVERED) == 0)
             {
                 TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
-                if (parent != nullptr)
+                if (m_Parent != nullptr)
                 {
                     NNUIPulseReset(); // FUN_0059d580
                     TellParent(this, WIN_NOTIFY_HIGHLIGHT);

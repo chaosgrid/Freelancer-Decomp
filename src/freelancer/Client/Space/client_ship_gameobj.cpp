@@ -889,7 +889,7 @@ void CClientShipGameobj::Update(float dt)
     bool const collides = PhySys::GetCollisionState(m_Object);
     // The CSolar the ship is inside (CShip::update keeps it at +0x218); its type bits: 2
     // planet, 4 sun.
-    CSolar* const atmosphere = ship->m_AtmosphereSolar;
+    CSolar* const atmosphere = ship->GetAtmosphereSolar();
 
     // The FUN_00503330 alive test, inlined here.
     if (CreateEffectCompanionAlive(m_AtmosphereBurnCompanion) != 0)
@@ -1215,8 +1215,8 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
 
     // The formation followers (+0x1d4): a follower that is the player's ship hears event 7
     // with this ship's id. Its narrowed object is used without a null test.
-    for (std::vector<ObjRWWatcher>::const_iterator it = ship->m_FormationFollowers.begin();
-         it != ship->m_FormationFollowers.end(); ++it)
+    for (std::vector<ObjRWWatcher>::const_iterator it = ship->GetFormationFollowerSlots().begin();
+         it != ship->GetFormationFollowerSlots().end(); ++it)
     {
         IObjRW* const follower = it->Get();
         if (follower == nullptr || !IsPlayerShipID(follower->GetID()))
@@ -1234,8 +1234,8 @@ bool CClientShipGameobj::LightFuse(unsigned sourceID, IDString const* fuseID,
     }
 
     // The same over the follow followers (+0x1f8).
-    for (std::vector<ObjRWWatcher>::const_iterator it = ship->m_FollowFollowers.begin();
-         it != ship->m_FollowFollowers.end(); ++it)
+    for (std::vector<ObjRWWatcher>::const_iterator it = ship->GetFollowFollowerSlots().begin();
+         it != ship->GetFollowFollowerSlots().end(); ++it)
     {
         IObjRW* const follower = it->Get();
         if (follower == nullptr || !IsPlayerShipID(follower->GetID()))
@@ -1322,7 +1322,7 @@ int CClientShipGameobj::SetThrottle(float throttle)
 int CClientShipGameobj::SetAxisThrottle(Vector const& axisThrottle)
 {
     // LAB_00546680: the CShip's steering (+0x230).
-    ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->m_Steering.SetAxisThrottle(axisThrottle);
+    ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetAxisThrottle(axisThrottle);
     return 0;
 }
 
@@ -1358,16 +1358,14 @@ int CClientShipGameobj::SetFormationLeader(IObjRW* leader)
     // LAB_00547140: the CShip's +0x1b8 BaseWatcher (BaseWatcher::set is the inlined compare +
     // set_pointer).
     CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-    CWatchable const* const target = (leader != nullptr) ? static_cast<CWatchable const*>(leader)
-                                                        : nullptr;
-    ship->m_FormationLeader.Set(target);
+    ship->SetFormationLeader(leader);
     return 0;
 }
 
 int CClientShipGameobj::SetFormationOffset(Vector const& offset)
 {
     // LAB_005470f0
-    ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->m_FormationOffset = offset;
+    ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP)->SetFormationOffset(offset);
     return 0;
 }
 
@@ -1828,7 +1826,7 @@ void CClientShipGameobj::SetJumpState(int state)
             break;
 
         CShip* const ship = ObjectCast<CShip>(m_Object, CObject::CLASS_SHIP);
-        ship->m_JumpedOut = 1;               // +0x214
+        ship->SetJumpedOut(true);               // +0x214
         ship->AddRef();
         if (ship->Release() != 1)
         {

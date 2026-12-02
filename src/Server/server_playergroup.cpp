@@ -121,42 +121,40 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
 
     unsigned int groupMission = 0;
     for (it = m_Members.begin(); it != m_Members.end(); ++it) {
-        if (g_Players[*it].m_GroupMissionID != 0) {
-            groupMission = g_Players[*it].m_GroupMissionID;
+        if (g_Players[*it].GetGroupMissionID() != 0) {
+            groupMission = g_Players[*it].GetGroupMissionID();
             break;
         }
     }
     unsigned int groupSetBy = 0;
     for (it = m_Members.begin(); it != m_Members.end(); ++it) {
-        if (g_Players[*it].m_GroupMissionSetBy != 0) {
-            groupSetBy = g_Players[*it].m_GroupMissionSetBy;
+        if (g_Players[*it].GetGroupMissionSetBy() != 0) {
+            groupSetBy = g_Players[*it].GetGroupMissionSetBy();
             break;
         }
     }
 
-    unsigned int const joinerMission = joiner.m_GroupMissionID;
+    unsigned int const joinerMission = joiner.GetGroupMissionID();
     if (joinerMission == 0 || groupMission != 0) {
-        joiner.m_GroupMissionID = groupMission;
-        joiner.m_GroupMissionSetBy = groupSetBy;
+        joiner.SetGroupMission(groupMission, groupSetBy);
         g_ClientInterface->SendServerMiscObjUpdateMission(playerID, groupMission, groupSetBy);
     } else {
-        unsigned int const joinerSetBy = joiner.m_GroupMissionSetBy;
+        unsigned int const joinerSetBy = joiner.GetGroupMissionSetBy();
         for (it = m_Members.begin(); it != m_Members.end(); ++it) {
             PlayerData& member = g_Players[*it];
-            member.m_GroupMissionID = joinerMission;
-            member.m_GroupMissionSetBy = joinerSetBy;
+            member.SetGroupMission(joinerMission, joinerSetBy);
             g_ClientInterface->SendServerMiscObjUpdateMission(*it, joinerMission, joinerSetBy);
         }
     }
 
     m_Members.insert(playerID);
     g_Players.SendGroupID(playerID, m_GroupID);
-    joiner.m_GroupPtr = this;
+    joiner.SetGroup(this);
     unsigned int joinEvent = playerID;
     Server_ControllerDispatch(0, pub::Controller::Message::GROUP_MEMBER_JOINED, &joinEvent);
 
     // Stamp the group on the joiner's ship.
-    CSrvGameObject* const shipObj = Server_LookupGameObject(joiner.m_ShipObjectID);
+    CSrvGameObject* const shipObj = Server_LookupGameObject(joiner.GetShipObjectID());
     if (shipObj == nullptr)
         return true;
     CObject const* const cobj = shipObj->Cobject();
@@ -164,10 +162,10 @@ bool CPlayerGroup::AddMember(unsigned int playerID) {
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->m_GroupID = m_GroupID;
-    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(joiner.m_SystemID);
+    const_cast<CShip*>(static_cast<CShip const*>(cobj))->SetGroupID(m_GroupID);
+    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(joiner.GetSystemID());
     if (system != SysDB::g_SysMap.end())
-        system->second.SendGroupChange(joiner.m_ShipObjectID);
+        system->second.SendGroupChange(joiner.GetShipObjectID());
     return true;
 }
 
@@ -202,8 +200,7 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
                                                   sizeof(payload), &payload);
     }
 
-    leaver.m_GroupMissionID = 0;
-    leaver.m_GroupMissionSetBy = 0;
+    leaver.SetGroupMission(0, 0);
     g_ClientInterface->SendServerMiscObjUpdateMission(playerID, 0, 0);
 
     ServerSetMissionObjectivesInfo noObjectives;
@@ -214,10 +211,10 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
     g_ClientInterface->SendServerSetMissionObjectives(playerID, noObjectives);
 
     g_Players.SendGroupID(playerID, 0);
-    leaver.m_GroupPtr = nullptr;
+    leaver.SetGroup(nullptr);
 
     // Clear the group on the leaver's ship.
-    CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.m_ShipObjectID);
+    CSrvGameObject* const shipObj = Server_LookupGameObject(leaver.GetShipObjectID());
     if (shipObj == nullptr)
         return true;
     CObject const* const cobj = shipObj->Cobject();
@@ -225,10 +222,10 @@ bool CPlayerGroup::DelMember(unsigned int playerID) {
         return true;
     if (!IsObjectClass(cobj, CObject::CLASS_SHIP))
         return true;
-    const_cast<CShip*>(static_cast<CShip const*>(cobj))->m_GroupID = 0;
-    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.m_SystemID);
+    const_cast<CShip*>(static_cast<CShip const*>(cobj))->SetGroupID(0);
+    SysDB::SysMapType::iterator system = SysDB::g_SysMap.find(leaver.GetSystemID());
     if (system != SysDB::g_SysMap.end())
-        system->second.SendGroupChange(leaver.m_ShipObjectID);
+        system->second.SendGroupChange(leaver.GetShipObjectID());
     return true;
 }
 
@@ -365,8 +362,8 @@ void CPlayerGroup::RewardMembers(int amount) {
 unsigned int CPlayerGroup::GetMissionID() {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
-        if (g_Players[*it].m_GroupMissionID != 0) {
-            return g_Players[*it].m_GroupMissionID;
+        if (g_Players[*it].GetGroupMissionID() != 0) {
+            return g_Players[*it].GetGroupMissionID();
         }
     }
     return 0;
@@ -375,8 +372,8 @@ unsigned int CPlayerGroup::GetMissionID() {
 unsigned int CPlayerGroup::GetMissionSetBy() {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
-        if (g_Players[*it].m_GroupMissionSetBy != 0) {
-            return g_Players[*it].m_GroupMissionSetBy;
+        if (g_Players[*it].GetGroupMissionSetBy() != 0) {
+            return g_Players[*it].GetGroupMissionSetBy();
         }
     }
     return 0;
@@ -388,8 +385,7 @@ void CPlayerGroup::SetMissionID(unsigned int missionID, unsigned int setBy) {
     std::set<unsigned int>::const_iterator it = m_Members.begin();
     for (; it != m_Members.end(); ++it) {
         PlayerData& player = g_Players[*it];
-        player.m_GroupMissionID = missionID;
-        player.m_GroupMissionSetBy = setBy;
+        player.SetGroupMission(missionID, setBy);
         g_ClientInterface->SendServerMiscObjUpdateMission(*it, missionID, setBy);
     }
 }

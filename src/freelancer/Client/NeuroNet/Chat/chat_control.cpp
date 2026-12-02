@@ -16,7 +16,7 @@
 #include "Interface/rich_text_win.h"
 #include "Interface/tooltip_hover.h"         // ToolTipHoverInfo
 #include "Interface/UIPage/ui_page_desc.h"          // UIPayloadTable
-#include "Interface/win3d.h"                 // Win3DReparent (FUN_0059dd00), Win3DFindByName (FUN_0059da10)
+#include "Interface/win3d.h"                 // CWin3D::Reparent (FUN_0059dd00), Win3DFindByName (FUN_0059da10)
 #include "Interface/win_factory.h"
 #include "string_ids.h"
 
@@ -880,31 +880,31 @@ bool CChatControl::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     // LAB_00467f10
     if (msg == WIN_MSG_SHOW)
     {
-        if (parent != nullptr)
-            SetPosition(&parent->m_Position);
+        if (m_Parent != nullptr)
+            SetPosition(&m_Parent->GetPosition());
         ChatControlRefreshAll(this);
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        ShowAndActivate();
         // Retail does not test m_HistoryDisplay for null.
         m_HistoryDisplay->Update();
         m_HistoryDisplay->RebuildLayoutIfDirty();
         m_HistoryDisplay->ScrollToEnd();
         if (g_ChatMsgWin != nullptr)
-            g_ChatMsgWin->m_Flags = (unsigned char)(g_ChatMsgWin->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            g_ChatMsgWin->HideAndDeactivate();
         return true;
     }
     if (msg == WIN_MSG_HIDE)
     {
-        if (parent != nullptr)
-            Win3DReparent(this, nullptr);
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        if (m_Parent != nullptr)
+            CWin3D::Reparent(this, nullptr);
+        HideAndDeactivate();
         if (g_ChatMsgWinWanted)
         {
             if (g_ChatMsgWin != nullptr)
-                g_ChatMsgWin->m_Flags = (unsigned char)(g_ChatMsgWin->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                g_ChatMsgWin->ShowAndActivate();
         }
         else if (g_ChatMsgWin != nullptr)
         {
-            g_ChatMsgWin->m_Flags = (unsigned char)(g_ChatMsgWin->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            g_ChatMsgWin->HideAndDeactivate();
         }
         return true;
     }

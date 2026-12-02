@@ -18,7 +18,7 @@
 #include "NeuroNet/nn_modal.h"               // NNSystemInit / NNSystemShutdown
 #include "NeuroNet/Controls/nn_static_control.h"      // StaticControl::Init
 #include "NeuroNet/Missions/nn_story_star.h"          // StoryStarReset
-#include "Interface/win3d.h"                  // Win3DDrawAll, Win3DDeleteTree
+#include "Interface/win3d.h"                  // Win3DDrawAll, CWin3D::DeleteTree
 #include "Interface/win3d_render.h"           // ClearWin3DBuffersToColor
 #include "Interface/win_factory.h"            // WinFactoryCreate
 
@@ -79,8 +79,7 @@ namespace
         state->m_Idle = 1;
         state->m_FirstFramePending = 1;
         g_MissionBriefingContinue = 0;
-        state->m_ParentWindow->m_Flags = (unsigned char)(
-            state->m_ParentWindow->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        state->m_ParentWindow->HideAndDeactivate();
         SetPlayerBaseIDRetail(0);
         NNSystemShutdown();
     }
@@ -180,16 +179,15 @@ namespace
         Vector const position = {-0.62f, 0.3f, -1.25f};
         state->m_ParentWindow->SetPosition(&position);
         // Hidden until the first frame.
-        state->m_ParentWindow->m_Flags = (unsigned char)(
-            state->m_ParentWindow->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        state->m_ParentWindow->HideAndDeactivate();
     }
 
-    // Slot 9 (LAB_0043d260) -- Win3DDeleteTree's body inlined.
+    // Slot 9 (LAB_0043d260) -- CWin3D::DeleteTree's body inlined.
     void CMissionBriefing::Shutdown()
     {
         if (m_ParentWindow == nullptr)
             return;
-        Win3DDeleteTree(m_ParentWindow);
+        CWin3D::DeleteTree(m_ParentWindow);
         m_ParentWindow = nullptr;
     }
 
@@ -264,16 +262,14 @@ namespace
             // No NN_MainButton.
             state->m_FirstFramePending = 0;
             NNSystemInit(false);
-            state->m_ParentWindow->m_Flags = (unsigned char)(
-                state->m_ParentWindow->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            state->m_ParentWindow->ShowAndActivate();
             SetPlayerBaseIDRetail(GetGameflowLocationBase());
             // The nav map's Create reads the "being built" flag. No null test on the create.
             g_MissionBriefingNavMapUp = 1;
             CWin3D* const navMap = WinFactoryCreate("NeuroNetNavMap", "NeuroNetNavMap",
                                                    state->m_ParentWindow, nullptr);
             navMap->ProcessMessage(WIN_MSG_SHOW, 0, 0);
-            navMap->m_Flags =
-                (unsigned char)(navMap->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+            navMap->ShowAndActivate();
             g_MissionBriefingNavMapUp = 0;
             MouseSetCursor("arrow", false);
             SetClientMouseCursorDrawFlag(1);

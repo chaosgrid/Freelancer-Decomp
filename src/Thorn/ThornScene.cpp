@@ -288,9 +288,9 @@ namespace
     // LAB_06f38d20: the Count gate precedes signed-map selection and traversal.
     const char* NthSortedUserPropKey(const CThornEntity* entity, int n)
     {
-        if ((unsigned int)n >= entity->m_UserProps->size())
+        if ((unsigned int)n >= entity->GetUserProps().size())
             return nullptr;
-        ThornUserProps::const_iterator prop = entity->m_UserProps->begin();
+        ThornUserProps::const_iterator prop = entity->GetUserProps().begin();
         for (int step = 0; step < n; ++step)
             ++prop;
         return prop->first.c_str();
@@ -301,23 +301,6 @@ namespace
         int word;
         std::memcpy(&word, static_cast<const unsigned char*>(source) + index * sizeof(word), sizeof(word));
         return word;
-    }
-
-    // Releases and clears Slot, then QIs straight into it (a failed QI leaves
-    // whatever the callee wrote).
-    template <class ControlType>
-    void BindQi(void* engineObj, const char* iid, ControlType*& slot, int& result)
-    {
-        if (slot != nullptr)
-        {
-            ControlType* previous = slot;
-            previous->Release();
-            slot = nullptr;
-        }
-        IDAComponent* engineObject = static_cast<IDAComponent*>(engineObj);
-        const Genresult hr = engineObject->QueryInterface(iid, reinterpret_cast<void**>(&slot));
-        if (hr >= 0)
-            result = 0;
     }
 }
 
@@ -342,20 +325,18 @@ void ThornScene::BuildInverseCsys(Transform* out12) const
 
 void ThornScene::BindEntitySceneAxes(CThornEntity* entity)
 {
-    if (entity->m_DescriptorOwnerType == THORN_ENTITY_SCENE)
+    if (entity->GetDescriptorOwnerType() == THORN_ENTITY_SCENE)
     {
-        m_SceneUpAxis = entity->m_Snap.sceneBlob[5];
-        m_SceneFrontAxis = entity->m_Snap.sceneBlob[6];
+        m_SceneUpAxis = entity->GetSnap().sceneBlob[5];
+        m_SceneFrontAxis = entity->GetSnap().sceneBlob[6];
     }
     // Borrows the forward frame, not the inverse cache.
-    entity->m_ParentCsys = &m_SceneForwardCsys;
-    entity->m_UpAxisSink = &m_SceneUpAxis;
-    entity->m_FrontAxisSink = &m_SceneFrontAxis;
+    entity->BindSceneFrame(&m_SceneForwardCsys, &m_SceneUpAxis, &m_SceneFrontAxis);
 }
 
 void ThornScene::RegisterFrameEntity(CThornEntity* entity)
 {
-    const int type = entity->m_DescriptorOwnerType;
+    const int type = entity->GetDescriptorOwnerType();
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE ||
         type == THORN_ENTITY_SUB_SCENE || type == THORN_ENTITY_PSYS)
         m_FrameEntities->push_back(entity);
@@ -446,39 +427,6 @@ void ThornScene::DestroyEntity(CThornEntity* entity)
     // RemoveEntityAt unbinds before calling this; controls and common data
     // are released only in ~CThornEntity().
     delete entity;
-}
-
-namespace
-{
-    // FUN_06f40380; callers pass the common packet by value.
-    void PackEntitySnapCommon(ThornEntitySnap* destination,
-                              const ThornEntitySnap& snapshot)
-    {
-        destination->type = snapshot.type;
-        destination->orient = snapshot.orient;
-        destination->pos = snapshot.pos;
-        destination->ltGrp = snapshot.ltGrp;
-        destination->srtGrp = snapshot.srtGrp;
-        destination->flags = snapshot.flags;
-        destination->usrFlg = snapshot.usrFlg;
-        destination->name = nullptr;
-        destination->templateName = nullptr;
-    }
-}
-
-void ThornScene::ApplyEntitySnap(CThornEntity* entity, const ThornEntitySnap* snap)
-{
-    // Retail passes a 17-dword snapshot of the common part; Name/Template are
-    // reread from the input afterwards.
-    ThornEntitySnap commonSnapshot;
-    std::memcpy(&commonSnapshot, snap, offsetof(ThornEntitySnap, fovh));
-    PackEntitySnapCommon(&entity->m_Snap, commonSnapshot);
-    if (entity->m_DescriptorOwnerType != THORN_ENTITY_SOUND)
-    {
-        entity->m_Snap.name = entity->AssignEntityName(snap->name);
-        entity->m_Snap.templateName = entity->AssignEntityTemplate(snap->templateName);
-    }
-    entity->InnerApplyDesc(snap);
 }
 
 bool ThornScene::EventAllowsMissingSecondary(int type)
@@ -589,7 +537,7 @@ ThornEntitySnap* ThornScene::EntitySnap(int index)
 {
     if (!EntityExists(index))
         return nullptr;
-    return &EntityAt(index)->m_Snap;
+    return &EntityAt(index)->GetMutableSnap();
 }
 
 ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
@@ -601,7 +549,7 @@ ThornEntitySnap* ThornScene::EntitySnapInorder(int index)
          entry != m_Entities.end(); ++entry)
     {
         if (seen == index)
-            return &entry->second->m_Snap;
+            return &entry->second->GetMutableSnap();
         ++seen;
     }
     return nullptr;
@@ -612,7 +560,7 @@ unsigned long ThornScene::UserPropCount(int index) const
     // LAB_06f38ca0: lookup by key, entity +0x80; a miss gives 0.
     if (!EntityExists(index))
         return 0;
-    return (unsigned long)EntityAt(index)->m_UserProps->size();
+    return (unsigned long)EntityAt(index)->GetUserProps().size();
 }
 
 const char* ThornScene::UserPropKey(int index, int n) const
@@ -631,8 +579,8 @@ Genresult ThornScene::GetEntityPos(int index, Vector* outVec3)
     // entity +0x38 (the ApplyDesc-time pose, not the live Snap.Pos) and, with a
     // parent Csys, math +0x28 Transform through it.
     CThornEntity* entity = EntityAt(index);
-    CopyPoseWordsForward(outVec3, &entity->m_LoadPos);
-    const ThornCsys* parent = entity->m_ParentCsys;
+    CopyPoseWordsForward(outVec3, &entity->GetLoadPos());
+    const ThornCsys* parent = entity->GetParentCsys();
     if (parent == nullptr)
         return GR_OK;
 
@@ -658,8 +606,8 @@ Genresult ThornScene::GetEntityOrient(int index, Matrix* outMat9)
     // LAB_06f38a80: same lookup as slot 10, then 9 dwords from entity +0x44
     // and, with a parent Csys, math +0x20 MulMatrix by its orientation.
     CThornEntity* entity = EntityAt(index);
-    CopyPoseWordsForward(outMat9, &entity->m_LoadOrient);
-    const ThornCsys* parent = entity->m_ParentCsys;
+    CopyPoseWordsForward(outMat9, &entity->GetLoadOrient());
+    const ThornCsys* parent = entity->GetParentCsys();
     if (parent == nullptr)
         return GR_OK;
 
@@ -685,89 +633,7 @@ Genresult ThornScene::Attach(int index, void* engineObj)
     if (entity == nullptr)
         return GR_GENERIC;
 
-    // Keyed on the constructed type, even if slot 2 changed the descriptor Type.
-    const int entType = entity->m_DescriptorOwnerType;
-    entity->m_BoundControlType = entType;
-
-    int result = -1;
-    if (entType == THORN_ENTITY_COMPOUND || entType == THORN_ENTITY_DEFORMABLE)
-    {
-        BindQi(engineObj, Iids::g_CompoundControl, entity->m_CompoundControl, result);
-        BindQi(engineObj, Iids::g_IKControl, entity->m_IkControl, result);
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
-    }
-    else if (entType == THORN_ENTITY_CAMERA || entType == THORN_ENTITY_MONITOR)
-    {
-        // FUN_06f41700: Geo, Camera, UserEvent, Subtitle, in this order.
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_CameraControl, entity->m_CameraControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
-    }
-    else if (entType == THORN_ENTITY_LIGHT)
-    {
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_LightControl, entity->m_LightControl, result);
-        BindQi(engineObj, Iids::D3DLightControl, entity->m_D3DLightControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-    }
-    else if (entType == THORN_ENTITY_SOUND)
-    {
-        BindQi(engineObj, Iids::g_SoundControl, entity->m_SoundControl, result);
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
-    }
-    else if (entType == THORN_ENTITY_MARKER || entType == THORN_ENTITY_HARDPOINT)
-    {
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-    }
-    else if (entType == THORN_ENTITY_SCENE || entType == THORN_ENTITY_SUB_SCENE)
-    {
-        // LAB_06f43230.
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_LightControl, entity->m_LightControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-        BindQi(engineObj, Iids::g_ScriptControl, entity->m_ScriptControl, result);
-        BindQi(engineObj, Iids::g_FogControl, entity->m_FogControl, result);
-        BindQi(engineObj, Iids::g_ReverbControl, entity->m_ReverbControl, result);
-        BindQi(engineObj, Iids::g_SubtitleControl, entity->m_SubtitleControl, result);
-        // A sentinel 6 axis (FUN_06f42d70) is replaced in descriptor and live blob alike.
-        if (entity->m_Snap.sceneBlob[6] == THORN_AXIS_UNSET)
-        {
-            entity->m_Snap.sceneBlob[6] = THORN_AXIS_NEG_Z;
-            entity->m_LiveSceneBlob[6] = THORN_AXIS_NEG_Z;
-        }
-        if (entity->m_Snap.sceneBlob[5] == THORN_AXIS_UNSET)
-        {
-            entity->m_Snap.sceneBlob[5] = THORN_AXIS_Y;
-            entity->m_LiveSceneBlob[5] = THORN_AXIS_Y;
-        }
-    }
-    else if (entType == THORN_ENTITY_MOTION_PATH)
-    {
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_MotionPath, entity->m_MotionPath, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-    }
-    else if (entType == THORN_ENTITY_PSYS)
-    {
-        // FUN_06f43730.
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_PSysControl, entity->m_PsysControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-    }
-    else
-    {
-        BindQi(engineObj, Iids::g_GeoTransformControl, entity->m_GeoControl, result);
-        BindQi(engineObj, Iids::g_UserEventControl, entity->m_UserEventControl, result);
-    }
-
-    entity->m_Bound = (result == 0) ? 1 : 0;
-    entity->m_BindState = 2;
+    const int result = entity->InnerBindControls(engineObj);
     return (result == 0) ? GR_OK : GR_GENERIC;
 }
 
@@ -779,8 +645,7 @@ Genresult ThornScene::Detach(int index)
     if (entity == nullptr)
         return GR_GENERIC;
     entity->InnerUnbindControls();
-    entity->m_Bound = 0;
-    entity->m_BindState = 0;
+    entity->ResetBindState();
     return GR_OK;
 }
 
@@ -793,15 +658,15 @@ void ThornScene::PushBoundGeoFromScene(const Transform& oldInverse, bool orient)
          entry != m_Entities.end(); ++entry)
     {
         CThornEntity* entity = entry->second;
-        if (entity == nullptr || entity->m_GeoControl == nullptr)
+        if (entity == nullptr || entity->GetGeoControl() == nullptr)
             continue;
         Vector positionWords;
         Matrix orientationWords;
-        entity->m_GeoControl->GetPosition(&positionWords);
-        // m_GeoControl is reloaded without a second null check; orientation is
+        entity->GetGeoControl()->GetPosition(&positionWords);
+        // GetGeoControl() is read again without a second null check; orientation is
         // read before any math.
         if (orient)
-            entity->m_GeoControl->GetOrientation(&orientationWords);
+            entity->GetGeoControl()->GetOrientation(&orientationWords);
 
         CI3DMathEngine* math = AcquireSceneCsysMathEngine();
         Vector position;
@@ -831,16 +696,13 @@ Genresult ThornScene::UserProp(void* handle, const char* key, char** out)
     const int index = (int)reinterpret_cast<INT_PTR>(handle);
     if (!EntityExists(index))
         return GR_GENERIC;
-    ThornUserProps::iterator prop;
-    {
-        // The key is built only after the entity checks.
-        const std::string keyOwner(key, std::strlen(key));
-        prop = EntityAt(index)->m_UserProps->find(keyOwner);
-    }
-    // Retail destroys the temporary key before rereading the entity.
-    if (prop == EntityAt(index)->m_UserProps->end())
+    // The key is built only after the entity checks. The original looks the entity up twice
+    // after building the key, for the find and for the end() test (06f38ef0, 06f38f33); here it
+    // is looked up once, before the key, with the same result.
+    char* value = EntityAt(index)->FindUserProp(key);
+    if (value == nullptr)
         return GR_GENERIC;
-    *out = prop->second.data();
+    *out = value;
     return GR_OK;
 }
 
@@ -848,21 +710,9 @@ Genresult ThornScene::SetUserProp(int index, const char* key, const char* value)
 {
     if (!EntityExists(index))
         return GR_GENERIC;
-    ThornUserProps::iterator prop;
-    {
-        const std::string keyOwner(key, std::strlen(key));
-        prop = EntityAt(index)->m_UserProps->find(keyOwner);
-    }
-    if (prop != EntityAt(index)->m_UserProps->end())
-    {
-        prop->second.assign(value, std::strlen(value));
-        return GR_OK;
-    }
-    // Value string, key string, pair copy, then a unique insert.
-    const std::string valueOwner(value, std::strlen(value));
-    const std::string keyOwner(key, std::strlen(key));
-    const std::pair<std::string, std::string> property(keyOwner, valueOwner);
-    EntityAt(index)->m_UserProps->insert(property);
+    // The original looks the entity up three times, for the find, the end() test and the insert
+    // (06f39062, 06f390a8, 06f3919d); here it is looked up once, with the same result.
+    EntityAt(index)->SetUserProp(key, value);
     return GR_OK;
 }
 
@@ -876,7 +726,7 @@ Genresult ThornScene::AddEntityFromDesc(void* desc, int* outIndex)
     if (type < THORN_ENTITY_COMPOUND || type > THORN_ENTITY_PSYS || type == THORN_ENTITY_DELETED)
         return GR_GENERIC;
     // Throwing new; retail's VC6 operator new could return null and then crash.
-    CThornEntity* entity = new CThornEntity(type, snap, this);
+    CThornEntity* entity = new CThornEntity(type, snap);
     // Frame list append after construction, before bindings and map insert.
     RegisterFrameEntity(entity);
     BindEntitySceneAxes(entity);
@@ -930,7 +780,7 @@ Genresult ThornScene::UpdateEntityFromDesc(int index, void* desc)
     // LAB_06f38bd0: lookup, then entity vtable +0x08 (apply desc).
     if (!EntityExists(index))
         return GR_GENERIC;
-    ApplyEntitySnap(EntityAt(index), static_cast<const ThornEntitySnap*>(desc));
+    EntityAt(index)->ApplyDesc(static_cast<const ThornEntitySnap*>(desc));
     return GR_OK;
 }
 
@@ -1323,16 +1173,16 @@ void ThornScene::FrameUpdateEntities(int timeMs)
     while (frameIt != m_FrameEntities->end())
     {
         CThornEntity* entity = *frameIt;
-        const int type = entity->m_Snap.type;
+        const int type = entity->GetType();
         if ((type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE) &&
-            entity->m_CompoundControl != nullptr)
-            entity->m_CompoundControl->AdvanceTime((int)((unsigned int)timeMs -
+            entity->GetCompoundControl() != nullptr)
+            entity->GetCompoundControl()->AdvanceTime((int)((unsigned int)timeMs -
                             (unsigned int)m_ClockMs));
-        else if (type == THORN_ENTITY_SUB_SCENE && entity->m_ScriptControl != nullptr)
-            entity->m_ScriptControl->Tick((int)((unsigned int)timeMs -
+        else if (type == THORN_ENTITY_SUB_SCENE && entity->GetScriptControl() != nullptr)
+            entity->GetScriptControl()->Tick((int)((unsigned int)timeMs -
                             (unsigned int)m_ClockMs));
-        else if (type == THORN_ENTITY_PSYS && entity->m_PsysControl != nullptr)
-            entity->m_PsysControl->Tick((int)((unsigned int)timeMs -
+        else if (type == THORN_ENTITY_PSYS && entity->GetPsysControl() != nullptr)
+            entity->GetPsysControl()->Tick((int)((unsigned int)timeMs -
                             (unsigned int)m_ClockMs));
         ++frameIt;
     }

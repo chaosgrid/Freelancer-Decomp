@@ -44,7 +44,7 @@ public:
     CWin3D* Create(CWin3D* parent, void* payload) override
     {
         T* widget = new T();
-        widget->m_ClassName = m_ClassName;
+        widget->SetWinClassName(m_ClassName);
         if (!widget->Create(parent, payload))
         {
             delete widget;

@@ -125,15 +125,7 @@ void CNNExit::Close(int result)
     if (m_ResultFn != nullptr)
         m_ResultFn(m_ResultArg, result);
     ReleaseMouse();
-    CWin3D* child = childHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child);
-        child = next;
-    }
-    Destroy();
-    delete this;
+    CWin3D::DeleteTree(this);
 }
 
 void CNNExit::Update()

@@ -132,16 +132,6 @@ namespace
         return gameobj->m_WatchListed;
     }
 
-    void SetFlagBits(CWinControl* control)
-    {
-        control->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
-    }
-
-    void ClearFlagBits(CWinControl* control)
-    {
-        control->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
-    }
-
     void SetPos(CWinControl* control, float x, float y, float z)
     {
         Vector const pos = {x, y, z};
@@ -669,7 +659,7 @@ void CHUDTarget::ToggleExpanded()
     HideExpandedControls(true);
     CButtonScaler::Start(ANIM_SECONDS);
     CButtonScaler::AddButton(m_ViewPanel, ONE, SCALE_SMALL);
-    ClearFlagBits(m_FormationButton);
+    m_FormationButton->HideAndDeactivate();
 }
 
 void CHUDTarget::HideExpandedControls(bool hideFlag)
@@ -834,7 +824,7 @@ void CHUDTarget::UpdateLabels()
 
     // CShip retail +0x2bd: a player's ship.
     CShip* const ship = IsObjectClass(object, CObject::CLASS_SHIP) ? static_cast<CShip*>(object) : nullptr;
-    bool const playerShip = ship != nullptr && ship->m_IsPlayer != 0;
+    bool const playerShip = ship != nullptr && ship->IsPlayer();
 
     // The font and the rest position: the home offset (+0x2d4) copied to the offset (+0xa8),
     // a player ship's y lowered by 0.004 (DAT_005d7bf0, subtracted in double, rounded to float).
@@ -1114,7 +1104,7 @@ void CHUDTarget::Draw()
         return;
     }
     if ((CButtonMover::IsActive() || CButtonScaler::IsActive()) && m_TradeButton != nullptr &&
-        (m_TradeButton->m_Flags & WIN3D_VISIBLE) != 0)
+        m_TradeButton->HasFlag(WIN3D_VISIBLE))
     {
         m_TradeButton->Draw();
     }
@@ -1204,7 +1194,7 @@ void CHUDTarget::Update()
             }
             if (SinglePlayer())
             {
-                if (formation == 0 && !ship->m_FormationFollowers.empty())
+                if (formation == 0 && !ship->GetFormationFollowerSlots().empty())
                 {
                     formation = 1;
                 }
@@ -1214,7 +1204,7 @@ void CHUDTarget::Update()
                 int const members = (int)RetailU32QueueSize();
                 // Retail tests the watched pointer (+0x1b8) and the IObjRW 8 below it for null.
                 uintptr_t const rawLeader =
-                    reinterpret_cast<uintptr_t>(ship->m_FormationLeader.Target());
+                    reinterpret_cast<uintptr_t>(ship->GetFormationLeader().Target());
                 bool count = rawLeader != 0 && rawLeader != 8;
                 if (!count && members != 0 && RetailU32QueueAt(0) == ship->m_ID)
                 {
@@ -1294,12 +1284,12 @@ void CHUDTarget::Update()
             // Leaving the target view: hide every child, then show this panel, the view panel,
             // the close button and the three switches again.
             SetHiddenWithChildren(true);
-            m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
-            SetFlagBits(m_ViewPanel);
-            SetFlagBits(m_CloseButton);
-            SetFlagBits(m_ContactListButton);
-            SetFlagBits(m_NextEnemyButton);
-            SetFlagBits(m_TargetButton);
+            ShowAndActivate();
+            m_ViewPanel->ShowAndActivate();
+            m_CloseButton->ShowAndActivate();
+            m_ContactListButton->ShowAndActivate();
+            m_NextEnemyButton->ShowAndActivate();
+            m_TargetButton->ShowAndActivate();
             m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable == 0 ? 1 : 0, 0);
             m_LabelRefreshTimer = ONE;
         }
@@ -1314,13 +1304,13 @@ void CHUDTarget::Update()
     if (m_Expanded != 0 && m_ShownMode != TARGET_PANEL_TARGET)
     {
         m_ShownMode = m_Mode;
-        SetFlagBits(m_ShipName);
-        SetFlagBits(m_SubtargetName);
-        SetFlagBits(m_RankText);
-        SetFlagBits(m_PreviousButton);
-        SetFlagBits(m_NextButton);
-        SetFlagBits(m_TradeButton);
-        ClearFlagBits(m_ToggleButton);
+        m_ShipName->ShowAndActivate();
+        m_SubtargetName->ShowAndActivate();
+        m_RankText->ShowAndActivate();
+        m_PreviousButton->ShowAndActivate();
+        m_NextButton->ShowAndActivate();
+        m_TradeButton->ShowAndActivate();
+        m_ToggleButton->HideAndDeactivate();
     }
 
     CHUDTargetBase::Update();
@@ -1342,9 +1332,9 @@ void CHUDTarget::Update()
     m_ShipName->Hide();
     m_SubtargetName->Hide();
     m_RankText->Hide();
-    ClearFlagBits(m_PreviousButton);
-    ClearFlagBits(m_NextButton);
-    ClearFlagBits(m_TradeButton);
+    m_PreviousButton->HideAndDeactivate();
+    m_NextButton->HideAndDeactivate();
+    m_TradeButton->HideAndDeactivate();
     UpdateButtons(true);
 }
 
@@ -1382,8 +1372,8 @@ void CHUDTarget::OnMoveFinished()
         // The slide ended: show the panel controls, hide the toggle and the minimized frame,
         // grow the view panel 0.1 -> 1.0.
         HideExpandedControls(false);
-        ClearFlagBits(m_ToggleButton);
-        ClearFlagBits(m_MinimizedFrame);
+        m_ToggleButton->HideAndDeactivate();
+        m_MinimizedFrame->HideAndDeactivate();
         CButtonScaler::Start(ANIM_SECONDS);
         CButtonScaler::AddButton(m_ViewPanel, SCALE_SMALL, ONE);
         CButtonScaler::Update();
@@ -1422,32 +1412,32 @@ void CHUDTarget::OnScaleFinished()
         if (m_Mode != TARGET_PANEL_TARGET)
         {
             SetHiddenWithChildren(true);
-            m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
-            SetFlagBits(m_ViewPanel);
-            SetFlagBits(m_CloseButton);
-            ClearFlagBits(m_ShipName);
-            ClearFlagBits(m_SubtargetName);
-            ClearFlagBits(m_RankText);
-            ClearFlagBits(m_PreviousButton);
-            ClearFlagBits(m_NextButton);
-            ClearFlagBits(m_TradeButton);
+            ShowAndActivate();
+            m_ViewPanel->ShowAndActivate();
+            m_CloseButton->ShowAndActivate();
+            m_ShipName->HideAndDeactivate();
+            m_SubtargetName->HideAndDeactivate();
+            m_RankText->HideAndDeactivate();
+            m_PreviousButton->HideAndDeactivate();
+            m_NextButton->HideAndDeactivate();
+            m_TradeButton->HideAndDeactivate();
         }
         else
         {
-            ClearFlagBits(m_ToggleButton);
-            ClearFlagBits(m_MinimizedFrame);
+            m_ToggleButton->HideAndDeactivate();
+            m_MinimizedFrame->HideAndDeactivate();
             UpdateLabels();
-            SetFlagBits(m_RankText);
-            SetFlagBits(m_PreviousButton);
-            SetFlagBits(m_NextButton);
-            SetFlagBits(m_TradeButton);
+            m_RankText->ShowAndActivate();
+            m_PreviousButton->ShowAndActivate();
+            m_NextButton->ShowAndActivate();
+            m_TradeButton->ShowAndActivate();
         }
 
         m_LabelRefreshTimer = ONE;
-        SetFlagBits(m_ContactListButton);
-        SetFlagBits(m_TargetButton);
-        SetFlagBits(m_NextEnemyButton);
-        SetFlagBits(m_TargetButton); // retail sets it (retail +0x63c) twice
+        m_ContactListButton->ShowAndActivate();
+        m_TargetButton->ShowAndActivate();
+        m_NextEnemyButton->ShowAndActivate();
+        m_TargetButton->ShowAndActivate(); // retail sets it (retail +0x63c) twice
         m_FormationButton->SetProperty(WIN_PROP_HIDE, m_FormationAvailable == 0 ? 1 : 0, 0);
         m_ContactListButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_CONTACT_LIST ? 1 : 0, 0);
         m_TargetButton->SetProperty(WIN_PROP_LIT, m_Mode == TARGET_PANEL_TARGET ? 1 : 0, 0);
@@ -1828,7 +1818,7 @@ void CHUDTarget::UpdateButtons(bool full)
     {
         if (m_Expanded != 0 && !CButtonMover::IsActive())
         {
-            SetFlagBits(m_RankText);
+            m_RankText->ShowAndActivate();
             m_Rank = (float)WatchedObjRw(m_ViewObject)->GetToughness();
             // Out of range keeps the rank shown.
             if (m_Rank < 0.0f || m_Rank > RANK_MAX)
@@ -1847,7 +1837,7 @@ void CHUDTarget::UpdateButtons(bool full)
     }
     else
     {
-        ClearFlagBits(m_RankText);
+        m_RankText->HideAndDeactivate();
     }
 
 RankDone:
@@ -1905,7 +1895,7 @@ RankDone:
             uintptr_t commHide = 1;
             if (viewShip != nullptr)
             {
-                if (viewShip->m_IsPlayer != 0)
+                if (viewShip->IsPlayer())
                 {
                     playerShip = true;
                 }

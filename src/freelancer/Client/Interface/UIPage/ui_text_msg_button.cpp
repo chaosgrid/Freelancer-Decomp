@@ -219,8 +219,8 @@ bool CUITextMsgButton::MouseEvent(Win3DMouseEvent const* event)
         return false;
     if (m_Interactive == 0)
         return false;
-    if (parent != nullptr)
-        parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_MessageArg, 0);
+    if (m_Parent != nullptr)
+        m_Parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_MessageArg, 0);
     return true;
 }
 

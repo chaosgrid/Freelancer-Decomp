@@ -113,19 +113,11 @@ bool CNNError::Create(CWin3D* newParent, void* data)
 void CNNError::Dismiss()
 {
     g_NNErrorPending = 0;
-    if (parent != nullptr)
-        parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, 0, 0);
+    if (m_Parent != nullptr)
+        m_Parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, 0, 0);
     NNModalResumeGame(m_CursorDrawFlag);
     ReleaseMouse();
-    CWin3D* child = childHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child);
-        child = next;
-    }
-    Destroy();
-    delete this;
+    CWin3D::DeleteTree(this);
 }
 
 void CNNError::Draw()
@@ -188,7 +180,7 @@ namespace
         Vector const zero = {0.0f, 0.0f, 0.0f};
         dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
         if (dialog->m_Title != nullptr)
-            dialog->m_Title->m_Flags = (unsigned char)(dialog->m_Title->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            dialog->m_Title->HideAndDeactivate();
         if (dialog->m_Text != nullptr)
             dialog->m_Text->SetProperty(TEXT_PROP_SET_IDS, ids, 0);
         dialog->CaptureMouse();
@@ -256,7 +248,7 @@ bool NNErrorRunModalMessage(char const* message)
             Vector const zero = {0.0f, 0.0f, 0.0f};
             dialog->SetProperty(WIN_PROP_PLACE_AT_OFFSET, reinterpret_cast<uintptr_t>(&zero), 0);
             if (dialog->m_Title != nullptr)
-                dialog->m_Title->m_Flags = (unsigned char)(dialog->m_Title->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+                dialog->m_Title->ShowAndActivate();
             wchar_t wide[0x400];
             mbstowcs(wide, message, 0x400);
             if (dialog->m_Text != nullptr)

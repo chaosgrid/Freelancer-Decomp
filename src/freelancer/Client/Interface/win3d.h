@@ -44,9 +44,23 @@ struct CSpaceCamera;
 template <class T>
 struct LinkTree
 {
-    T* parent;      // +0x04 of the Win3D
-    T* nextSibling; // +0x08
-    T* childHead;   // +0x0c
+public:
+    T* GetParent() const { return m_Parent; }
+    T* GetNextSibling() const { return m_NextSibling; }
+    T* GetChildHead() const { return m_ChildHead; }
+
+protected:
+    // The links change only through the tree operations of CWin3D (Reparent, Unregister,
+    // ShutdownManager), which keep the parent and the sibling chain in step.
+    void SetParent(T* value) { m_Parent = value; }
+    // FUN_0059e7d0: unlink child from the children; nothing when it is not one (win3d.cpp).
+    void RemoveChild(T* child);
+    // Append child as the last child (CWin3D::Reparent's tail, win3d.cpp).
+    void AppendChild(T* child);
+
+    T* m_Parent;      // +0x04 of the Win3D
+    T* m_NextSibling; // +0x08
+    T* m_ChildHead;   // +0x0c
 };
 
 // The two dwords slot 19 receives (FUN_0059d140 cases 6..13 build it on the stack) from the
@@ -100,6 +114,15 @@ enum Win3DMessage : unsigned
     WIN_MSG_SCROLL = 0xf005,           // CUIScroll: its value changed (A = the scroll bar)
     WIN_MSG_SHOW = 0xef01,             // WinControl FUN_005a0840: shown at the parent's position
     WIN_MSG_HIDE = 0xef02,             // WinControl: hidden; the NeuroNet panels close on it
+};
+
+// Flag bits of CWin3D::m_Flags (+0x6c).
+enum Win3DFlags : unsigned char
+{
+    WIN3D_ACTIVE = 0x01,
+    WIN3D_VISIBLE = 0x02,
+    WIN3D_UNREGISTERED = 0x04,
+    WIN3D_PICKABLE = 0x08
 };
 
 struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
@@ -163,17 +186,68 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
     // slot 27 (+0x6c) FUN_0043d940 -- +0x74
     virtual int GetHitPriority();
 
+    // FUN_0059e5c0 (thiscall on Parent) -- draw Parent's visible children sorted by +0x70/+0x68.
+    void DrawChildren();
+
+    // The manager functions that change the tree links and the capture stack (win3d.cpp).
+    // Retail has them as cdecl functions that take the object as an argument.
+    // FUN_0059d8d0 -- put object at the head of the capture stack (moving it there if present).
+    static void PushCapture(CWin3D* object);
+    // FUN_0059d960 -- unlink object from the capture stack.
+    static void RemoveCapture(CWin3D* object);
+    // FUN_0059dc00 -- latch bit2, drop focus/capture/hover references, unlink from the parent and
+    // move the registry node to the pending-remove list. False when it was not registered.
+    static bool Unregister(CWin3D* object);
+    // FUN_0059dd00 -- unlink child from its parent and append it as newParent's last child.
+    static void Reparent(CWin3D* child, CWin3D* newParent);
+    // FUN_0043d2a0 -- post-order delete of root's subtree: every child subtree, then slot 10
+    // Destroy and the scalar deleting dtor on root. Null does nothing.
+    static void DeleteTree(CWin3D* root);
+    // FUN_0059d6d0 -- drop focus / capture, unregister everything, free both lists, give back the
+    // interface material, release the cursors and the line batchers.
+    static void ShutdownManager();
+
+private:
+    struct LayoutCheck;
+    CWin3D(CWin3D const&) = delete;
+    CWin3D& operator=(CWin3D const&) = delete;
+    void SetCaptureNext(CWin3D* value) { m_CaptureNext = value; }
+
+public:
     // WinFactoryCreate's inline name copy: <= 31 chars + length, or empty.
     void SetName(char const* newName);
     char const* GetName() const { return m_Name; }
-    CWin3D* GetParent() const { return parent; }
-    CWin3D* GetChildHead() const { return childHead; }
-    CWin3D* GetNextSibling() const { return nextSibling; }
+    char const* GetWinClassName() const { return m_ClassName; }
+    void SetWinClassName(char const* value) { m_ClassName = value; }
+    CWin3D* GetCaptureNext() const { return m_CaptureNext; }
+    Matrix const& GetOrientation() const { return m_Orientation; }
+    Vector const& GetPosition() const { return m_Position; }
+    unsigned char GetFlags() const { return m_Flags; }
+    bool HasFlag(Win3DFlags flag) const { return (m_Flags & flag) != 0; }
+    // Sets / clears the given Win3DFlags bits (any combination).
+    void SetFlags(unsigned char flags) { m_Flags = (unsigned char)(m_Flags | flags); }
+    void ClearFlags(unsigned char flags) { m_Flags = (unsigned char)(m_Flags & ~flags); }
+    // The active and visible bits set or cleared together in one write of the flags byte, the
+    // way the original writes it inline. CWinControl::Show / Hide go through
+    // SetProperty(WIN_PROP_HIDE) instead.
+    void ShowAndActivate() { m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE); }
+    void HideAndDeactivate() { m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE)); }
+    // Sets flag when on, clears it otherwise.
+    void AssignFlag(Win3DFlags flag, bool on) { m_Flags = (unsigned char)((m_Flags & ~flag) | (on ? flag : 0)); }
+    unsigned GetDrawLayer() const { return m_DrawLayer; }
+    void SetDrawLayer(unsigned value) { m_DrawLayer = value; }
+    void SetHitPriority(int value) { m_HitPriority = value; }
+    int GetDrawSubLayer() const { return m_DrawSubLayer; }
 
+protected:
     char const* m_ClassName;      // +0x10
+
+private:
     unsigned m_NameLength;        // +0x14
     char m_Name[32];              // +0x18
-    CWin3D* m_CaptureNext;         // +0x38
+    CWin3D* m_CaptureNext;        // +0x38
+
+protected:
     // +0x3c: the orientation, then the position -- together a Transform (FUN_00422690 and the
     // layout code take the 12 floats at this+0x3c as one).
     union
@@ -185,41 +259,32 @@ struct CWin3D : public LinkTree<CWin3D>  // retail: Win3D
         };
         Transform m_Placement;        // +0x3c
     };
-    unsigned char m_Flags;        // +0x6c
+    unsigned char m_Flags;        // +0x6c (Win3DFlags)
     unsigned m_DrawLayer;         // +0x70
-    int m_HitPriority;            // +0x74
-    int m_DrawSubLayer;           // +0x78
 
 private:
-    CWin3D(CWin3D const&) = delete;
-    CWin3D& operator=(CWin3D const&) = delete;
+    int m_HitPriority;            // +0x74
 
-public:
-    // FUN_0059e5c0 (thiscall on Parent) -- draw Parent's visible children sorted by +0x70/+0x68.
-    void DrawChildren();
+protected:
+    int m_DrawSubLayer;           // +0x78
 };
 
 static_assert(sizeof(CWin3D) == 0x7c, "retail CWin3D is 0x7c bytes");
-static_assert(offsetof(CWin3D, parent) == 0x04, "CWin3D +0x04 parent");
-static_assert(offsetof(CWin3D, nextSibling) == 0x08, "CWin3D +0x08 next sibling");
-static_assert(offsetof(CWin3D, childHead) == 0x0c, "CWin3D +0x0c first child");
-static_assert(offsetof(CWin3D, m_ClassName) == 0x10, "CWin3D +0x10 class name");
-static_assert(offsetof(CWin3D, m_Name) == 0x18, "CWin3D +0x18 name");
-static_assert(offsetof(CWin3D, m_CaptureNext) == 0x38, "CWin3D +0x38 capture link");
-static_assert(offsetof(CWin3D, m_Orientation) == 0x3c, "CWin3D +0x3c orientation");
-static_assert(offsetof(CWin3D, m_Position) == 0x60, "CWin3D +0x60 position");
-static_assert(offsetof(CWin3D, m_Flags) == 0x6c, "CWin3D +0x6c flags");
-static_assert(offsetof(CWin3D, m_DrawLayer) == 0x70, "CWin3D +0x70 draw layer");
-static_assert(offsetof(CWin3D, m_HitPriority) == 0x74, "CWin3D +0x74 hit priority");
-static_assert(offsetof(CWin3D, m_DrawSubLayer) == 0x78, "CWin3D +0x78 sub-layer");
 
-// Flag bits of Win3D::Flags (+0x6c).
-enum Win3DFlags : unsigned char
+struct CWin3D::LayoutCheck
 {
-    WIN3D_ACTIVE = 0x01,
-    WIN3D_VISIBLE = 0x02,
-    WIN3D_UNREGISTERED = 0x04,
-    WIN3D_PICKABLE = 0x08
+    static_assert(offsetof(CWin3D, m_Parent) == 0x04, "CWin3D +0x04 parent");
+    static_assert(offsetof(CWin3D, m_NextSibling) == 0x08, "CWin3D +0x08 next sibling");
+    static_assert(offsetof(CWin3D, m_ChildHead) == 0x0c, "CWin3D +0x0c first child");
+    static_assert(offsetof(CWin3D, m_ClassName) == 0x10, "CWin3D +0x10 class name");
+    static_assert(offsetof(CWin3D, m_Name) == 0x18, "CWin3D +0x18 name");
+    static_assert(offsetof(CWin3D, m_CaptureNext) == 0x38, "CWin3D +0x38 capture link");
+    static_assert(offsetof(CWin3D, m_Orientation) == 0x3c, "CWin3D +0x3c orientation");
+    static_assert(offsetof(CWin3D, m_Position) == 0x60, "CWin3D +0x60 position");
+    static_assert(offsetof(CWin3D, m_Flags) == 0x6c, "CWin3D +0x6c flags");
+    static_assert(offsetof(CWin3D, m_DrawLayer) == 0x70, "CWin3D +0x70 draw layer");
+    static_assert(offsetof(CWin3D, m_HitPriority) == 0x74, "CWin3D +0x74 hit priority");
+    static_assert(offsetof(CWin3D, m_DrawSubLayer) == 0x78, "CWin3D +0x78 sub-layer");
 };
 
 // ---------------------------------------------------------------------------------------
@@ -231,10 +296,6 @@ extern int g_Win3DLiveCount;
 
 // FUN_0059d8c0 -- DAT_0067dcdc = Focus (keyboard focus; FUN_0059dfd0 sends keys to it first).
 void Win3DSetKeyFocus(CWin3D* focus);
-// FUN_0059d8d0 -- put Object at the head of the capture stack (moving it there if present).
-void Win3DPushCapture(CWin3D* object);
-// FUN_0059d960 -- unlink Object from the capture stack.
-void Win3DRemoveCapture(CWin3D* object);
 // FUN_0059d9b0 -- head of the capture stack (DAT_0067dce0).
 CWin3D* Win3DGetCapture();
 // FUN_0059d9c0 -- first registered object whose +0x10 class name stricmp-equals ClassName.
@@ -253,11 +314,6 @@ void Win3DSetViewportSize(int width, int height);
 CWin3D* Win3DGetHover();
 // FUN_0059dbf0 -- append Object to the registry (DAT_0067dbe4, FUN_0059e810).
 void Win3DRegister(CWin3D* object);
-// FUN_0059dc00 -- latch bit2, drop focus/capture/hover references, unlink from the parent and
-// move the registry node to the pending-remove list. False when it was not registered.
-bool Win3DUnregister(CWin3D* object);
-// FUN_0059dd00 -- unlink Child from its parent and append it as NewParent's last child.
-void Win3DReparent(CWin3D* child, CWin3D* newParent);
 // FUN_0059dfd0 -- key to the focus object (slot 20), else to every registered object until one
 // returns true. Record is the event record DAT_0067c278 (event_handler.h).
 struct HUDCmdRecord;
@@ -280,9 +336,6 @@ void Win3DBeginDraw();
 void Win3DEndDraw();
 // FUN_0059e6e0 (cdecl) -- the same body for callers that pass the parent on the stack.
 void Win3DDrawChildrenOf(CWin3D* parent);
-// FUN_0043d2a0 (cdecl) -- post-order delete of Root's subtree: every child subtree, then slot 10
-// Destroy and the scalar deleting dtor on Root. Null does nothing.
-void Win3DDeleteTree(CWin3D* root);
 // DAT_0067dccc -- raised by the modal NN dialogs' ctors, lowered by their dtors; while it is
 // non-zero FUN_0059e080 updates only the WinControl holding the mouse.
 extern int g_ModalCaptureCount;
@@ -292,9 +345,6 @@ bool Win3DAnyCaptured();
 // line batchers, and interface\interface.generic.vms through the material cache
 // (DAT_0067dbc8). Caller: InitializeEngine.
 void Win3DStartupManager(int width, int height);
-// FUN_0059d6d0 -- drop focus / capture, unregister everything, free both lists, give back the
-// interface material, release the cursors and the line batchers.
-void Win3DShutdownManager();
 
 class Vector;
 class Matrix;

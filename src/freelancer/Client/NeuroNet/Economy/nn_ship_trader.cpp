@@ -23,7 +23,7 @@
 #include "NeuroNet/Controls/nn_text_scratch.h"        // DAT_0066dc60 / DAT_0066fc60 / DAT_006119f8
 #include "Interface/rich_text_win.h"
 #include "Interface/ship_view_control.h"
-#include "Interface/win3d.h"                  // Win3DFindByName, Win3DDeleteTree, Win3DGetMouseRay
+#include "Interface/win3d.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetMouseRay
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"          // WireControlsJoinColumn (FUN_005a4b50)
 #include "NeuroNet/Chat/chat_init.h"        // ChatTextStyle
@@ -188,7 +188,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                 Vector const zero = {0.0f, 0.0f, 0.0f};
                 m_ShipMeshes[row] = CreateStaticControl(name, shipGood->m_ItemIcon.m_Value, &position, nullptr,
                                                       &half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0, &zero);
-                m_ShipMeshes[row]->m_Flags = (unsigned char)(m_ShipMeshes[row]->m_Flags & ~WIN3D_PICKABLE);
+                m_ShipMeshes[row]->ClearFlags(WIN3D_PICKABLE);
                 m_RowMeshPaths[row] = shipGood->m_ItemIcon.m_Value; // +0x78
             }
         }
@@ -337,7 +337,7 @@ bool CNNShipTrader::Create(CWin3D* newParent, void* data)
                                                           shipGood->m_ItemIcon.m_Value, &position, nullptr,
                                                           &half, 0, 0, 0, 1, 1, 1, 1, 0x50, 0, 0,
                                                           &zero);
-                    m_CurrentShipMesh->m_Flags = (unsigned char)(m_CurrentShipMesh->m_Flags & ~WIN3D_PICKABLE);
+                    m_CurrentShipMesh->ClearFlags(WIN3D_PICKABLE);
                 }
             }
 
@@ -568,20 +568,20 @@ void CNNShipTrader::Draw()
 {
     // LAB_004b9260. Every child's layer: 1 for the hovered row's frames, 2 for the selected
     // row's (the second test wins), 0 otherwise.
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
     {
-        child->m_DrawLayer = 0;
+        child->SetDrawLayer(0);
         if (m_Hovered >= 0)
         {
             CWinControl* const control = child->AsWinControl(); // slot 2
             if (control == m_NameFrames[m_Hovered] || control == m_NameIconFrames[m_Hovered])
-                child->m_DrawLayer = 1;
+                child->SetDrawLayer(1);
         }
         if (m_Selected >= 0)
         {
             CWinControl* const control = child->AsWinControl();
             if (control == m_NameFrames[m_Selected] || control == m_NameIconFrames[m_Selected])
-                child->m_DrawLayer = 2;
+                child->SetDrawLayer(2);
         }
     }
 
@@ -614,7 +614,7 @@ bool CNNShipTrader::KeyEvent(unsigned key, unsigned char* modifiers)
     {
         NavBarCloseService(false); // FUN_004424f0(0)
         NavBarShowDealerTab();     // FUN_00442850
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
     }
     return false;
 }
@@ -633,14 +633,14 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
         {
             NavBarCloseService(false);
             NavBarShowDealerTab();
-            Win3DDeleteTree(this);
+            CWin3D::DeleteTree(this);
             return 1;
         }
         if (sender == m_BuyButton)
         {
             // The window closes and the NavBar opens the dealer with the selected row's order.
             int const index = m_RowIndices[m_Selected];
-            Win3DDeleteTree(this);
+            CWin3D::DeleteTree(this);
             NavBarOpenDealer(index); // FUN_004421a0
             return 1;
         }
@@ -677,7 +677,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
         int const index = m_RowIndices[row];
         NavBarCloseService(false);
         NavBarShowDealerTab();
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
         NavBarOpenDealer(index);
         return 1;
     }
@@ -714,7 +714,7 @@ intptr_t CNNShipTrader::SetProperty(int msg, uintptr_t a, uintptr_t b)
         // caseD_4e: close. Retail tests `this` first.
         NavBarCloseService(false);
         NavBarShowDealerTab();
-        Win3DDeleteTree(this);
+        CWin3D::DeleteTree(this);
         return 0;
     default:
         return 0;
@@ -728,7 +728,7 @@ bool CNNShipTrader::OnEvent(unsigned msgID)
         return false;
     NavBarCloseService(false);
     NavBarShowDealerTab();
-    Win3DDeleteTree(this);
+    CWin3D::DeleteTree(this);
     return true;
 }
 

@@ -301,8 +301,8 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     Vector const cancelPos = {-0.513f, -0.321f, 0.0f};
     m_SpecialModeTextCancel = CreateTextControl("SpecialModeTextCancel", "Normal", &cancelPos,
                                               nullptr, 1.028f, 0.03f, 1.3f, 0, 1, 0, 1);
-    m_SpecialModeText->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_SpecialModeTextCancel->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_SpecialModeText->HideAndDeactivate();
+    m_SpecialModeTextCancel->HideAndDeactivate();
 
     RebuildWeaponList();
 
@@ -310,7 +310,7 @@ bool CHUD_Status::Create(CWin3D* newParent, void* data)
     m_LootButton = CreateButtonControl("LootButton", "interface\\HUD\\HUD_loot_bw.3db", nullptr,
                                      "ui_select_item", nullptr, &lootPos, nullptr, &smallHalf, 0, 1,
                                      0, 0, IDS_TIP_COLLECT_LOOT, 0, USER_COLLECT_LOOT);
-    m_LootButton->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_LootButton->HideAndDeactivate();
 
     SetOffset(0.0f, 0.0f, -1.0f);
     SetPosition(&m_Position);
@@ -598,7 +598,7 @@ void CHUD_Status::Draw()
     // While either animation runs, the loot button draws itself when it exists and its Flags
     // bit 1 is set -- the only null test here is retail's.
     if ((CButtonMover::IsActive() || CButtonScaler::IsActive()) && m_LootButton != nullptr &&
-        (m_LootButton->m_Flags & WIN3D_VISIBLE) != 0)
+        m_LootButton->HasFlag(WIN3D_VISIBLE))
     {
         m_LootButton->Draw();
     }
@@ -686,8 +686,8 @@ void CHUD_Status::OnMoveFinished()
         // Opening, stage 2 -- the toggle button and the minimized frame are hidden, and the
         // background grows 0.1 -> 1.0 over 0.3 s.
         HideExpandedControls(true);
-        m_ToggleButton->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
-        m_MinimizedFrame->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_ToggleButton->HideAndDeactivate();
+        m_MinimizedFrame->HideAndDeactivate();
         CButtonScaler::Start(0.3f);
         CButtonScaler::AddButton(m_ViewPanel, 0.1f, 1.0f);
         CButtonScaler::Update();
@@ -925,8 +925,8 @@ void CHUD_Status::Update()
                 // Ids 0x63b shown, the cancel caption hidden; with a target whose m_TypeBits has
                 // bit 7, the cancel caption gets the target's caption.
                 m_SpecialModeText->SetProperty(TEXT_PROP_SET_IDS, 0x63b, 0);
-                m_SpecialModeText->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
-                m_SpecialModeTextCancel->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+                m_SpecialModeText->ShowAndActivate();
+                m_SpecialModeTextCancel->HideAndDeactivate();
                 m_DockingOrTradeLaneCaption = 1;
                 IObjRW* const shipTarget = ship->GetTarget();
                 if (shipTarget != nullptr)
@@ -946,7 +946,7 @@ void CHUD_Status::Update()
                         {
                             m_SpecialModeTextCancel->SetProperty(
                                 TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.m_Text), 0);
-                            m_SpecialModeTextCancel->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+                            m_SpecialModeTextCancel->ShowAndActivate();
                         }
                     }
                 }
@@ -956,14 +956,14 @@ void CHUD_Status::Update()
                 if (ship->IsUsingTradelane())
                 {
                     m_SpecialModeTextCancel->SetProperty(TEXT_PROP_SET_TEXT, reinterpret_cast<uintptr_t>(m_Caption.m_Text), 0);
-                    m_SpecialModeTextCancel->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+                    m_SpecialModeTextCancel->ShowAndActivate();
                     m_DockingOrTradeLaneCaption = 1;
                 }
                 else
                 {
                     m_DockingOrTradeLaneCaption = 0;
-                    m_SpecialModeText->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
-                    m_SpecialModeTextCancel->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+                    m_SpecialModeText->HideAndDeactivate();
+                    m_SpecialModeTextCancel->HideAndDeactivate();
                     UpdateSpecialModeCaptions();
                 }
             }
@@ -1092,11 +1092,11 @@ void CHUD_Status::Update()
                     UpdateRepairBatteryCounts();
                     if (IsLootInReach())
                     {
-                        m_LootButton->m_Flags |= WIN3D_ACTIVE | WIN3D_VISIBLE;
+                        m_LootButton->ShowAndActivate();
                     }
                     else
                     {
-                        m_LootButton->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+                        m_LootButton->HideAndDeactivate();
                     }
                     if (m_Expanded != 0)
                     {
@@ -1184,7 +1184,7 @@ void CHUD_Status::UpdateSpecialModeCaptions()
     }
     else if (tradelane)
     {
-        m_SpecialModeText->m_Flags &= ~(WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_SpecialModeText->HideAndDeactivate();
         return;
     }
     else

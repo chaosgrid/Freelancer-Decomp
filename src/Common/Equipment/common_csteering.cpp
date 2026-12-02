@@ -443,13 +443,13 @@ void CStrafeEngine::do_simulation_controller(IVP_Event_Sim* eventSim, IVP_U_Vect
 
     // Cost stays unrounded; a cost above the pool (or unordered) cancels the strafe.
     double const cost = (double)m_OwnerShip->Shiparch()->m_StrafePowerUsage * eventSim->delta_time;
-    double const pool = m_OwnerShip->m_ThrustPower;
+    double const pool = m_OwnerShip->GetThrustPower();
     if (!(cost <= pool))
     {
         m_CurrentStrafe = STRAFE_NONE;
         return;
     }
-    m_OwnerShip->m_ThrustPower = (float)(pool - cost);
+    m_OwnerShip->SetThrustPower((float)(pool - cost));
 
     Matrix const& ori = m_OwnerShip->m_Orientation;
     Vector dir;

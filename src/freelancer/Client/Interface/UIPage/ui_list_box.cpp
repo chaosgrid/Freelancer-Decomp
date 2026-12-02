@@ -34,7 +34,7 @@ bool CUIListBox::Create(CWin3D* newParent, void* payload)
     m_DrawFrame = 1;
     m_DrawRowRules = 0;
     m_Selectable = 1;
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 

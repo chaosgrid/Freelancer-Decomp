@@ -373,31 +373,31 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
         blob->ambient[3] = 0.0f;
     }
 
-    void UnpackEntityLightProps(CThornEntity* entity, const ThornLightProps* in)
+    void CThornEntity::UnpackLightProps(const ThornLightProps* in)
     {
-        if (entity == nullptr || in == nullptr)
+        if (in == nullptr)
             return;
-        if (entity->m_Snap.type == THORN_ENTITY_SCENE || entity->m_Snap.type == THORN_ENTITY_SUB_SCENE)
+        if (m_Snap.type == THORN_ENTITY_SCENE || m_Snap.type == THORN_ENTITY_SUB_SCENE)
         {
-            entity->m_SceneAmbient[0] = in->color[0];
-            entity->m_SceneAmbient[1] = in->color[1];
-            entity->m_SceneAmbient[2] = in->color[2];
+            m_SceneAmbient[0] = in->color[0];
+            m_SceneAmbient[1] = in->color[1];
+            m_SceneAmbient[2] = in->color[2];
             return;
         }
-        entity->m_LightOn = in->on;
-        entity->m_LightInfinite = in->infinite;
-        entity->m_LightType = in->type;
-        entity->m_LightColor[0] = (float)in->color[0];
-        entity->m_LightColor[1] = (float)in->color[1];
-        entity->m_LightColor[2] = (float)in->color[2];
-        Copy3(&entity->m_LightDirection, &in->direction);
-        entity->m_LightRange = in->range;
-        entity->m_LightCutoff = in->cutoff;
-        entity->m_LightTheta = in->theta;
-        Copy3(entity->m_LightDiffuse, in->diffuse);
-        Copy3(entity->m_LightSpecular, in->specular);
-        Copy3(entity->m_LightAmbient, in->ambient);
-        Copy3(entity->m_LightAtten, in->atten);
+        m_LightOn = in->on;
+        m_LightInfinite = in->infinite;
+        m_LightType = in->type;
+        m_LightColor[0] = (float)in->color[0];
+        m_LightColor[1] = (float)in->color[1];
+        m_LightColor[2] = (float)in->color[2];
+        Copy3(&m_LightDirection, &in->direction);
+        m_LightRange = in->range;
+        m_LightCutoff = in->cutoff;
+        m_LightTheta = in->theta;
+        Copy3(m_LightDiffuse, in->diffuse);
+        Copy3(m_LightSpecular, in->specular);
+        Copy3(m_LightAmbient, in->ambient);
+        Copy3(m_LightAtten, in->atten);
     }
 
     // FUN_06f431d0(blob, mask): copy 15 dwords, mirror words 5/6 through the
@@ -433,11 +433,11 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
         return result;
     }
 
-    void ApplyEntityLightRuntimeProps(CThornEntity* entity, const ThornLightProps* props)
+    void CThornEntity::ApplyLightProps(const ThornLightProps* props)
     {
         static const float piOver180 = 0.017453292f; // Retail 0x3c8efa35.
-        ID3DLightControl* d3DLight = entity->m_D3DLightControl;
-        ThornLightProps& live = entity->m_LightEntityDescriptor;
+        ID3DLightControl* d3DLight = m_D3DLightControl;
+        ThornLightProps& live = m_LightEntityDescriptor;
         for (int index = 0; index < 36; ++index)
         {
             unsigned int word;
@@ -449,10 +449,10 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
         if (d3DLight != nullptr)
         {
             d3DLight->SetOn(live.on);
-            entity->m_D3DLightControl->SetDirection(&live.direction);
-            entity->m_D3DLightControl->SetLight(&live.type);
+            m_D3DLightControl->SetDirection(&live.direction);
+            m_D3DLightControl->SetLight(&live.type);
         }
-        ILightControl* light = entity->m_LightControl;
+        ILightControl* light = m_LightControl;
         if (light == nullptr)
             return;
 
@@ -461,14 +461,14 @@ CI3DMathEngine* g_SceneCsysMathEngine = nullptr; // DAT_06f61e1c: retained, no R
         color[1] = LightColorToInteger(&live.diffuse[1]);
         color[2] = LightColorToInteger(&live.diffuse[2]);
         light->SetColor(color);
-        entity->m_LightControl->SetDirection(&live.direction);
-        entity->m_LightControl->SetRange(live.range);
+        m_LightControl->SetDirection(&live.direction);
+        m_LightControl->SetRange(live.range);
         if (live.type == THORN_LIGHT_POINT)
-            entity->m_LightControl->SetCutoff(-1.0f);
+            m_LightControl->SetCutoff(-1.0f);
         else
-            entity->m_LightControl->SetCutoff(live.cutoff * piOver180);
-        entity->m_LightControl->SetInfinite((live.type == THORN_LIGHT_DIRECT) ? 1 : 0);
-        entity->m_LightControl->SetOn(live.on);
+            m_LightControl->SetCutoff(live.cutoff * piOver180);
+        m_LightControl->SetInfinite((live.type == THORN_LIGHT_DIRECT) ? 1 : 0);
+        m_LightControl->SetOn(live.on);
     }
 
     // FUN_06f409a0: m_GeoControl GetPosition, then the inline parent inverse and

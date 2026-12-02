@@ -20,7 +20,7 @@
 #include "Space/player_spawn.h"            // GetPlayerConnectionID, GetPlayerWaypointCountRetail
 #include "Interface/rich_text_win.h"
 #include "Interface/UIPage/ui_scroll.h"
-#include "Interface/win3d.h"                   // Win3DReparent, Win3DDeleteTree
+#include "Interface/win3d.h"                   // CWin3D::Reparent, CWin3D::DeleteTree
 #include "Interface/win3d_engine_submit.h"     // Win3DRayHitsAABBHalfExtents (FUN_005a1130)
 #include "Interface/win_factory.h"
 #include "Interface/wire_controls.h"
@@ -469,7 +469,7 @@ bool CNeuroNetNavMap::Create(CWin3D* newParent, void* data)
     // continue button, and the 0xf event.
     if (m_Briefing != 0)
     {
-        m_CloseButton->m_Flags = (unsigned char)(m_CloseButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_CloseButton->HideAndDeactivate();
         {
             Vector const position = {-0.76f, 0.47f, 0.0f};
             m_MissionBriefingText = CreateTextControl("MissionBriefingText", "MissionObjective",
@@ -637,12 +637,12 @@ bool CNeuroNetNavMap::Create(CWin3D* newParent, void* data)
         Vector const attachOffset = {NAV_MAP_PANEL_BASE_A + 0.93f, -0.06f, 0.0f};
         m_InfoText = CreateRichTextWin("NavMapInfoText", 0.27f, 0.33f, &attachOffset, true);
     }
-    m_InfoText->m_Flags = (unsigned char)(m_InfoText->m_Flags & ~WIN3D_VISIBLE);
+    m_InfoText->ClearFlags(WIN3D_VISIBLE);
     {
         Vector const attachOffset = {0.4f, -0.02f, 0.0f};
         m_InfoCard = CreateRichTextWin("NavMapInfoCard", 0.43f, 0.41f, &attachOffset, true);
     }
-    m_InfoCard->m_Flags = (unsigned char)(m_InfoCard->m_Flags & ~WIN3D_VISIBLE);
+    m_InfoCard->ClearFlags(WIN3D_VISIBLE);
     {
         Vector const position = {NAV_MAP_PANEL_BASE_A + 0.36f, 0.256f, 0.0f};
         m_InfoTitle = CreateTextControl("NavMapInfoTitle", "Normal", &position, nullptr, 0.32f,
@@ -832,8 +832,8 @@ bool CNeuroNetNavMap::Create(CWin3D* newParent, void* data)
         m_CloseInfocardText = CreateTextControl("NavMapCloseInfocardText", "ButtonText", &position,
                                               nullptr, 0.266f, 0.03f, 1.9f, IDS_CLOSE, 1, 0, 1);
     }
-    m_CloseInfocardButton->m_Flags = (unsigned char)(m_CloseInfocardButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    m_CloseInfocardText->m_Flags = (unsigned char)(m_CloseInfocardText->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_CloseInfocardButton->HideAndDeactivate();
+    m_CloseInfocardText->HideAndDeactivate();
 
     // The fifteen known-base rows, y = 0.171 - i * 0.03.
     for (int index = 0; index < 15; ++index)
@@ -892,7 +892,7 @@ bool CNeuroNetNavMap::Create(CWin3D* newParent, void* data)
 
     // Hidden until shown (0xef01), the frame offset, the position again
     // (through slot 5), then FUN_004b5060.
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    HideAndDeactivate();
     SetOffset(0.624f, -0.23f, -0.22f);
     SetPosition(&m_Position);
     return CWin3D::Create(newParent, data);
@@ -906,10 +906,10 @@ bool CNeuroNetNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg == WIN_MSG_SHOW)
     {
         if (GetParent() != nullptr)
-            SetPosition(&GetParent()->m_Position);
+            SetPosition(&GetParent()->GetPosition());
         InitialShow();
         m_TransitionTime = m_TransitionDuration;
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        ShowAndActivate();
         // Retail stores 0 to the teleport mode at every show (0x00494627) and nothing stores 1;
         // the port stores freelancer.ini [Developer] nav_map_teleport (0 when absent).
         m_DebugTeleportMode = g_DevNavMapTeleport;
@@ -957,17 +957,9 @@ bool CNeuroNetNavMap::ProcessMessage(unsigned msg, unsigned a, unsigned b)
     if (msg != WIN_MSG_HIDE)
         return false;
 
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    Win3DReparent(this, nullptr);
-    CWin3D* child = GetChildHead();
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->GetNextSibling();
-        Win3DDeleteTree(child);
-        child = next;
-    }
-    Destroy();
-    delete this;
+    HideAndDeactivate();
+    CWin3D::Reparent(this, nullptr);
+    CWin3D::DeleteTree(this);
     return true;
 }
 

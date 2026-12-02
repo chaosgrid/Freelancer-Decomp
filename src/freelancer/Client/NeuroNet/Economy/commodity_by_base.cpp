@@ -26,7 +26,7 @@
 #include "Space/Cameras/space_camera.h"           // CSpaceCamera
 #include "Space/space_letterbox.h"        // IsLetterboxVisible (FUN_0041a3e0)
 #include "Interface/UIPage/ui_scroll.h"
-#include "Interface/win3d.h"                  // Win3DFindByName, Win3DDeleteTree, Win3DGetCamera
+#include "Interface/win3d.h"                  // Win3DFindByName, CWin3D::DeleteTree, Win3DGetCamera
 #include "Interface/win_factory.h"
 
 #include "common_archetype.h"
@@ -360,16 +360,8 @@ CNNCommodityByBase::~CNNCommodityByBase()
 
 void CNNCommodityByBase::Close()
 {
-    // Inlined at each close site.
-    CWin3D* child = childHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child);
-        child = next;
-    }
-    Destroy();
-    delete this;
+    // FUN_0043d2a0, which the original inlines at each close site.
+    CWin3D::DeleteTree(this);
 }
 
 bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
@@ -504,7 +496,7 @@ bool CNNCommodityByBase::Create(CWin3D* /*NewParent*/, void* data)
     SetPosition(&m_Position);
 
     // FUN_004b5060 with the window's current parent and no data, not Create's arguments.
-    return CWin3D::Create(parent, nullptr);
+    return CWin3D::Create(m_Parent, nullptr);
 }
 
 void CNNCommodityByBase::RefreshRows()
@@ -519,17 +511,17 @@ void CNNCommodityByBase::RefreshRows()
         CommodityByBaseRowControls& controls = m_Rows[line];
         if (row >= count)
         {
-            controls.base->m_Flags = (unsigned char)(controls.base->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            controls.price->m_Flags = (unsigned char)(controls.price->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            controls.system->m_Flags = (unsigned char)(controls.system->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-            controls.buySell->m_Flags = (unsigned char)(controls.buySell->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+            controls.base->HideAndDeactivate();
+            controls.price->HideAndDeactivate();
+            controls.system->HideAndDeactivate();
+            controls.buySell->HideAndDeactivate();
             continue;
         }
 
-        controls.base->m_Flags = (unsigned char)(controls.base->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        controls.price->m_Flags = (unsigned char)(controls.price->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        controls.system->m_Flags = (unsigned char)(controls.system->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        controls.buySell->m_Flags = (unsigned char)(controls.buySell->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        controls.base->ShowAndActivate();
+        controls.price->ShowAndActivate();
+        controls.system->ShowAndActivate();
+        controls.buySell->ShowAndActivate();
 
         CommodityByBaseRow const& data = g_CommodityByBaseRows[row];
 
@@ -557,11 +549,11 @@ void CNNCommodityByBase::RefreshRows()
     if (extra <= 0)
     {
         m_Scroll->Disable();
-        m_Scroll->m_Flags = (unsigned char)(m_Scroll->m_Flags & ~WIN3D_VISIBLE);
+        m_Scroll->ClearFlags(WIN3D_VISIBLE);
         return;
     }
     m_Scroll->Enable();
-    m_Scroll->m_Flags = (unsigned char)(m_Scroll->m_Flags | WIN3D_VISIBLE);
+    m_Scroll->SetFlags(WIN3D_VISIBLE);
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)(extra + 2));
 }
 
@@ -668,7 +660,7 @@ void CNNCommodityByBase::Update()
     for (int column = 1; column < 5; ++column)
     {
         CWinControl* const title = titles[column];
-        if (title == nullptr || (title->m_Flags & WIN3D_VISIBLE) == 0)
+        if (title == nullptr || !title->HasFlag(WIN3D_VISIBLE))
             continue;
         unsigned long color = g_NNPaletteCyan;
         if (m_SortColumn == column)
@@ -689,7 +681,7 @@ void CNNCommodityByBase::Update()
     for (int line = 0; line < 13; ++line)
     {
         CommodityByBaseRowControls const& controls = m_Rows[line];
-        if (controls.base == nullptr || (controls.base->m_Flags & WIN3D_VISIBLE) == 0)
+        if (controls.base == nullptr || !controls.base->HasFlag(WIN3D_VISIBLE))
             continue;
         unsigned long color = g_NNPaletteCyan;
         if (controls.base->HitTest(&ray) || controls.buySell->HitTest(&ray) ||

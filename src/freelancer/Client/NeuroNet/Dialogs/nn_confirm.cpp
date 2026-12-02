@@ -116,18 +116,10 @@ bool CNNConfirm::Create(CWin3D* newParent, void* data)
 
 void CNNConfirm::Answer(unsigned yes)
 {
-    if (parent != nullptr)
-        parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, yes, 0);
+    if (m_Parent != nullptr)
+        m_Parent->ProcessMessage(WIN_MSG_CONFIRM_ANSWER, yes, 0);
     ReleaseMouse();
-    CWin3D* child = childHead;
-    while (child != nullptr)
-    {
-        CWin3D* const next = child->nextSibling;
-        Win3DDeleteTree(child);
-        child = next;
-    }
-    Destroy();
-    delete this;
+    CWin3D::DeleteTree(this);
 }
 
 void CNNConfirm::Draw()

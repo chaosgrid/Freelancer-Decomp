@@ -45,21 +45,21 @@ void CWinObject::Destroy()
     // FUN_004c9150.
     if (m_MeshHolder.HasInstance())
         m_MeshHolder.ReleaseWithAnim();
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+    HideAndDeactivate();
+    for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         child->Destroy();
-    Win3DUnregister(this);
+    CWin3D::Unregister(this);
 }
 
 void CWinObject::Update()
 {
     // FUN_004c91d0: Win3D child walk (FUN_005a17b0 inlined), then FUN_00421050 with this+0x3c
     // (orientation and position are contiguous there).
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
-        if ((child->m_Flags & WIN3D_ACTIVE) != 0)
+        CWin3D* const next = child->GetNextSibling();
+        if (child->HasFlag(WIN3D_ACTIVE))
             child->Update();
         else
             child->UpdateInactive();
@@ -81,7 +81,7 @@ bool CWinObject::LoadMeshAndCreate(CWin3D* parent, char const* meshPath,
 void CWinObject::Draw()
 {
     // FUN_0059f120.
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
         return;
     DrawChildren();
 

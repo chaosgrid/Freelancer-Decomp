@@ -442,7 +442,7 @@ int IObjInspectImpl::GetThrottle(float& outThrottle) const
     // FUN_062bf8a0 (CShip retail +0x29c). The accessors below leave the output untouched on -3.
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
-        outThrottle = sh->m_Throttle;
+        outThrottle = sh->GetThrottle();
         return 0;
     }
     return -3;
@@ -700,7 +700,7 @@ bool IObjInspectImpl::IsPlayer() const
     // FUN_062bfe60 (+0x2bd)
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
-        return sh->m_IsPlayer != 0;
+        return sh->IsPlayer();
     }
     return false;
 }
@@ -1247,7 +1247,7 @@ int IObjInspectImpl::GetFormationOffset(Vector& outOffset) const
     CShip* sh = InspectShip(m_Object);
     if (sh == nullptr)
         return -3;
-    outOffset = sh->m_FormationOffset;
+    outOffset = sh->GetFormationOffset();
     return 0;
 }
 
@@ -1256,7 +1256,7 @@ int IObjInspectImpl::GetFormationLeader(IObjRW*& outLeader) const
     // FUN_062c02f0 (+0x1b8 watcher)
     CShip* sh = InspectShip(m_Object);
     if (sh != nullptr) {
-        outLeader = sh->m_FormationLeader.Get();
+        outLeader = sh->GetFormationLeader().Get();
         return 0;
     }
     return -3;

@@ -53,6 +53,38 @@ namespace
         ControlType*& control;
     };
 
+    // Releases and clears slot, then QIs straight into it (a failed QI leaves
+    // whatever the callee wrote).
+    template <class ControlType>
+    void BindQi(void* engineObj, const char* iid, ControlType*& slot, int& result)
+    {
+        if (slot != nullptr)
+        {
+            ControlType* previous = slot;
+            previous->Release();
+            slot = nullptr;
+        }
+        IDAComponent* engineObject = static_cast<IDAComponent*>(engineObj);
+        const Genresult hr = engineObject->QueryInterface(iid, reinterpret_cast<void**>(&slot));
+        if (hr >= 0)
+            result = 0;
+    }
+
+    // FUN_06f40380; callers pass the common packet by value.
+    void PackEntitySnapCommon(ThornEntitySnap* destination,
+                              const ThornEntitySnap& snapshot)
+    {
+        destination->type = snapshot.type;
+        destination->orient = snapshot.orient;
+        destination->pos = snapshot.pos;
+        destination->ltGrp = snapshot.ltGrp;
+        destination->srtGrp = snapshot.srtGrp;
+        destination->flags = snapshot.flags;
+        destination->usrFlg = snapshot.usrFlg;
+        destination->name = nullptr;
+        destination->templateName = nullptr;
+    }
+
     void CopyMotionPathBytesForward(char* destination, const char* source, std::size_t length)
     {
         std::size_t offset = 0;
@@ -65,71 +97,71 @@ namespace
         for (; offset < length; ++offset)
             destination[offset] = source[offset];
     }
+}
 
-    // Port-side string owner; retail used a VC6 std::string with a shared-buffer header.
-    const char* AssignMotionPathType(CThornEntity* entity, const char* source, bool constructionCopy)
+// Port-side string owner; retail used a VC6 std::string with a shared-buffer header.
+const char* CThornEntity::AssignMotionPathType(const char* source, bool constructionCopy)
+{
+    static const char empty[] = "";
+    const std::size_t length = std::strlen(source);
+    if (length > 0xfffffffd)
+        throw std::length_error("Thorn descriptor string too long");
+    if (length == 0)
     {
-        static const char empty[] = "";
-        const std::size_t length = std::strlen(source);
-        if (length > 0xfffffffd)
-            throw std::length_error("Thorn descriptor string too long");
-        if (length == 0)
-        {
-            delete[] entity->m_PathType;
-            entity->m_PathType = nullptr;
-            entity->m_PathTypeCapacity = 0;
-            return empty;
-        }
-        // Retail reuses sufficient capacity only while it is <= 31.
-        if (entity->m_PathTypeCapacity < length ||
-            (!constructionCopy && entity->m_PathTypeCapacity > 31))
-        {
-            std::unique_ptr<char[]> aliasedData;
-            const UINT_PTR sourceAddress = reinterpret_cast<UINT_PTR>(source);
-            const UINT_PTR dataAddress = reinterpret_cast<UINT_PTR>(entity->m_PathType);
-            if (entity->m_PathType != nullptr && sourceAddress >= dataAddress &&
-                sourceAddress - dataAddress <= entity->m_PathTypeCapacity)
-                aliasedData.reset(entity->m_PathType);
-            else
-                delete[] entity->m_PathType;
-            entity->m_PathType = nullptr;
-            entity->m_PathTypeCapacity = 0;
-            // An aliased source stays alive until copied (retail read freed bytes).
-            const std::size_t capacity = length | std::size_t(31);
-            char* replacement = new char[capacity + 1];
-            CopyMotionPathBytesForward(replacement, source, length);
-            replacement[length] = 0;
-            entity->m_PathType = replacement;
-            entity->m_PathTypeCapacity = capacity;
-        }
-        else
-        {
-            CopyMotionPathBytesForward(entity->m_PathType, source, length);
-            entity->m_PathType[length] = 0;
-        }
-        return entity->m_PathType;
+        delete[] m_PathType;
+        m_PathType = nullptr;
+        m_PathTypeCapacity = 0;
+        return empty;
     }
-
-    void ApplyMotionPathDesc(CThornEntity* entity, const ThornMotionPathDesc* desc)
+    // Retail reuses sufficient capacity only while it is <= 31.
+    if (m_PathTypeCapacity < length ||
+        (!constructionCopy && m_PathTypeCapacity > 31))
     {
-        // Retail has one string owner (+0xd4) and a separate descriptor pointer
-        // (+0xc8). A null input clears only the pointer, keeping the owner.
-        const char* source = desc->pathType;
-        if (source != nullptr)
-        {
-            entity->m_Snap.motionPath.pathType = AssignMotionPathType(entity, source, false);
-        }
+        std::unique_ptr<char[]> aliasedData;
+        const UINT_PTR sourceAddress = reinterpret_cast<UINT_PTR>(source);
+        const UINT_PTR dataAddress = reinterpret_cast<UINT_PTR>(m_PathType);
+        if (m_PathType != nullptr && sourceAddress >= dataAddress &&
+            sourceAddress - dataAddress <= m_PathTypeCapacity)
+            aliasedData.reset(m_PathType);
         else
-            entity->m_Snap.motionPath.pathType = nullptr;
-
-        // Desc may alias the entity's own packet, so Desc->MotionPath is reread
-        // after the Release, as retail does.
-        if (entity->m_Snap.motionPath.motionPath != nullptr)
-            entity->m_Snap.motionPath.motionPath->Release();
-        entity->m_Snap.motionPath.motionPath = desc->motionPath;
-        if (entity->m_Snap.motionPath.motionPath != nullptr)
-            entity->m_Snap.motionPath.motionPath->AddRef();
+            delete[] m_PathType;
+        m_PathType = nullptr;
+        m_PathTypeCapacity = 0;
+        // An aliased source stays alive until copied (retail read freed bytes).
+        const std::size_t capacity = length | std::size_t(31);
+        char* replacement = new char[capacity + 1];
+        CopyMotionPathBytesForward(replacement, source, length);
+        replacement[length] = 0;
+        m_PathType = replacement;
+        m_PathTypeCapacity = capacity;
     }
+    else
+    {
+        CopyMotionPathBytesForward(m_PathType, source, length);
+        m_PathType[length] = 0;
+    }
+    return m_PathType;
+}
+
+void CThornEntity::ApplyMotionPathDesc(const ThornMotionPathDesc* desc)
+{
+    // Retail has one string owner (+0xd4) and a separate descriptor pointer
+    // (+0xc8). A null input clears only the pointer, keeping the owner.
+    const char* source = desc->pathType;
+    if (source != nullptr)
+    {
+        m_Snap.motionPath.pathType = AssignMotionPathType(source, false);
+    }
+    else
+        m_Snap.motionPath.pathType = nullptr;
+
+    // Desc may alias the entity's own packet, so Desc->MotionPath is reread
+    // after the Release, as retail does.
+    if (m_Snap.motionPath.motionPath != nullptr)
+        m_Snap.motionPath.motionPath->Release();
+    m_Snap.motionPath.motionPath = desc->motionPath;
+    if (m_Snap.motionPath.motionPath != nullptr)
+        m_Snap.motionPath.motionPath->AddRef();
 }
 
 
@@ -192,18 +224,16 @@ void ThornConvertCompactLight(ThornLightProps* blob)
     ConvertCompactLight(blob);
 }
 
-static void InitializeLightEntityPortState(CThornEntity* entity)
+void CThornEntity::InitializeLightEntityPortState()
 {
-    if (entity == nullptr)
-        return;
     ThornLightProps defaults;
     ThornInitLightEntityDefaults(&defaults);
     // FUN_06f41840 writes these defaults into the +0x160 blob itself.
-    entity->m_LightEntityDescriptor = defaults;
-    UnpackEntityLightProps(entity, &defaults);
-    entity->m_LightRuntimeState[0] = 0;
-    entity->m_LightRuntimeState[1] = 0;
-    entity->m_LightStateInitialized = 1;
+    m_LightEntityDescriptor = defaults;
+    UnpackLightProps(&defaults);
+    m_LightRuntimeState[0] = 0;
+    m_LightRuntimeState[1] = 0;
+    m_LightStateInitialized = 1;
 }
 
 
@@ -283,11 +313,11 @@ CThornEntity::CThornEntity()
     m_Snap.farPlane = 100000.0f;
     m_Snap.aspect = 4.0f / 3.0f;
     m_BoundControlType = -1;
-    InitializeLightEntityPortState(this);
+    InitializeLightEntityPortState();
 }
 
 // Construction completes before LAB_06f3a3f0 binds or publishes the entity.
-CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc, ThornScene* ownerScene)
+CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc)
     : CThornEntity()
 {
     m_DescriptorOwnerType = type;
@@ -323,7 +353,7 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc, ThornScene* ow
     }
     else if (type == THORN_ENTITY_PSYS)
         m_Snap.psysSparam = 0.0f;
-    ownerScene->ApplyEntitySnap(this, desc);
+    ApplyDesc(desc);
     if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
     {
         // The typed constructors replay floor and pose after ApplyDesc.
@@ -339,7 +369,7 @@ CThornEntity::CThornEntity(int type, const ThornEntitySnap* desc, ThornScene* ow
     }
     else if (type == THORN_ENTITY_LIGHT)
     {
-        ApplyEntityLightRuntimeProps(this, &m_Snap.light);
+        ApplyLightProps(&m_Snap.light);
         InnerSetPos(&m_LoadPos);
         InnerSetOrient(&m_LoadOrient);
     }
@@ -505,11 +535,26 @@ void CThornEntity::InnerUnused1()
 {
 }
 
+void CThornEntity::ApplyDesc(const ThornEntitySnap* snap)
+{
+    // Retail passes a 17-dword snapshot of the common part; Name/Template are
+    // reread from the input afterwards.
+    ThornEntitySnap commonSnapshot;
+    std::memcpy(&commonSnapshot, snap, offsetof(ThornEntitySnap, fovh));
+    PackEntitySnapCommon(&m_Snap, commonSnapshot);
+    if (m_DescriptorOwnerType != THORN_ENTITY_SOUND)
+    {
+        m_Snap.name = AssignEntityName(snap->name);
+        m_Snap.templateName = AssignEntityTemplate(snap->templateName);
+    }
+    InnerApplyDesc(snap);
+}
+
 void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
 {
     // Retail per-type versions: FUN_06f41c50 / FUN_06f41fe0 / FUN_06f42410 /
     // FUN_06f42a10 / FUN_06f43590. The common descriptor was already copied
-    // by ThornScene::ApplyEntitySnap; this is the type-specific tail.
+    // by ApplyDesc; this is the type-specific tail.
     // With a parent Csys bound, the incoming world pose is first converted
     // into the parent frame in place (parent inverse, then math +0x28
     // Transform for Pos and +0x20 MulMatrix for Orient); the GENRESULTs are
@@ -561,7 +606,7 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
 
     if (m_DescriptorOwnerType == THORN_ENTITY_MOTION_PATH &&
         (snapIn->flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->type == THORN_ENTITY_MOTION_PATH)
-        ApplyMotionPathDesc(this, &snapIn->motionPath);
+        ApplyMotionPathDesc(&snapIn->motionPath);
 
     if (m_DescriptorOwnerType == THORN_ENTITY_LIGHT &&
         (snapIn->flags & THORN_ENTITY_FLAG_REFERENCE) == 0 && snapIn->type == THORN_ENTITY_LIGHT)
@@ -606,13 +651,13 @@ void CThornEntity::InnerApplyDesc(const ThornEntitySnap* snapIn)
     }
 }
 
-Vector* CThornEntity::InnerGetPos()
+const Vector* CThornEntity::InnerGetPos()
 {
     GetRetailRelativePosition(&m_Snap.pos);
     return &m_Snap.pos;
 }
 
-Matrix* CThornEntity::InnerGetOrient()
+const Matrix* CThornEntity::InnerGetOrient()
 {
     GetRetailRelativeOrientation(&m_Snap.orient);
     return &m_Snap.orient;
@@ -716,6 +761,140 @@ void CThornEntity::ReleaseLightControls()
     // FUN_06f41a20: +0x15c (ID3DLightControl), then +0x158 (ILightControl).
     ThornControlReleaseStage<ILightControl> lightTeardown(m_LightControl);
     ReleaseControl(m_D3DLightControl);
+}
+
+int CThornEntity::InnerBindControls(void* engineObj)
+{
+    // Keyed on the constructed type, even if slot 2 changed the descriptor Type.
+    const int type = m_DescriptorOwnerType;
+    m_BoundControlType = type;
+
+    int result = -1;
+    if (type == THORN_ENTITY_COMPOUND || type == THORN_ENTITY_DEFORMABLE)
+    {
+        BindQi(engineObj, Iids::g_CompoundControl, m_CompoundControl, result);
+        BindQi(engineObj, Iids::g_IKControl, m_IkControl, result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+    }
+    else if (type == THORN_ENTITY_CAMERA || type == THORN_ENTITY_MONITOR)
+    {
+        // FUN_06f41700: Geo, Camera, UserEvent, Subtitle, in this order.
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_CameraControl, m_CameraControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+    }
+    else if (type == THORN_ENTITY_LIGHT)
+    {
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_LightControl, m_LightControl, result);
+        BindQi(engineObj, Iids::D3DLightControl, m_D3DLightControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+    }
+    else if (type == THORN_ENTITY_SOUND)
+    {
+        BindQi(engineObj, Iids::g_SoundControl, m_SoundControl, result);
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+    }
+    else if (type == THORN_ENTITY_MARKER || type == THORN_ENTITY_HARDPOINT)
+    {
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+    }
+    else if (type == THORN_ENTITY_SCENE || type == THORN_ENTITY_SUB_SCENE)
+    {
+        // LAB_06f43230.
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_LightControl, m_LightControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+        BindQi(engineObj, Iids::g_ScriptControl, m_ScriptControl, result);
+        BindQi(engineObj, Iids::g_FogControl, m_FogControl, result);
+        BindQi(engineObj, Iids::g_ReverbControl, m_ReverbControl, result);
+        BindQi(engineObj, Iids::g_SubtitleControl, m_SubtitleControl, result);
+        // A sentinel 6 axis (FUN_06f42d70) is replaced in descriptor and live blob alike.
+        if (m_Snap.sceneBlob[6] == THORN_AXIS_UNSET)
+        {
+            m_Snap.sceneBlob[6] = THORN_AXIS_NEG_Z;
+            m_LiveSceneBlob[6] = THORN_AXIS_NEG_Z;
+        }
+        if (m_Snap.sceneBlob[5] == THORN_AXIS_UNSET)
+        {
+            m_Snap.sceneBlob[5] = THORN_AXIS_Y;
+            m_LiveSceneBlob[5] = THORN_AXIS_Y;
+        }
+    }
+    else if (type == THORN_ENTITY_MOTION_PATH)
+    {
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_MotionPath, m_MotionPath, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+    }
+    else if (type == THORN_ENTITY_PSYS)
+    {
+        // FUN_06f43730.
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_PSysControl, m_PsysControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+    }
+    else
+    {
+        BindQi(engineObj, Iids::g_GeoTransformControl, m_GeoControl, result);
+        BindQi(engineObj, Iids::g_UserEventControl, m_UserEventControl, result);
+    }
+
+    m_Bound = (result == 0) ? 1 : 0;
+    m_BindState = 2;
+    return result;
+}
+
+void CThornEntity::ResetBindState()
+{
+    m_Bound = 0;
+    m_BindState = 0;
+}
+
+void CThornEntity::BindSceneFrame(ThornCsys* parentCsys, unsigned int* upAxisSink,
+                                  unsigned int* frontAxisSink)
+{
+    m_ParentCsys = parentCsys;
+    m_UpAxisSink = upAxisSink;
+    m_FrontAxisSink = frontAxisSink;
+}
+
+// The temporary key is destroyed before the end() test, as in retail.
+char* CThornEntity::FindUserProp(const char* key)
+{
+    ThornUserProps::iterator prop;
+    {
+        const std::string keyOwner(key, std::strlen(key));
+        prop = m_UserProps->find(keyOwner);
+    }
+    if (prop == m_UserProps->end())
+        return nullptr;
+    return prop->second.data();
+}
+
+// Value string, key string, pair copy, then a unique insert.
+void CThornEntity::SetUserProp(const char* key, const char* value)
+{
+    ThornUserProps::iterator prop;
+    {
+        const std::string keyOwner(key, std::strlen(key));
+        prop = m_UserProps->find(keyOwner);
+    }
+    if (prop != m_UserProps->end())
+    {
+        prop->second.assign(value, std::strlen(value));
+        return;
+    }
+    const std::string valueOwner(value, std::strlen(value));
+    const std::string keyOwner(key, std::strlen(key));
+    const std::pair<std::string, std::string> property(keyOwner, valueOwner);
+    m_UserProps->insert(property);
 }
 
 void CThornEntity::InnerUnbindControls()
@@ -839,7 +1018,7 @@ void CThornEntity::BindMotionPathFromDescObject()
     // null clears only the cache. Retail's self-assignment/allocation details
     // for it are unconfirmed.
     const char* source = m_Snap.motionPath.pathType;
-    m_MotionPathBoundType = source != nullptr ? AssignMotionPathType(this, source, true) : nullptr;
+    m_MotionPathBoundType = source != nullptr ? AssignMotionPathType(source, true) : nullptr;
     // Release the old +0xe8, +0xe8 = +0xcc (AddRef), release +0xd0, then QI
     // "1.11_IMotionPath" from +0xe8 straight into +0xd0.
     if (m_MotionPathBoundObject != nullptr)

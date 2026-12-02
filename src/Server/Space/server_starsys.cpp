@@ -351,7 +351,7 @@ void CStarSystem::AddPlayer(unsigned int sessionID)
         g_Players.SendSystemID(sessionID, m_SystemInfo->m_NicknameID);
 
         // Unchecked raw slot; read back only by the AttitudeTowards call below.
-        int const playerRep = g_Players[sessionID].m_RepVibe;
+        int const playerRep = g_Players[sessionID].GetRepVibe();
 
         // The walk is skipped when CountType finds nothing.
         SystemListNode* const solarHead = m_Solars.m_Head;
@@ -1235,7 +1235,7 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
     for (SystemPlayerNode* player = head->next; player != head; player = player->next)
     {
         req.m_MarkedBy = wrapper->IsMarkedBy(player->view.m_PlayerID) ? 1u : 0u;
-        req.m_VibeOtherGroupID = g_Players[player->view.m_PlayerID].m_RepVibe;
+        req.m_VibeOtherGroupID = g_Players[player->view.m_PlayerID].GetRepVibe();
         player->view.CreateSolarForPlayer(&req, wrapper);
     }
 
@@ -1339,11 +1339,11 @@ CSrvGameObject* CStarSystem::LoadObject(INIReader& reader)
         if (copy.m_OwnerPlayer != 0)
         {
             CPlayerGroup* const group =
-                g_Players[copy.m_OwnerPlayer].m_GroupPtr;
+                g_Players[copy.m_OwnerPlayer].GetGroup();
             if (group != nullptr)
             {
                 unsigned int const groupID = group->GetID();
-                cs->m_GroupID = groupID;
+                cs->SetGroupID(groupID);
             }
         }
     }
@@ -1402,7 +1402,7 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
         PlayerSlot* const slot = PlayerDB_GetPlayer(sessionID);
 
         // Only when the destroyed object IS the session's current ship.
-        if (slot != nullptr && slot->m_ShipObjectID == objID)
+        if (slot != nullptr && slot->GetShipObjectID() == objID)
         {
             slot->TerminateTrade();
             // Retail passes true (lost as `unaff_BL` in Ghidra): the partner's inbound
@@ -1411,9 +1411,9 @@ void CStarSystem::OnObjectDestroyed(CSrvGameObject* obj, int kind)
             // Only Kind == 1 zeroes the health.
             if (kind == DESTROY_FUSE)
                 slot->SetRelativeHealth(0.0f, /*bNotify*/false);
-            slot->m_ShipObjectID = 0;
+            slot->SetShipObjectID(0);
             unsigned int payload[2];
-            payload[0] = slot->m_SystemID;
+            payload[0] = slot->GetSystemID();
             payload[1] = sessionID;
             Server_ControllerDispatch(0, pub::Controller::Message::SPACE_EXIT, payload);
         }
@@ -1682,8 +1682,8 @@ void CStarSystem::SendChangedAffiliations()
     {
         unsigned int const client = it->first;
         PlayerData& slot = g_Players[client];
-        unsigned int const ship = slot.m_ShipObjectID;
-        int const vibe = slot.m_RepVibe;
+        unsigned int const ship = slot.GetShipObjectID();
+        int const vibe = slot.GetRepVibe();
         unsigned int affiliation = NO_AFFILIATION;
         ::Reputation::Vibe::GetAffiliation(vibe, affiliation, false);
 
@@ -1732,7 +1732,7 @@ void CStarSystem::UpdateNearShips(float step)
          node != m_PlayerListHead;
          node = node->next)
     {
-        unsigned int const shipID = g_Players[node->view.m_PlayerID].m_ShipObjectID;
+        unsigned int const shipID = g_Players[node->view.m_PlayerID].GetShipObjectID();
         CSrvGameObject* const ship = Server_LookupGameObject(shipID);
         if (ship == nullptr)
             continue;
@@ -2151,7 +2151,7 @@ void CStarSystem::CompleteDock(CSrvGameObject* shipObj, CSrvGameObject* dock)
 
     if (SinglePlayer())
     {
-        cs->m_JumpedOut = 0;
+        cs->SetJumpedOut(false);
         return;
     }
 
@@ -2596,7 +2596,7 @@ void CStarSystem::SendComm(unsigned int senderID, unsigned int receiverID, unsig
         unsigned int const playerID = node->view.m_PlayerID;
         if (!g_Players.IsValid(playerID))
             continue;
-        unsigned int const shipID = g_Players[playerID].m_ShipObjectID;
+        unsigned int const shipID = g_Players[playerID].GetShipObjectID();
 
         if (noSender) {
             if (SinglePlayer() || receiverID == shipID || broadcast)
@@ -3080,7 +3080,7 @@ unsigned short CStarSystem::AddCargo(CSrvGameObject* obj, unsigned int archID,
     unsigned int const sessionID = obj->Csimple()->m_OwnerPlayer;
     unsigned int const objID = obj->GetID();
     PlayerSlot* slot = (sessionID != 0) ? PlayerDB_GetPlayer(sessionID) : nullptr;
-    if (slot != nullptr && (slot->m_ClientID == 0 || slot->m_ShipObjectID != objID))
+    if (slot != nullptr && (slot->GetClientID() == 0 || slot->GetShipObjectID() != objID))
         slot = nullptr;
 
     if (combined)
@@ -3536,7 +3536,7 @@ void Server_StepSystems(float dt) {
     PlayerData* player = g_Players.TraverseActive(nullptr);
     while (player != nullptr)
     {
-        const unsigned int sysID = player->m_SystemID;
+        const unsigned int sysID = player->GetSystemID();
 
         bool already = false;
         for (size_t i = 0; i < steppedSystems.size(); ++i)

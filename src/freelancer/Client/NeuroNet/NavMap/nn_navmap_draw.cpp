@@ -508,11 +508,6 @@ namespace
         holder->Render(camera, flags);
     }
 
-    bool IsShown(CWinControl const* control)
-    {
-        return (control->m_Flags & WIN3D_VISIBLE) != 0;
-    }
-
     // The zone qualifiers of FUN_0049c740's two walks by the filter mode: 1 populated zones without IZone slot 0x70,
     // 2 populated ones with it, 5 zones with visit bit 2, anything else populated zones among
     // the best path's mission zones.
@@ -641,7 +636,7 @@ void CNeuroNetNavMap::Draw()
     // The side panels' controls first (slot 13 on the visible ones).
     for (int index = 0; panels[index] != nullptr; ++index)
     {
-        if (IsShown(panels[index]))
+        if (panels[index]->HasFlag(WIN3D_VISIBLE))
             panels[index]->Draw();
     }
 
@@ -658,16 +653,16 @@ void CNeuroNetNavMap::Draw()
     for (int index = 0; index < 3; ++index)
     {
         CWinControl* const objective = m_MissionObjective[index];
-        if (objective != nullptr && IsShown(objective) && index != m_HoveredObjective)
+        if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index != m_HoveredObjective)
             objective->Draw();
         CWinControl* const text = m_ObjectiveText[index];
-        if (text != nullptr && IsShown(text))
+        if (text != nullptr && text->HasFlag(WIN3D_VISIBLE))
             text->Draw();
     }
     for (int index = 0; index < 3; ++index)
     {
         CWinControl* const objective = m_MissionObjective[index];
-        if (objective != nullptr && IsShown(objective) && index == m_HoveredObjective)
+        if (objective != nullptr && objective->HasFlag(WIN3D_VISIBLE) && index == m_HoveredObjective)
             objective->Draw();
     }
     WireControlsJoinColumn(m_MissionObjective, 3); // FUN_005a4b50
@@ -675,7 +670,7 @@ void CNeuroNetNavMap::Draw()
     // Flush the overlay batches while the panels slide, or while they
     // are shut with the clear-all button up.
     if (CButtonMover::IsActive() ||
-        (m_SidePanelsOpen == 0 && IsShown(m_ClearAllWaypointsButton))) // FUN_0055e280
+        (m_SidePanelsOpen == 0 && m_ClearAllWaypointsButton->HasFlag(WIN3D_VISIBLE))) // FUN_0055e280
         Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
 
     CWinControl::DrawStaticMesh(); // FUN_005a06a0
@@ -918,7 +913,7 @@ void CNeuroNetNavMap::Draw()
     // then a flush when the option bridge shows.
     if (m_ViewMode != NAV_MAP_VIEW_UNIVERSE && g_NavMapShowLabels != 0) // DAT_00611c5c
         DrawLabels(); // FUN_004999d0
-    if (IsShown(m_OptionBridge))
+    if (m_OptionBridge->HasFlag(WIN3D_VISIBLE))
         Win3DFlushBeforeOverlayDraw(); // FUN_0045a9f0
 
     // The first drawn frame -- Update may now build the pending system view.
@@ -927,19 +922,19 @@ void CNeuroNetNavMap::Draw()
     // The tool controls, then the grid letters and numbers.
     for (int index = 0; tools[index] != nullptr; ++index)
     {
-        if (IsShown(tools[index]))
+        if (tools[index]->HasFlag(WIN3D_VISIBLE))
             tools[index]->Draw();
     }
     for (int index = 0; index < 8; ++index)
     {
         CWinControl* const letter = m_GridLetters[index];
-        if (letter != nullptr && IsShown(letter))
+        if (letter != nullptr && letter->HasFlag(WIN3D_VISIBLE))
             letter->Draw();
     }
     for (int index = 0; index < 8; ++index)
     {
         CWinControl* const number = m_GridNumbers[index];
-        if (number != nullptr && IsShown(number))
+        if (number != nullptr && number->HasFlag(WIN3D_VISIBLE))
             number->Draw();
     }
 
@@ -981,10 +976,10 @@ void CNeuroNetNavMap::Draw()
         for (int index = 0; index < 15; ++index)
         {
             CWinControl* const baseText = m_BaseTexts[index];
-            if (baseText == nullptr || !IsShown(baseText))
+            if (baseText == nullptr || !baseText->HasFlag(WIN3D_VISIBLE))
                 continue;
             CWinControl* const systemText = m_BaseSystemTexts[index];
-            if (systemText == nullptr || !IsShown(systemText))
+            if (systemText == nullptr || !systemText->HasFlag(WIN3D_VISIBLE))
                 continue;
             unsigned long colour = g_NNPaletteCyan;
             if (baseText->HitTest(&ray) || systemText->HitTest(&ray))
@@ -1001,12 +996,12 @@ void CNeuroNetNavMap::Draw()
 
         // The list's scroll bar.
         CWinControl* const scroll = m_BaseListScroll;
-        if (scroll != nullptr && IsShown(scroll))
+        if (scroll != nullptr && scroll->HasFlag(WIN3D_VISIBLE))
             scroll->Draw();
 
         // The two column titles -- the sorted one amber (m_BaseListByBase
         // 1: bases), the other pulsed under the ray.
-        if (m_BaseTitleText != nullptr && IsShown(m_BaseTitleText))
+        if (m_BaseTitleText != nullptr && m_BaseTitleText->HasFlag(WIN3D_VISIBLE))
         {
             unsigned long colour = g_NNPaletteCyan;
             if (m_BaseListByBase != 0)
@@ -1022,7 +1017,7 @@ void CNeuroNetNavMap::Draw()
             m_BaseTitleText->SetProperty(WIN_PROP_COLOUR, reinterpret_cast<uintptr_t>(&colour), 1);
             m_BaseTitleText->Draw();
         }
-        if (m_SystemTitleText != nullptr && IsShown(m_SystemTitleText))
+        if (m_SystemTitleText != nullptr && m_SystemTitleText->HasFlag(WIN3D_VISIBLE))
         {
             unsigned long colour = g_NNPaletteCyan;
             if (m_BaseListByBase == 0)
@@ -1048,7 +1043,7 @@ void CNeuroNetNavMap::Draw()
         for (int index = 0; index < 5; ++index)
             m_LegendLabels[index]->Draw();
     }
-    else if (modeNow != NAV_MAP_FILTER_INFO_CARD && modeNow != NAV_MAP_FILTER_BASE_LIST && m_SystemNameText != nullptr && IsShown(m_SystemNameText))
+    else if (modeNow != NAV_MAP_FILTER_INFO_CARD && modeNow != NAV_MAP_FILTER_BASE_LIST && m_SystemNameText != nullptr && m_SystemNameText->HasFlag(WIN3D_VISIBLE))
     {
         m_SystemNameText->Draw();
     }

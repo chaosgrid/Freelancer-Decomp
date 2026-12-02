@@ -173,16 +173,16 @@ namespace
         win->AppendNode(node);
     }
 
-    void SetButtonLive(CUITextMsgButton* button, bool live)
+    void SetButtonActiveAndInteractive(CUITextMsgButton* button, bool live)
     {
         if (live)
         {
-            button->m_Flags = (unsigned char)(button->m_Flags | WIN3D_ACTIVE);
+            button->SetFlags(WIN3D_ACTIVE);
             button->m_Interactive = 1;
         }
         else
         {
-            button->m_Flags = (unsigned char)(button->m_Flags & ~WIN3D_ACTIVE);
+            button->ClearFlags(WIN3D_ACTIVE);
             button->m_Interactive = 0;
         }
     }
@@ -459,12 +459,9 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
         RebuildTable();
 
     // Retail inlines UpdateButtons' body here.
-    m_NewCharacter->m_Flags =
-        (unsigned char)(m_NewCharacter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_LoadCharacter->m_Flags =
-        (unsigned char)(m_LoadCharacter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_DeleteCharacter->m_Flags =
-        (unsigned char)(m_DeleteCharacter->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    m_NewCharacter->ShowAndActivate();
+    m_LoadCharacter->ShowAndActivate();
+    m_DeleteCharacter->ShowAndActivate();
     UpdateButtons();
 
     m_SlideT = -1.0;
@@ -476,17 +473,17 @@ bool CPageCharacterSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_DeleteCharacter->SetSkipUpload(true);
     m_Back->SetSkipUpload(true);
     m_MainMenu->SetSkipUpload(true);
-    HideWin3D(m_ServerDetails);
-    HideWin3D(m_Motd);
-    HideWin3D(m_Title);
-    HideWin3D(m_CharacterTable);
-    HideWin3D(m_CharacterScroll);
+    m_ServerDetails->HideAndDeactivate();
+    m_Motd->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
+    m_CharacterTable->HideAndDeactivate();
+    m_CharacterScroll->HideAndDeactivate();
 
     for (int axis = 0; axis < 3; ++axis)
     {
-        (&m_CharacterBoxHome.x)[axis] = (&m_CharacterBox->m_Position.x)[axis];
-        (&m_MotdBoxHome.x)[axis] = (&m_MotdBox->m_Position.x)[axis];
-        (&m_DetailsBoxHome.x)[axis] = (&m_ServerDetailsBox->m_Position.x)[axis];
+        (&m_CharacterBoxHome.x)[axis] = (&m_CharacterBox->GetPosition().x)[axis];
+        (&m_MotdBoxHome.x)[axis] = (&m_MotdBox->GetPosition().x)[axis];
+        (&m_DetailsBoxHome.x)[axis] = (&m_ServerDetailsBox->GetPosition().x)[axis];
     }
     return true;
 }
@@ -556,9 +553,9 @@ void CPageCharacterSelect::RebuildTable()
     m_CharacterScroll->SetStep(1.0f);
     m_FirstVisible = (int)m_CharacterScroll->GetValue();
     if (characterCount > visibleRows)
-        ShowWin3D(m_CharacterScroll);
+        m_CharacterScroll->ShowAndActivate();
     else
-        HideWin3D(m_CharacterScroll);
+        m_CharacterScroll->HideAndDeactivate();
 
     // Retail uses an _alloca'd array; its operator== against +0x399 after each fetch has no
     // effect and is not ported.
@@ -707,11 +704,11 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         m_DeleteCharacter->SetSkipUpload(true);
         m_Back->SetSkipUpload(true);
         m_MainMenu->SetSkipUpload(true);
-        HideWin3D(m_ServerDetails);
-        HideWin3D(m_Motd);
-        HideWin3D(m_Title);
-        HideWin3D(m_CharacterTable);
-        HideWin3D(m_CharacterScroll);
+        m_ServerDetails->HideAndDeactivate();
+        m_Motd->HideAndDeactivate();
+        m_Title->HideAndDeactivate();
+        m_CharacterTable->HideAndDeactivate();
+        m_CharacterScroll->HideAndDeactivate();
         PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
         DisableToolTips();
         m_LeaveDirection = direction;
@@ -839,9 +836,9 @@ bool CPageCharacterSelect::ProcessMessage(unsigned msg, unsigned a, unsigned b)
         m_CharacterScroll->SetStep(1.0f);
         m_FirstVisible = (int)m_CharacterScroll->GetValue();
         if (characterCount > visibleRows)
-            ShowWin3D(m_CharacterScroll);
+            m_CharacterScroll->ShowAndActivate();
         else
-            HideWin3D(m_CharacterScroll);
+            m_CharacterScroll->HideAndDeactivate();
 
         std::vector<CharacterSet::CharacterInfo*> characters((size_t)characterCount);
         for (int index = 0; index < characterCount; ++index)
@@ -925,9 +922,9 @@ void CPageCharacterSelect::UpdateButtons()
 {
     // FUN_0056a230.
     bool const none = m_SelectedCharacter == g_NoCharacterID;
-    SetButtonLive(m_LoadCharacter, !none);
-    SetButtonLive(m_DeleteCharacter, !none);
-    SetButtonLive(m_NewCharacter, g_LoginMgr.m_Characters.Count() < 5);
+    SetButtonActiveAndInteractive(m_LoadCharacter, !none);
+    SetButtonActiveAndInteractive(m_DeleteCharacter, !none);
+    SetButtonActiveAndInteractive(m_NewCharacter, g_LoginMgr.m_Characters.Count() < 5);
 }
 
 bool CPageCharacterSelect::OnEvent(unsigned msgID)
@@ -1002,15 +999,15 @@ void CPageCharacterSelect::Update()
             m_DeleteCharacter->SetSkipUpload(false);
             m_Back->SetSkipUpload(false);
             m_MainMenu->SetSkipUpload(false);
-            ShowWin3D(m_ServerDetails);
-            ShowWin3D(m_Motd);
-            ShowWin3D(m_Title);
-            ShowWin3D(m_CharacterTable);
+            m_ServerDetails->ShowAndActivate();
+            m_Motd->ShowAndActivate();
+            m_Title->ShowAndActivate();
+            m_CharacterTable->ShowAndActivate();
             int const count = (int)g_LoginMgr.m_Characters.Count();
             if (count > EdgeCount(m_CharacterTable->m_RowEdges) - 1)
-                ShowWin3D(m_CharacterScroll);
+                m_CharacterScroll->ShowAndActivate();
             else
-                HideWin3D(m_CharacterScroll);
+                m_CharacterScroll->HideAndDeactivate();
             m_LoadCharacter->SetToolTipEnabled(true);
             m_LoadCharacter->GetToolTipHoverInfo()->m_IDsAlt = 0xad5;
             m_NewCharacter->SetToolTipEnabled(true);
@@ -1063,17 +1060,17 @@ void CPageCharacterSelect::Update()
         }
         else
         {
-            HideWin3D(m_LoadCharacter);
-            HideWin3D(m_NewCharacter);
-            HideWin3D(m_DeleteCharacter);
-            HideWin3D(m_Back);
-            HideWin3D(m_MainMenu);
-            HideWin3D(m_ServerDetails);
-            HideWin3D(m_Motd);
-            HideWin3D(m_Title);
-            HideWin3D(m_CharacterBox);
-            HideWin3D(m_MotdBox);
-            HideWin3D(m_ServerDetailsBox);
+            m_LoadCharacter->HideAndDeactivate();
+            m_NewCharacter->HideAndDeactivate();
+            m_DeleteCharacter->HideAndDeactivate();
+            m_Back->HideAndDeactivate();
+            m_MainMenu->HideAndDeactivate();
+            m_ServerDetails->HideAndDeactivate();
+            m_Motd->HideAndDeactivate();
+            m_Title->HideAndDeactivate();
+            m_CharacterBox->HideAndDeactivate();
+            m_MotdBox->HideAndDeactivate();
+            m_ServerDetailsBox->HideAndDeactivate();
             m_Leaving = 0;
             if (m_LeaveDirection == CHAR_SELECT_LEAVE_LOAD)
             {
@@ -1163,11 +1160,11 @@ void CPageCharacterSelect::BeginLeave()
     m_DeleteCharacter->SetSkipUpload(true);
     m_Back->SetSkipUpload(true);
     m_MainMenu->SetSkipUpload(true);
-    HideWin3D(m_ServerDetails);
-    HideWin3D(m_Motd);
-    HideWin3D(m_Title);
-    HideWin3D(m_CharacterTable);
-    HideWin3D(m_CharacterScroll);
+    m_ServerDetails->HideAndDeactivate();
+    m_Motd->HideAndDeactivate();
+    m_Title->HideAndDeactivate();
+    m_CharacterTable->HideAndDeactivate();
+    m_CharacterScroll->HideAndDeactivate();
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);
     DisableToolTips(); // inlined in retail
 }

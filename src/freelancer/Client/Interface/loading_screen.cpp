@@ -65,7 +65,7 @@ CLoadingProgressBar::CLoadingProgressBar()
     m_Bar = nullptr;
     m_Text = nullptr;
     g_LoadingScreenStarted = 0;
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_ACTIVE);
+    ClearFlags(WIN3D_ACTIVE);
     m_Field32c = 0;
     m_Fraction = 0.0f;
 }
@@ -104,12 +104,12 @@ void CLoadingProgressBar::Update()
     if (g_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
+        SetFlags(WIN3D_ACTIVE);
     }
     else
     {
         SetHiddenWithChildren(true);
-        m_Flags = (unsigned char)(m_Flags & ~WIN3D_ACTIVE);
+        ClearFlags(WIN3D_ACTIVE);
     }
     CWin3D::Update();
 }
@@ -120,7 +120,7 @@ void CLoadingProgressBar::UpdateInactive()
     if (g_LoadingScreenStarted != 0)
     {
         SetHiddenWithChildren(false);
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
+        SetFlags(WIN3D_ACTIVE);
     }
     CWin3D::UpdateInactive();
 }
@@ -276,7 +276,7 @@ void CLoadingScreen::CreateProgressBar()
     m_ProgressBar = bar;
     bar->Create(nullptr, nullptr);
     bar->SetName("LoadingProgressBar");
-    bar->m_ClassName = "LoadingProgressBar";
+    bar->SetWinClassName("LoadingProgressBar");
 }
 
 void LoadingScreenCreateProgressBar()
@@ -311,15 +311,7 @@ void LoadingScreenShutdown()
     if (bar != nullptr)
     {
         // m_ProgressBar keeps the dead pointer (not cleared), as retail.
-        CWin3D* child = bar->GetChildHead();
-        while (child != nullptr)
-        {
-            CWin3D* const next = child->GetNextSibling();
-            Win3DDeleteTree(child);
-            child = next;
-        }
-        bar->Destroy();
-        delete bar;
+        CWin3D::DeleteTree(bar);
     }
     g_LoadingScreen.m_Disabled = 1;
 }

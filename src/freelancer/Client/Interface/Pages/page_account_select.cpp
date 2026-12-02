@@ -7,7 +7,7 @@
 
 #include "Core/globals.h"          // GetClientFrameTimeCapped (FUN_0042d680)
 #include "Interface/ui_sounds.h"     // PlayUISoundSlot (FUN_00564570), PlayOrRewindUISoundSlot
-#include "Interface/Pages/intro_page_util.h" // AppendNodeClone, LoadStyledIDs, HideWin3D / ShowWin3D
+#include "Interface/Pages/intro_page_util.h" // AppendNodeClone, LoadStyledIDs
 #include "NeuroNet/Dialogs/nn_error.h"         // NNErrorRunModal (FUN_00473cb0)
 #include "NeuroNet/Controls/nn_ui_pulse.h"      // g_HUDChromeColorRGBA (DAT_00679bb4)
 #include "Interface/tooltip_hover.h"    // ToolTipHoverInfo
@@ -139,9 +139,9 @@ bool CPageAccountSelect::Create(CWin3D* newParent, void* /*Payload*/)
     m_LeaveDirection = 0;
     m_Back->SetSkipUpload(true);          // FUN_00579a90(1)
     m_SelectServer->SetSkipUpload(true);
-    HideWin3D(m_AccountID);
-    HideWin3D(m_Explain);
-    m_BoxHome = m_AccountBox->m_Position;
+    m_AccountID->HideAndDeactivate();
+    m_Explain->HideAndDeactivate();
+    m_BoxHome = m_AccountBox->GetPosition();
     return true;
 }
 
@@ -186,8 +186,8 @@ void CPageAccountSelect::Update()
             m_Back->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
             m_SelectServer->SetProperty(WIN_PROP_OFFSET, reinterpret_cast<uintptr_t>(&zeroOffset), 0);
             m_AccountBox->SetPosition(&m_BoxHome);
-            ShowWin3D(m_Explain);
-            ShowWin3D(m_AccountID);
+            m_Explain->ShowAndActivate();
+            m_AccountID->ShowAndActivate();
             m_Back->SetSkipUpload(false);
             m_SelectServer->SetSkipUpload(false);
             m_AccountID->SetToolTipEnabled(true); // FUN_00579890(1)
@@ -214,11 +214,11 @@ void CPageAccountSelect::Update()
 
         if (m_SlideT <= -0.9)
         {
-            HideWin3D(m_Back);
-            HideWin3D(m_Explain);
-            HideWin3D(m_SelectServer);
-            HideWin3D(m_AccountID);
-            HideWin3D(m_AccountBox);
+            m_Back->HideAndDeactivate();
+            m_Explain->HideAndDeactivate();
+            m_SelectServer->HideAndDeactivate();
+            m_AccountID->HideAndDeactivate();
+            m_AccountBox->HideAndDeactivate();
             if (m_LeaveDirection == 1)
                 m_Result = MENU_STATE_SERVER_SELECT;
             else if (m_LeaveDirection == -1)
@@ -303,8 +303,8 @@ void CPageAccountSelect::BeginLeave(int direction)
     m_SelectServer->m_Interactive = 0;
     m_Back->SetSkipUpload(true);       // FUN_00579a90(1)
     m_SelectServer->SetSkipUpload(true);
-    HideWin3D(m_AccountID);
-    HideWin3D(m_Explain);
+    m_AccountID->HideAndDeactivate();
+    m_Explain->HideAndDeactivate();
     PlayUISoundSlot(UI_SOUND_MOTION_SWISH);           // FUN_00564570(0x1b)
     SetToolTipsEnabled(false);       // FUN_00573370(0)
     m_LeaveDirection = direction;

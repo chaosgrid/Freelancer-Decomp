@@ -34,17 +34,6 @@ namespace
         "Interface\\NeuroNet\\Inventory\\CHAR_infowindow.cmp";            // 0x005ce994
     char const g_OfferDialogCloseMesh[] = "Interface\\TextOffer\\x.3db";   // 0x005d4584
     char const g_OfferDialogSelectSound[] = "ui_select_item";              // 0x005ced30
-
-    // The Flags (+0x6c) edits FUN_004a6630 makes: AND 0xfc hides, OR 3 shows.
-    void HideControl(CWinControl* control)
-    {
-        control->m_Flags = (unsigned char)(control->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-    }
-
-    void ShowControl(CWinControl* control)
-    {
-        control->m_Flags = (unsigned char)(control->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    }
 }
 
 CNNOfferDialog::CNNOfferDialog()
@@ -141,7 +130,7 @@ bool CNNOfferDialog::Create(CWin3D* newParent, void* data)
     RegisterEvent(USER_CANCEL);
 
     // FUN_004b5060 with the window's own +0x04 parent.
-    return CWin3D::Create(parent, data);
+    return CWin3D::Create(m_Parent, data);
 }
 
 intptr_t CNNOfferDialog::SetProperty(int msg, uintptr_t a, uintptr_t b)
@@ -209,21 +198,21 @@ void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
     // Any other type leaves the buttons alone.
     if (type == 0 || type == 3 || type == 1)
     {
-        HideControl(m_Close2Button);
-        HideControl(m_CloseText);
-        ShowControl(m_AcceptButton);
-        ShowControl(m_AcceptText);
-        ShowControl(m_DeclineButton);
-        ShowControl(m_DeclineText);
+        m_Close2Button->HideAndDeactivate();
+        m_CloseText->HideAndDeactivate();
+        m_AcceptButton->ShowAndActivate();
+        m_AcceptText->ShowAndActivate();
+        m_DeclineButton->ShowAndActivate();
+        m_DeclineText->ShowAndActivate();
     }
     else if (type == 2 || type == 4)
     {
-        HideControl(m_AcceptButton);
-        HideControl(m_AcceptText);
-        HideControl(m_DeclineButton);
-        HideControl(m_DeclineText);
-        ShowControl(m_Close2Button);
-        ShowControl(m_CloseText);
+        m_AcceptButton->HideAndDeactivate();
+        m_AcceptText->HideAndDeactivate();
+        m_DeclineButton->HideAndDeactivate();
+        m_DeclineText->HideAndDeactivate();
+        m_Close2Button->ShowAndActivate();
+        m_CloseText->ShowAndActivate();
     }
 
     // A single button: Accept moves to {0, -0.21, 0} (property 7 reads the old offset, 6 sets
@@ -231,9 +220,9 @@ void CNNOfferDialog::Open(int type, FmtStr const* text, bool inSingleButton,
     if (!inSingleButton)
         return;
 
-    HideControl(m_DeclineButton);
-    HideControl(m_DeclineText);
-    HideControl(m_CloseButton);
+    m_DeclineButton->HideAndDeactivate();
+    m_DeclineText->HideAndDeactivate();
+    m_CloseButton->HideAndDeactivate();
     m_SingleButton = 1;
 
     Vector acceptOld;

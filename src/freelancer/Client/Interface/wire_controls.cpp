@@ -197,11 +197,11 @@ void CWireStaticControl::SetOrientation(Matrix const* newOrientation)
 bool CWireStaticControl::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_005a3ea0: re-placing the parent at its own position positions this control with it.
-    Win3DReparent(this, newParent); // FUN_0059dd00
+    CWin3D::Reparent(this, newParent); // FUN_0059dd00
     Win3DRegister(this);            // FUN_0059dbf0
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    if (parent != nullptr)
-        parent->SetPosition(&parent->m_Position);
+    if (m_Parent != nullptr)
+        m_Parent->SetPosition(&m_Parent->GetPosition());
     return true;
 }
 
@@ -239,9 +239,9 @@ void CWireStaticControl::Draw()
         return;
     if (GetGameOption(GAME_OPT_NEURONET) == 0)       // FUN_005792b0(9)
         return;
-    if ((m_Flags & WIN3D_VISIBLE) == 0)
+    if (!HasFlag(WIN3D_VISIBLE))
         return;
-    if ((m_WireState & WIRE_DRAW_INACTIVE) == 0 && (m_Flags & WIN3D_ACTIVE) == 0)
+    if ((m_WireState & WIRE_DRAW_INACTIVE) == 0 && !HasFlag(WIN3D_ACTIVE))
         return;
     if (m_Blink != 0 && m_BlinkPhase != 0)
         return;
@@ -250,7 +250,7 @@ void CWireStaticControl::Draw()
 
     unsigned char const savedLit = (unsigned char)((m_WireState >> 4) & 1);
     unsigned char rgba[4];
-    if ((m_Flags & WIN3D_ACTIVE) == 0)
+    if (!HasFlag(WIN3D_ACTIVE))
     {
         m_WireState = (unsigned char)(m_WireState & ~(WIRE_PRESSED | WIRE_LIT));
         rgba[0] = 0x80;
@@ -429,7 +429,7 @@ CWireButtonControl::~CWireButtonControl()
 {
     // FUN_005a3db0.
     if ((m_ButtonState & WIRE_BUTTON_CAPTURED) != 0)
-        Win3DRemoveCapture(this);
+        CWin3D::RemoveCapture(this);
 }
 
 bool CWireButtonControl::HitTest(Vector const* ray)
@@ -477,7 +477,7 @@ void CWireButtonControl::Update()
             return;
         m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
         TellParent(this, WIN_NOTIFY_CAPTURED_ENTER);
-        if (parent == nullptr)
+        if (m_Parent == nullptr)
             return;
         NNUIPulseReset(); // FUN_0059d580
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
@@ -493,7 +493,7 @@ void CWireButtonControl::Update()
 void CWireButtonControl::MouseEnter(Vector const* /*Ray*/)
 {
     // FUN_005a42d0.
-    if (parent != nullptr)
+    if (m_Parent != nullptr)
     {
         NNUIPulseReset(); // FUN_0059d580
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
@@ -519,9 +519,9 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         return false;
     // While some control holds the mouse, a button whose WinControl parent does not hold it
     // ignores the event.
-    if (parent != nullptr && Win3DAnyCaptured())
+    if (m_Parent != nullptr && Win3DAnyCaptured())
     {
-        CWinControl* const parentControl = parent->AsWinControl();
+        CWinControl* const parentControl = m_Parent->AsWinControl();
         if (parentControl != nullptr && parentControl->m_Captured == 0)
             return false;
     }
@@ -533,7 +533,7 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
             return false;
         m_WireState = (unsigned char)(m_WireState & ~WIRE_PRESSED);
         m_ButtonState = (unsigned char)(m_ButtonState & ~WIRE_BUTTON_CAPTURED);
-        Win3DRemoveCapture(this); // FUN_0059d960
+        CWin3D::RemoveCapture(this); // FUN_0059d960
 
         // The cursor ray (FUN_004bdd40); unlike Update this goes through the math engine.
         CSpaceCamera* const cam = Win3DGetCamera();
@@ -580,9 +580,9 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
         if ((m_ButtonState & WIRE_BUTTON_DOUBLE_CLICK) != 0)
         {
             // A double click asks the parent 0x27 first; a zero answer becomes 0x26.
-            if (parent == nullptr)
+            if (m_Parent == nullptr)
                 return true;
-            CWinControl* const parentControl = parent->AsWinControl();
+            CWinControl* const parentControl = m_Parent->AsWinControl();
             if (parentControl == nullptr)
                 return true;
             if (parentControl->SetProperty(WIN_NOTIFY_DOUBLE_CLICK, reinterpret_cast<uintptr_t>(AsWinControl()),
@@ -607,12 +607,12 @@ bool CWireButtonControl::MouseEvent(Win3DMouseEvent const* event)
     TellParent(this, WIN_NOTIFY_PRESS);
     m_WireState = (unsigned char)(m_WireState | WIRE_PRESSED);
     m_ButtonState = (unsigned char)(m_ButtonState | WIRE_BUTTON_CAPTURED);
-    if (parent != nullptr)
+    if (m_Parent != nullptr)
     {
         NNUIPulseReset(); // FUN_0059d580
         TellParent(this, WIN_NOTIFY_HIGHLIGHT);
     }
-    Win3DPushCapture(this); // FUN_0059d8d0
+    CWin3D::PushCapture(this); // FUN_0059d8d0
     return true;
 }
 
@@ -683,7 +683,7 @@ void CRichTextWireButtonControl::Init(char const* newSoundName, Vector const* ne
     StoreSoundName(this, newSoundName);
 
     // "Text" is DAT_005d075c.
-    std::string nickname(m_Name);
+    std::string nickname(GetName());
     nickname.append("Text");
     m_TextWin = static_cast<CRichTextWin*>(
         WinFactoryCreate(nickname.c_str(), "RichTextWin", this, nullptr)); // FUN_0059db20
@@ -741,7 +741,7 @@ void WireControlsJoinColumn(CWinControl* const* controls, int count)
 
         // The full box unless the next control is shown, this one is not lit and not
         // highlighted alone.
-        if (next == nullptr || (next->m_Flags & WIN3D_VISIBLE) == 0 || (next->m_Flags & WIN3D_ACTIVE) == 0
+        if (next == nullptr || !next->HasFlag(WIN3D_VISIBLE) || !next->HasFlag(WIN3D_ACTIVE)
             || (cur->m_WireState & WIRE_LIT) != 0 || alone != 0)
         {
             cur->m_EdgeMask = WIRE_EDGE_ALL;

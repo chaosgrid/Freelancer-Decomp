@@ -179,7 +179,7 @@ namespace
     // pointer: a null ship faults on [0 + 0x1b4], as it does here.
     unsigned ShipGroupID(CObject const* ship)
     {
-        return static_cast<CShip const*>(ship)->m_GroupID;
+        return static_cast<CShip const*>(ship)->GetGroupID();
     }
 
     // The player ship through the inline chain: a non-ship gives null, which the caller then
@@ -583,7 +583,7 @@ bool CHUD_ContactList::Create(CWin3D* newParent, void* data)
     Vector const titlePos = {-0.189f, 0.043f, 0.0f};   // 0xbe418937, 0x3d3020c5
     m_FormationTitle = CreateTextControl("FormationTitle", "PageHeader", &titlePos, nullptr, 0.269f,
                                        0.015f, 1.7f, IDS_FORMATION, 1, 0, 1);
-    m_FormationTitle->m_Flags = (unsigned char)(m_FormationTitle->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_FormationTitle->HideAndDeactivate();
 
     for (int index = 0; index < 8; ++index)
     {
@@ -680,10 +680,10 @@ void CHUD_ContactList::Render(CSpaceCamera* /*Camera*/, float /*DeltaSeconds*/)
     if (mode != TARGET_PANEL_CONTACT_LIST && mode != TARGET_PANEL_FORMATION)
     {
         m_LastPanelMode = -1;
-        m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        HideAndDeactivate();
         return;
     }
-    m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+    ShowAndActivate();
     if (mode == m_LastPanelMode)
     {
         return;
@@ -693,20 +693,20 @@ void CHUD_ContactList::Render(CSpaceCamera* /*Camera*/, float /*DeltaSeconds*/)
     if (mode == TARGET_PANEL_FORMATION)
     {
         // The formation list -- no filter buttons, the title shown.
-        m_ImportantButton->m_Flags = (unsigned char)(m_ImportantButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_ShipsButton->m_Flags = (unsigned char)(m_ShipsButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_SolarButton->m_Flags = (unsigned char)(m_SolarButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_AllButton->m_Flags = (unsigned char)(m_AllButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_LootButton->m_Flags = (unsigned char)(m_LootButton->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_FormationTitle->m_Flags = (unsigned char)(m_FormationTitle->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_ImportantButton->HideAndDeactivate();
+        m_ShipsButton->HideAndDeactivate();
+        m_SolarButton->HideAndDeactivate();
+        m_AllButton->HideAndDeactivate();
+        m_LootButton->HideAndDeactivate();
+        m_FormationTitle->ShowAndActivate();
         return;
     }
-    m_ImportantButton->m_Flags = (unsigned char)(m_ImportantButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_ShipsButton->m_Flags = (unsigned char)(m_ShipsButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_SolarButton->m_Flags = (unsigned char)(m_SolarButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_LootButton->m_Flags = (unsigned char)(m_LootButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_AllButton->m_Flags = (unsigned char)(m_AllButton->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-    m_FormationTitle->m_Flags = (unsigned char)(m_FormationTitle->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    m_ImportantButton->ShowAndActivate();
+    m_ShipsButton->ShowAndActivate();
+    m_SolarButton->ShowAndActivate();
+    m_LootButton->ShowAndActivate();
+    m_AllButton->ShowAndActivate();
+    m_FormationTitle->HideAndDeactivate();
 }
 
 void CHUD_ContactList::Update()
@@ -959,7 +959,7 @@ int CHUD_ContactList::ClassifyContact(CSimple const* object)
     if (IsObjectClass(object, CObject::CLASS_SHIP))
     {
         CShip const* const ship = static_cast<CShip const*>(object);
-        if (ship->m_IsPlayer != 0)
+        if (ship->IsPlayer())
         {
             return OtherPlayerKind(ship);
         }
@@ -1013,7 +1013,7 @@ void CHUD_ContactList::AddShipEntry(CShip const* ship, CClientGameobj* gameobj)
         return;
     }
     int kind = CONTACT_SHIP;
-    if (ship->m_IsPlayer != 0)
+    if (ship->IsPlayer())
     {
         kind = OtherPlayerKind(ship);
     }
@@ -1109,18 +1109,18 @@ void CHUD_ContactList::RebuildContacts()
         {
             // The ship's formation leader, then the leader's followers.
             IObjRW* const leader =
-                WatchedObject(playerShip->m_FormationLeader);
+                WatchedObject(playerShip->GetFormationLeader());
             if (leader != nullptr)
             {
                 CShip const* const leaderShip = AsShip(leader->Cobject());
                 if (leaderShip != nullptr)
                 {
                     AddShipEntry(leaderShip, ClientObjDB_FindObject(leader->GetID(), (int)ClientGameobjKind::SHIP));
-                    int const followerCount = (int)leaderShip->m_FormationFollowers.size();
+                    int const followerCount = (int)leaderShip->GetFormationFollowerSlots().size();
                     for (int follower = 0; follower < followerCount; ++follower)
                     {
                         // The 8-byte watchers of the follower array (CShip's ObjRWWatcher).
-                        IObjRW* const followerRw = leaderShip->m_FormationFollowers[follower].Get();
+                        IObjRW* const followerRw = leaderShip->GetFormationFollowerSlots()[follower].Get();
                         if (followerRw == nullptr)
                         {
                             continue;
@@ -1146,7 +1146,7 @@ void CHUD_ContactList::RebuildContacts()
             // formation leader the list is shown only when the player heads the group.
             int const memberCount = (int)RetailU32QueueSize();
             bool show = true;
-            if (WatchedObject(playerShip->m_FormationLeader) ==
+            if (WatchedObject(playerShip->GetFormationLeader()) ==
                 nullptr)
             {
                 show = memberCount != 0 && RetailU32QueueAt(0) == playerShip->m_ID;
@@ -1211,13 +1211,13 @@ void CHUD_ContactList::RebuildContacts()
                                           (double)dx * dx;
                     inRange = distSq < rangeSq;
                 }
-                if (!inRange && (ship->m_IsPlayer == 0 || gameobjRw == player))
+                if (!inRange && (!ship->IsPlayer() || gameobjRw == player))
                 {
                     continue;
                 }
 
                 int const attitude = gameobj->GetCachedAttitude();   // FUN_0053a960
-                if (ship->m_IsPlayer == 0)
+                if (!ship->IsPlayer())
                 {
                     // An NPC needs a faction.
                     int const vibe = (int)ship->m_VibeID;
@@ -1229,7 +1229,7 @@ void CHUD_ContactList::RebuildContacts()
                     }
                 }
                 unsigned const typeBits = ship->m_TypeBits;
-                if (ship->m_IsPlayer != 0)
+                if (ship->IsPlayer())
                 {
                     // Other players, with "important" / "all" only.
                     if (m_FilterMode != CONTACT_FILTER_IMPORTANT && m_FilterMode != CONTACT_FILTER_ALL)
@@ -1853,7 +1853,7 @@ void CHUD_ContactList::Draw()
                 if ((colour & 0xffffff) == (g_NNPaletteWhite & 0xffffff))
                 {
                     CShip const* const ship = AsShip(obj->Cobject());
-                    if (ship != nullptr && ship->m_IsPlayer == 0)
+                    if (ship != nullptr && !ship->IsPlayer())
                     {
                         int const vibe = (int)ship->m_VibeID;
                         unsigned group = 0;
@@ -1914,9 +1914,9 @@ void CHUD_ContactList::Draw()
     int row = 0;
     while (it != m_Contacts.end())
     {
-        m_Icons[row]->m_Flags = (unsigned char)(m_Icons[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        m_RangeTexts[row]->m_Flags = (unsigned char)(m_RangeTexts[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
-        m_NameTexts[row]->m_Flags = (unsigned char)(m_NameTexts[row]->m_Flags | WIN3D_ACTIVE | WIN3D_VISIBLE);
+        m_Icons[row]->ShowAndActivate();
+        m_RangeTexts[row]->ShowAndActivate();
+        m_NameTexts[row]->ShowAndActivate();
 
         HUDContactEntry& entry = *it;
         IObjRW* const obj = entry.Object();
@@ -2004,7 +2004,7 @@ void CHUD_ContactList::Draw()
                 CSimple const* const simple = AsSimple(obj->Cobject());
                 int const vibe = (int)ship->m_VibeID;
                 bool ownPlayer = false;
-                if (ship->m_IsPlayer == 0 && entry.m_WatchListed == 0)
+                if (!ship->IsPlayer() && entry.m_WatchListed == 0)
                 {
                     // An NPC -- faction short name, then the pilot's FmtStr name, or else the
                     // ship type's name.
@@ -2181,7 +2181,7 @@ void CHUD_ContactList::Draw()
         }
         if (labelShip != nullptr)
         {
-            m_RowLabels[row] = ApplyRowLabel(gameobj, labelShip->m_IsPlayer != 0 ? m_PlayerNameFont
+            m_RowLabels[row] = ApplyRowLabel(gameobj, labelShip->IsPlayer() ? m_PlayerNameFont
                                                                                : m_HUDSmallFont,
                                            name);
         }
@@ -2277,9 +2277,9 @@ void CHUD_ContactList::Draw()
     // The rows past the end are hidden.
     for (int hidden = row; hidden < 8; ++hidden)
     {
-        m_RangeTexts[hidden]->m_Flags = (unsigned char)(m_RangeTexts[hidden]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_NameTexts[hidden]->m_Flags = (unsigned char)(m_NameTexts[hidden]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_Icons[hidden]->m_Flags = (unsigned char)(m_Icons[hidden]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_RangeTexts[hidden]->HideAndDeactivate();
+        m_NameTexts[hidden]->HideAndDeactivate();
+        m_Icons[hidden]->HideAndDeactivate();
     }
 
     m_Scroll->SetProperty(SCROLL_PROP_SET_RANGE, 0, (uintptr_t)((int)m_Contacts.size() - 1));

@@ -112,9 +112,9 @@ bool CTextMsgButton::MouseEvent(Win3DMouseEvent const* event)
         return false;
     if (event->button != WIN3D_MOUSE_LEFT)
         return false;
-    if (parent == nullptr)
+    if (m_Parent == nullptr)
         return false;
-    return parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_Command, 0);
+    return m_Parent->ProcessMessage(WIN_MSG_COMMAND, (unsigned)m_Command, 0);
 }
 
 void CTextMsgButton::Init(CWin3D* newParent, wchar_t const* caption, float boxWidth,
@@ -189,7 +189,7 @@ bool CTypeSelect::Create(CWin3D* newParent, void* /*Data*/)
 {
     // FUN_005668f0.
     m_AnimTime = 1.0;
-    Win3DReparent(this, newParent);
+    CWin3D::Reparent(this, newParent);
     Win3DRegister(this);
     m_Flags = (unsigned char)((m_Flags & ~WIN3D_UNREGISTERED) | WIN3D_ACTIVE | WIN3D_VISIBLE);
 
@@ -290,22 +290,22 @@ void CTypeSelect::Destroy()
         m_SensApi = nullptr;
     }
     m_IsNetworkAlive = nullptr;
-    m_Flags = (unsigned char)(m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+    HideAndDeactivate();
 
     // Every child is destroyed; StaticControls are also deleted. The class name (<= 31 chars) is
     // copied before Destroy and compared afterwards (14 bytes, terminator included).
-    CWin3D* child = childHead;
+    CWin3D* child = m_ChildHead;
     while (child != nullptr)
     {
-        CWin3D* const next = child->nextSibling;
+        CWin3D* const next = child->GetNextSibling();
         char classCopy[32];
         classCopy[0] = '\0';
-        if (child->m_ClassName != nullptr)
+        if (child->GetWinClassName() != nullptr)
         {
-            size_t length = strlen(child->m_ClassName);
+            size_t length = strlen(child->GetWinClassName());
             if (length >= 0x20)
                 length = 0x1f;
-            memcpy(classCopy, child->m_ClassName, length);
+            memcpy(classCopy, child->GetWinClassName(), length);
             classCopy[length] = '\0';
         }
         child->Destroy();
@@ -317,7 +317,7 @@ void CTypeSelect::Destroy()
     if (m_Version != nullptr)
         delete m_Version;
     m_Version = nullptr;
-    Win3DUnregister(this);
+    CWin3D::Unregister(this);
 }
 
 void CTypeSelect::Update()
@@ -372,10 +372,8 @@ void CTypeSelect::Update()
     m_Phase = m_Phase + 1;
     for (unsigned index = 0; index < 5; ++index)
     {
-        m_Buttons[index].m_Flags =
-            (unsigned char)(m_Buttons[index].m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
-        m_Statics[index]->m_Flags =
-            (unsigned char)(m_Statics[index]->m_Flags & ~(WIN3D_ACTIVE | WIN3D_VISIBLE));
+        m_Buttons[index].HideAndDeactivate();
+        m_Statics[index]->HideAndDeactivate();
     }
     if (m_Phase >= 2)
     {

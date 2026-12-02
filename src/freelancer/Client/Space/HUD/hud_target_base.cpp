@@ -573,7 +573,7 @@ namespace
     // CShip::GroupId (+0x1b4), the multiplayer group id, read from a CObject with no class test.
     unsigned HUDShipGroupID(CObject const* ship)
     {
-        return static_cast<CShip const*>(ship)->m_GroupID;
+        return static_cast<CShip const*>(ship)->GetGroupID();
     }
 }
 
@@ -1962,9 +1962,9 @@ void CHUDTargetBase::Draw()
     if (m_Expanded != 0 && !CButtonMover::IsActive())
     {
         // Visible children (flag bit 1); DrawViewObject right after the view panel.
-        for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         {
-            if ((child->m_Flags & WIN3D_VISIBLE) == 0)
+            if (!child->HasFlag(WIN3D_VISIBLE))
             {
                 continue;
             }
@@ -1978,9 +1978,9 @@ void CHUDTargetBase::Draw()
     }
     else
     {
-        for (CWin3D* child = childHead; child != nullptr; child = child->nextSibling)
+        for (CWin3D* child = m_ChildHead; child != nullptr; child = child->GetNextSibling())
         {
-            if ((child->m_Flags & WIN3D_VISIBLE) == 0)
+            if (!child->HasFlag(WIN3D_VISIBLE))
             {
                 continue;
             }

@@ -86,14 +86,14 @@ PlayerDB& PlayerDB::operator=(const PlayerDB& other) {
 // FUN_06d18880 -- the UNDOCK: BaseDB::ExitLocation / UnloadBase, then m_CurrentBase and
 // m_CurrentLocation zeroed on both paths.
 void PlayerDB_LeaveBase(PlayerData& slot, unsigned int sessionID) {
-    if ((slot.m_CurrentBase & 0x3fffffff) != 0) {
-        if ((slot.m_CurrentLocation & 0x3fffffff) != 0) {
-            GetBaseDB()->ExitLocation(sessionID, slot.m_CurrentLocation);
+    if ((slot.GetCurrentBase() & 0x3fffffff) != 0) {
+        if ((slot.GetCurrentLocation() & 0x3fffffff) != 0) {
+            GetBaseDB()->ExitLocation(sessionID, slot.GetCurrentLocation());
         }
-        GetBaseDB()->UnloadBase(sessionID, slot.m_CurrentBase);
+        GetBaseDB()->UnloadBase(sessionID, slot.GetCurrentBase());
     }
-    slot.m_CurrentBase = 0;
-    slot.m_CurrentLocation = 0;
+    slot.SetCurrentBase(0);
+    slot.SetCurrentLocation(0);
     // Retail does NOT touch +0x3F4 (m_EnteredBaseID) here.
 }
 
@@ -115,14 +115,14 @@ bool PlayerDB::IsValid(const unsigned int& id) {
     // Retail (0x06ce1a00) has no test on the array pointer itself.
     if (id == 0 || id - 1 >= m_MaxPlayers) return false;
     // The client-id field doubles as the slot-occupied flag.
-    return m_PlayerArray[id - 1].m_ClientID != 0;
+    return m_PlayerArray[id - 1].GetClientID() != 0;
 }
 
 // PlayerDB::is_valid_ship_owner -- retail RVA 0x1A40, ordinal 496: the FIRST argument is
 // the player id, the SECOND the ship flid.
 bool PlayerDB::IsValidShipOwner(const unsigned int& playerID, const unsigned int& shipFlid) {
     if (!IsValid(playerID)) return false;
-    return m_PlayerArray[playerID - 1].m_ShipObjectID == shipFlid;
+    return m_PlayerArray[playerID - 1].GetShipObjectID() == shipFlid;
 }
 
 PlayerData& PlayerDB::operator[](const unsigned int& id) {

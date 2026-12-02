@@ -36,7 +36,7 @@ CHUD_CruiseProgress::CHUD_CruiseProgress(INIReader& /*Reader*/)
     CHUDItem::m_Name = "HUD_CruiseProgress";
     CHUD_CruiseProgress::Create(nullptr, nullptr);
     CWin3D::SetName("HUD_CruiseProgress");
-    m_Flags = (unsigned char)(m_Flags & ~WIN3D_ACTIVE);
+    ClearFlags(WIN3D_ACTIVE);
     m_ClassName = "HUD_CruiseProgress";
     m_Charging = 0;
 }
@@ -76,7 +76,7 @@ void CHUD_CruiseProgress::Update()
     if (GetClientMouseCursorDrawFlag() != 0 && GetPlayerObjRW() != nullptr)
     {
         SetHiddenWithChildren(false);
-        m_Flags = (unsigned char)(m_Flags | WIN3D_ACTIVE);
+        SetFlags(WIN3D_ACTIVE);
     }
     else
     {
