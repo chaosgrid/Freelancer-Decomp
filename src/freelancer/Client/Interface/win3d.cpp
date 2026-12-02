@@ -948,6 +948,9 @@ void Win3DSetHover(Win3D* Object)
 void Win3DUpdateAll(double DeltaSeconds)
 {
     // FUN_0059e080 (cdecl, double dt).
+    // Port-only (hud_widescreen.h): a modal loop opened from a shifted MouseEvent re-enters here
+    // with the outer shift still on the camera; reset to the unshifted baseline for this frame.
+    FWidescreenHudShiftScope const BaseScope(0.0f, false);
     NnUiPulseAdvance(DeltaSeconds);
     NnToolTipTickGlobal(DeltaSeconds);
     NnRolloverTickGlobal(DeltaSeconds);
@@ -1042,6 +1045,9 @@ void Win3DDrawAll()
     // FUN_0059e300.
     if (G_DrawSuppressCount > 0)
         return;
+
+    // Port-only (hud_widescreen.h): reset any outer widescreen shift when re-entered from a modal loop.
+    FWidescreenHudShiftScope const BaseScope(0.0f, false);
 
     Win3DBeginDraw();          // inlined in retail
     Win3DImmedBatchReset();
@@ -1331,6 +1337,10 @@ namespace
         // FUN_0059d140. Ids outside 1..13, and 3, are not handled.
         if (MsgId - 1 > 12 || MsgId == USER_BUTTON)
             return false;
+
+        // Port-only (hud_widescreen.h): a modal pump opened from a shifted MouseEvent re-enters
+        // here with the outer shift still on the camera; keep G_MouseRay and picking unshifted.
+        FWidescreenHudShiftScope const BaseScope(0.0f, false);
 
         if (MsgId == USER_KEY)
         {
