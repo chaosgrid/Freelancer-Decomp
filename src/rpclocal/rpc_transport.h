@@ -146,7 +146,8 @@ public:
     // outside the strings. The encode side is inlined at every retail call site; the
     // decode side is the packet method FUN_06da1620, which allocates the buffer with
     // operator new BEFORE its second bounds check, so the pointer is stored even when the
-    // byte run then overruns, and the packet's destructor frees it.
+    // byte run then overruns, and the packet's destructor frees it. Retail passes one pointer
+    // to the contiguous {size, buffer} pair; the port passes the two as separate references.
     bool PutSizedBlock(unsigned int size, const void* buffer);
     bool GetSizedBlock(unsigned int& outSize, void*& outBuffer);
     // invScale is the reciprocal constant (ORIENTATION_INV_SCALE / PERCENT_INV_SCALE).

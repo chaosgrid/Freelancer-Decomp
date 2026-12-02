@@ -68,7 +68,7 @@ protected:
     // hardpointSize, hardpointSize bytes } }. Called from the four equipment / cargo slots
     // (06d916f6 / 06d95c3f) and from the ch2 0x3d REMOTEOBJECTCARGOUPDATE slots (06d8f902 /
     // 06d8fa17). Bodies in rpc_wire_generic.cpp, where the field derivation is.
-    bool PutEquipList(RPCMarshalStream& stream) const;
+    bool PutEquipList(RPCMarshalStream& stream);
     bool GetEquipList(RPCMarshalStream& stream);
 };
 
@@ -824,7 +824,9 @@ class CServerCreateShipPacket : public CRPCCreateObjectPacket {
 public:
     // FUN_06d9cc60. m_Wire.header is built first, by RPCCreateObjectWire's constructors
     // (the head, then COMMON.DLL's std::list<CollisionGroupDesc> ctor at +0x74 and
-    // DamageList ctor at +0x80); the body is the tail.
+    // DamageList ctor at +0x80); the body is the tail. The offsets here and in the destructor
+    // are retail's (header 0x7c). The port's RPCCreateObjectWire is 0x80 bytes (this build's
+    // std::list and DamageList, rpc_containers.h), so every tail field sits 4 bytes later.
     CServerCreateShipPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESHIP) {
         m_Wire.usingTradelane = 0;         // byte +0x9c
         m_Wire.velXBits = 0;                // +0xa0
@@ -2336,6 +2338,8 @@ public:
     // (the head, with FUN_06d9cda0 inlined, then COMMON.DLL's list ctor at +0x74 and
     // DamageList ctor at +0x80); the body is the tail. +0x9e/+0x9f and affiliation /
     // attitude (+0xb0 / +0xb4) are not stored by retail's constructor and are not stored here.
+    // The offsets are retail's (header 0x7c); in the port every tail field sits 4 bytes later,
+    // as in CREATESHIP.
     CServerCreateSolarPacket() : CRPCCreateObjectPacket(FLPACKET_SERVER_CREATESOLAR) {
         m_Wire.nameASize = 0;               // +0xa0
         m_Wire.nameABuffer = nullptr;       // +0xa4

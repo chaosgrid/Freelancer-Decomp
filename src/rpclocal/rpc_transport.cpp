@@ -417,9 +417,10 @@ bool RPCMarshalStream::PutSizedBlock(unsigned int size, const void* buffer) {
     return PutBytes(buffer, size);
 }
 
-// FUN_06da1620, called with a pointer to the CONTIGUOUS {Size, Buffer} pair. Retail
-// allocates BEFORE the second bounds check, so the pointer is stored even when the read
-// then fails -- the packet's destructor frees it either way.
+// FUN_06da1620. Retail takes one pointer to the contiguous {size, buffer} pair (RET 4); the
+// port passes the two fields as separate references. Retail allocates BEFORE the second
+// bounds check, so the pointer is stored even when the read then fails -- the packet's
+// destructor frees it either way.
 bool RPCMarshalStream::GetSizedBlock(unsigned int& outSize, void*& outBuffer) {
     if (!GetDword(outSize)) {
         return false;

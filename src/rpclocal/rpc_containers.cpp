@@ -482,8 +482,9 @@ void RPCCollisionGroupList::Assign(const RPCCollisionGroupDescMirror* items,
     AssignRange(items, items + count);
 }
 
-// FUN_06d8f710 -- the payload list = source. Retail's self-assignment test cannot fire
-// here (different types).
+// FUN_06d8f710 -- the payload list = source. Retail's self-assignment test (`payload ==
+// &source`) has no counterpart: both callers pass a packet the factory has just created, so
+// the destination is never the caller's list.
 void CRPCCollisionGroupPacket::AssignGroups(const std::list<CollisionGroupDesc>& source) {
     m_Wire.AssignRange(source.begin(), source.end());
 }

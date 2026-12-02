@@ -763,19 +763,23 @@ unsigned int CCommonSetWeaponGroupPacket::Decode(const unsigned char* buffer,
 // and the ch2 0x3d REMOTEOBJECTCARGOUPDATE codec (LAB_06d8f840). Their three stack
 // arguments are dead (every access goes through the packet); the port passes the stream.
 // ===========================================================================
-bool CRPCEquipListPacket::PutEquipList(RPCMarshalStream& stream) const {
-    // The count is zero when the payload slot is null or the handle has no list yet.
+bool CRPCEquipListPacket::PutEquipList(RPCMarshalStream& stream) {
+    // The count is zero when the packet has no handle (06da224a) or the handle has no list
+    // yet (06da2257).
     unsigned short count = 0;
-    const RPCEquipWireListHeader* header = m_EquipHandle->GetList();
-    if (header != nullptr) {
-        count = (unsigned short)(header->size & 0xffff);
+    if (m_EquipHandle != nullptr) {
+        const RPCEquipWireListHeader* header = m_EquipHandle->GetList();
+        if (header != nullptr) {
+            count = (unsigned short)(header->size & 0xffff);
+        }
     }
     if (!stream.PutWord(count)) {                                      // 06da2261..06da2295
         return false;
     }
     if (count == 0)
         return true;
-    // The handle is dereferenced and tested a second time.
+    // The handle is read again without a test (a non-zero count means it exists, 06da22a7);
+    // its list is tested again.
     const RPCEquipWireListHeader* walk = m_EquipHandle->GetList();
     if (walk == nullptr || walk->head == nullptr)
         return true;

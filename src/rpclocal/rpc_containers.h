@@ -524,8 +524,8 @@ struct RPCCreateObjectWire : RPCCreateObjectHead {
     DamageList damage;
 };
 
-// std::list::operator= as retail inlines it (FUN_06d8f710, 06d89dd2, 06d94880): three phases,
-// generic over the SOURCE: the port's callers hand either a
+// std::list::operator= in retail's three phases: the body of FUN_06d8f710, and inlined at
+// 06d89dd2 and 06d94880. Generic over the SOURCE: the port's callers hand either a
 // std::list<CollisionGroupDesc> or an array of 8-byte mirrors. The value travels as 8 raw
 // bytes in two dword moves, whatever type the iterator yields.
 //
