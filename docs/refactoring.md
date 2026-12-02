@@ -65,10 +65,12 @@ it.
    global or class whose name starts with a module tag keeps the tag and its underscore, and both
    parts are written by the rules (`Movie_IsPlaying`, `DACOM_Acquire`). Other underscores are left
    out (`INIReader`).
-3. Members of a class, and of a record that has a method with a name: `m_` and a capitalised name
-   (`m_Server`). Static members: `s_` (`s_TheMaker`). Globals: `g_` (`g_Engine`). Fields of a
-   record without a named method: no prefix, first word in lower case (`accountName`). Operators
-   and constructors do not count as methods, so `Vector` has `x`, `y` and `z`.
+3. Members of a class: `m_` and a capitalised name (`m_Server`). A record without virtual
+   functions has `m_` members too when its fields are used mostly inside its own member
+   functions (`StreamingSound`). A record that other code reads and writes as data has fields
+   without prefix, first word in lower case (`accountName`), also when it has methods: `Vector`
+   has `x`, `y` and `z`. In a member function of such a record, no parameter or local has the
+   name of a field. Static members: `s_` (`s_TheMaker`). Globals: `g_` (`g_Engine`).
 4. Constants and enumerators: upper case with underscores (`NO_AFFILIATION`), also a constant
    declared inside a function (`COLUMNS`). An enumerator of an unscoped enum starts with the words
    that name its group (`EQUIP_TYPE_NONE`, `CLASS_SHIP`, `PACKET_CHANNEL_COMMON`).
