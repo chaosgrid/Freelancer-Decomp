@@ -329,8 +329,7 @@ FThornScene::FThornScene()
       DurationMs_(0), ClockMs_(0), ClockAfterDt_(0), PlaybackState_(0), bLoop_(0),
       LoopCarryMs_(0), SceneUpAxis_(1), SceneFrontAxis_(2)
 {
-    MatrixSetIdentity(SceneForwardCsys_.Rotation);
-    SceneForwardCsys_.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(SceneForwardCsys_);
 }
 
 // Retail sets the scene's axes (+0x98/+0x94) only from a SCENE entity, and

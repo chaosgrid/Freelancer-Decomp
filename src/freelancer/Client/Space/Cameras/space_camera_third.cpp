@@ -164,10 +164,7 @@ namespace
 
     void MakeIdentityView(Transform* View12)
     {
-        MatrixSetIdentity(View12->Rotation);
-        View12->Translation.x = 0.0f;
-        View12->Translation.y = 0.0f;
-        View12->Translation.z = 0.0f;
+        TransformSetIdentity(*View12);
     }
 
     // Retail re-reads +0xc0 each time it needs the object.

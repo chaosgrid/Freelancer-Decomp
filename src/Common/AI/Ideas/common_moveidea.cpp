@@ -137,7 +137,7 @@ int MoveIdea::Update(float DeltaTime)
     // Only target kinds 1 and 2 produce a distance; kinds 0 and 3 leave the
     // 0x7effffff sentinel. Retail spells the watcher downcast out twice; hoisted.
     Watchable const* const RawBlock = Watcher.target();
-    IObjRW const* const WatchedOuter = ObjRwFromWatchable(const_cast<Watchable*>(RawBlock));
+    IObjRW const* const WatchedOuter = ObjRwFromWatchable(RawBlock);
 
     if (TargetKind48 == kMoveTargetObject)
     {

@@ -311,12 +311,10 @@ struct PlayerData {
               NumMissionFailures(0), HullStatus(1.0f), Equipment(), CollisionGroups(),
               BaseHullStatus(1.0f), BaseEquipment(), BaseCollisionGroups(), BaseId(0),
               LastBaseId(0), LocationId(0), SystemId(0), StartingRing(0), Rank(0),
-              Relations(), RepGroup(0xffffffffu), EquipIdMaker(), WeaponGroups(),
+              Relations(), RepGroup(0xffffffff), EquipIdMaker(), WeaponGroups(),
               MissionLog(), Interface(0), Visits() {
             FileName[0] = '\0';
-            Position.x = 0.0f;
-            Position.y = 0.0f;
-            Position.z = 0.0f;
+            Position = {0.0f, 0.0f, 0.0f};
             for (int Row = 0; Row < 3; ++Row)
                 for (int Col = 0; Col < 3; ++Col)
                     Orientation.E[Row][Col] = 0.0f;

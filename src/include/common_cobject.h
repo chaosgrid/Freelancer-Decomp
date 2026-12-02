@@ -153,6 +153,10 @@ public:
         // CProjectile is abstract, no object is allocated with exactly this value. Retail tests
         // (ObjectClass & 7) == 7 to mean "a projectile".
         ClassProjectile = 0x07,
+        // The bits every CMunition subclass carries (Beam 0x67, Guided 0xa7; CMine and
+        // CCounterMeasure derive from CProjectile directly and lack 0x20). CMunition is abstract;
+        // no object is allocated with exactly this value. Retail tests (ObjectClass & 0x27) == 0x27.
+        CLASS_MUNITION = 0x27,
         ClassMine = 0x0f,
         ClassCounterMeasure = 0x17,
         ClassBeam = 0x67,
@@ -364,8 +368,8 @@ static_assert(offsetof(CObject, RefCount) == 0x98, "CObject+0x98 refcount");
 // Reads ObjectClass once per call; object must not be null.
 inline bool IsObjectClass(CObject const* object, CObject::Class objectClass)
 {
-    return (static_cast<unsigned>(object->ObjectClass) & static_cast<unsigned>(objectClass))
-        == static_cast<unsigned>(objectClass);
+    return ((unsigned)object->ObjectClass & (unsigned)objectClass)
+        == (unsigned)objectClass;
 }
 
 // object as a T* when it is not null and passes IsObjectClass, otherwise null. Every CObject class

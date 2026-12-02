@@ -48,7 +48,7 @@ struct TString
             Data[0] = '\0';
             return *this;
         }
-        unsigned Len = static_cast<unsigned>(strlen(Str));
+        unsigned Len = (unsigned)strlen(Str);
         if (Len >= N)
             Len = N - 1;
         memcpy(Data, Str, Len);

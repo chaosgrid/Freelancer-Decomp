@@ -325,8 +325,7 @@ static void SphereFaceRotation(Transform& Out, int Face, float HalfPi)
         bAboutX = true;
         break;
     default:
-        MatrixSetIdentity(Out.Rotation);
-        Out.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(Out);
         return;
     }
     const float C = (float)Cos;

@@ -89,16 +89,6 @@ namespace
         }
     }
 
-    // The object narrowed by (ObjectClass & Mask) == Mask, null otherwise -- the test every
-    // Beam function makes on +0x10 before using it.
-    CObject* NarrowBeamObject(FClientBeamGameobj const* Beam, unsigned Mask)
-    {
-        CObject* const Obj = Beam->Object;
-        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
-            return nullptr;
-        return Obj;
-    }
-
     void CopyOwnerOrientation(Matrix* Out, CObject* OwnerObj)
     {
         *Out = OwnerObj->Orientation;
@@ -473,7 +463,7 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
 {
     // FUN_0053f340 (on the Beam gameobj). The class & 7 object's archetype companion (no null
     // test on the object); a null companion goes straight to Projectile's slot 92.
-    Archetype::ICliObj* const Companion = NarrowBeamObject(this, CObject::ClassProjectile)->Archetype->Companion;
+    Archetype::ICliObj* const Companion = ObjectCast<CObject>(Object, CObject::ClassProjectile)->Archetype->Companion;
     if (Companion != nullptr)
     {
         Transform LocalXform;
@@ -486,7 +476,7 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
             // transpose(CBeam orientation, class & 0x67, no null test) x LookMatrix(*LookDir).
             Matrix const Look = LookMatrix(*LookDir);
             Matrix OwnerOri;
-            CopyOwnerOrientation(&OwnerOri, NarrowBeamObject(this, CObject::ClassBeam));
+            CopyOwnerOrientation(&OwnerOri, ObjectCast<CObject>(Object, CObject::ClassBeam));
             Matrix OwnerT;
             MatrixStore9(&OwnerT, OwnerOri.E[0][0], OwnerOri.E[1][0], OwnerOri.E[2][0],
                          OwnerOri.E[0][1], OwnerOri.E[1][1], OwnerOri.E[2][1], OwnerOri.E[0][2],
@@ -538,7 +528,7 @@ void FClientBeamGameobj::ActivateEffects(Vector const* LookDir, unsigned char bU
                 FBeamEffect* const StartBeam = static_cast<FBeamEffect*>(this->Companion.Effect);
                 if (StartBeam->FBeamEffect::Start(EffectArch) != 0)
                 {
-                    float const Speed = OwnerVelocityLength(NarrowBeamObject(this, CObject::ClassBeam));
+                    float const Speed = OwnerVelocityLength(ObjectCast<CObject>(Object, CObject::ClassBeam));
                     BeamAlloc->SetProgressFromSpeed(Speed);
                 }
                 else
@@ -577,7 +567,7 @@ void FCliLauncherFx::FireProjectiles(Vector const* Target)
 
         // The CBeam (class & 0x67) is initialised with the barrel's position, orientation and
         // velocity and the owner's CSimple id.
-        CProjectile* const BeamObj = static_cast<CProjectile*>(NarrowBeamObject(Beam, CObject::ClassBeam));
+        CProjectile* const BeamObj = ObjectCast<CProjectile>(Beam->Object, CObject::ClassBeam);
         CProjectile::CreateParms Parms;
         Parms.Id = 0;
         Parms.ObjDb = GetClientObjDb();
@@ -1639,10 +1629,7 @@ namespace
     Transform IdentityTransform()
     {
         Transform Xform;
-        std::memset(&Xform, 0, sizeof(Xform));
-        Xform.Rotation.E[0][0] = 1.0f;
-        Xform.Rotation.E[1][1] = 1.0f;
-        Xform.Rotation.E[2][2] = 1.0f;
+        TransformSetIdentity(Xform);
         return Xform;
     }
 

@@ -802,10 +802,7 @@ void FTexturePanels::DrawPiece(ICamera* Camera, int PieceIndex)
 
     // FUN_004215b0, then FUN_00422690(camera, &matrix).
     Transform World;
-    Win3DIdentityRotation3x3(&World.Rotation);
-    World.Translation.z = 0.0f;
-    World.Translation.y = 0.0f;
-    World.Translation.x = 0.0f;
+    TransformSetIdentity(World);
     Win3DBindModelview(Camera, &World);
 
     // Zero skips straight to the restorers.
@@ -1330,8 +1327,7 @@ void FNebulaClouds::DrawClouds(FSpaceCamera* Camera, void* ExclusionCtx)
     // FUN_004215b0, FUN_00422690(0, &m).
     {
         Transform Ident;
-        Win3DIdentityRotation3x3(&Ident.Rotation);
-        Ident.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(Ident);
         Win3DBindModelview(nullptr, &Ident);
     }
 

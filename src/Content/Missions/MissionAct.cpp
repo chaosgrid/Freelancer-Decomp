@@ -3260,15 +3260,6 @@ namespace
         ContentMathEngine()->QuaternionToMatrix(Result, Rotation);
         Placement->Rotation = Result;
     }
-
-    // The identity rotation and zero position both relocation ctors store (+0x40..+0x6c).
-    void SetIdentityPlacement(Transform* Placement)
-    {
-        memset(Placement, 0, sizeof(*Placement));
-        Placement->Rotation.E[0][0] = 1.0f;
-        Placement->Rotation.E[1][1] = 1.0f;
-        Placement->Rotation.E[2][2] = 1.0f;
-    }
 }
 
 // FUN_06ecdce0.
@@ -3276,7 +3267,7 @@ ActRelocateForm::ActRelocateForm(FMissionScript* InMission)
     : Act(InMission)
 {
     ClearTString(Label);
-    SetIdentityPlacement(&Placement);
+    TransformSetIdentity(Placement);
 }
 
 // FUN_06ecdd30.
@@ -3326,7 +3317,7 @@ bool ActRelocateForm::Execute()
 ActRelocateShip::ActRelocateShip(FMissionScript* InMission)
     : Act(InMission)
 {
-    SetIdentityPlacement(&Placement);
+    TransformSetIdentity(Placement);
     ClearTString(Label);
     Label = "";
 }
@@ -3472,10 +3463,7 @@ ActStaticCam::ActStaticCam(FMissionScript* InMission)
     , Fov(0.0f)
     , Aspect(0.0f)
 {
-    memset(&Camera, 0, sizeof(Camera));
-    Camera.Rotation.E[0][0] = 1.0f;
-    Camera.Rotation.E[1][1] = 1.0f;
-    Camera.Rotation.E[2][2] = 1.0f;
+    TransformSetIdentity(Camera);
 }
 
 // FUN_06ece9b0. The quaternion is read from slot 6 down.
@@ -4004,15 +3992,6 @@ namespace
         *Out = Result;
     }
 
-    // The identity rotation and zero position the spawn ctors store.
-    void SetIdentityTransform(Transform* Xform)
-    {
-        memset(Xform, 0, sizeof(*Xform));
-        Xform->Rotation.E[0][0] = 1.0f;
-        Xform->Rotation.E[1][1] = 1.0f;
-        Xform->Rotation.E[2][2] = 1.0f;
-    }
-
     // The first +0xb8 record whose nickname equals Name (strcmp), or end.
     std::list<FMissionShipGroup>::iterator FindShipGroup(FMissionScript* Script,
                                                          TString<0x30> const* Name)
@@ -4116,7 +4095,7 @@ ActSpawnShip::ActSpawnShip(FMissionScript* InMission)
     Name = "";
     ClearTString(NewNickname);
     NewNickname = "";
-    SetIdentityTransform(&Placement);
+    TransformSetIdentity(Placement);
 }
 
 // FUN_06ec63f0. The position is read from slot 4 down.
@@ -4181,7 +4160,7 @@ ActSpawnShipRel::ActSpawnShipRel(FMissionScript* InMission)
     ClearTString(Name);
     ClearTString(RelObj);
     ClearTString(NewNickname);
-    SetIdentityTransform(&Offset);
+    TransformSetIdentity(Offset);
 }
 
 // FUN_06ec6aa0. The offset is read from slot 6 down.
@@ -4274,7 +4253,7 @@ ActSpawnSolar::ActSpawnSolar(FMissionScript* InMission)
     , bPosition(0)
     , bOrientation(0)
 {
-    SetIdentityTransform(&Placement);
+    TransformSetIdentity(Placement);
     ClearTString(Name);
     Name = "";
 }
@@ -4314,7 +4293,7 @@ ActSpawnFormation::ActSpawnFormation(FMissionScript* InMission)
     , bPosition(0)
     , bOrientation(0)
 {
-    SetIdentityTransform(&Placement);
+    TransformSetIdentity(Placement);
     ClearTString(Name);
     Name = "";
 }
@@ -4354,7 +4333,7 @@ ActSpawnLoot::ActSpawnLoot(FMissionScript* InMission)
     , bOrientation(0)
 {
     ClearTString(Name);
-    SetIdentityTransform(&Placement);
+    TransformSetIdentity(Placement);
 }
 
 // FUN_06ec7450.

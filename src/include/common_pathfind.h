@@ -77,18 +77,8 @@ public:
         // is initialised.
         UserZone()
         {
-            BoxRotation.E[0][0] = 1.0f;
-            BoxRotation.E[0][1] = 0.0f;
-            BoxRotation.E[0][2] = 0.0f;
-            BoxRotation.E[1][0] = 0.0f;
-            BoxRotation.E[1][1] = 1.0f;
-            BoxRotation.E[1][2] = 0.0f;
-            BoxRotation.E[2][0] = 0.0f;
-            BoxRotation.E[2][1] = 0.0f;
-            BoxRotation.E[2][2] = 1.0f;
-            BoxCenter.x = 0.0f;
-            BoxCenter.y = 0.0f;
-            BoxCenter.z = 0.0f;
+            MatrixSetIdentity(BoxRotation);
+            BoxCenter = {0.0f, 0.0f, 0.0f};
         }
 
         int Mode;                // +0x00  0 sphere / 1 box / 2 live target

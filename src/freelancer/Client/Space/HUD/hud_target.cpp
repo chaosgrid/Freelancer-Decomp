@@ -120,11 +120,6 @@ namespace
         return Base->cobject();
     }
 
-    bool IsClass(CObject const* Object, unsigned Mask)
-    {
-        return ((unsigned)Object->ObjectClass & Mask) == Mask;
-    }
-
     // FClientGameobj +0x44 bit 0 -- the value of the client gameobj's slot +0x158 (a one-byte
     // getter); +0xa8 -- bWatchListed, a byte FUN_004d4c70 and HUD_Target::Update read.
     bool GameobjFlag44(FClientGameobj const* Gameobj)
@@ -720,7 +715,7 @@ void HudTarget::DrawViewObject()
     // its coloured part cache -- and the scan sweep over it; anything else draws nothing.
     CSimple* Simple = nullptr;
     CObject* const Object = CObjectOfObjRw(WatchedObjRw(ViewObject));
-    if (Object != nullptr && IsClass(Object, CObject::ClassSimple))
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassSimple))
     {
         Simple = static_cast<CSimple*>(Object);
         if ((Simple->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
@@ -776,7 +771,7 @@ void HudTarget::DrawViewObject()
     {
         return;
     }
-    if (Simple == nullptr || !IsClass(Simple, CObject::ClassEqObj))
+    if (Simple == nullptr || !IsObjectClass(Simple, CObject::ClassEqObj))
     {
         return;
     }
@@ -807,7 +802,7 @@ void HudTarget::UpdateLabels()
     SubtargetName->SetProperty(kTextPropSetIds, 1, 0);
 
     CObject* const Object = CObjectOfObjRw(WatchedObjRw(ViewObject));
-    if (Object == nullptr || !IsClass(Object, CObject::ClassSimple))
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassSimple))
     {
         return;
     }
@@ -837,7 +832,7 @@ void HudTarget::UpdateLabels()
     }
 
     // CShip +0x2bd: a player's ship.
-    CShip* const Ship = IsClass(Object, CObject::ClassShip) ? static_cast<CShip*>(Object) : nullptr;
+    CShip* const Ship = IsObjectClass(Object, CObject::ClassShip) ? static_cast<CShip*>(Object) : nullptr;
     bool const bPlayerShip = Ship != nullptr && Ship->bIsPlayer != 0;
 
     // The font and the rest position: the home offset (+0x2d4) copied to the offset (+0xa8),
@@ -1076,7 +1071,7 @@ intptr_t HudTarget::SetProperty(int Msg, uintptr_t A, uintptr_t B)
                     return 1;
 
                 CObject* const Object = CObjectOfObjRw(WatchedObjRw(ViewObject));
-                if (Object != nullptr && IsClass(Object, CObject::ClassShip) &&
+                if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip) &&
                     static_cast<CSimple*>(Object)->OwnerPlayer != 0)
                 {
                     // Only the low byte of the result is returned.
@@ -1154,7 +1149,7 @@ void HudTarget::Update()
             CObject const* const Object = Gameobj->cobject();
             bool bClear = false;
             // A NaN cloak counts as cloaked.
-            if (Object != nullptr && IsClass(Object, CObject::ClassShip) &&
+            if (Object != nullptr && IsObjectClass(Object, CObject::ClassShip) &&
                 !(static_cast<CEqObj const*>(Object)->CloakPercent < kOne))
             {
                 bClear = true;
@@ -1198,7 +1193,7 @@ void HudTarget::Update()
         unsigned char bFormation = 0;
         IObjRW* const Player = GetPlayerObjRW();
         CObject* const PlayerObject = CObjectOfObjRw(Player);
-        if (PlayerObject != nullptr && IsClass(PlayerObject, CObject::ClassShip))
+        if (PlayerObject != nullptr && IsObjectClass(PlayerObject, CObject::ClassShip))
         {
             CShip* const Ship = static_cast<CShip*>(PlayerObject);
             IBehaviorManager* const Behavior = Ship->get_behavior_interface();
@@ -1259,7 +1254,7 @@ void HudTarget::Update()
     CShip* PlayerShip = nullptr;
     {
         CObject* const TargetObject = CObjectOfObjRw(WatchedObjRw(HUDItem::Target));
-        if (TargetObject != nullptr && IsClass(TargetObject, CObject::ClassShip))
+        if (TargetObject != nullptr && IsObjectClass(TargetObject, CObject::ClassShip))
         {
             PlayerShip = static_cast<CShip*>(TargetObject);
             IObjRW* const Current = SyncPlayerTarget();
@@ -1517,7 +1512,7 @@ bool HudTarget::OnEvent(unsigned MsgId)
         return false;
     }
     CObject* const PlayerObject = CObjectOfObjRw(Player);
-    if (PlayerObject == nullptr || !IsClass(PlayerObject, CObject::ClassShip))
+    if (PlayerObject == nullptr || !IsObjectClass(PlayerObject, CObject::ClassShip))
     {
         return false;
     }
@@ -1646,7 +1641,7 @@ bool HudTarget::OnEvent(unsigned MsgId)
             return true;
 
         CObject const* const TargetObject = ShipTarget->cobject();
-        if (TargetObject != nullptr && IsClass(TargetObject, CObject::ClassShip) &&
+        if (TargetObject != nullptr && IsObjectClass(TargetObject, CObject::ClassShip) &&
             static_cast<CSimple const*>(TargetObject)->OwnerPlayer != 0)
         {
             // The group invite (opcode 0) to the target's owner.
@@ -1664,7 +1659,7 @@ bool HudTarget::OnEvent(unsigned MsgId)
             return true;
         }
         CObject* const ViewObjectPtr = CObjectOfObjRw(WatchedObjRw(ViewObject));
-        if (ViewObjectPtr == nullptr || !IsClass(ViewObjectPtr, CObject::ClassSimple))
+        if (ViewObjectPtr == nullptr || !IsObjectClass(ViewObjectPtr, CObject::ClassSimple))
         {
             return true;
         }
@@ -1799,7 +1794,7 @@ void HudTarget::UpdateButtons(bool bFull)
 
     CObject* const ViewCObject = CObjectOfObjRw(WatchedObjRw(ViewObject));
     CShip* const ViewShip =
-        (ViewCObject != nullptr && IsClass(ViewCObject, CObject::ClassShip)) ? static_cast<CShip*>(ViewCObject)
+        (ViewCObject != nullptr && IsObjectClass(ViewCObject, CObject::ClassShip)) ? static_cast<CShip*>(ViewCObject)
                                                                 : nullptr;
 
     // The sub-target arrows: a view with live sub-targets, and a ship only with type bit
@@ -1859,7 +1854,7 @@ RankDone:
         // A loot-like view (class 0x803) takes the tractor button, anything else in
         // cargo scanner range the scan button.
         CObject* const LootObject = CObjectOfObjRw(WatchedObjRw(ViewObject));
-        bool const bLoot = LootObject != nullptr && IsClass(LootObject, CObject::ClassLoot);
+        bool const bLoot = LootObject != nullptr && IsObjectClass(LootObject, CObject::ClassLoot);
         float Distance = kScanDefaultDistance;
         IObjRW* const Player = GetPlayerObjRW();
         if (!bLoot && ViewShip != nullptr && Player != nullptr)
@@ -1874,7 +1869,7 @@ RankDone:
             if (!bLoot && ViewShip != nullptr && Player != nullptr)
             {
                 CObject* const PlayerObject = CObjectOfObjRw(Player);
-                if (PlayerObject != nullptr && IsClass(PlayerObject, CObject::ClassShip))
+                if (PlayerObject != nullptr && IsObjectClass(PlayerObject, CObject::ClassShip))
                 {
                     CEqObj* const PlayerEq = static_cast<CEqObj*>(PlayerObject);
                     CEScanner const* const Scanner =
@@ -1929,7 +1924,7 @@ void HudTarget::UpdateTradeButton()
 {
     // FUN_004e27e0.
     CObject* const ViewCObject = CObjectOfObjRw(WatchedObjRw(ViewObject));
-    CSimple* const ViewShip = (ViewCObject != nullptr && IsClass(ViewCObject, CObject::ClassShip))
+    CSimple* const ViewShip = (ViewCObject != nullptr && IsObjectClass(ViewCObject, CObject::ClassShip))
                                   ? static_cast<CSimple*>(ViewCObject)
                                   : nullptr;
     float Distance = kScanDefaultDistance;
@@ -2079,7 +2074,7 @@ int HudTarget::RebuildSubTargets(std::map<unsigned short, long>* Map)
     // FUN_004e4dd0; retail inlines CArchGroup::GetID.
     Map->clear();
     CObject* const Object = CObjectOfObjRw(WatchedObjRw(ViewObject));
-    if (Object != nullptr && IsClass(Object, CObject::ClassEqObj))
+    if (Object != nullptr && IsObjectClass(Object, CObject::ClassEqObj))
     {
         CEqObj* const EqObj = static_cast<CEqObj*>(Object);
         CArchGrpTraverser GroupWalk;
@@ -2114,7 +2109,7 @@ void HudTarget::GetSubTargetName(wchar_t* Out)
         return;
     }
     CObject* const Object = CObjectOfObjRw(WatchedObjRw(ViewObject));
-    if (Object == nullptr || !IsClass(Object, CObject::ClassEqObj))
+    if (Object == nullptr || !IsObjectClass(Object, CObject::ClassEqObj))
     {
         return;
     }

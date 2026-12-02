@@ -76,14 +76,6 @@ namespace
         for (; ByteIndex < Rem; ++ByteIndex)
             Bytes[ByteIndex] = 0xFF;
     }
-
-    void MakeIdentityTransform(Transform* Out)
-    {
-        std::memset(Out, 0, sizeof(Transform));
-        Out->Rotation.E[0][0] = 1.0f;
-        Out->Rotation.E[1][1] = 1.0f;
-        Out->Rotation.E[2][2] = 1.0f;
-    }
 }
 
 // FUN_004061a0
@@ -533,7 +525,7 @@ bool FPartCache::Build(InstanceIndex Instance, unsigned Tag)
     CopyTransform12(&SavedTransform, TransformPtr);
 
     Transform Identity;
-    MakeIdentityTransform(&Identity);
+    TransformSetIdentity(Identity);
     Engine->SetInstanceMatrix(Instance, &Identity);
     Engine->UpdateInstance(Instance, 0, nullptr);
 

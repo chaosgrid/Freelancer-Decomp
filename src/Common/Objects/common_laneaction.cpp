@@ -58,8 +58,7 @@ LaneAction::LaneAction(IObjInspect const* InEntranceRing, IObjInspect const* InE
     LegStartXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
     MatrixSetIdentity(LegEndXform.Orient);
     LegEndXform.Pos = Vector{ 0.0f, 0.0f, 0.0f };
-    MatrixSetIdentity(LanePose.Rotation);
-    LanePose.Translation = Vector{ 0.0f, 0.0f, 0.0f };
+    TransformSetIdentity(LanePose);
 
     TradelaneObjWatcher.set(InTradelaneObj);
 

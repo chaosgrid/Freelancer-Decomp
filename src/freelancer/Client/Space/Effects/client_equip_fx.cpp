@@ -785,10 +785,7 @@ namespace
         {
             // cloakout_fx on the host's root part, identity frame, no companion.
             Transform Identity;
-            std::memset(&Identity, 0, sizeof(Identity));
-            Identity.Rotation.E[0][0] = 1.0f;
-            Identity.Rotation.E[1][1] = 1.0f;
-            Identity.Rotation.E[2][2] = 1.0f;
+            TransformSetIdentity(Identity);
             long const Root = static_cast<CAttachedEquip*>(Device)->GetRootIndex();
             FClientGameobj* const Owner = Host;
             ID_String const* const FxId = reinterpret_cast<ID_String const*>(
@@ -1074,14 +1071,9 @@ namespace
         float const Damage =
             MunArch->HullDamage * ShieldEquipConsts::HULL_DAMAGE_FACTOR + MunArch->EnergyDamage;
         FEffectArch* const HitArch = Archetype::CliShieldGeneratorPickHitEffect(Comp, Damage);
-        // Keyed by the shot's owner (the class & 0x27 object, no test before the read).
+        // Keyed by the shot's owner (the object as a munition, no test before the read).
         FEffectCompanion Companion = {nullptr, nullptr, nullptr, nullptr};
-        CProjectile const* Shot = nullptr;
-        if (MunObject != nullptr &&
-            ((unsigned)MunObject->ObjectClass & 0x27) == 0x27)
-        {
-            Shot = static_cast<CProjectile const*>(MunObject);
-        }
+        CProjectile const* const Shot = ObjectCast<CProjectile>(MunObject, CObject::CLASS_MUNITION);
         Host->SpawnSurfaceHitEffect(Shot->OwnerId, HitArch, &HitInfo->Point, &HitInfo->SurfaceNormal, &Companion);
         // As in OnCollisionHit (never runs: the slot stays null).
         FEffectBase* const Effect = Companion.Effect;
@@ -1296,8 +1288,7 @@ namespace
 
         // One hardpoint frame shared by the whole loop, starting at identity.
         Transform HpXform;
-        MatrixSetIdentity(HpXform.Rotation);
-        HpXform.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(HpXform);
 
         int Count = 0;
         for (std::vector<ExhaustNozzleInfo>::const_iterator Cur = Nozzles.begin(); Cur != Nozzles.end();
@@ -1407,10 +1398,7 @@ namespace
 
         // Identity orientation, the average as the position.
         Transform PoseXform;
-        std::memset(&PoseXform, 0, sizeof(PoseXform));
-        PoseXform.Rotation.E[0][0] = 1.0f;
-        PoseXform.Rotation.E[1][1] = 1.0f;
-        PoseXform.Rotation.E[2][2] = 1.0f;
+        TransformSetIdentity(PoseXform);
         PoseXform.Translation = NozzleAvg;
 
         // The companion (a null equipment gives a null companion that is read anyway): cone
@@ -1528,8 +1516,7 @@ namespace
         // One hardpoint frame for the whole loop, starting at identity; the nozzle vector is
         // read with no class test.
         Transform HpXform;
-        MatrixSetIdentity(HpXform.Rotation);
-        HpXform.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(HpXform);
         std::vector<ExhaustNozzleInfo> const& Nozzles =
             static_cast<CEEngine*>(Wrapper->Equip)->NozzleInfos();
         for (std::vector<ExhaustNozzleInfo>::const_iterator Cur = Nozzles.begin(); Cur != Nozzles.end();
@@ -1796,10 +1783,7 @@ namespace
             CliEffectCompanionClear(&Companion);
             // The companion archetype is null without an equipment and read anyway.
             Transform Identity;
-            std::memset(&Identity, 0, sizeof(Identity));
-            Identity.Rotation.E[0][0] = 1.0f;
-            Identity.Rotation.E[1][1] = 1.0f;
-            Identity.Rotation.E[2][2] = 1.0f;
+            TransformSetIdentity(Identity);
             Archetype::FCliRepairDroid const* const Comp = static_cast<Archetype::FCliRepairDroid const*>(
                 Equip != nullptr ? Equip->Arch->Companion : nullptr);
             long const Index = Host->get_index();
@@ -1971,10 +1955,7 @@ namespace
             if (OperatingEffect != nullptr)
             {
                 Transform Identity;
-                std::memset(&Identity, 0, sizeof(Identity));
-                Identity.Rotation.E[0][0] = 1.0f;
-                Identity.Rotation.E[1][1] = 1.0f;
-                Identity.Rotation.E[2][2] = 1.0f;
+                TransformSetIdentity(Identity);
                 long const Index = Host->get_index();
                 CliCreateEffectOneShot(OperatingEffect, Host, (int)Index, &Identity,
                                        &OperatingCompanion);
@@ -2227,10 +2208,7 @@ namespace
         Wrapper->Voice = Voice;
         Voice->SetLooping(1);
         Transform IdentityXform;
-        std::memset(&IdentityXform, 0, sizeof(IdentityXform));
-        IdentityXform.Rotation.E[0][0] = 1.0f;
-        IdentityXform.Rotation.E[1][1] = 1.0f;
-        IdentityXform.Rotation.E[2][2] = 1.0f;
+        TransformSetIdentity(IdentityXform);
         Voice->SetPose((int)Host->get_index(),
                        &IdentityXform);
         Voice->Start(SoundArch, 0);
@@ -2534,8 +2512,7 @@ namespace
             if (Wrapper->TrailEffect == nullptr)
                 break;
             Transform Xform;
-            MatrixSetIdentity(Xform.Rotation);
-            Xform.Translation = {0.0f, 0.0f, 0.0f};
+            TransformSetIdentity(Xform);
             std::vector<ExhaustNozzleInfo> const& Nozzles =
                 static_cast<CEEngine*>(Wrapper->Equip)->NozzleInfos();
             for (std::vector<ExhaustNozzleInfo>::const_iterator Cur = Nozzles.begin();
@@ -2600,10 +2577,7 @@ namespace
         }
         // Retail goes on after the release; every emitter is null by then.
         Transform Pose;
-        std::memset(&Pose, 0, sizeof(Pose));
-        Pose.Rotation.E[0][0] = 1.0f;
-        Pose.Rotation.E[1][1] = 1.0f;
-        Pose.Rotation.E[2][2] = 1.0f;
+        TransformSetIdentity(Pose);
         Pose.Translation = Avg;
         // The host's index is read per emitter.
         for (int Index = 0; Index < 9; ++Index)

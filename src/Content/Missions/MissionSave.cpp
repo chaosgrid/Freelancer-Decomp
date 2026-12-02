@@ -178,10 +178,7 @@ FMissionRandEncRespawn::FMissionRandEncRespawn()
 {
     EncounterId.clear();
     // FUN_06f143d0.
-    std::memset(&Placement, 0, sizeof(Placement));
-    Placement.Rotation.E[0][0] = 1.0f;
-    Placement.Rotation.E[1][1] = 1.0f;
-    Placement.Rotation.E[2][2] = 1.0f;
+    TransformSetIdentity(Placement);
 }
 
 // FUN_06f15790: per record, first its nickname, then each ship's.

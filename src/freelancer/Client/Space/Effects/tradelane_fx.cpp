@@ -283,15 +283,6 @@ namespace
                                                    CompanionOut);
     }
 
-    void TlIdentityXform(Transform* Out)
-    {
-        // FUN_004b5150 / FUN_004215b0 + zero translation.
-        std::memset(Out, 0, sizeof(Transform));
-        Out->Rotation.E[0][0] = 1.0f;
-        Out->Rotation.E[1][1] = 1.0f;
-        Out->Rotation.E[2][2] = 1.0f;
-    }
-
     // The camera-space player one-shot of FUN_00514960 / 00514bf0 / 00514f20 / 00515b60 /
     // 00515e20: identity orientation at (0, 0, -radius) (get_physical_radius, vt+0x2c), a zero
     // velocity, on the CameraParticles factory DAT_00674c5c with no companion out.
@@ -301,7 +292,7 @@ namespace
         Vector Center = {};
         Ship->get_physical_radius(Radius, Center);
         Transform Xform;
-        TlIdentityXform(&Xform);
+        TransformSetIdentity(Xform);
         Xform.Translation.z = -Radius;
         float const Velocity[3] = {0.0f, 0.0f, 0.0f};
         TlCreateWorldEffectFromId(&G_CliEffectFactoryCameraParticles, Id, &Xform, Velocity,
@@ -500,7 +491,7 @@ namespace
         if (bPlayer && !Companion->PlayerEnter.IsEmpty())
             Id = &Companion->PlayerEnter;
         Transform Xform;
-        TlIdentityXform(&Xform);
+        TransformSetIdentity(Xform);
         long const Index = Ship->get_index();
         if (Id->IsEmpty())
             return;
@@ -539,7 +530,7 @@ namespace
             return;
         }
         Transform Xform;
-        TlIdentityXform(&Xform);
+        TransformSetIdentity(Xform);
         long const Index = Ship->get_index();
         TlCreateEffectFromId(&G_CliEffectFactoryC60, TlCompanionId(Companion, kTlShipTravel), Ship,
                              (int)Index, &Xform,
@@ -571,7 +562,7 @@ namespace
         Vector HpWorld;
         TlMath()->TransformXform(HpWorld, *RingXform, HpLocal);
         Transform Xform;
-        TlIdentityXform(&Xform);
+        TransformSetIdentity(Xform);
         Xform.Translation = HpWorld;
         float const Velocity[3] = {0.0f, 0.0f, 0.0f};
         ID_String const* const Id = &Companion->ShipSplash;
@@ -617,7 +608,7 @@ namespace
             return;
         }
         Transform Xform;
-        TlIdentityXform(&Xform);
+        TransformSetIdentity(Xform);
         long const Index = Ship->get_index();
         ID_String const* const Id = &Companion->ShipExit;
         if (Id->IsEmpty())
@@ -666,7 +657,7 @@ namespace
         else
         {
             Transform Xform;
-            TlIdentityXform(&Xform);
+            TransformSetIdentity(Xform);
             long const Index = Ship->get_index();
             ID_String const* const Id = &Companion->ShipDisrupt;
             if (!Id->IsEmpty())

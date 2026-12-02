@@ -393,8 +393,7 @@ CTradeEquipList::CTradeEquipList(WinControl* NewParent, char const* RowsHp,
     // The first row at the translation of the parent's RowsHp hardpoint (an identity transform
     // when it has none).
     Transform Xform;
-    Win3DIdentityRotation3x3(&Xform.Rotation);
-    Xform.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Xform);
     Parent->GetHardpointTransform(RowsHp, &Xform);
     Vector RowAt;
     RowAt = Xform.Translation;

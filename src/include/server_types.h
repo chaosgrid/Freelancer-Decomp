@@ -34,7 +34,7 @@ struct FRetailVector {
     T* Cap;                  // +0x0c  _End
 
     unsigned int Count() const {
-        return Begin != nullptr ? (unsigned int)(End - Begin) : 0u;
+        return Begin != nullptr ? (unsigned int)(End - Begin) : 0;
     }
 };
 static_assert(sizeof(FRetailVector<unsigned int>) == 0x10, "FRetailVector: VC6 vector, 0x10 bytes");
@@ -114,11 +114,9 @@ static_assert(sizeof(SLoginInfo) == 0xC8, "SLoginInfo size mismatch");
 // members do.
 struct XFireWeaponInfo {
     XFireWeaponInfo()
-        : ObjectId(0u)
+        : ObjectId(0)
     {
-        TargetPos.x = FLT_MAX;
-        TargetPos.y = FLT_MAX;
-        TargetPos.z = FLT_MAX;
+        TargetPos = {FLT_MAX, FLT_MAX, FLT_MAX};
     }
 
     unsigned int ObjectId;                     // +0x00

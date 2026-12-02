@@ -74,14 +74,14 @@ public:
 
     // Slot 10, LAB_062c87c0, `RET 4`: takes a
     // pub::AI::DirectiveDrasticEvadeOp: EvadeMode = Op.Mode; when it is 0, NudgeOffset =
-    // Op.NudgeX..Z; Flags28 |= 0x2; DurationThreshold30 = Op.Duration; returns true.
+    // Op.m_Nudge; Flags28 |= 0x2; DurationThreshold30 = Op.Duration; returns true.
     bool OnApplyDirective(void* DirectiveOp) override;
 
 public:
     float StateTimer2c;        // +0x2c. OnUpdate accumulates the delta; OnEngage zeroes it. Not
                                // written by the ctor (retail leaves it to OnEngage).
     float DurationThreshold30; // +0x30. Ctor 4.0f; OnApplyDirective copies the op's Duration.
-    Vector NudgeOffset;       // +0x34. Ctor zero; OnApplyDirective copies the op's NudgeX..Z when the mode is 0.
+    Vector NudgeOffset;       // +0x34. Ctor zero; OnApplyDirective copies the op's m_Nudge when the mode is 0.
     int EvadeMode;          // +0x40. Ctor 0; OnApplyDirective copies the op's Mode; OnUpdate switches on it.
 };
 

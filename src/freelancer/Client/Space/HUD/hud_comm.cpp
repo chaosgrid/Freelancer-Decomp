@@ -709,8 +709,7 @@ FCommWindow::FCommWindow()
     for (int Index = 0; Index < 4; ++Index)
     {
         // FUN_004b5150: identity rotation, zero translation.
-        Win3DIdentityRotation3x3(&CornerXform[Index].Rotation);
-        CornerXform[Index].Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(CornerXform[Index]);
     }
 }
 
@@ -1413,8 +1412,7 @@ void FCommChannel::DrawFrame()
     float const WinY = Window.WinPos.y;
     float const WinZ = Window.WinPos.z;
     Transform Model;
-    Win3DIdentityRotation3x3(&Model.Rotation);
-    Model.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Model);
     Win3DBindModelview(nullptr, &Model); // FUN_00422690
 
     Win3DDisable(kWin3DDepthTest);
@@ -1902,7 +1900,7 @@ void HUD_Receiver::Dispatch(FCommSlot* Slot, FCommMessage* Msg)
 
     // The distance attenuation against the HUD's target (the player).
     Watchable const* const TargetWatch = HUDItem::Target.target();
-    IObjRW* const TargetRw = ObjRwFromWatchable(const_cast<Watchable*>(TargetWatch));
+    IObjRW* const TargetRw = ObjRwFromWatchable(TargetWatch);
     if (TargetWatch != nullptr && TargetRw != nullptr && Msg->Sender != 0)
     {
         CObject* const SenderObject = CommObjectOf(Msg->Sender);

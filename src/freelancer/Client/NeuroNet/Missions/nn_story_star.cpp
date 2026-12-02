@@ -474,7 +474,7 @@ void StoryStarResolveIds(FmtStr* Text)
             // A data block is freed and the node becomes an 'M' carrying its second dword.
             if (Node->Marker != nullptr)
             {
-                unsigned const Second = Node->Marker->Data[1];
+                unsigned const Second = Node->Marker->Field04;
                 operator delete(Node->Marker);
                 Node->Value = Second;
                 Node->TypeTag = 0x4d;

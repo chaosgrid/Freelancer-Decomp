@@ -131,29 +131,24 @@ struct CEqObjCreateInfo
     // so that no reader ever sees indeterminate bytes -- no branch depends on
     // it and every writer overwrites them, so it changes nothing retail does.
     CEqObjCreateInfo()
-        : ObjId(0u)
-        , ArchetypeNickname(0u)
-        , DockingBaseId(0u)
+        : ObjId(0)
+        , ArchetypeNickname(0)
+        , DockingBaseId(0)
         , VibeGroupId(-1)
-        , CostumeHead(0u)
-        , CostumeBody(0u)
-        , CostumeLeftHand(0u)
-        , CostumeRightHand(0u)
+        , CostumeHead(0)
+        , CostumeBody(0)
+        , CostumeLeftHand(0)
+        , CostumeRightHand(0)
         , CostumeAccessoryCount(0)
-        , VoiceId(0u)
+        , VoiceId(0)
         , HitPts(-1)
-        , LoadoutId(0u)
-        , bMarkedBy(0u)
+        , LoadoutId(0)
+        , bMarkedBy(0)
     {
         for (int Index = 0; Index < 8; ++Index)
-            CostumeAccessory[Index] = 0u;
-        Position.x = 0.0f;
-        Position.y = 0.0f;
-        Position.z = 0.0f;
-        Orientation.w = 0.0f;
-        Orientation.x = 0.0f;
-        Orientation.y = 0.0f;
-        Orientation.z = 0.0f;
+            CostumeAccessory[Index] = 0;
+        Position = {0.0f, 0.0f, 0.0f};
+        Orientation = {0.0f, 0.0f, 0.0f, 0.0f};
     }
 
     // .text:06cf64d0 / rpclocal .text:06d843b0. NOT in the vftable -- the
@@ -216,12 +211,12 @@ struct CEqObjCreateInfo
 
         Equipment.AllocPad = Other.Equipment.AllocPad;
         int Count = (Other.Equipment.Begin != nullptr)
-            ? static_cast<int>(Other.Equipment.End - Other.Equipment.Begin)
+            ? (int)(Other.Equipment.End - Other.Equipment.Begin)
             : 0;
         if (Count < 0)
             Count = 0;
         EquipDesc* const Block =
-            static_cast<EquipDesc*>(::operator new(static_cast<size_t>(Count) * sizeof(EquipDesc)));
+            static_cast<EquipDesc*>(::operator new((size_t)Count * sizeof(EquipDesc)));
         EquipDesc* Dest = Block;
         for (EquipDesc const* Source = Other.Equipment.Begin; Source != Other.Equipment.End; ++Source)
         {
@@ -246,12 +241,12 @@ struct CEqObjCreateInfo
     // DamageList's four tail members (+0x98..+0xa4).
     virtual void clear()
     {
-        ObjId = 0u;
-        ArchetypeNickname = 0u;
-        DockingBaseId = 0u;
-        VoiceId = 0u;
-        LoadoutId = 0u;
-        bMarkedBy = 0u;
+        ObjId = 0;
+        ArchetypeNickname = 0;
+        DockingBaseId = 0;
+        VoiceId = 0;
+        LoadoutId = 0;
+        bMarkedBy = 0;
         VibeGroupId = -1;
         Equipment.End = Equipment.Begin;
         CollisionGroups.clear();
@@ -329,20 +324,16 @@ struct CShipCreateInfo : CEqObjCreateInfo
     //   .text:06cf586e  the derived vftable (.rdata:PTR_LAB_06d65f78)
     // The port zeroes the two Vectors as well (see the base constructor).
     CShipCreateInfo()
-        : OwnerPlayer(0u)
-        , GroupNameId(0u)
-        , ReputationRank(0u)
+        : OwnerPlayer(0)
+        , GroupNameId(0)
+        , ReputationRank(0)
         , Throttle(0.0f)
         , VibeOtherGroupId(-1)
-        , GroupId(0u)
-        , bUsingTradelane(0u)
+        , GroupId(0)
+        , bUsingTradelane(0)
     {
-        Velocity.x = 0.0f;
-        Velocity.y = 0.0f;
-        Velocity.z = 0.0f;
-        AngularVelocity.x = 0.0f;
-        AngularVelocity.y = 0.0f;
-        AngularVelocity.z = 0.0f;
+        Velocity = {0.0f, 0.0f, 0.0f};
+        AngularVelocity = {0.0f, 0.0f, 0.0f};
     }
 
     // .text:06cf0410 / rpclocal .text:06d83fa0. Retail inlines the base body
@@ -354,13 +345,13 @@ struct CShipCreateInfo : CEqObjCreateInfo
     virtual void clear() override
     {
         CEqObjCreateInfo::clear();
-        OwnerPlayer = 0u;
-        GroupNameId = 0u;
-        ReputationRank = 0u;
+        OwnerPlayer = 0;
+        GroupNameId = 0;
+        ReputationRank = 0;
         Throttle = 0.0f;
-        GroupId = 0u;
+        GroupId = 0;
         VibeOtherGroupId = -1;
-        bUsingTradelane = 0u;
+        bUsingTradelane = 0;
     }
 
     // Wire: payload+0x9c (a full dword, and the encoder's flag bit 0x04 is
@@ -437,8 +428,8 @@ struct FShipCreateRequest : CShipCreateInfo
 struct CSolarCreateInfo : CEqObjCreateInfo
 {
     CSolarCreateInfo()
-        : bDynamic(0u)
-        , bDestructible(0u)
+        : bDynamic(0)
+        , bDestructible(0)
         , VibeOtherGroupId(-1)
     {
     }

@@ -14,6 +14,7 @@
 #include "server_pub.h"          // ENnObjectiveState
 #include "common_universe.h"        // Universe::get_base
 #include "dacom.h"                  // FDUMP
+#include "bit_cast.h"
 #include "Space/HUD/hud_contact_list.h"       // G_bHudContactListRefreshRequested (DAT_0067494c)
 #include "NeuroNet/NavMap/nn_navmap.h"              // G_bNavMapRouteChanged (DAT_006720c9)
 #include "NeuroNet/Missions/nn_story_star.h"          // StoryStarReset / StoryStarAddHistory / StoryStarPushPending
@@ -219,8 +220,8 @@ bool FBestPathWaypoint::ResolvePosition(Vector* OutPos, unsigned* OutSystem) con
             continue;
 
         FmtStr::NavMarker const* const Block = Token->Marker;
-        *OutSystem = Block->Data[0];
-        std::memcpy(OutPos, &Block->Data[2], sizeof(Vector)); // words 2..4: the float triple
+        *OutSystem = Block->SystemId;
+        BitCopy(*OutPos, Block->Position);   // marker data, copied bit for bit
         return true;
     }
     return false;

@@ -30,25 +30,25 @@
 
 inline int MsvcrtAtoi(char const* Text)
 {
-    unsigned char C = static_cast<unsigned char>(*Text);
+    unsigned char C = (unsigned char)(*Text);
     while (C == ' ' || (C >= 0x09 && C <= 0x0d))
-        C = static_cast<unsigned char>(*++Text);
+        C = (unsigned char)(*++Text);
 
     unsigned char const Sign = C;
     if (C == '-' || C == '+')
-        C = static_cast<unsigned char>(*++Text);
+        C = (unsigned char)(*++Text);
 
     // Unsigned accumulation gives the same bits as the 32-bit signed wrap without UB.
     unsigned int Total = 0;
     while (C >= '0' && C <= '9')
     {
-        Total = 10u * Total + static_cast<unsigned int>(C - '0');
-        C = static_cast<unsigned char>(*++Text);
+        Total = 10 * Total + (unsigned int)(C - '0');
+        C = (unsigned char)(*++Text);
     }
 
     if (Sign == '-')
-        Total = 0u - Total;
-    return static_cast<int>(Total);
+        Total = 0 - Total;
+    return (int)Total;
 }
 
 // The CRT's _wchartodigit: value 0-9, or -1 when the code unit is not a decimal digit.
@@ -58,20 +58,20 @@ inline int MsvcrtWideCharToDigit(wchar_t C)
         0x0030, 0x0660, 0x06f0, 0x0966, 0x09e6, 0x0a66, 0x0ae6, 0x0b66, 0x0c66,
         0x0ce6, 0x0d66, 0x0e50, 0x0ed0, 0x0f20, 0x1040, 0x17e0, 0x1810, 0xff10,
     };
-    unsigned int const Code = static_cast<unsigned int>(C);
+    unsigned int const Code = (unsigned int)C;
     for (unsigned int Index = 0; Index < sizeof(DigitZeros) / sizeof(DigitZeros[0]); ++Index)
     {
         if (Code < DigitZeros[Index])
             return -1;
         if (Code < DigitZeros[Index] + 10u)
-            return static_cast<int>(Code - DigitZeros[Index]);
+            return (int)(Code - DigitZeros[Index]);
     }
     return -1;
 }
 
 inline bool MsvcrtIsWideSpace(wchar_t C)
 {
-    unsigned int const Code = static_cast<unsigned int>(C);
+    unsigned int const Code = (unsigned int)C;
     return (Code >= 0x09 && Code <= 0x0d) || Code == 0x20 || Code == 0xa0 || Code == 0x1680 ||
            Code == 0x180e || (Code >= 0x2000 && Code <= 0x200a) || Code == 0x2028 ||
            Code == 0x2029 || Code == 0x202f || Code == 0x205f || Code == 0x3000;
@@ -91,12 +91,12 @@ inline int MsvcrtWtoi(wchar_t const* Text)
     int Digit = MsvcrtWideCharToDigit(C);
     while (Digit != -1)
     {
-        Total = 10u * Total + static_cast<unsigned int>(Digit);
+        Total = 10 * Total + (unsigned int)Digit;
         C = *++Text;
         Digit = MsvcrtWideCharToDigit(C);
     }
 
     if (Sign == L'-')
-        Total = 0u - Total;
-    return static_cast<int>(Total);
+        Total = 0 - Total;
+    return (int)Total;
 }

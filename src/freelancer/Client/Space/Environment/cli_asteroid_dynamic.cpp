@@ -712,8 +712,7 @@ void FCliDynamicAsteroid::Update(FSpaceCamera* Cam, float Dt,
         if (CliComp != nullptr && Archetype::CliDynamicAsteroidHasParticleEffect(CliComp))
         {
             Transform Frame;
-            MatrixSetIdentity(Frame.Rotation);
-            Frame.Translation = {0.0f, 0.0f, 0.0f};
+            TransformSetIdentity(Frame);
             int const EngineIndex = (int)Go->get_index();
             ID_String const* const EffectId = Archetype::CliDynamicAsteroidParticleEffect(CliComp);
             if (!EffectId->IsEmpty())

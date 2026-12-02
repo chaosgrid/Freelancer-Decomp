@@ -150,9 +150,8 @@ void CreateOpenConnect(FClientEquippedObj* Self, CObject::Class ObjectClass,
                        Archetype::Root* Arch)
 {
     Self->CreateOfClass(ObjectClass, Arch);
-    unsigned const Mask = (unsigned)ObjectClass;
-    NarrowObject(Self, Mask)->open(Arch);
-    static_cast<CEqObj*>(NarrowObject(Self, Mask))->connect(static_cast<INotify*>(Self));
+    ObjectCast<CObject>(Self->Object, ObjectClass)->open(Arch);
+    ObjectCast<CEqObj>(Self->Object, ObjectClass)->connect(static_cast<INotify*>(Self));
 }
 
 namespace
@@ -285,7 +284,7 @@ FClientGameobj::~FClientGameobj()
 unsigned int const FClientGameobj::get_id() const
 {
     // LAB_00524e70
-    CObject* const Obj = NarrowObject(this, CObject::ClassSimple);
+    CObject* const Obj = ObjectCast<CObject>(Object, CObject::ClassSimple);
     if (Obj == nullptr)
         return 0;
     return static_cast<CSimple const*>(Obj)->Id;
@@ -447,17 +446,17 @@ void FClientGameobj::OnMunitionHit(FClientCollisionRecord const* A, void const* 
     (void)B;
     Vector const* const Hit = &A->Point;
     Archetype::Munition const* const MunArch =
-        static_cast<Archetype::Munition const*>(NarrowObject(Munition, CObject::ClassProjectile)->Archetype);
+        static_cast<Archetype::Munition const*>(ObjectCast<CObject>(Munition->Object, CObject::ClassProjectile)->Archetype);
     // FUN_00407450: the distance record for the munition's hull_damage.
     FEffectArch* const HullEffect =
         Archetype::CliObjPickDistanceRecord(CompanionOfObjectArchetype(Object), MunArch->HullDamage);
     // Keyed by the shot's owner.
-    CProjectile const* const Shot = static_cast<CProjectile const*>(NarrowObject(Munition, 0x27));
+    CProjectile const* const Shot = ObjectCast<CProjectile>(Munition->Object, CObject::CLASS_MUNITION);
     SpawnSurfaceHitEffect(Shot->OwnerId, HullEffect, Hit, &A->SurfaceNormal, nullptr);
     // FUN_00408a70: a random live effect of the munition's companion.
     FEffectArch* const LiveEffect = Archetype::CliMunitionPickLiveEffect(
-        NarrowObject(Munition, CObject::ClassProjectile)->Archetype->Companion);
-    Vector const Velocity = NarrowObject(Munition, CObject::ClassObject)->get_velocity();
+        ObjectCast<CObject>(Munition->Object, CObject::ClassProjectile)->Archetype->Companion);
+    Vector const Velocity = ObjectCast<CObject>(Munition->Object, CObject::ClassObject)->get_velocity();
     SpawnSplashHitEffect(LiveEffect, Hit, &A->SurfaceNormal, &Velocity, nullptr);
 }
 
@@ -479,7 +478,7 @@ void FClientGameobj::ReportCollisionToServer(FClientCollisionRecord const* A, vo
     // compares the player's own connection id (DAT_00673344) and so passes.
     if (!SinglePlayer())
     {
-        CObject* const OtherObj = NarrowObject(Other, CObject::ClassSimple);
+        CObject* const OtherObj = ObjectCast<CObject>(Other->Object, CObject::ClassSimple);
         unsigned const Owner = (OtherObj != nullptr)
                                    ? static_cast<CSimple const*>(OtherObj)->OwnerPlayer
                                    : GetPlayerConnectionId();
@@ -839,21 +838,21 @@ void FClientSimpleGameobj::ApplyDamageList(DamageList const& Damage)
     {
         if (It->SubObjId != SUBOBJ_ID_ROOT)
             continue;
-        static_cast<CSimple*>(NarrowObject(this, CObject::ClassSimple))->set_hit_pts(It->HitPts);
+        ObjectCast<CSimple>(Object, CObject::ClassSimple)->set_hit_pts(It->HitPts);
     }
 }
 
 void FClientSimpleGameobj::Destroy(int DestroyType)
 {
     // FUN_00547500: no null test on the narrowed object.
-    static_cast<CSimple*>(NarrowObject(this, CObject::ClassSimple))->set_hit_pts(0.0f);
+    ObjectCast<CSimple>(Object, CObject::ClassSimple)->set_hit_pts(0.0f);
     FClientGameobj::Destroy(DestroyType);
 }
 
 unsigned FClientSimpleGameobj::GetTypeBits() const
 {
     // LAB_00547530: the CSimple's +0xe0, no null test.
-    return static_cast<CSimple const*>(NarrowObject(this, CObject::ClassSimple))->TypeBits;
+    return ObjectCast<CSimple>(Object, CObject::ClassSimple)->TypeBits;
 }
 
 void FClientSimpleGameobj::SetWatchListed(int Unused, int bWatch)

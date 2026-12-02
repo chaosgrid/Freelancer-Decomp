@@ -165,7 +165,7 @@ bool RepairManager::RefreshFromPersonality()
         Watchable const* const Node = Owner->FormationLeaders.FormationLeaderWatcher.target();
         if (Node != nullptr && Node != reinterpret_cast<Watchable const*>(8))
         {
-            IObjRW* const Handle = ObjRwFromWatchable(const_cast<Watchable*>(Node));
+            IObjRW* const Handle = ObjRwFromWatchable(Node);
             CObject const* const Obj = Handle->cobject();   // IObjInspect slot 84
 
             if (Obj != nullptr && IsObjectClass(Obj, CObject::ClassEqObj))

@@ -808,8 +808,7 @@ void NN_MainButton::SetGroupButtonMesh(int Mode)
     // bound instance's current transform (12 dwords) before the mesh is swapped and put back
     // after. The root reuses whatever the button left in it.
     Transform Saved;
-    MatrixSetIdentity(Saved.Rotation);
-    Saved.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Saved);
 
     WinControl* const Controls[2] = {GroupButton, GroupRoot};
     for (int Index = 0; Index < 2; ++Index)

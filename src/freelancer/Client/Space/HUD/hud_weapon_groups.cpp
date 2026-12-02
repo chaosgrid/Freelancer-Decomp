@@ -83,7 +83,7 @@ CObject* FWeaponGroups::GetShipObject() const
     {
         return nullptr;
     }
-    IObjRW* const Rw = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+    IObjRW* const Rw = ObjRwFromWatchable(Watched);
     if (Rw == nullptr)
     {
         return nullptr;

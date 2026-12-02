@@ -26,7 +26,7 @@
 
 // The Affiliation of a group that has none: VibeValue::Affiliation's default, and what
 // Reputation::Vibe::GetAffiliation answers for it.
-static const unsigned int kNoAffiliation = 0xffffffffu;
+static const unsigned int kNoAffiliation = 0xffffffff;
 
 class INI_Reader;
 // The save writer Reputation::Save writes through. Declared once, in server_savefile.h
@@ -185,7 +185,7 @@ struct Costume
         if (AccessoryCount != Other.AccessoryCount)
             return false;
         // The count is signed.
-        int const Count = static_cast<int>(AccessoryCount);
+        int const Count = (int)AccessoryCount;
         for (int Index = 0; Index < Count; ++Index)
         {
             if (AccessoryIds[Index] != Other.AccessoryIds[Index])

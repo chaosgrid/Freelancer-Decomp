@@ -114,7 +114,7 @@ namespace
         {
             return nullptr;
         }
-        IObjRW* const Rw = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+        IObjRW* const Rw = ObjRwFromWatchable(Watched);
         if (Rw == nullptr)
         {
             return nullptr;
@@ -1529,8 +1529,7 @@ void HudTargetBase::SetupViewCamera(bool bFixedOrbit, float ScreenShift)
         float const Distance = (float)((double)InvTanHalfFov *
                                                   (double)ViewRadius *
                                                   (double)1.1f);
-        Win3DIdentityRotation3x3(&Xform.Rotation);
-        Xform.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(Xform);
 
         // The HUDItem target (+0x28) when it is a ship, else null -- which retail does not test:
         // GetDirectionMatrix is handed null + 8 (EngineObject::get_transform inlined).

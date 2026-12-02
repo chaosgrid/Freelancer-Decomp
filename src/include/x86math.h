@@ -12,7 +12,7 @@
 #include "dacom.h"
 #include "math3d.h"
 
-#include <string.h> // memcpy (I3DMathEngineQuatSlerpRaw)
+#include "bit_cast.h"
 
 // Digital Anvil I3DMathEngine — vtable order from EXE/Disasm/x86math.dll (PTR_FUN_06f73090).
 // Types are 3x3 row-major Matrix, Transform = Matrix + translation, Quaternion = (W,X,Y,Z).
@@ -82,8 +82,7 @@ inline GENRESULT I3DMathEngineQuatSlerpRaw(I3DMathEngine* Math, Quaternion& Dst,
 {
     typedef GENRESULT(DACOM_API * FQuatSlerpSlot)(I3DMathEngine*, Quaternion&, const Quaternion&,
                                                    const Quaternion&, unsigned long);
-    unsigned long Bits;
-    memcpy(&Bits, T, sizeof(Bits));
+    unsigned long const Bits = BitCast<unsigned long>(*T);
     FQuatSlerpSlot const Slot =
         (*reinterpret_cast<FQuatSlerpSlot const* const*>(Math))[0x58 / sizeof(void*)];
     return Slot(Math, Dst, A, B, Bits);

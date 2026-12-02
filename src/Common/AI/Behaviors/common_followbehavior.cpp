@@ -218,10 +218,7 @@ void FollowBehavior::UpdateFollowerSteering()
     GetIfacePositionOrZero(&LeaderPos, LeaderObjectOf(LeadWatcher));
 
     Transform Probe;
-    MatrixSetIdentity(Probe.Rotation);
-    Probe.Translation.x = 0.0f;
-    Probe.Translation.y = 0.0f;
-    Probe.Translation.z = 0.0f;
+    TransformSetIdentity(Probe);
 
     // Per component (DAT_06399408 = 0.0f): the offset counts as present unless every square
     // compares <= 0, so unordered counts as present. The squares stay double on the x87 stack;

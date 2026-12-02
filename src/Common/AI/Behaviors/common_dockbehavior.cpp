@@ -27,15 +27,6 @@
 // bit patterns (`PUSH 0x3eb2b8c3`), so the call sites below reinterpret rather
 // than convert (BitCast) -- the same convention common_idea.cpp uses.
 
-// The "-8 header" idiom: a watcher's payload pointer sits 8 bytes into the object, and
-// retail reaches the object by subtracting 8, treating null either side as "no object".
-static IObjRW* HeaderBlockFromWatched(Watchable const* Watched)
-{
-    if (Watched == nullptr)
-        return nullptr;
-    return reinterpret_cast<IObjRW*>(const_cast<char*>(reinterpret_cast<char const*>(Watched) - 8));
-}
-
 // DockBehavior; layout notes are in common_dockbehavior.h. Ghidra misreads register reuse in
 // this neighbourhood, so the raw listing is the source.
 
@@ -361,7 +352,7 @@ void DockBehavior::RecomputeApproach()
     if ((signed char)StateFlags32c < 0)
     {
         // IObjInspect +0x138 on the watched object (target - 8, or null).
-        IObjInspect const* const WatchedObj = HeaderBlockFromWatched(Watched);
+        IObjInspect const* const WatchedObj = ObjRwFromWatchable(Watched);
         OwnerContext->get_lane_start(
             WatchedObj, LaneNextRing,
             DestPoint3cc, Facing38c);
@@ -369,7 +360,7 @@ void DockBehavior::RecomputeApproach()
         // FUN_062d4e50 with the re-read watched object's id; on a null target retail calls
         // through a null pointer, reproduced literally.
         Watchable const* const Watched2 = Watcher324.target();
-        IObjRW const* const Obj2 = HeaderBlockFromWatched(Watched2);
+        IObjRW const* const Obj2 = ObjRwFromWatchable(Watched2);
         Move.PublishTargetId(Obj2->get_id());
     }
     else if ((StateFlags32c & OBJ_JUMP_GATE) != 0)
@@ -391,7 +382,7 @@ void DockBehavior::RecomputeApproach()
     {
         // Owner position first, then the object's (target - 8, or null, no test).
         Watchable const* const Watched3 = Watcher324.target();
-        IObjRW const* const Obj3 = HeaderBlockFromWatched(Watched3);
+        IObjRW const* const Obj3 = ObjRwFromWatchable(Watched3);
         Vector const& ThreatPos = ThreatObject->get_position();
         Vector const& WatchedPos = Obj3->get_position();
 
@@ -496,7 +487,7 @@ void DockBehavior::CancelOwnerRequest(int RequestType)
     if (Watched != nullptr)
     {
         Watchable const* const Again = Watcher324.target();
-        IObjRW const* const Obj = HeaderBlockFromWatched(Again);
+        IObjRW const* const Obj = ObjRwFromWatchable(Again);
         Id = Obj->get_id();
     }
     ObjAffectOf(OwnerContext)->request_cancel(RequestType, &Id, 0);
@@ -592,7 +583,7 @@ void DockBehavior::SubmitGotoDirective(Vector const& ReferencePoint)
         // The watched object (target - 8) is not null-tested.
         Op.GotoKind = kGotoKindObject;
         Watchable const* const Watched = Watcher324.target();
-        IObjRW const* const Obj = HeaderBlockFromWatched(Watched);
+        IObjRW const* const Obj = ObjRwFromWatchable(Watched);
         Op.TargetId = (int32_t)Obj->get_id();
     }
 
@@ -616,7 +607,7 @@ void DockBehavior::OnWatchedObjectDestroyed(void* Message)
             Lane->ShipId)
             return;
         Watchable const* const Watched = Watcher324.target();
-        IObjRW const* const Obj = HeaderBlockFromWatched(Watched);
+        IObjRW const* const Obj = ObjRwFromWatchable(Watched);
         if (Obj->get_id() != Lane->EntranceId)
             return;
         bTradeLaneExited = 1;
@@ -1326,7 +1317,7 @@ bool DockBehavior::CheckCanProceed()
 //       LinearCap  = min(LinearCap,  Envelope.Speed);
 //       AngularCap = min(AngularCap, Envelope.AngularSpeed);
 //   }
-//   if (HeaderBlockFromWatched(ProxWatcher450) != null)
+//   if (ObjRwFromWatchable(ProxWatcher450) != null)
 //       LinearCap = min(LinearCap, ProxWatcherComputeSpeedCap(...));
 //   Move/C get LinearCap, Face (the FaceIdea) AngularCap.
 //

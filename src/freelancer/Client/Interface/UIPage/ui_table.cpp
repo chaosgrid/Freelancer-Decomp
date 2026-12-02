@@ -102,8 +102,7 @@ UiTable::UiTable()
     , DragOffset(0.0f)
 {
     // FUN_00597cd0.
-    Win3DIdentityRotation3x3(&InverseTransform.Rotation);
-    InverseTransform.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(InverseTransform);
     for (int I = 0; I < 4; ++I)
     {
         FrameRgba[I] = kUiTableFrameRgba[I];

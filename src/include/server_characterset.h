@@ -172,7 +172,7 @@ inline void CharacterInfoCopyCostume(Costume& Dest, Costume const& Source)
     Dest.PartIds[2] = Source.PartIds[2];
     Dest.PartIds[3] = Source.PartIds[3];
     Dest.AccessoryCount = Source.AccessoryCount;
-    for (int Index = 0; Index < static_cast<int>(Dest.AccessoryCount); ++Index)
+    for (int Index = 0; Index < (int)Dest.AccessoryCount; ++Index)
         Dest.AccessoryIds[Index] = Source.AccessoryIds[Index];
 }
 

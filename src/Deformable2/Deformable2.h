@@ -769,7 +769,6 @@ extern IRenderer2* G_Renderer;
 extern IRPVertexBuffer* G_VertexBuffer;
 extern IRPIndexBuffer* G_IndexBuffer;
 extern float G_DeformRate;
-void WriteIdentity3x3(Matrix* Dest);
 
 // DeformablePartArchetype.cpp
 extern const char* const G_ParentNode;

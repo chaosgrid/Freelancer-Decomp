@@ -140,10 +140,7 @@ namespace
             Scene_.ForwardCsys().Rotation.E[1][1] = 1.0f;
             Scene_.ForwardCsys().Rotation.E[2][2] = 1.0f;
             // FUN_06f37b50 initializes the inverse to identity/+0 directly.
-            std::memset(&SceneCsys_, 0, sizeof(SceneCsys_));
-            SceneCsys_.Rotation.E[0][0] = 1.0f;
-            SceneCsys_.Rotation.E[1][1] = 1.0f;
-            SceneCsys_.Rotation.E[2][2] = 1.0f;
+            TransformSetIdentity(SceneCsys_);
         }
 
         ~FScriptEngine() noexcept(false)

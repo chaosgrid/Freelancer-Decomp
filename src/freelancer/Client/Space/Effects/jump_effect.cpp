@@ -41,13 +41,6 @@ namespace
     // DAT_005d1f04 -- the jump camera-shake amplitude.
     constexpr float kJumpShakeAmplitude = 0.015f;
 
-    // FUN_004215b0 on a Transform's rotation, then a zero translation (inlined in retail).
-    void SetIdentityTransform(Transform& Xform)
-    {
-        MatrixSetIdentity(Xform.Rotation);
-        Xform.Translation = {0.0f, 0.0f, 0.0f};
-    }
-
     // The inline CSolar fetch: the object when its class has all of 0x303, else null.
     CSolar const* AsSolar(CObject const* Obj)
     {
@@ -390,7 +383,7 @@ FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip)
     // FUN_005038c0. The four companions are zeroed by their constructors.
     TunnelEffect.clear();
 
-    SetIdentityTransform(GateHardpointFrame);
+    TransformSetIdentity(GateHardpointFrame);
 
     // FUN_00502b00 inlined.
     Desc = JumpShipEffectDescGet();
@@ -419,7 +412,7 @@ FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip, FClientSolarGameobj
 {
     // FUN_00503440.
     TunnelEffect.clear();
-    SetIdentityTransform(GateHardpointFrame);
+    TransformSetIdentity(GateHardpointFrame);
 
     // A null gate solar or ship returns at once, everything else as the member constructors
     // left it.
@@ -491,7 +484,7 @@ FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip, FClientSolarGameobj
     CSolar const* const SolarObj = AsSolar(GateSolar->cobject());
     long const Instance = SolarObj->EngineInstanceId;
     Archetype::Solar const* const Arch = static_cast<Archetype::Solar const*>(SolarObj->Archetype);
-    SetIdentityTransform(GateHardpointFrame);
+    TransformSetIdentity(GateHardpointFrame);
     HardpointInfo Info;
     long HpHandle = 0;
     if (FindHardpoint_PS(Instance, Arch->JumpOutHp.Value, HpHandle, Info))
@@ -504,7 +497,7 @@ FJumpShipEffect::FJumpShipEffect(FClientShipGameobj* InShip, FClientSolarGameobj
     {
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: Hardpoint (%s) not found on jumpgate",
               kJumpEffectCpp, 0x196, Arch->JumpOutHp.Value);
-        SetIdentityTransform(GateHardpointFrame);
+        TransformSetIdentity(GateHardpointFrame);
     }
 
     // For the player's ship, the gate descriptor's jump_tunnel.

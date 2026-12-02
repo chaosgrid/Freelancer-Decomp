@@ -8,6 +8,7 @@
 #include "EyeMaterial.h"
 #include "common_misc.h"
 #include "msvcrt_compat.h"
+#include "bit_cast.h"
 
 #include <cstddef>
 #include <cstdarg>
@@ -21,7 +22,6 @@
 #include <new>
 #include <vector>
 
-static void WriteIdentity3x4(float* Matrix);
 static void ReleaseRenderCaches();
 
 namespace
@@ -111,8 +111,9 @@ bool FSkeleton::Load(const char* Name, IFileSystem* Fs)
             {
                 const int bSkeletonNode = Child->OpenNode("DFMSkeleton");
                 FBoneSlot* Bone = &Bones[BoneCount];
-                float Buffer[12];
-                WriteIdentity3x4(Buffer);
+                // FUN_065f13e0 (an identity 3x4) on the buffer before the read.
+                Transform Buffer;
+                TransformSetIdentity(Buffer);
                 FFileSystemDesc BoneDesc;
                 FillFileDesc(&BoneDesc, "Bone to root");
                 bool bRead = false;
@@ -120,10 +121,10 @@ bool FSkeleton::Load(const char* Name, IFileSystem* Fs)
                 if (Handle != -1)
                 {
                     unsigned long Got = 0;
-                    if (Child->Read((unsigned long)Handle, Buffer, sizeof(Buffer), &Got, 0) != 0 &&
+                    if (Child->Read((unsigned long)Handle, &Buffer, sizeof(Buffer), &Got, 0) != 0 &&
                         Got == sizeof(Buffer))
                     {
-                        std::memcpy(&Bone->BoneToRoot, Buffer, sizeof(Buffer));
+                        BitCopy(Bone->BoneToRoot, Buffer);   // file data, copied bit for bit
                         bRead = true;
                     }
                     Child->CloseFile((unsigned long)Handle);
@@ -158,15 +159,6 @@ bool FSkeleton::Load(const char* Name, IFileSystem* Fs)
     G_Engine->SetFilesystem(Saved);
     Saved->Release();
     return EngineHandle != InvalidArchetypeIndex;
-}
-
-// FUN_065f13e0 (thiscall).
-static void WriteIdentity3x4(float* Matrix)
-{
-    std::memset(Matrix, 0, 12 * sizeof(float));
-    Matrix[0] = 1.0f;
-    Matrix[4] = 1.0f;
-    Matrix[8] = 1.0f;
 }
 
 // FUN_065f1410 (thiscall).
@@ -249,8 +241,7 @@ FBoneRuntime::FBoneRuntime()
     Source = nullptr;
     Flags = 0;
     std::memset(FlagPadding, 0, sizeof(FlagPadding));
-    WriteIdentity3x3(&WorldMatrix.Rotation);
-    WorldMatrix.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(WorldMatrix); // the rotation through FUN_065f1660
 }
 
 // The FUN_065f1550 construct loop body for one slot. The memset stands in for the operator
@@ -314,15 +305,6 @@ unsigned char FLodHolder::AttachSkeleton(FSkeleton* Skel)
         BoneIndex += 1;
     }
     return 1;
-}
-
-// FUN_065f1660 (thiscall). Retail does not test for null.
-void WriteIdentity3x3(Matrix* Dest)
-{
-    std::memset(Dest, 0, 9 * sizeof(float));
-    Dest->E[0][0] = 1.0f;
-    Dest->E[1][1] = 1.0f;
-    Dest->E[2][2] = 1.0f;
 }
 
 // LAB_065f1690 (RET 8), slot 0: [this+4] = the instance. Retail leaves `this` in EAX; the

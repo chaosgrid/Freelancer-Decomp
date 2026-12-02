@@ -209,8 +209,8 @@ Universe::ISystem const* NeuroNetNavMap::BestPathWaypointSystem(int Index)
         }
         else if (Tag == FmtStr::TagNavMarker)
         {
-            // 'N' -- the data block's first dword.
-            return Universe::get_system(Token->Marker->Data[0]);
+            // 'N' -- the data block's system.
+            return Universe::get_system(Token->Marker->SystemId);
         }
         else if (Tag == FmtStr::TagSystem)
         {

@@ -1418,10 +1418,7 @@ FThornEvent::FThornEvent(int DescriptorStorageType)
     std::memset(&LightCapture, 0, sizeof(LightCapture));
     std::memset(&PathOffset, 0, sizeof(PathOffset));
     std::memset(PointAt, 0, sizeof(PointAt));
-    std::memset(&AttachXform, 0, sizeof(AttachXform));
-    AttachXform.Rotation.E[0][0] = 1.0f;
-    AttachXform.Rotation.E[1][1] = 1.0f;
-    AttachXform.Rotation.E[2][2] = 1.0f;
+    TransformSetIdentity(AttachXform);
     // Retail audio defaults, written into the descriptor packet.
     AudioTarget.Dmin = 50.0f;
     AudioTarget.Dmax = 1000.0f;
@@ -2749,8 +2746,7 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
         return 1;
 
     Transform Child;
-    MatrixSetIdentity(Child.Rotation);
-    Child.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Child);
     FThornEntity* Secondary = *SecondaryEntry;
     GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
     CopyPoseWordsForward(&Child.Translation, &Secondary->Snap.Pos);
@@ -2774,8 +2770,7 @@ unsigned char FThornEvent::StartAttachEntity(FThornScene* Scene)
     }
 
     Transform PrimaryXform;
-    MatrixSetIdentity(PrimaryXform.Rotation);
-    PrimaryXform.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(PrimaryXform);
     FThornEntity* Primary = *PrimaryEntry;
     GetRetailRelativePosition(Primary, &Primary->Snap.Pos);
     CopyPoseWordsForward(&PrimaryXform.Translation, &Primary->Snap.Pos);
@@ -3650,8 +3645,7 @@ unsigned char FThornEvent::TickAttachEntity(int TimeMs, FThornScene* Scene)
         return RetailStillRunningPredicate(TimeMs, EndTimeMs);
 
     Transform Child;
-    MatrixSetIdentity(Child.Rotation);
-    Child.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Child);
     FThornEntity* Secondary = *SecondaryEntry;
     GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
     Copy3(&Child.Translation, &Secondary->Snap.Pos);
@@ -3768,8 +3762,7 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
         Secondary->MotionPath->GetPositionAt(Percent, &PathVector) == GR_OK)
     {
         Transform PathXform;
-        MatrixSetIdentity(PathXform.Rotation);
-        PathXform.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(PathXform);
         GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
         Copy9(&PathXform.Rotation, &Secondary->Snap.Orient);
         GetRetailRelativePosition(Secondary, &Secondary->Snap.Pos);
@@ -3789,8 +3782,7 @@ unsigned char FThornEvent::TickPathAnim(int TimeMs, FThornScene* Scene)
             if (Secondary->MotionPath->GetTangentAt(Percent, &PathVector) == GR_OK)
             {
                 Transform PathXform;
-                MatrixSetIdentity(PathXform.Rotation);
-                PathXform.Translation = {0.0f, 0.0f, 0.0f};
+                TransformSetIdentity(PathXform);
                 GetRetailRelativeOrientation(Secondary, &Secondary->Snap.Orient);
                 Copy9(&PathXform.Rotation, &Secondary->Snap.Orient);
                 Vector Rotated;

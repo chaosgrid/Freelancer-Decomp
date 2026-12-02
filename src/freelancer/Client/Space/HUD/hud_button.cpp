@@ -43,10 +43,7 @@ namespace
 WinButton::WinButton()
 {
     // Inlined in FUN_004c8d40; the rest pose starts at identity (FUN_004b5150).
-    memset(&RestPose, 0, sizeof(RestPose));
-    RestPose.Rotation.E[2][2] = 1.0f;
-    RestPose.Rotation.E[1][1] = 1.0f;
-    RestPose.Rotation.E[0][0] = 1.0f;
+    TransformSetIdentity(RestPose);
     bHover = 0;
     SpinAngle = 0.0f;
     SpinSpeed = 180.0f;

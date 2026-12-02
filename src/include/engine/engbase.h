@@ -12,6 +12,7 @@
 
 #include "dacom.h"
 #include "engine/engine_instance.h" // IEngineInstance, InstanceIndex, ArchetypeIndex
+#include "bit_cast.h"
 
 struct IFileSystem;
 struct IChannelArchetype;
@@ -232,9 +233,7 @@ struct IEngineComponent : IDAComponent
 // Raw DWORD tokens use explicit bit-preserving transport at animation boundaries.
 inline void* AsOpaqueDword(float Value)
 {
-    unsigned long Bits = 0;
-    std::memcpy(&Bits, &Value, sizeof(Bits));
-    return (void*)Bits;
+    return BitCast<void*>(Value);
 }
 
 inline void* AsOpaqueDword(int Value)
@@ -251,9 +250,7 @@ inline void* AsOpaqueDword(unsigned long Value)
 // engbase.h types as float (EvalPlayback's Time / Scale).
 inline float FloatFromOpaqueDword(void* Value)
 {
-    float Out = 0.0f;
-    std::memcpy(&Out, &Value, sizeof(Out));
-    return Out;
+    return BitCast<float>(Value);
 }
 
 // IAnimation2 enumeration callbacks (cdecl; EngBase calls them through these types and

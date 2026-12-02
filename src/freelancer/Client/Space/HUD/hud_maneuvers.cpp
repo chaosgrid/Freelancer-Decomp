@@ -127,8 +127,7 @@ namespace
     // WinControl::HitTest there is no +0x2d3 orientation reset.
     void ControlBoxTransform(WinControl* Control, Transform* OutXform)
     {
-        MatrixSetIdentity(OutXform->Rotation);
-        OutXform->Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(*OutXform);
         if (Control->MeshHolder.HasInstance())
         {
             const Transform* const Source =
@@ -672,7 +671,7 @@ void HUD_Maneuvers::UpdateButtons()
         }
         else if (Behavior->external_player_evaluate(Id) == EvalSkip)
         {
-            if (!(Maneuver->BehaviorId == BEHAVIOR_DOCK && IsTargetTradeLaneDisrupted()) &&
+            if ((Maneuver->BehaviorId != BEHAVIOR_DOCK || !IsTargetTradeLaneDisrupted()) &&
                 Current != Maneuver->BehaviorId)
             {
                 bAvailable = false;

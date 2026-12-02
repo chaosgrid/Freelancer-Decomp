@@ -685,10 +685,7 @@ void BaseRichTextWin::SetNormSize(float Width, float Height)
     {
         ScrollBarV->SetSize(ScrollBarWidth, Height);
         Transform Beside;
-        memset(&Beside, 0, sizeof(Beside));
-        Beside.Rotation.E[0][0] = 1.0f;
-        Beside.Rotation.E[1][1] = 1.0f;
-        Beside.Rotation.E[2][2] = 1.0f;
+        TransformSetIdentity(Beside);
         Beside.Translation.x = NormWidth;
         Transform Placed;
         RichTextMathEngine()->MulTransform(Placed, Placement,
@@ -700,10 +697,7 @@ void BaseRichTextWin::SetNormSize(float Width, float Height)
 
     ScrollBarH->SetSize(NormWidth, ScrollBarWidth);
     Transform Below;
-    memset(&Below, 0, sizeof(Below));
-    Below.Rotation.E[0][0] = 1.0f;
-    Below.Rotation.E[1][1] = 1.0f;
-    Below.Rotation.E[2][2] = 1.0f;
+    TransformSetIdentity(Below);
     Below.Translation.y = NormHeight;
     Transform Placed;
     RichTextMathEngine()->MulTransform(Placed, Placement,

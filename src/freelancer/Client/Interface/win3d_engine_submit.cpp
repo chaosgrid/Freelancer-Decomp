@@ -61,12 +61,11 @@ namespace
 
     // The scaled-identity block the three submits each inline: Scale on the local identity's
     // rotation, in place.
-    void ScaleIdentityRotation(I3DMathEngine*& Cache, float* Mtx12, float Scale)
+    void ScaleIdentityRotation(I3DMathEngine*& Cache, Matrix& Rotation, float Scale)
     {
         if (Cache == nullptr)
             Cache = Acquire3DMathEngine();
-        Cache->Scale(*reinterpret_cast<Matrix*>(Mtx12), *reinterpret_cast<Matrix const*>(Mtx12),
-                     Scale);
+        Cache->Scale(Rotation, Rotation, Scale);
     }
 
     void ApplyDepthStates(IRenderPipeline* Pipe, unsigned char bDepthTested)
@@ -82,14 +81,6 @@ namespace
             Pipe->SetRenderState(kRsDepthFunction, D3DCMP_ALWAYS);
             Pipe->SetRenderState(kRsZWriteEnable, 1);
         }
-    }
-
-    void FillIdentity3x4(float Out[12])
-    {
-        memset(Out, 0, 12 * sizeof(float));
-        Out[0] = 1.0f;
-        Out[4] = 1.0f;
-        Out[8] = 1.0f;
     }
 
     bool SlabHitStrict(float OriginA, float OriginB, float OriginC, float DirA, float DirB,
@@ -126,12 +117,12 @@ void FClientMeshHolder::SubmitWin3DEngineInstance(void* ArchAnchor, unsigned cha
     // Scale != 1 passes a scaled identity with Flags | 0x30; else no matrix.
     Transform const* Xform = nullptr;
     unsigned long SlotFlags = Flags;
-    float ScaleMtx[12];
+    Transform ScaleMtx;
     if (Scale != kOne)
     {
-        FillIdentity3x4(ScaleMtx);
-        ScaleIdentityRotation(G_Win3DObjectMath, ScaleMtx, Scale);
-        Xform = reinterpret_cast<Transform const*>(ScaleMtx);
+        TransformSetIdentity(ScaleMtx);
+        ScaleIdentityRotation(G_Win3DObjectMath, ScaleMtx.Rotation, Scale);
+        Xform = &ScaleMtx;
         SlotFlags |= kDrawRotateOffset | kDrawConjugate;
     }
 
@@ -185,12 +176,12 @@ void SubmitWin3DTintedEngineInstance(void* ArchAnchor, InstanceIndex EngineInsta
 
     Transform const* Xform = nullptr;
     unsigned long SlotFlags = Flags;
-    float ScaleMtx[12];
+    Transform ScaleMtx;
     if (Scale != kOne)
     {
-        FillIdentity3x4(ScaleMtx);
-        ScaleIdentityRotation(G_Win3DSubmitMath, ScaleMtx, Scale);
-        Xform = reinterpret_cast<Transform const*>(ScaleMtx);
+        TransformSetIdentity(ScaleMtx);
+        ScaleIdentityRotation(G_Win3DSubmitMath, ScaleMtx.Rotation, Scale);
+        Xform = &ScaleMtx;
         SlotFlags |= kDrawRotateOffset | kDrawConjugate;
     }
 
@@ -265,12 +256,12 @@ int SubmitWin3DMaterialEngineInstance(void* Camera, InstanceIndex EngineInstance
     if (bFrontCull == 0)
         SlotFlags |= kDrawNoChildren;
     Transform const* Xform = nullptr;
-    float ScaleMtx[12];
+    Transform ScaleMtx;
     if (Scale != 1.0f)
     {
-        FillIdentity3x4(ScaleMtx);
-        ScaleIdentityRotation(G_Win3DSubmitMath, ScaleMtx, Scale);
-        Xform = reinterpret_cast<Transform const*>(ScaleMtx);
+        TransformSetIdentity(ScaleMtx);
+        ScaleIdentityRotation(G_Win3DSubmitMath, ScaleMtx.Rotation, Scale);
+        Xform = &ScaleMtx;
         SlotFlags |= kDrawRotateOffset | kDrawConjugate;
     }
     int const Result =

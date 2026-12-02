@@ -2008,8 +2008,7 @@ void Win3DBindModelview(ICamera* ObjectOrNull, Transform const* Xform)
     {
         // Identity rotation, zero translation.
         Transform Ident;
-        Win3DIdentityRotation3x3(&Ident.Rotation);
-        Ident.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(Ident);
         Pipe->SetView(&Ident);
     }
     // SetWorld with the caller's Xform, not the product.

@@ -221,7 +221,7 @@ enum FLPacketChannel : unsigned int
 // The per-channel opcode half of an FLPacket id (the low 16 bits; the high half is the
 // channel): the registry key is (channel << 16 | opcode), used by CPacketFactory::Allocate
 // and the packet dispatchers.
-constexpr unsigned int FLPacketOpcode(FLPacket id) { return static_cast<unsigned int>(id) & 0xffffu; }
+constexpr unsigned int FLPacketOpcode(FLPacket id) { return (unsigned int)id & 0xffff; }
 
 // The per-equipment-record flag byte of the CREATESHIP / CREATESOLAR equipment lists (built by
 // rpclocal 06da3ba3 and RemoteCommon 06c08ac6, taken apart at 06da4479 / 06c09399). Every bit is

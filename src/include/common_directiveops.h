@@ -268,12 +268,12 @@ class COMMON_API DirectiveDrasticEvadeOp : public BaseOp
 {
 public:
     // +0x0C: DrasticEvadeBehavior's mode (LAB_062c87c0 / LAB_062c8800): 0 = nudge sideways
-    // along NudgeX/NudgeY for Duration seconds, 1 = full reverse throttle for Duration, other
-    // values end at once. validate() always returns true.
+    // along m_Nudge.x / m_Nudge.y for Duration seconds, 1 = full reverse throttle for Duration,
+    // other values end at once. validate() always returns true.
     uint     Mode;                 // +0x0C  0
-    uint32_t NudgeX;               // +0x10  0     float bits; copied with Y/Z only in mode 0
-    uint32_t NudgeY;               // +0x14  0
-    uint32_t NudgeZ;               // +0x18  0     copied but not used (the nudge's z is 0)
+    // +0x10: copied whole into the behavior only in mode 0; its z is not used there. Never sent
+    // to a client (SETDIRECTIVE carries no drastic-evade op); only the ctors write it.
+    Vector   m_Nudge;              // +0x10  0, 0, 0
     float    Duration;             // +0x1C  1.0
     // +0x20..+0x2C  0: written by the ctor, copied by the copy ctor; DrasticEvadeBehavior
     // reads only +0x0c..+0x1c.
@@ -290,6 +290,7 @@ public:
 };
 
 static_assert(offsetof(DirectiveDrasticEvadeOp, Mode) == 0x0C, "DirectiveDrasticEvadeOp +0x0C");
+static_assert(offsetof(DirectiveDrasticEvadeOp, m_Nudge) == 0x10, "DirectiveDrasticEvadeOp +0x10");
 static_assert(offsetof(DirectiveDrasticEvadeOp, Duration) == 0x1C, "DirectiveDrasticEvadeOp +0x1C");
 static_assert(sizeof(DirectiveDrasticEvadeOp) == 0x30, "DirectiveDrasticEvadeOp size");
 

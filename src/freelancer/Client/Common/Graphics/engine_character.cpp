@@ -296,10 +296,7 @@ FEngineCharacterBody::FEngineCharacterBody()
     for (int Index = 0; Index < 4; ++Index)
         EmptyName(AnimNames[Index]);
     // FUN_004215b0 on +0x268, then +0x28c..+0x294 zeroed.
-    memset(&RootTransform, 0, sizeof(RootTransform));
-    RootTransform.Rotation.E[0][0] = 1.0f;
-    RootTransform.Rotation.E[1][1] = 1.0f;
-    RootTransform.Rotation.E[2][2] = 1.0f;
+    TransformSetIdentity(RootTransform);
     Deformable = nullptr;
     for (int Index = 0; Index < 4; ++Index)
     {

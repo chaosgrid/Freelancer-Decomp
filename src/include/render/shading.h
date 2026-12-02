@@ -109,14 +109,14 @@ struct FShadingPropertyValue
                 HeapFree(GetProcessHeap(), 0, (void*)Payload0);
             Payload0 = 0;
             const char* Text = (const char*)Source;
-            if (Text != nullptr)
-            {
-                const size_t Size = std::strlen(Text) + 1;
-                char* Copy = (char*)HeapAlloc(GetProcessHeap(), 0, Size);
-                Payload0 = (unsigned long)Copy;
-                // Publish before copying; the copy is mandatory.
-                std::memcpy(Copy, Text, Size);
-            }
+            if (Text == nullptr)
+                break;
+
+            const size_t Size = std::strlen(Text) + 1;
+            char* Copy = (char*)HeapAlloc(GetProcessHeap(), 0, Size);
+            Payload0 = (unsigned long)Copy;
+            // Publish before copying; the copy is mandatory.
+            std::memcpy(Copy, Text, Size);
             break;
         }
         case kMaterialParamComponent:

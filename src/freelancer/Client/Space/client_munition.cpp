@@ -117,7 +117,7 @@ void FClientProjectileGameobj::PostCreateInit()
     // FUN_005426e0
     FClientGameobj::PostCreateInit();
     // No null test on the narrowed object.
-    Archetype::ICliObj* const Companion = NarrowObject(this, CObject::ClassProjectile)->Archetype->Companion;
+    Archetype::ICliObj* const Companion = ObjectCast<CObject>(Object, CObject::ClassProjectile)->Archetype->Companion;
     ID_String const* const Effect = Archetype::CliProjConstEffect(Companion);
     if (Effect->IsEmpty())
         return;
@@ -151,7 +151,7 @@ void FClientProjectileGameobj::update(float Dt)
     Transform Xform;
     GetConstEffectTransform(&Xform);
     // No null test on the narrowed object.
-    Archetype::ICliObj* const Companion = NarrowObject(this, CObject::ClassProjectile)->Archetype->Companion;
+    Archetype::ICliObj* const Companion = ObjectCast<CObject>(Object, CObject::ClassProjectile)->Archetype->Companion;
     long const EngineIndex = get_index();
     ProjectileStartConstEffect(this, Archetype::CliProjConstEffect(Companion), EngineIndex,
                                Xform);
@@ -236,7 +236,7 @@ void FClientBeamGameobj::create(Archetype::Root* Arch)
 {
     // FUN_0053f2f0. No null test on the narrowed object.
     CreateOfClass(CObject::ClassBeam, Arch);
-    NarrowObject(this, CObject::ClassBeam)->open(Arch);
+    ObjectCast<CObject>(Object, CObject::ClassBeam)->open(Arch);
 }
 
 bool FClientBeamGameobj::find(unsigned const& Id)
@@ -251,11 +251,11 @@ void FClientBeamGameobj::update(float Dt)
     // LAB_0053f610
     FClientProjectileGameobj::update(Dt);
     // No null test; result dropped.
-    NarrowObject(this, CObject::ClassProjectile)->update(Dt, CObject::UPDATE_DEFAULT);
+    ObjectCast<CObject>(Object, CObject::ClassProjectile)->update(Dt, CObject::UPDATE_DEFAULT);
     if (IsExploding())
         return;
     // A NaN life also expires the beam.
-    CProjectile const* const Projectile = static_cast<CProjectile const*>(NarrowObject(this, CObject::ClassProjectile));
+    CProjectile const* const Projectile = ObjectCast<CProjectile>(Object, CObject::ClassProjectile);
     if (!(Projectile->Lifetime >= 0.0f))
         MarkForRemoval(true);
 }
@@ -270,7 +270,7 @@ void FClientBeamGameobj::OnCollision(FClientCollisionRecord const* A, void const
     ReportCollisionToServer(A, B, Other, D);
     bool const bOtherIsPlayer = static_cast<IObjRW*>(Other) == GetPlayerObjRW();
     // The CBeam's velocity (+0xf8) zeroed -- no null test.
-    CBeam* const BeamObj = static_cast<CBeam*>(NarrowObject(this, CObject::ClassBeam));
+    CBeam* const BeamObj = ObjectCast<CBeam>(Object, CObject::ClassBeam);
     BeamObj->Velocity = {0.0f, 0.0f, 0.0f};
     if (BeamAlloc != nullptr)
     {
@@ -299,11 +299,11 @@ void FClientBeamGameobj::ReportCollisionToServer(FClientCollisionRecord const* A
     // test on the narrowed object).
     if (!SinglePlayer())
     {
-        CProjectile const* const Shot = static_cast<CProjectile const*>(NarrowObject(this, CObject::ClassProjectile));
+        CProjectile const* const Shot = ObjectCast<CProjectile>(Object, CObject::ClassProjectile);
         if (Shot->OwnerId != GetPlayerCharacterId())
             return;
     }
-    CObject* const Obj = NarrowObject(this, CObject::ClassProjectile);
+    CObject* const Obj = ObjectCast<CObject>(Object, CObject::ClassProjectile);
     Vector const* const HitPos = &A->Point;
     SSPMunitionCollisionInfo Info;
     Info.ProjectileArchId = Obj->Archetype->Nickname.Id;
@@ -340,19 +340,19 @@ namespace
     // connection's own object runs UPDATE_DEFAULT; anyone else's runs UPDATE_DUMB, and only in
     // multiplayer. A failed owner narrow counts as this connection's. The Mask-narrowed object
     // is used with no null test.
-    void GameobjOwnerUpdate(FClientGameobj* Self, unsigned Mask, float Dt)
+    void GameobjOwnerUpdate(FClientGameobj* Self, CObject::Class Mask, float Dt)
     {
-        CObject* const Owned = NarrowObject(Self, CObject::ClassSimple);
+        CObject* const Owned = ObjectCast<CObject>(Self->Object, CObject::ClassSimple);
         unsigned const Owner = (Owned != nullptr) ? static_cast<CSimple const*>(Owned)->OwnerPlayer
                                                   : GetPlayerConnectionId();
         if (Owner == GetPlayerConnectionId())
         {
-            NarrowObject(Self, Mask)->update(Dt, CObject::UPDATE_DEFAULT);
+            ObjectCast<CObject>(Self->Object, Mask)->update(Dt, CObject::UPDATE_DEFAULT);
             return;
         }
         if (SinglePlayer())
             return;
-        NarrowObject(Self, Mask)->update(Dt, CObject::UPDATE_DUMB);
+        ObjectCast<CObject>(Self->Object, Mask)->update(Dt, CObject::UPDATE_DUMB);
     }
 
     // FUN_0053ea60 (Dt unread) -- Mine, CounterMeasure and Guided slot 110. Only an
@@ -372,7 +372,7 @@ namespace
     {
         if (Munition == nullptr)
             return false;
-        return NarrowObject(Munition, CObject::ClassBeam) != nullptr;
+        return ObjectCast<CObject>(Munition->Object, CObject::ClassBeam) != nullptr;
     }
 }
 
@@ -405,7 +405,7 @@ void FClientMineGameobj::create(Archetype::Root* Arch)
 {
     // FUN_0053e930
     CreateOfClass(CObject::ClassMine, Arch);
-    NarrowObject(this, CObject::ClassMine)->open(Arch);
+    ObjectCast<CObject>(Object, CObject::ClassMine)->open(Arch);
 }
 
 bool FClientMineGameobj::find(unsigned const& Id)
@@ -455,7 +455,7 @@ void FClientCounterMeasureGameobj::create(Archetype::Root* Arch)
 {
     // FUN_0052ff90
     CreateOfClass(CObject::ClassCounterMeasure, Arch);
-    NarrowObject(this, CObject::ClassCounterMeasure)->open(Arch);
+    ObjectCast<CObject>(Object, CObject::ClassCounterMeasure)->open(Arch);
 }
 
 bool FClientCounterMeasureGameobj::find(unsigned const& Id)
@@ -506,7 +506,7 @@ void FClientGuidedGameobj::create(Archetype::Root* Arch)
 {
     // FUN_0053ec30
     CreateOfClass(CObject::ClassGuided, Arch);
-    NarrowObject(this, CObject::ClassGuided)->open(Arch);
+    ObjectCast<CObject>(Object, CObject::ClassGuided)->open(Arch);
 }
 
 bool FClientGuidedGameobj::find(unsigned const& Id)
@@ -540,7 +540,7 @@ void FClientGuidedGameobj::ReportCollisionToServer(FClientCollisionRecord const*
     // In multiplayer only a collision with an object this connection owns reports.
     if (!SinglePlayer())
     {
-        CObject* const OtherObj = NarrowObject(Other, CObject::ClassSimple);
+        CObject* const OtherObj = ObjectCast<CObject>(Other->Object, CObject::ClassSimple);
         unsigned const Owner = (OtherObj != nullptr)
                                    ? static_cast<CSimple const*>(OtherObj)->OwnerPlayer
                                    : GetPlayerConnectionId();
@@ -548,7 +548,7 @@ void FClientGuidedGameobj::ReportCollisionToServer(FClientCollisionRecord const*
             return;
     }
     // No null test on the narrowed object.
-    CObject* const Obj = NarrowObject(this, CObject::ClassProjectile);
+    CObject* const Obj = ObjectCast<CObject>(Object, CObject::ClassProjectile);
     Vector const* const HitPos = &A->Point;
     SSPMunitionCollisionInfo Info;
     Info.AttackerId = static_cast<CProjectile const*>(Obj)->OwnerId;
@@ -599,7 +599,7 @@ void FClientGuidedGameobj::GetConstEffectTransform(Transform* Out)
     // The CliMunition companion's HP_trail_parent (+0x60); no null test on the narrowed
     // object.
     char const* const TrailParent =
-        Archetype::CliMunitionHpTrailParent(NarrowObject(this, CObject::ClassProjectile)->Archetype->Companion);
+        Archetype::CliMunitionHpTrailParent(ObjectCast<CObject>(Object, CObject::ClassProjectile)->Archetype->Companion);
     if (TrailParent[0] != '\0')
     {
         long Handle = -1;
@@ -614,7 +614,7 @@ void FClientGuidedGameobj::GetConstEffectTransform(Transform* Out)
         }
         // The text is read again for the error; then on to the renderer.
         char const* const TrailParentAgain =
-            Archetype::CliMunitionHpTrailParent(NarrowObject(this, CObject::ClassProjectile)->Archetype->Companion);
+            Archetype::CliMunitionHpTrailParent(ObjectCast<CObject>(Object, CObject::ClassProjectile)->Archetype->Companion);
         FDUMP(kFdumpError, "%s(%d) : *** ERROR: %s: Missing HP_trail_parent(%s).",
               kMunitionSourceFile, 0xe1, Object->get_archetype()->Nickname.get_string(),
               TrailParentAgain);
@@ -644,7 +644,7 @@ int FClientGuidedGameobj::set_target(IObjRW* Target, unsigned short SubTarget, i
 {
     // LAB_0053eed0 (`this` is the IObjAffect sub-object in retail). The narrowed object is
     // used with no null test.
-    CGuided* const Guided = static_cast<CGuided*>(NarrowObject(this, CObject::ClassGuided));
+    CGuided* const Guided = ObjectCast<CGuided>(Object, CObject::ClassGuided);
     // A munition with no seeker (+0x90) answers -3.
     Archetype::Munition const* const MunArch =
         static_cast<Archetype::Munition const*>(Guided->Archetype);
@@ -714,7 +714,7 @@ void FClientLootGameobj::create(Archetype::Root* Arch)
 {
     // LAB_0053e550
     CreateOfClass(CObject::ClassLoot, Arch);
-    NarrowObject(this, CObject::ClassLoot)->open(Arch);
+    ObjectCast<CObject>(Object, CObject::ClassLoot)->open(Arch);
 }
 
 bool FClientLootGameobj::find(unsigned const& Id)
@@ -731,7 +731,7 @@ void FClientLootGameobj::PostCreateInit()
     FClientGameobj::PostCreateInit();
     // The crate's +0x68 tractored_explosion; no null test on the narrowed object.
     Archetype::Equipment const* const Crate =
-        static_cast<Archetype::Equipment const*>(NarrowObject(this, CObject::ClassLoot)->get_archetype());
+        static_cast<Archetype::Equipment const*>(ObjectCast<CObject>(Object, CObject::ClassLoot)->get_archetype());
     ID_String const* const ExplosionId = &Crate->TractoredExplosion;
     if (!ExplosionId->IsEmpty())
     {
@@ -773,12 +773,12 @@ void FClientLootGameobj::ApplyDamageList(DamageList const& Damage)
     {
         if (It->SubObjId == SUBOBJ_ID_ROOT)
         {
-            static_cast<CSimple*>(NarrowObject(this, CObject::ClassLoot))->set_hit_pts(It->HitPts);
+            ObjectCast<CSimple>(Object, CObject::ClassLoot)->set_hit_pts(It->HitPts);
             continue;
         }
         // Any other entry: only a value above 0 becomes the contents' hit points; 0, below and
         // NaN cost a unit and refill from the contents archetype's hit_pts.
-        CLoot* const Loot = static_cast<CLoot*>(NarrowObject(this, CObject::ClassLoot));
+        CLoot* const Loot = ObjectCast<CLoot>(Object, CObject::ClassLoot);
         if (It->HitPts > 0.0f)
         {
             Loot->ContentsHitPts = It->HitPts;

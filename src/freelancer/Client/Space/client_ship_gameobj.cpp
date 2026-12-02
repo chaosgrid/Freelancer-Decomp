@@ -164,15 +164,15 @@ FClientShipGameobj::~FClientShipGameobj()
         bool bDisconnectDb = true;
         if (SinglePlayer())
         {
-            CObject* const Owned = NarrowObject(this, CObject::ClassSimple);
+            CObject* const Owned = ObjectCast<CObject>(Object, CObject::ClassSimple);
             unsigned const Owner = (Owned != nullptr)
                                        ? static_cast<CSimple const*>(Owned)->OwnerPlayer
                                        : GetPlayerConnectionId();
             bDisconnectDb = Owner == GetPlayerConnectionId();
         }
         if (bDisconnectDb)
-            static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->disconnect(GetClientObjDb());
-        static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->disconnect(static_cast<INotify*>(this));
+            ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->disconnect(GetClientObjDb());
+        ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->disconnect(static_cast<INotify*>(this));
     }
     // The +0x160 member's destructor (FUN_00544710, inlined): +0x174 first, then +0x164.
     CliEffectCompanionClear(reinterpret_cast<FEffectCompanion*>(TradeLaneTunnelCompanion));
@@ -586,7 +586,7 @@ void FClientShipGameobj::PostCreateInit()
     SetJumpState(kJumpStateNone);
 
     // The ship companion's pilot_mesh (+0x64). No null test on the narrowed CShip.
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
     AttachPilotMesh(&static_cast<Archetype::FCliShip const*>(Ship->Archetype->Companion)->PilotMesh);
 
     if (Ship->OwnerPlayer == GetPlayerConnectionId())
@@ -709,7 +709,7 @@ void FClientShipGameobj::SetTargetWithGuns(IObjRW* Target, unsigned short SubTar
     CEquipTraverser Walk(EquipTypeGun);
     for (;;)
     {
-        CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+        CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
         CEquip* const Gun = Ship->EquipManager.Traverse(Walk);
         if (Gun == nullptr)
             break;
@@ -722,7 +722,7 @@ void FClientShipGameobj::SetTargetWithGuns(IObjRW* Target, unsigned short SubTar
 bool FClientShipGameobj::RequestTractor(IObjRW* Target)
 {
     // FUN_00544c30
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
     CEquip* const Tractor = Ship->EquipManager.FindFirst(EquipTypeTractor);
     if (Tractor == nullptr)
         return false;
@@ -762,7 +762,7 @@ void FClientShipGameobj::update(float Dt)
         return;
 
     // Kept for the whole function with no null test anywhere below.
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
 
     // The player's ship follows the DISABLE_COLLIDE option (0x37), latched on first use
     // (DAT_00678b08, guard DAT_00678b0c).
@@ -797,7 +797,7 @@ void FClientShipGameobj::update(float Dt)
 
     // The local player's objects run the full CObject::update; others, in multiplayer only,
     // the dumb one; in single player a foreign object is not updated here at all.
-    CObject* const OwnerObject = NarrowObject(this, CObject::ClassSimple);
+    CObject* const OwnerObject = ObjectCast<CObject>(Object, CObject::ClassSimple);
     unsigned const Owner = (OwnerObject != nullptr)
                                ? static_cast<CSimple const*>(OwnerObject)->OwnerPlayer
                                : GetPlayerConnectionId();
@@ -818,7 +818,7 @@ void FClientShipGameobj::update(float Dt)
         {
             while (BayCloseCount > 0)
             {
-                static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->close_bay();
+                ObjectCast<CShip>(Object, CObject::ClassShip)->close_bay();
                 BayCloseCount = BayCloseCount - 1;
             }
             BayCloseTimer = 0.0f;
@@ -1030,7 +1030,7 @@ unsigned* FClientShipGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera,
     {
         // A cloaking ship passes its appearance value on to the pilot. No null test on the
         // narrowed object.
-        CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
         if (EqObj->CloakPercent > 0.0f)
         {
             GetAppearanceOverrideMaterial(3, &Extra);
@@ -1088,7 +1088,7 @@ void FClientShipGameobj::ApplyDamageList(DamageList const& Damage)
         static_cast<IObjAffect*>(this)->toggle_cruise(false, true,
                                                 (int)GetPlayerConnectionId());
         IBehaviorManager* const Behavior =
-            static_cast<CEqObj*>(NarrowObject(this, CObject::ClassShip))->get_behavior_interface();
+            ObjectCast<CEqObj>(Object, CObject::ClassShip)->get_behavior_interface();
         if (Behavior != nullptr)
             Behavior->update_current_behavior_cruise(false);
     }
@@ -1099,7 +1099,7 @@ void FClientShipGameobj::ApplyDamageList(DamageList const& Damage)
     // unless the list is a destroyed one; at or above it the latch clears.
     if (this == GetPlayerObjRW())
     {
-        CSimple* const Simple = static_cast<CSimple*>(NarrowObject(this, CObject::ClassShip));
+        CSimple* const Simple = ObjectCast<CSimple>(Object, CObject::ClassShip);
         if (!(Simple->get_relative_health() < 0.2f))
         {
             bHullBreachWarned = 0;
@@ -1213,7 +1213,7 @@ bool FClientShipGameobj::LightFuse(unsigned SourceId, ID_String const* FuseId,
         return bLit;
 
     // No null test on the narrowed ship.
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
 
     // The formation followers (+0x1d4): a follower that is the player's ship hears event 7
     // with this ship's id. Its narrowed object is used without a null test.
@@ -1317,33 +1317,33 @@ void FClientShipGameobj::PlayFireFailedSound()
 int FClientShipGameobj::set_throttle(float Throttle)
 {
     // LAB_00546640: CShip::set_throttle on the object narrowed by 0x503, no null test.
-    static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->set_throttle(Throttle);
+    ObjectCast<CShip>(Object, CObject::ClassShip)->set_throttle(Throttle);
     return 0;
 }
 
 int FClientShipGameobj::set_axis_throttle(Vector const& AxisThrottle)
 {
     // LAB_00546680: the CShip's steering (+0x230).
-    static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->Steering.SetAxisThrottle(AxisThrottle);
+    ObjectCast<CShip>(Object, CObject::ClassShip)->Steering.SetAxisThrottle(AxisThrottle);
     return 0;
 }
 
 int FClientShipGameobj::set_nudge_vec(Vector const& NudgeVec)
 {
     // LAB_005466c0
-    static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->set_nudge_vec(NudgeVec);
+    ObjectCast<CShip>(Object, CObject::ClassShip)->set_nudge_vec(NudgeVec);
     return 0;
 }
 
 int FClientShipGameobj::set_strafe_dir(StrafeDir Dir)
 {
     // LAB_00546700 (IObjAffect slot 3). No null test on the narrowed object.
-    if (static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->get_strafe_dir() == Dir)
+    if (ObjectCast<CShip>(Object, CObject::ClassShip)->get_strafe_dir() == Dir)
         return 0;
 
     // An inactive engine is switched on first.
     CEquip* const Engine =
-        static_cast<CEqObj*>(NarrowObject(this, CObject::ClassShip))->EquipManager.FindFirst(EquipTypeEngine);
+        ObjectCast<CEqObj>(Object, CObject::ClassShip)->EquipManager.FindFirst(EquipTypeEngine);
     if (Engine != nullptr && !Engine->IsActive())
     {
         unsigned short EngineId = Engine->Id;
@@ -1351,7 +1351,7 @@ int FClientShipGameobj::set_strafe_dir(StrafeDir Dir)
                                                 (int)GetPlayerConnectionId());
     }
 
-    static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->set_strafe_dir(Dir);
+    ObjectCast<CShip>(Object, CObject::ClassShip)->set_strafe_dir(Dir);
     return 0;
 }
 
@@ -1359,7 +1359,7 @@ int FClientShipGameobj::set_formation_leader(IObjRW* Leader)
 {
     // LAB_00547140: the CShip's +0x1b8 BaseWatcher (BaseWatcher::set is the inlined compare +
     // set_pointer).
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
     Watchable const* const Target = (Leader != nullptr) ? static_cast<Watchable const*>(Leader)
                                                         : nullptr;
     Ship->FormationLeader.set(Target);
@@ -1369,7 +1369,7 @@ int FClientShipGameobj::set_formation_leader(IObjRW* Leader)
 int FClientShipGameobj::set_formation_offset(Vector const& Offset)
 {
     // LAB_005470f0
-    static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->FormationOffset = Offset;
+    ObjectCast<CShip>(Object, CObject::ClassShip)->FormationOffset = Offset;
     return 0;
 }
 
@@ -1377,14 +1377,14 @@ int FClientShipGameobj::add_formation_follower(IObjRW* Follower)
 {
     // LAB_00547190
     return (int)(
-        static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->add_formation_follower(Follower));
+        ObjectCast<CShip>(Object, CObject::ClassShip)->add_formation_follower(Follower));
 }
 
 int FClientShipGameobj::remove_formation_follower(IObjRW* Follower)
 {
     // LAB_005471c0
     return (int)(
-        static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->remove_formation_follower(Follower));
+        ObjectCast<CShip>(Object, CObject::ClassShip)->remove_formation_follower(Follower));
 }
 
 int FClientShipGameobj::jettison_cargo(unsigned short EquipId, int Count, int SourceClient)
@@ -1404,12 +1404,12 @@ int FClientShipGameobj::jettison_cargo(unsigned short EquipId, int Count, int So
     // From the server: remove the cargo, open the bay and schedule one more close (FADD order
     // kept).
     CEquip* const Equip =
-        static_cast<CEqObj*>(NarrowObject(this, CObject::ClassShip))->EquipManager.FindByID(EquipId);
+        ObjectCast<CEqObj>(Object, CObject::ClassShip)->EquipManager.FindByID(EquipId);
     CECargo* const Cargo = CECargo::cast(Equip);
     if (Cargo == nullptr)
         return 0;
     Cargo->RemoveFromStack((unsigned)Count);
-    float const BayTime = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->open_bay();
+    float const BayTime = ObjectCast<CShip>(Object, CObject::ClassShip)->open_bay();
     ++BayCloseCount;
     BayCloseTimer = (float)(
         ((double)BayTime + CShip::JETTISON_CLEARANCE_TIME) + BayCloseTimer);
@@ -1432,7 +1432,7 @@ int FClientShipGameobj::toggle_cruise(bool bEngage, bool bArg2, int SourceClient
         return -5;
 
     CEEngine* const Engine = CEEngine::cast(
-        static_cast<CEqObj*>(NarrowObject(this, CObject::ClassShip))->EquipManager.FindFirst(EquipTypeEngine));
+        ObjectCast<CEqObj>(Object, CObject::ClassShip)->EquipManager.FindFirst(EquipTypeEngine));
     if (Engine == nullptr)
         return -2;
 
@@ -1468,7 +1468,7 @@ int FClientShipGameobj::toggle_thrusters(bool bActivate, int SourceClient)
 
     // The engine is not cast here.
     CEquip* const Engine =
-        static_cast<CEqObj*>(NarrowObject(this, CObject::ClassShip))->EquipManager.FindFirst(EquipTypeEngine);
+        ObjectCast<CEqObj>(Object, CObject::ClassShip)->EquipManager.FindFirst(EquipTypeEngine);
     if (Engine == nullptr)
         return -5;
     unsigned char const bCruise = static_cast<CEEngine*>(Engine)->bCruiseActive;
@@ -1488,7 +1488,7 @@ int FClientShipGameobj::toggle_thrusters(bool bActivate, int SourceClient)
     for (;;)
     {
         CEquip* const Thruster =
-            static_cast<CEqObj*>(NarrowObject(this, CObject::ClassShip))->EquipManager.Traverse(Walk);
+            ObjectCast<CEqObj>(Object, CObject::ClassShip)->EquipManager.Traverse(Walk);
         if (Thruster == nullptr)
             break;
         if (Thruster->IsActive() == bActivate)
@@ -1540,7 +1540,7 @@ int FClientShipGameobj::go_tradelane(IObjInspect const* EntranceRing, IObjInspec
 
     // No null test on the narrowed CShip.
     IObjRW* const Self = static_cast<IObjRW*>(this);
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
     if (Ship->go_tradelane(EntranceRing, ExitRing, Self, bFastExit, Speed) != 0)
         return -5;
 
@@ -1562,7 +1562,7 @@ int FClientShipGameobj::go_tradelane(IObjInspect const* EntranceRing, IObjInspec
 int FClientShipGameobj::stop_tradelane()
 {
     // LAB_00546f80 (IObjAffect slot 26). No null test on the narrowed CShip.
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
     Ship->stop_tradelane();
 
     // The ship's own behavior manager (not null-tested) hears event 4 -- the same block the
@@ -1769,7 +1769,7 @@ void FClientShipGameobj::RequestLand(FClientGameobj* DockGo, unsigned const* Bas
 void FClientGameobj::SetOwnerPlayer(unsigned PlayerId)
 {
     // FUN_005397f0: no null test on the narrowed object.
-    static_cast<CSimple*>(NarrowObject(this, CObject::ClassSimple))->SetOwnerPlayer(PlayerId);
+    ObjectCast<CSimple>(Object, CObject::ClassSimple)->SetOwnerPlayer(PlayerId);
 }
 
 void FClientShipGameobj::SetJumpState(int State)
@@ -1789,7 +1789,7 @@ void FClientShipGameobj::SetJumpState(int State)
         if (JumpState == kJumpStateArrived &&
             static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
-            static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->set_control_exclusion(0);
+            ObjectCast<CShip>(Object, CObject::ClassShip)->set_control_exclusion(0);
             G_bNnScreenUp = false; // DAT_0067dcc8
         }
         break;
@@ -1803,14 +1803,14 @@ void FClientShipGameobj::SetJumpState(int State)
         // Control exclusion 7 (after a 0 when 7 is already set).
         if (static_cast<IObjRW*>(this) == GetPlayerObjRW())
         {
-            CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+            CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
             if (Ship->is_control_excluded(7))
                 Ship->set_control_exclusion(0);
             Ship->set_control_exclusion(7);
             G_bNnScreenUp = true; // DAT_0067dcc8
         }
         // Every ship drops its target.
-        static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->set_target(nullptr);
+        ObjectCast<CShip>(Object, CObject::ClassShip)->set_target(nullptr);
         break;
     }
     case kJumpStateJumpOutTunnel:
@@ -1830,7 +1830,7 @@ void FClientShipGameobj::SetJumpState(int State)
         if (!SinglePlayer())
             break;
 
-        CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+        CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
         Ship->bJumpedOut = 1;               // +0x214
         Ship->AddRef();
         if (Ship->Release() != 1)
@@ -1862,18 +1862,18 @@ void FClientShipGameobj::SetJumpState(int State)
             if (get_id() == GetPlayerCharacterId())
             {
                 float const Speed = Effect->JumpInTime;
-                static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))
+                ObjectCast<CShip>(Object, CObject::ClassShip)
                     ->jump_in(static_cast<IObjRW*>(this), Effect->JumpInPosition,
                               Effect->JumpInOrientation, Speed);
                 JumpEffect->StartJumpIn();
             }
             else
             {
-                NarrowObject(this, CObject::ClassShip)
+                ObjectCast<CObject>(Object, CObject::ClassShip)
                     ->beam_object(Effect->JumpInPosition, Effect->JumpInOrientation, false);
             }
         }
-        static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->set_target(nullptr);
+        ObjectCast<CShip>(Object, CObject::ClassShip)->set_target(nullptr);
         bJumpInReady = 0;
         break;
     }
@@ -1955,7 +1955,7 @@ void FClientShipGameobj::BeginJumpIn(Vector const* Pos, Matrix const* Orient)
 void FClientShipGameobj::RequestSystemSwitch(FClientGameobj* Gate)
 {
     // FUN_00543750: no null test on the narrowed gate.
-    CSolar const* const Solar = static_cast<CSolar const*>(NarrowObject(Gate, CObject::ClassSolar));
+    CSolar const* const Solar = ObjectCast<CSolar>(Gate->Object, CObject::ClassSolar);
     unsigned const DestSystem = Solar->DestSystem;
     SetPendingJumpSystem(&DestSystem, false);
 }
@@ -1963,7 +1963,7 @@ void FClientShipGameobj::RequestSystemSwitch(FClientGameobj* Gate)
 void FClientShipGameobj::AirlockIn(Vector const& Pos, Matrix const& Orient)
 {
     // FUN_005437a0: no null test on the narrowed object.
-    static_cast<CShip*>(NarrowObject(this, CObject::ClassShip))->airlock_in(Pos, Orient);
+    ObjectCast<CShip>(Object, CObject::ClassShip)->airlock_in(Pos, Orient);
 }
 
 // The launch camera's Csys: the orientation followed directly by the position --
@@ -1987,7 +1987,7 @@ void FClientShipGameobj::LaunchFromDock(FClientGameobj* DockGo, int LaunchIndex)
     }
 
     // No null test on the narrowed CShip.
-    CShip* const Ship = static_cast<CShip*>(NarrowObject(this, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Object, CObject::ClassShip);
     Ship->launch(this, DockEqObj, LaunchIndex);
 
     StarSysSuppressPlayerCollisions(7.0);

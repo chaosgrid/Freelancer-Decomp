@@ -2057,10 +2057,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
         }
 
         Transform Local;
-        std::memset(&Local, 0, sizeof(Local));
-        Local.Rotation.E[0][0] = 1.0f;
-        Local.Rotation.E[1][1] = 1.0f;
-        Local.Rotation.E[2][2] = 1.0f;
+        TransformSetIdentity(Local);
         if (Group->bRelPos == 0)
         {
             Local.Rotation = Group->Orientation;
@@ -2071,10 +2068,7 @@ void FMissionObject::SpawnMissionShipGroup(FMissionShipGroup* Group)
             // The anchor: the player's ship or the NPC named by rel_pos; identity and zero when
             // there is none.
             Transform Anchor;
-            std::memset(&Anchor, 0, sizeof(Anchor));
-            Anchor.Rotation.E[0][0] = 1.0f;
-            Anchor.Rotation.E[1][1] = 1.0f;
-            Anchor.Rotation.E[2][2] = 1.0f;
+            TransformSetIdentity(Anchor);
             FContentSpaceObj* AnchorObject = nullptr;
             if (_stricmp(Group->RelPosObj.Data, "Player") == 0)
             {

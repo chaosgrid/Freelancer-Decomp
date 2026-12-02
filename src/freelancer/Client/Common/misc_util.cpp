@@ -367,7 +367,7 @@ int FmtStrSprintf(FmtStr const* Fmt, wchar_t* Dest, int DestChars)
             FmtStr::NavMarker const* Marker = Val->Marker;
             if (Marker == nullptr)
                 break;
-            MiscUtilAppendIds(&Cursor, End, Marker->Data[1]); // [+4]
+            MiscUtilAppendIds(&Cursor, End, Marker->Field04);
             break;
         }
 

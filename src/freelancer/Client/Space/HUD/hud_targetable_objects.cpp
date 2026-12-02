@@ -362,7 +362,7 @@ void HudTargetableObjects::SetTarget(IObjRW* Target)
     Scanner = nullptr;
 
     Watchable const* const Watched = HUDItem::Target.target();
-    IObjRW* const ObjRW = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+    IObjRW* const ObjRW = ObjRwFromWatchable(Watched);
     if (ObjRW == nullptr)
         return;
 
@@ -632,7 +632,7 @@ void HudTargetableObjects::RebuildContacts()
     {
         Watchable const* const Watched = ScanEntries->Entries[Index].target();
         IObjRW* const Object =
-            (Watched != nullptr) ? ObjRwFromWatchable(const_cast<Watchable*>(Watched)) : nullptr;
+            (Watched != nullptr) ? ObjRwFromWatchable(Watched) : nullptr;
         if (Object == nullptr)
         {
             FHudContactRecord Empty;
@@ -804,7 +804,7 @@ void HudTargetableObjects::RebuildContacts()
         Watchable const* const Watched = ScanEntries->Entries[Index].target();
         if (Watched == nullptr)
             continue;
-        IObjRW* const Object = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+        IObjRW* const Object = ObjRwFromWatchable(Watched);
         if (Object == nullptr)
             continue;
         if (Object->get_id() == PickObjectId)
@@ -1916,7 +1916,7 @@ void HudTargetableObjects::DrawContactMarkers()
         Watchable const* const Watched = ScanEntries->Entries[Index].target();
         if (Watched == nullptr)
             continue;
-        IObjRW* const Contact = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+        IObjRW* const Contact = ObjRwFromWatchable(Watched);
         if (Contact == nullptr)
             continue;
         FHudContactRecord const& Record = Contacts.data()[Index];
@@ -2189,7 +2189,7 @@ void HudTargetableObjects::DrawTargetReticle()
     {
         Watchable const* const Watched = ScanEntries->Entries[Index].target();
         IObjRW* const Contact =
-            (Watched != nullptr) ? ObjRwFromWatchable(const_cast<Watchable*>(Watched)) : nullptr;
+            (Watched != nullptr) ? ObjRwFromWatchable(Watched) : nullptr;
         FHudContactRecord const& Record = Contacts.data()[Index];
         if (Contact == nullptr)
             continue;
@@ -2828,8 +2828,8 @@ void HudTargetableObjects::DrawOnScreenTarget(IObjRW* Object, FHudContactRecord 
         bool const bType40 = (Simple->TypeBits & OBJ_JUMP_GATE) != 0;
 
         // Rebuild the caption unless the cache matches.
-        if (!(NameCacheSimpleId == Simple->Id && NameCacheLootUnits == LootUnits &&
-              NameCacheVisited == Visited))
+        if (NameCacheSimpleId != Simple->Id || NameCacheLootUnits != LootUnits ||
+            NameCacheVisited != Visited)
         {
             // Mode 1 (with the location line) for a ship, a docked CEqObj, or TypeBits 0x80 /
             // 0x40; FUN_004e8100 without the short name.
@@ -4017,7 +4017,7 @@ void FHudHazardWarning::Update(float DeltaSeconds)
             if (Watched == nullptr)
                 continue;
             IObjRW* const Candidate =
-                ObjRwFromWatchable(const_cast<void*>(static_cast<void const*>(Watched)));
+                ObjRwFromWatchable(Watched);
             if (Candidate == nullptr)
                 continue;
             unsigned Type = 0;

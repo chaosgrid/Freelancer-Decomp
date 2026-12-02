@@ -84,13 +84,13 @@ public:
         double const Y = ProjectedPosition.y;
         double const Z = ProjectedPosition.z;
         double const Len = sqrt((X * X + Y * Y) + Z * Z);
-        if (Len > 1e-05f)
-        {
-            double const InvLen = 1.0 / Len;
-            ProjectedPosition.x = (float)(InvLen * X);
-            ProjectedPosition.y = (float)(InvLen * Y);
-            ProjectedPosition.z = (float)(InvLen * Z);
-        }
+        if (!(Len > 1e-05f))
+            return;
+
+        double const InvLen = 1.0 / Len;
+        ProjectedPosition.x = (float)(InvLen * X);
+        ProjectedPosition.y = (float)(InvLen * Y);
+        ProjectedPosition.z = (float)(InvLen * Z);
     }
 
     void NormalizeTrackedPosition()
@@ -99,13 +99,13 @@ public:
         double const Y = TrackedPosition.y;
         double const Z = TrackedPosition.z;
         double const Len = sqrt((X * X + Y * Y) + Z * Z);
-        if (Len > 1e-05f)
-        {
-            double const InvLen = 1.0 / Len;
-            TrackedPosition.x = (float)(InvLen * X);
-            TrackedPosition.y = (float)(InvLen * Y);
-            TrackedPosition.z = (float)(InvLen * Z);
-        }
+        if (!(Len > 1e-05f))
+            return;
+
+        double const InvLen = 1.0 / Len;
+        TrackedPosition.x = (float)(InvLen * X);
+        TrackedPosition.y = (float)(InvLen * Y);
+        TrackedPosition.z = (float)(InvLen * Z);
     }
 
     Vector ProjectVelocity(double Dt);

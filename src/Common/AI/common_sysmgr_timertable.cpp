@@ -421,7 +421,7 @@ void SystemManagerTimerTable::UpdateCandidateScan(float /*UnusedArg*/)
         else
         {
             IObjRW* const Candidate =
-                ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+                ObjRwFromWatchable(Watched);
 
             SystemManager* const Owner = this->Owner;
 

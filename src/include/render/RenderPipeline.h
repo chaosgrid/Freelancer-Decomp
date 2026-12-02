@@ -70,7 +70,7 @@ static const int kBatchedSlot18 = 18; // +0x48
 inline GENRESULT PipelineQueryDeviceAbility(IRenderPipeline* Pipeline, unsigned long Index,
                                             unsigned long* Out)
 {
-    return Pipeline->QueryDeviceAbility(static_cast<unsigned int>(Index), Out);
+    return Pipeline->QueryDeviceAbility((unsigned int)Index, Out);
 }
 
 inline GENRESULT PipelineSetModelview(IRenderPipeline* Pipeline, const float* Matrix12)
@@ -82,8 +82,8 @@ inline GENRESULT PipelineDrawPrimitiveVb(IRenderPipeline* Pipeline, unsigned lon
                                           unsigned long StartVertex, unsigned long Count,
                                           void* Unused)
 {
-    return Pipeline->DrawPrimitiveVb(Prim, Vb, static_cast<unsigned int>(StartVertex),
-                                     static_cast<unsigned int>(Count), Unused);
+    return Pipeline->DrawPrimitiveVb(Prim, Vb, (unsigned int)StartVertex,
+                                     (unsigned int)Count, Unused);
 }
 
 inline GENRESULT PipelineSetPerspective(IRenderPipeline* Pipeline, float FovDeg, float Aspect,
@@ -105,7 +105,7 @@ inline GENRESULT PipelineGetRenderState(IRenderPipeline* Pipeline, D3DRENDERSTAT
 {
     int Value = 0;
     const GENRESULT Result = Pipeline->GetRenderState(State, &Value);
-    *Out = static_cast<unsigned long>(Value);
+    *Out = (unsigned long)Value;
     return Result;
 }
 
@@ -115,8 +115,8 @@ inline GENRESULT PipelineGetRenderState(IRenderPipeline* Pipeline, D3DRENDERSTAT
 inline GENRESULT PipelineSetTextureStageState(IRenderPipeline* Pipeline, unsigned long Stage,
                                                unsigned long Type, unsigned long Value)
 {
-    return Pipeline->SetTextureStageState(static_cast<int>(Stage), static_cast<int>(Type),
-                                         static_cast<int>(Value));
+    return Pipeline->SetTextureStageState((int)Stage, (int)Type,
+                                         (int)Value);
 }
 
 inline GENRESULT PipelineGetTextureStageState(IRenderPipeline* Pipeline, unsigned long Stage,
@@ -124,15 +124,15 @@ inline GENRESULT PipelineGetTextureStageState(IRenderPipeline* Pipeline, unsigne
 {
     int Value = 0;
     const GENRESULT Result =
-        Pipeline->GetTextureStageState(static_cast<int>(Stage), static_cast<int>(Type), &Value);
-    *Out = static_cast<unsigned long>(Value);
+        Pipeline->GetTextureStageState((int)Stage, (int)Type, &Value);
+    *Out = (unsigned long)Value;
     return Result;
 }
 
 inline GENRESULT PipelineSetTextureStageTexture(IRenderPipeline* Pipeline, unsigned long Stage,
                                                  unsigned long Handle)
 {
-    return Pipeline->SetTextureStageTexture(static_cast<int>(Stage),
+    return Pipeline->SetTextureStageTexture((int)Stage,
                                            reinterpret_cast<void*>(Handle));
 }
 
@@ -142,7 +142,7 @@ inline GENRESULT PipelineSetTextureStageTexture(IRenderPipeline* Pipeline, unsig
 inline GENRESULT PipelineSetTextureStageTransform(IRenderPipeline* Pipeline, unsigned long Stage,
                                                    const float* Matrix16)
 {
-    return Pipeline->SetTextureStageTransform(static_cast<int>(Stage), Matrix16);
+    return Pipeline->SetTextureStageTransform((int)Stage, Matrix16);
 }
 
 inline GENRESULT PipelineVerifyState(IRenderPipeline* Pipeline)

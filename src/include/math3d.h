@@ -1,18 +1,13 @@
 // The 3D math types every module shares: Vector, Matrix, Transform and Quaternion.
 //
 // The 3DMathEngine interface (x86math.h), the engine and render interfaces and Common's exported
-// classes are all spelled in terms of them. Retail's decorated names carry the class names. Matrix
-// is 3x3 row-major, Transform is Matrix then translation, Quaternion is (w, x, y, z).
+// classes are all spelled in terms of them. Retail's decorated names carry the class names
+// (?get_transform@Csys@@QBE?AVTransform@@XZ, ...ABVVector@@..., ...ABVMatrix@@...). Matrix is
+// 3x3 row-major, Transform is Matrix then translation, Quaternion is (w, x, y, z).
 //
 // Retail: Common.dll, classes Vector, Matrix and Transform.
 
 #pragma once
-
-// The 3D math types every module shares: the 3DMathEngine interface (x86math.h), the engine and
-// render interfaces and Common's exported classes are all spelled in terms of them. Retail's
-// decorated names carry the class names (?get_transform@Csys@@QBE?AVTransform@@XZ,
-// ...ABVVector@@..., ...ABVMatrix@@...). Matrix is 3x3 row-major, Transform is Matrix then
-// translation, Quaternion is (w, x, y, z).
 
 // An aggregate (no constructor): `Vector V = {1, 2, 3};` and `= {}` are used everywhere. The
 // original's three-float constructor (Common .text:0628b030, thiscall, RET 0xc, returns this) is
@@ -129,6 +124,17 @@ public:
     Matrix Rotation;    // +0x00
     Vector Translation; // +0x24
 };
+
+// Writes the identity rotation and a zero translation (twelve plain stores, inlined).
+// freelancer.exe has a function for it (FUN_004b5150); elsewhere the original writes it in
+// place, often as a memset of the Transform and the three diagonal 1.0f stores.
+inline void TransformSetIdentity(Transform& out)
+{
+    MatrixSetIdentity(out.Rotation);
+    out.Translation.x = 0.0f;
+    out.Translation.y = 0.0f;
+    out.Translation.z = 0.0f;
+}
 
 // Four floats (w, x, y, z).
 class Quaternion

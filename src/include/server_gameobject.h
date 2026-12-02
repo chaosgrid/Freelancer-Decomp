@@ -275,7 +275,8 @@ static_assert(sizeof(FLootAcquiredEvent) == 0x14, "FLootAcquiredEvent is five dw
 // Controller message 0x3b (SystemEnter), seven dwords on the stack:
 // IServerImpl::SystemSwitchOutComplete (the jump) fills all of them, IServerImpl::
 // CharacterSelect / BaseEnter / Dock leave +0x0c..+0x18 zero. Content's SpacePop populates
-// around Position.
+// around Position; Content's GameSupport (FSystemMessage: SystemId, PlayerId) and Cnd_SystemEnter
+// (FUN_06ec1e30: SystemId, OtherSystemId) read only the first three dwords.
 struct FSystemEnterEvent
 {
     unsigned int SystemId;        // +0x00  the system entered

@@ -144,15 +144,10 @@ namespace
         return Base->Object;
     }
 
-    bool IsClass(CObject const* Object, unsigned Mask)
-    {
-        return ((unsigned)Object->ObjectClass & Mask) == Mask;
-    }
-
     // (class & 0x503) == 0x503, else null.
     CShip const* AsShip(CObject const* Object)
     {
-        if (Object == nullptr || !IsClass(Object, CObject::ClassShip))
+        if (Object == nullptr || !IsObjectClass(Object, CObject::ClassShip))
         {
             return nullptr;
         }
@@ -172,7 +167,7 @@ namespace
     // A CEqObj (0x103) whose archetype (+0x88) has the nomad byte (+0x80) set.
     bool IsNomadEqObj(CObject const* Object)
     {
-        if (!IsClass(Object, CObject::ClassEqObj))
+        if (!IsObjectClass(Object, CObject::ClassEqObj))
         {
             return false;
         }
@@ -192,7 +187,7 @@ namespace
     CObject const* PlayerShipForGroup(IObjRW* Player)
     {
         CObject* const Object = InlineCObjectOf(Player);
-        if (Object == nullptr || !IsClass(Object, CObject::ClassShip))
+        if (Object == nullptr || !IsObjectClass(Object, CObject::ClassShip))
         {
             return nullptr;
         }
@@ -961,7 +956,7 @@ int HUD_ContactList::ClassifyContact(CSimple const* Object)
         return -1;
     }
     unsigned const TypeBits = Object->TypeBits;
-    if (IsClass(Object, CObject::ClassShip))
+    if (IsObjectClass(Object, CObject::ClassShip))
     {
         CShip const* const Ship = static_cast<CShip const*>(Object);
         if (Ship->bIsPlayer != 0)
@@ -1326,14 +1321,14 @@ void HUD_ContactList::RebuildContacts()
                 CObject* const Object = InlineCObjectOf(Gameobj);
                 CEqObj const* EqObj = nullptr;
                 CSolar const* Solar = nullptr;
-                if (Object != nullptr && IsClass(Object, CObject::ClassEqObj))
+                if (Object != nullptr && IsObjectClass(Object, CObject::ClassEqObj))
                 {
                     EqObj = static_cast<CEqObj const*>(Object);
                     if (EqObj->CloakPercent >= 1.0f)
                     {
                         continue;
                     }
-                    if (IsClass(Object, CObject::ClassSolar))
+                    if (IsObjectClass(Object, CObject::ClassSolar))
                     {
                         Solar = static_cast<CSolar const*>(Object);
                         if (!Solar->GetParentNickname().IsEmpty())
@@ -1468,7 +1463,7 @@ void HUD_ContactList::RebuildContacts()
                     }
                     CObject const* const Object = Gameobj->cobject();
                     CEqObj const* EqObj = nullptr;
-                    if (Object != nullptr && IsClass(Object, CObject::ClassEqObj))
+                    if (Object != nullptr && IsObjectClass(Object, CObject::ClassEqObj))
                     {
                         if (static_cast<CEqObj const*>(Object)->CloakPercent >= 1.0f)
                         {
@@ -1481,7 +1476,7 @@ void HUD_ContactList::RebuildContacts()
                     {
                         continue;
                     }
-                    if (EqObj != nullptr && IsClass(EqObj, CObject::ClassSolar) &&
+                    if (EqObj != nullptr && IsObjectClass(EqObj, CObject::ClassSolar) &&
                         !static_cast<CSolar const*>(EqObj)->GetParentNickname().IsEmpty())
                     {
                         continue;

@@ -8,8 +8,6 @@
 
 #include "AI/Behaviors/common_drasticevadebehavior.h"
 
-#include <cstring>
-
 // DrasticEvadeBehavior; see common_drasticevadebehavior.h.
 
 // FUN_062c8730: FUN_062d2020(TypeId), +0x40 = 0, +0x30 = 4.0f, +0x34..+0x3c = 0. Retail leaves
@@ -111,7 +109,7 @@ bool DrasticEvadeBehavior::OnApplyDirective(void* DirectiveOp)
         static_cast<pub::AI::DirectiveDrasticEvadeOp const*>(DirectiveOp);
     EvadeMode = (int)Op->Mode;
     if (EvadeMode == kDrasticEvadeNudge)
-        std::memcpy(&NudgeOffset, &Op->NudgeX, sizeof(NudgeOffset));   // three float-bit dwords
+        NudgeOffset = Op->m_Nudge;
     StateFlags = (unsigned char)(StateFlags | kBehaviorFlagDirectiveAccepted);
     DurationThreshold30 = Op->Duration;
     return true;

@@ -301,7 +301,7 @@ bool TargetManager::Attach(SystemManager* NewOwner)
     Watchable const* const Watched = NewOwner->Watcher.target();
     if (Watched == nullptr)
         return false;
-    if (ObjRwFromWatchable(const_cast<Watchable*>(Watched)) == nullptr)
+    if (ObjRwFromWatchable(Watched) == nullptr)
         return false;
     Owner = NewOwner;
     AttackState = kAttackStateCombatOver;

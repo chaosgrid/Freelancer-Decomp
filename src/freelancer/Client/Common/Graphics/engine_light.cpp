@@ -1237,10 +1237,7 @@ FGameLight::FGameLight() : FEngineLight(kLightNone)
     Anim.CurrentIndex = -1;
     Anim.Elapsed = -1.0f;
     EngineIndex = 0xffffffff;
-    memset(&LocalXform, 0, sizeof(LocalXform));
-    LocalXform.Rotation.E[2][2] = 1.0f;
-    LocalXform.Rotation.E[1][1] = 1.0f;
-    LocalXform.Rotation.E[0][0] = 1.0f;
+    TransformSetIdentity(LocalXform);
     VelocityX = 0.0f;
     VelocityY = 0.0f;
     VelocityZ = 0.0f;

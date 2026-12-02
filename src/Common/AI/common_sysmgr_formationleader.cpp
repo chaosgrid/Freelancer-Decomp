@@ -34,7 +34,7 @@ IObjRW* FFormationLeaderState::GetCurrentLeader() const
     Watchable const* Slot = FollowLeaderWatcher.target();
     if (Slot == nullptr || Slot == reinterpret_cast<Watchable const*>(8))
         Slot = FormationLeaderWatcher.target();
-    return ObjRwFromWatchable(const_cast<Watchable*>(Slot));
+    return ObjRwFromWatchable(Slot);
 }
 
 // FUN_062ec6a0.
@@ -86,12 +86,12 @@ void FFormationLeaderState::Update(float Dt)
     if (bOrderPending != 0 && bLeaderSuppressed == 0)
     {
         Watchable const* Watched = FollowLeaderWatcher.target();
-        if (Watched == nullptr || ObjRwFromWatchable(const_cast<Watchable*>(Watched)) == nullptr)
+        if (Watched == nullptr || ObjRwFromWatchable(Watched) == nullptr)
             Watched = FormationLeaderWatcher.target();
 
         if (Watched != nullptr)
         {
-            IObjRW* const Leader = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+            IObjRW* const Leader = ObjRwFromWatchable(Watched);
             if (Leader != nullptr)
             {
                 bool bUsing = false;

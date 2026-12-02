@@ -347,7 +347,7 @@ static_assert(sizeof(FFmtValFlat) == 0x17, "FFmtValFlat size (the TagNavMarker r
 // block (TagNavMarker) or a nested wire form (TagFmtStr). The work is linear in Size: every
 // accepted node takes at least 7 bytes. Stock content nests one level (the random-mission
 // offer text, FRmOfferText::Build).
-const unsigned int kFmtStrFlatMaxDepth = 16u;
+const unsigned int kFmtStrFlatMaxDepth = 16;
 
 inline unsigned int FmtStrFlatSizeAt(unsigned char const* Data, unsigned int Size,
                                      unsigned int Depth)
@@ -358,10 +358,10 @@ inline unsigned int FmtStrFlatSizeAt(unsigned char const* Data, unsigned int Siz
     unsigned int Used = sizeof(FFmtStrFlat);
     for (unsigned int Index = 0; Index < NodeCount; ++Index)
     {
-        if (Size - Used < 3u)
+        if (Size - Used < 3)
             return 0;
         unsigned short const Tag = reinterpret_cast<FFmtValFlat const*>(Data + Used)->TypeTag;
-        unsigned int NodeSize = 7u;
+        unsigned int NodeSize = 7;
         if (Tag == FmtStr::TagNavMarker)
         {
             NodeSize = sizeof(FFmtValFlat);
@@ -371,10 +371,10 @@ inline unsigned int FmtStrFlatSizeAt(unsigned char const* Data, unsigned int Siz
             if (Depth == 0)
                 return 0;
             unsigned int const Nested =
-                FmtStrFlatSizeAt(Data + Used + 3u, Size - Used - 3u, Depth - 1u);
+                FmtStrFlatSizeAt(Data + Used + 3, Size - Used - 3, Depth - 1);
             if (Nested == 0)
                 return 0;
-            NodeSize = Nested + 3u;
+            NodeSize = Nested + 3;
         }
         if (NodeSize > Size - Used)
             return 0;

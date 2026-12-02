@@ -1181,7 +1181,7 @@ namespace
     {
         if ((Flags & kSourceLoop) != 0)
             return 0;
-        if (!(Arch != nullptr && (DALib::g_Sound != nullptr || (Flags & kSourcePlayed) == 0)))
+        if (Arch == nullptr || (DALib::g_Sound == nullptr && (Flags & kSourcePlayed) != 0))
             return 1;
 
         if ((Flags & kSourceStarted) == 0)

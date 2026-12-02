@@ -46,16 +46,6 @@ namespace
         return G_ScrollControlMath;
     }
 
-    // The transform every ScrollControl field starts as, and what a "<part>_hp" key resets
-    // before asking the parent for the hardpoint.
-    void SetIdentityTransform(Transform* Xform)
-    {
-        Win3DIdentityRotation3x3(&Xform->Rotation);
-        Xform->Translation.z = 0.0f;
-        Xform->Translation.y = 0.0f;
-        Xform->Translation.x = 0.0f;
-    }
-
     // The instance-bound test plus SetInstanceMatrix / UpdateInstance pair every slot inlines.
     void PushInstanceMatrix(FClientMeshHolder* Holder, Transform* Xform)
     {
@@ -210,20 +200,20 @@ ScrollControl::ScrollControl()
     // FUN_0057fd50. Retail sets the working transforms to identity a second time; same values,
     // not repeated here.
     ClientMeshHolderConstruct(&Back.Holder);
-    SetIdentityTransform(&Back.Xform);
-    SetIdentityTransform(&Back.Hp);
+    TransformSetIdentity(Back.Xform);
+    TransformSetIdentity(Back.Hp);
     ClientMeshHolderConstruct(&Next.Holder);
-    SetIdentityTransform(&Next.Xform);
-    SetIdentityTransform(&Next.Hp);
+    TransformSetIdentity(Next.Xform);
+    TransformSetIdentity(Next.Hp);
     ClientMeshHolderConstruct(&Prev.Holder);
-    SetIdentityTransform(&Prev.Xform);
-    SetIdentityTransform(&Prev.Hp);
+    TransformSetIdentity(Prev.Xform);
+    TransformSetIdentity(Prev.Hp);
     ClientMeshHolderConstruct(&ThumbHolder);
-    SetIdentityTransform(&ThumbStart);
-    SetIdentityTransform(&ThumbEnd);
-    SetIdentityTransform(&ThumbXform);
-    SetIdentityTransform(&ThumbHp0);
-    SetIdentityTransform(&ThumbHp1);
+    TransformSetIdentity(ThumbStart);
+    TransformSetIdentity(ThumbEnd);
+    TransformSetIdentity(ThumbXform);
+    TransformSetIdentity(ThumbHp0);
+    TransformSetIdentity(ThumbHp1);
 
     Back.Offset = {0.0f, 0.0f, 0.0f};
     Back.MouseSize = {0.0f, 0.0f, 0.0f};
@@ -612,7 +602,7 @@ bool ScrollControl::Create(Win3D* NewParent, void* Data)
             else if (Reader->is_value("back_hp"))
             {
                 // The hardpoint is asked of the Create argument, not of the linked parent.
-                SetIdentityTransform(&Back.Hp);
+                TransformSetIdentity(Back.Hp);
                 if (NewParent != nullptr)
                     AskHardpoint(NewParent, Reader->get_value_string(), &Back.Hp);
             }
@@ -636,7 +626,7 @@ bool ScrollControl::Create(Win3D* NewParent, void* Data)
             }
             else if (Reader->is_value("nextb_hp"))
             {
-                SetIdentityTransform(&Next.Hp);
+                TransformSetIdentity(Next.Hp);
                 if (NewParent != nullptr)
                     AskHardpoint(NewParent, Reader->get_value_string(), &Next.Hp);
             }
@@ -660,7 +650,7 @@ bool ScrollControl::Create(Win3D* NewParent, void* Data)
             }
             else if (Reader->is_value("prevb_hp"))
             {
-                SetIdentityTransform(&Prev.Hp);
+                TransformSetIdentity(Prev.Hp);
                 if (NewParent != nullptr)
                     AskHardpoint(NewParent, Reader->get_value_string(), &Prev.Hp);
             }
@@ -690,13 +680,13 @@ bool ScrollControl::Create(Win3D* NewParent, void* Data)
             }
             else if (Reader->is_value("thumb_hp0"))
             {
-                SetIdentityTransform(&ThumbHp0);
+                TransformSetIdentity(ThumbHp0);
                 if (NewParent != nullptr)
                     AskHardpoint(NewParent, Reader->get_value_string(), &ThumbHp0);
             }
             else if (Reader->is_value("thumb_hp1"))
             {
-                SetIdentityTransform(&ThumbHp1);
+                TransformSetIdentity(ThumbHp1);
                 if (NewParent != nullptr)
                     AskHardpoint(NewParent, Reader->get_value_string(), &ThumbHp1);
             }
@@ -757,7 +747,7 @@ void ScrollControl::Init(char const* BackMesh, Vector const* BackOffset, char co
     PushInstancePosition(&Back.Holder, &Back.Xform.Translation);
     if (BackHp != nullptr)
     {
-        SetIdentityTransform(&Back.Hp);
+        TransformSetIdentity(Back.Hp);
         if (Parent != nullptr)
             AskHardpoint(Parent, BackHp, &Back.Hp);
     }
@@ -771,7 +761,7 @@ void ScrollControl::Init(char const* BackMesh, Vector const* BackOffset, char co
     PushInstancePosition(&Next.Holder, &Next.Xform.Translation);
     if (NextHp != nullptr)
     {
-        SetIdentityTransform(&Next.Hp);
+        TransformSetIdentity(Next.Hp);
         if (Parent != nullptr)
             AskHardpoint(Parent, NextHp, &Next.Hp);
     }
@@ -787,7 +777,7 @@ void ScrollControl::Init(char const* BackMesh, Vector const* BackOffset, char co
         PushInstancePosition(&Prev.Holder, &Prev.Xform.Translation);
         if (PrevHp != nullptr)
         {
-            SetIdentityTransform(&Prev.Hp);
+            TransformSetIdentity(Prev.Hp);
             if (Parent != nullptr)
                 AskHardpoint(Parent, PrevHp, &Prev.Hp);
         }
@@ -805,13 +795,13 @@ void ScrollControl::Init(char const* BackMesh, Vector const* BackOffset, char co
     PushInstancePosition(&ThumbHolder, &ThumbXform.Translation);
     if (NewThumbHp0 != nullptr)
     {
-        SetIdentityTransform(&ThumbHp0);
+        TransformSetIdentity(ThumbHp0);
         if (Parent != nullptr)
             AskHardpoint(Parent, NewThumbHp0, &ThumbHp0);
     }
     if (NewThumbHp1 != nullptr)
     {
-        SetIdentityTransform(&ThumbHp1);
+        TransformSetIdentity(ThumbHp1);
         if (Parent != nullptr)
             AskHardpoint(Parent, NewThumbHp1, &ThumbHp1);
     }

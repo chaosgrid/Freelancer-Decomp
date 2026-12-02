@@ -183,7 +183,7 @@ unsigned int BaseWatcher::get_watched_id() const
 {
     // FUN_062c2ab0, thiscall: Watched - 8 (the Watchable -> IObjRW downcast), then a tail
     // JMP to IObjInspect slot 0x20, get_id(), a plain thiscall virtual (not __stdcall).
-    IObjRW* const Owner = ObjRwFromWatchable(const_cast<Watchable*>(Watched));
+    IObjRW* const Owner = ObjRwFromWatchable(Watched);
     if (Owner == nullptr)
         return 0;
     return Owner->get_id();

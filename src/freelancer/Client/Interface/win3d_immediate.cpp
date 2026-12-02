@@ -235,8 +235,7 @@ void Win3DResetState()
     G_VertexCount = 0;
     G_bBufferLocked = 0;
     G_IndexCount = 0;
-    MatrixSetIdentity(GWin3DModelview.Rotation);
-    GWin3DModelview.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(GWin3DModelview);
     G_AlphaBlendEnable = 0;
     G_bDepthTest = 1;
     G_DepthWrite = 1;
@@ -618,8 +617,7 @@ void Win3DSetProjection(float Left, float Right, float Bottom, float Top, float 
                         float FarPlane)
 {
     // FUN_004221f0. The modelview reset comes FIRST, before any cache test.
-    MatrixSetIdentity(GWin3DModelview.Rotation);
-    GWin3DModelview.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(GWin3DModelview);
 
     IRenderPipeline* const Pipe = GetPipeline();
     // The out-parameter is seeded with 1, so a pipeline that does not answer takes the

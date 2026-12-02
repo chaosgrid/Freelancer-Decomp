@@ -1918,10 +1918,7 @@ bool NeuroNetNavMap::BuildZoneShading()
             double const OffsetZ = static_cast<double>(Xform.Rotation.E[2][1]) * static_cast<double>(HalfLen);
             Transform Top;
             Transform Bottom;
-            memset(&Top, 0, sizeof(Top));
-            Top.Rotation.E[0][0] = 1.0f;
-            Top.Rotation.E[1][1] = 1.0f;
-            Top.Rotation.E[2][2] = 1.0f;
+            TransformSetIdentity(Top);
             Bottom = Top;
             Top.Translation.x = static_cast<float>(static_cast<double>(OffsetX) +
                                                    static_cast<double>(Xform.Translation.x));

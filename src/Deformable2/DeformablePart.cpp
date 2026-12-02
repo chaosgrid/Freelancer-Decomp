@@ -320,10 +320,7 @@ unsigned char FMeshArchetype::Skin(FLodHolder* Holder, FDeformVbDesc* Vb, unsign
                 SkinnedBoneCount += 1;
                 if (bSkinned == 0)
                 {
-                    WriteIdentity3x3(&Bone->WorldMatrix.Rotation);
-                    Bone->WorldMatrix.Translation.z = 0.0f;
-                    Bone->WorldMatrix.Translation.y = 0.0f;
-                    Bone->WorldMatrix.Translation.x = 0.0f;
+                    TransformSetIdentity(Bone->WorldMatrix); // the rotation through FUN_065f1660
                 }
                 else
                 {
@@ -584,8 +581,7 @@ unsigned char FMeshArchetype::Draw(ICamera* Camera, FDeformPart* Part)
     else
     {
         Transform Identity;
-        MatrixSetIdentity(Identity.Rotation);
-        Identity.Translation = {0.0f, 0.0f, 0.0f};
+        TransformSetIdentity(Identity);
         G_Pipeline->SetWorld(&Identity);
     }
 

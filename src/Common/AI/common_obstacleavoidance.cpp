@@ -771,7 +771,7 @@ bool SystemManagerTimerTable::GetOwnScanList(ScanList const*& OutList, unsigned 
     Watchable const* const ListHandle = Owner->Watcher.target();
     if (ListHandle == nullptr)
         return false;
-    IObjRW* const ProviderBase = ObjRwFromWatchable(const_cast<Watchable*>(ListHandle));
+    IObjRW* const ProviderBase = ObjRwFromWatchable(ListHandle);
     if (ProviderBase == nullptr)
         return false;
 

@@ -20,8 +20,7 @@ UiWinObject::UiWinObject()
 {
     // Inlined into FUN_0059c940: +0xb8 an identity transform. Retail leaves +0xac..+0xb4 and
     // +0xe8..+0xfc unwritten.
-    MatrixSetIdentity(PageBlock_.Rotation);
-    PageBlock_.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(PageBlock_);
 
     for (int Index = 0; Index < 3; ++Index)
     {

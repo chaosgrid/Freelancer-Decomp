@@ -353,10 +353,7 @@ bool NnTrade::GetHardpointTransform(char const* Name, Transform* OutXform)
     }
 
     // Identity, no translation, no offset.
-    MatrixSetIdentity(OutXform->Rotation);
-    OutXform->Translation.z = 0.0f;
-    OutXform->Translation.y = 0.0f;
-    OutXform->Translation.x = 0.0f;
+    TransformSetIdentity(*OutXform);
     return false;
 }
 
@@ -474,8 +471,7 @@ bool NnTrade::Create(Win3D* NewParent, void* Data)
     // The quantity panel's item row, 0.015 right and 0.032 down (DAT_005d1f04, DAT_005d69c0) of
     // the centre list's hardpoint.
     Transform Centre;
-    Win3DIdentityRotation3x3(&Centre.Rotation);
-    Centre.Translation = {0.0f, 0.0f, 0.0f};
+    TransformSetIdentity(Centre);
     GetHardpointTransform("hp_center_inventory_list", &Centre);
     Vector RowAt;
     RowAt.x = Centre.Translation.x + 0.015f;

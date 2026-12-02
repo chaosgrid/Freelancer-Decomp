@@ -167,7 +167,7 @@ FClientEquippedObj::~FClientEquippedObj()
     ClearEquipFx();
 
     // No null test on the narrowed object.
-    CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
     // Every fuse of the archetype's fuse list (arch +0x78; the port's Archetype::EqObj keeps a
     // vector* there, null for an empty list) found in the fuse DB is UnLoad'ed.
     Archetype::EqObj const* const EqArch = static_cast<Archetype::EqObj const*>(EqObj->Archetype);
@@ -337,7 +337,7 @@ unsigned* FClientEquippedObj::PickLod(unsigned* OutLod, FSpaceCamera* Camera, un
 {
     // FUN_00533710. The narrowed CEqObj is read with no null test. A fully cloaked object
     // (>= 1.0f; below and unordered draw) gets LOD {1, 0xffff}, i.e. not drawn.
-    CEqObj const* const EqObj = static_cast<CEqObj const*>(NarrowObject(this, CObject::ClassEqObj));
+    CEqObj const* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
     if (EqObj->CloakPercent >= 1.0f)
     {
         *OutLod = 0xffff0001;
@@ -363,17 +363,17 @@ void FClientEquippedObj::ApplyDamageList(DamageList const& Damage)
             DamageEntry const& Entry = *It;
             if (Entry.SubObjId == SUBOBJ_ID_ROOT)
             {
-                static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->set_hit_pts(Entry.HitPts);
+                ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->set_hit_pts(Entry.HitPts);
             }
             else if (Entry.SubObjId == SUBOBJ_ID_POWER)
             {
                 // Written directly (+0x198).
-                static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->Power = Entry.HitPts;
+                ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->Power = Entry.HitPts;
             }
             else if (SubObjectID::IsEquipID(Entry.SubObjId))
             {
                 // No equipment with that id -> the next entry.
-                CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+                CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
                 CEquip* const Equip = EqObj->EquipManager.FindByID(Entry.SubObjId);
                 if (Equip == nullptr)
                     continue;
@@ -400,15 +400,15 @@ void FClientEquippedObj::ApplyDamageList(DamageList const& Damage)
             else
             {
                 // A collision group.
-                static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))
+                ObjectCast<CEqObj>(Object, CObject::ClassEqObj)
                     ->set_sub_obj_hit_pts(Entry.SubObjId, Entry.HitPts);
             }
         }
     }
 
     // In single player too.
-    static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->destroy_sub_objs(Damage, true);
-    static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->EquipManager.CleanUp();
+    ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->destroy_sub_objs(Damage, true);
+    ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->EquipManager.CleanUp();
 }
 
 void FClientEquippedObj::OnSurfaceCollisionHit(FClientCollisionRecord const* Contact, void const* B, FClientGameobj* Other,
@@ -491,7 +491,7 @@ void FClientEquippedObj::ApplySubTarget(unsigned short SubObj)
     {
         // The gun at SubObj (no null test on the narrowed object); unchanged when it already
         // targets the Gameobj's object on the same sub-object.
-        CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
         CEquip* const Equip = EqObj->EquipManager.FindByID(SubObj);
         if (Equip == nullptr)
             return;
@@ -522,7 +522,7 @@ void FClientEquippedObj::Explode(Vector const* Pos)
     CEquipTraverser Walk;
     for (;;)
     {
-        CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
         CEquip* const Equip = EqObj->EquipManager.Traverse(Walk);
         if (Equip == nullptr)
             break;
@@ -536,7 +536,7 @@ void FClientEquippedObj::Explode(Vector const* Pos)
     CArchGrpTraverser Groups;
     for (;;)
     {
-        CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
         CArchGroup* const Group = EqObj->ArchGroups.Traverse(Groups);
         if (Group == nullptr)
             break;
@@ -545,7 +545,7 @@ void FClientEquippedObj::Explode(Vector const* Pos)
         Group->Kill(DamageEntry::SubObjFate::Destroyed);
     }
 
-    static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->ArchGroups.DestroyDeadGroups();
+    ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->ArchGroups.DestroyDeadGroups();
     FClientGameobj::Explode(Pos);
 }
 
@@ -636,7 +636,7 @@ int FClientEquippedObj::tractor_all(unsigned short const* EquipId,
         return -5;
 
     // No null test on the narrowed object.
-    CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
     CEquip* const Equip = EqObj->EquipManager.FindByID(*EquipId);
     if (Equip == nullptr)
         return -2;
@@ -681,7 +681,7 @@ int FClientEquippedObj::tractor_single(unsigned short const* EquipId, IObjRW* Ta
     if (Target == nullptr)
         return -4;
 
-    CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
     CEquip* const Equip = EqObj->EquipManager.FindByID(*EquipId);
     if (Equip == nullptr)
         return -2;
@@ -725,7 +725,7 @@ int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int Sou
         return -5;
 
     // No null test on the narrowed object.
-    CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+    CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
     CECargo* const Cargo = CECargo::cast(EqObj->EquipManager.FindByID(EquipId));
     if (Cargo == nullptr)
     {
@@ -741,7 +741,7 @@ int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int Sou
     if (ClassType == Archetype::AClassRepairKit)
     {
         // Only while the hull is below full (equal, above or unordered skip).
-        CEqObj* const Hull = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+        CEqObj* const Hull = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
         if (!(Hull->get_relative_health() < 1.0f))
             return 0;
     }
@@ -752,7 +752,7 @@ int FClientEquippedObj::use_item(unsigned short EquipId, unsigned Count, int Sou
         CEquipTraverser Walk((int)EquipTypeShield);
         for (;;)
         {
-            CEqObj* const Owner = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+            CEqObj* const Owner = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
             CEquip* const Shield = Owner->EquipManager.Traverse(Walk);
             if (Shield == nullptr)
                 return 0;
@@ -804,9 +804,9 @@ FClientSolarGameobj::~FClientSolarGameobj()
     // narrowed object.
     if (Object != nullptr)
     {
-        CEqObj* const EqObj = static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj));
+        CEqObj* const EqObj = ObjectCast<CEqObj>(Object, CObject::ClassEqObj);
         EqObj->disconnect(GetClientObjDb());
-        static_cast<CEqObj*>(NarrowObject(this, CObject::ClassEqObj))->disconnect(static_cast<INotify*>(this));
+        ObjectCast<CEqObj>(Object, CObject::ClassEqObj)->disconnect(static_cast<INotify*>(this));
     }
 }
 
@@ -839,7 +839,7 @@ void FClientSolarGameobj::update(float Dt)
 {
     // FUN_00547880. In multiplayer the CSolar (no null test) runs the dumb update.
     if (!SinglePlayer())
-        NarrowObject(this, CObject::ClassSolar)->update(Dt, CObject::UPDATE_DUMB);
+        ObjectCast<CObject>(Object, CObject::ClassSolar)->update(Dt, CObject::UPDATE_DUMB);
 
     FClientEquippedObj::update(Dt);
 
@@ -873,7 +873,7 @@ float FClientSolarGameobj::GetPhysicalRadius(Vector& Center)
 
     // A planet / star / moon type (TypeBits & 7; no null test on the narrowed object) -> the
     // engine instance's extent, Center taken to world space.
-    CSimple* const Simple = static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar));
+    CSimple* const Simple = ObjectCast<CSimple>(Object, CObject::ClassSolar);
     if ((Simple->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN)) != 0)
     {
         float Radius = 0.0f;
@@ -897,7 +897,7 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
 {
     // LAB_00548220 -- the solar draw. Every path that draws nothing returns LOD {0, 0xffff}.
     unsigned Lod = 0xffff0000;
-    CSimple* const Simple = static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar));
+    CSimple* const Simple = ObjectCast<CSimple>(Object, CObject::ClassSolar);
 
     // A star is drawn only with option 0x24 on, and gives {4, 0xffff}.
     if (StarSphere != nullptr)
@@ -1001,7 +1001,7 @@ unsigned* FClientSolarGameobj::SubmitDraw(unsigned* OutLod, FSpaceCamera* Camera
 
     // Bit 9 is re-read.
     if ((unsigned short)Answer < 3 ||
-        ((static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar))->TypeBits >> 9) & 1) == 0)
+        ((ObjectCast<CSimple>(Object, CObject::ClassSolar)->TypeBits >> 9) & 1) == 0)
     {
         *OutLod = Lod;
         return OutLod;
@@ -1026,7 +1026,7 @@ void FClientSolarGameobj::OnSurfaceCollisionHit(FClientCollisionRecord const* Co
 {
     // LAB_00548520: a solar of type bits 0..3 ignores the hit (no null test on the narrowed
     // object).
-    if ((static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar))->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
+    if ((ObjectCast<CSimple>(Object, CObject::ClassSolar)->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     FClientEquippedObj::OnSurfaceCollisionHit(Contact, B, Other, D);
 }
@@ -1034,7 +1034,7 @@ void FClientSolarGameobj::OnSurfaceCollisionHit(FClientCollisionRecord const* Co
 void FClientSolarGameobj::OnMunitionHit(FClientCollisionRecord const* A, void const* B, FClientGameobj* Munition)
 {
     // LAB_00548570: the same test.
-    if ((static_cast<CSimple*>(NarrowObject(this, CObject::ClassSolar))->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
+    if ((ObjectCast<CSimple>(Object, CObject::ClassSolar)->TypeBits & (OBJ_MOON | OBJ_PLANET | OBJ_SUN | OBJ_BLACKHOLE)) != 0)
         return;
     FClientEquippedObj::OnMunitionHit(A, B, Munition);
 }
@@ -1083,7 +1083,7 @@ void FClientSolarGameobj::ReadIni(INI_Reader& Reader)
         {
             // No null test on the narrowed object.
             char const* const Voice = Reader.get_value_string();
-            CSolar* const Solar = static_cast<CSolar*>(NarrowObject(this, CObject::ClassSolar));
+            CSolar* const Solar = ObjectCast<CSolar>(Object, CObject::ClassSolar);
             Solar->VoiceId = CreateID(Voice);
         }
         else if (Reader.is_value("jump_effect"))

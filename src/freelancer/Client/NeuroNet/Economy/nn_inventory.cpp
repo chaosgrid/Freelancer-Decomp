@@ -2364,7 +2364,7 @@ intptr_t NnInventory::SetProperty(int Msg, uintptr_t A, uintptr_t B)
         if (!Ship.ShipView->HasHpTypeGroup(Group)) // FUN_00586800
             break;
         Ship.SetItemHardpoint(Item, Hardpoint.Value); // FUN_004c6910
-        if (!(Dealer != nullptr && Dealer->TradeMode == kTradeModeShip) && IsPlayerDockedRetail())
+        if ((Dealer == nullptr || Dealer->TradeMode != kTradeModeShip) && IsPlayerDockedRetail())
         {
             ReqPlayerEquipmentRetail(&Ship.Loadout); // FUN_004c4040
             FObjectShip* const GfShip = GfObjectShip();
@@ -4105,7 +4105,7 @@ void NnInventory::RefreshItemList(EquipDescList const* List, int Arg2, unsigned 
 
         // Mounted weapons and equipment are already on the hardpoint rows.
         bool bSelected = false;
-        if (!((Filter == kNnFilterWeapons || Filter == kNnFilterEquipment) && bEquipped != 0))
+        if ((Filter != kNnFilterWeapons && Filter != kNnFilterEquipment) || bEquipped == 0)
         {
             if (FocusEquipId != SUBOBJ_ID_NONE && Item->Id == FocusEquipId)
                 FocusCounter = Counter;

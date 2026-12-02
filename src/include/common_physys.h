@@ -463,7 +463,7 @@ namespace PhySys
 
     // FUN_06343580 (.text:06343580-063435e9, __thiscall, RET 0xc).
     // set_target_position(TargetPosition, TargetSpeed, Time).
-    void __cdecl GolemSetTargetPosition(::FLControllerGolem* Golem,
+    void __cdecl GolemSetTargetPosition(FLControllerGolem* Golem,
                                                   Vector const& TargetPosition,
                                                   Vector const& TargetSpeed,
                                                   IVP_Time const& Time);
@@ -471,7 +471,7 @@ namespace PhySys
     // FUN_06343670 (.text:06343670-063436f1, __thiscall, RET 0x10).
     // set_target_quaternion(TargetQuat, Time, TargetRotQuatOrNull, DeltaTime). Both quaternion
     // arguments are IVP_U_Quat, IVP's (X,Y,Z,W) order, NOT Quaternion's (W,X,Y,Z).
-    void __cdecl GolemSetTargetQuaternion(::FLControllerGolem* Golem,
+    void __cdecl GolemSetTargetQuaternion(FLControllerGolem* Golem,
                                                     IVP_U_Quat const* TargetQuat,
                                                     IVP_Time const& Time,
                                                     IVP_U_Quat const* TargetRotQuatOrNull,

@@ -84,21 +84,6 @@ namespace
         return G_IClientSMath;
     }
 
-    // The inline narrowing every handler repeats on the gameobj's object.
-    CObject* NarrowObject(CObject* Obj, unsigned Mask)
-    {
-        if (Obj == nullptr || ((unsigned)Obj->ObjectClass & Mask) != Mask)
-        {
-            return nullptr;
-        }
-        return Obj;
-    }
-
-    CObject* NarrowGameobj(FClientGameobj const* Go, unsigned Mask)
-    {
-        return NarrowObject(Go->GetObject(), Mask);
-    }
-
     // The gameobjs that are FClientEquippedObj: ships and solars (ObjDB buckets 1 and 2).
     bool IsEquippedGameobj(FClientGameobj const* Go)
     {
@@ -356,7 +341,7 @@ namespace
         Go->create(Arch);
         Arch->Release();
 
-        CSolar* const Solar = static_cast<CSolar*>(NarrowGameobj(Go, CObject::ClassSolar));
+        CSolar* const Solar = ObjectCast<CSolar>(Go->GetObject(), CObject::ClassSolar);
 
         // FUN_004f4930 (the CEqObj part), then the CSolar tail.
         CSolar::CreateParms Parms;
@@ -442,7 +427,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
     }
 
     // No null test on the narrowed object.
-    CObject* const Obj = NarrowGameobj(Go, CObject::ClassSolar);
+    CObject* const Obj = ObjectCast<CObject>(Go->GetObject(), CObject::ClassSolar);
     Obj->get_archetype()->Companion->Load(1);
     Archetype::LoadMountedEquipmentCompanions(&Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(Obj->EngineInstanceId);
@@ -494,7 +479,7 @@ void IClientImpl::SendServerCreateSolar(unsigned int /*ClientId*/, const CSolarC
     }
 
     // The player's CShip is beamed there with its own rotation.
-    CObject* const PlayerShip = NarrowObject(const_cast<CObject*>(Player->cobject()), CObject::ClassShip);
+    CObject* const PlayerShip = ObjectCast<CObject>(const_cast<CObject*>(Player->cobject()), CObject::ClassShip);
     if (PlayerShip == nullptr)
     {
         return;
@@ -521,7 +506,7 @@ namespace
         Go->create(Arch);
         Arch->Release();
 
-        CShip* const Ship = static_cast<CShip*>(NarrowGameobj(Go, CObject::ClassShip));
+        CShip* const Ship = ObjectCast<CShip>(Go->GetObject(), CObject::ClassShip);
 
         // FUN_0052e0a0 on the CSimple head, FUN_004cdc10 on the costume. Port deviation:
         // retail leaves +0x74..+0x90 and +0xb8..+0xe7 as they lie; value-initialisation zeroes
@@ -621,7 +606,7 @@ void IClientImpl::SendServerCreateShip(unsigned int /*ClientId*/, const CShipCre
     }
 
     // No null test on the narrowed object.
-    CObject* const Obj = NarrowGameobj(Go, CObject::ClassShip);
+    CObject* const Obj = ObjectCast<CObject>(Go->GetObject(), CObject::ClassShip);
     Obj->get_archetype()->Companion->Load(1);
     Archetype::LoadMountedEquipmentCompanions(&Equipment, 1);
     Archetype::HookUpInstanceTreeMaterials(Obj->EngineInstanceId);
@@ -686,7 +671,7 @@ namespace
     // type and the class mask 0xf / 0x17). The multiplayer CreateParms: the Mine build zeroes
     // Id..Pos and stores HitPts -1 first, the CounterMeasure build only the HitPts -- both then
     // overwrite every one of those, so the default CProjectile::CreateParms is the same record.
-    void CreateDroppedProjectile(FClientProjectileGameobj* Go, unsigned Mask,
+    void CreateDroppedProjectile(FClientProjectileGameobj* Go, CObject::Class Mask,
                                  Archetype::AClassType ArchClass,
                                  FServerCreateProjectileInfo const* Info)
     {
@@ -717,7 +702,7 @@ namespace
                 Go->create(Arch);
                 Arch->Release();
                 // No null test on the narrowed object.
-                CProjectile* const Shot = static_cast<CProjectile*>(NarrowGameobj(Go, Mask));
+                CProjectile* const Shot = ObjectCast<CProjectile>(Go->GetObject(), Mask);
                 CProjectile::CreateParms Parms;
                 Parms.Id = Info->ObjId;
                 Parms.ObjDb = GetClientObjDb();
@@ -736,7 +721,7 @@ namespace
         if (Go != nullptr)
         {
             // No null test on the narrowed object.
-            CObject* const Obj = NarrowGameobj(Go, Mask);
+            CObject* const Obj = ObjectCast<CObject>(Go->GetObject(), Mask);
             Obj->get_archetype()->Companion->Load(1);
             Archetype::HookUpInstanceTreeMaterials(Obj->EngineInstanceId);
             Go->PostCreateInit();
@@ -801,7 +786,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
             Go->create(Arch);
             Arch->Release();
             // No null test on the narrowed CLoot.
-            CLoot* const Loot = static_cast<CLoot*>(NarrowGameobj(Go, CObject::ClassLoot));
+            CLoot* const Loot = ObjectCast<CLoot>(Go->GetObject(), CObject::ClassLoot);
             CLoot::CreateParms Parms;
             Parms.Id = Desc->LootId;
             Parms.ObjDb = GetClientObjDb();
@@ -827,7 +812,7 @@ void IClientImpl::SendServerCreateLoot(unsigned int /*ClientId*/, const FServerC
         }
 
         // No null test on the narrowed object.
-        CObject* const Obj = NarrowGameobj(Go, CObject::ClassLoot);
+        CObject* const Obj = ObjectCast<CObject>(Go->GetObject(), CObject::ClassLoot);
         Obj->get_archetype()->Companion->Load(1);
         Archetype::HookUpInstanceTreeMaterials(Go->get_index());
         Go->PostCreateInit();
@@ -894,7 +879,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
             Go->create(Arch);
             Arch->Release();
             // No null test on the narrowed CGuided; init is the Common export, not virtual.
-            CGuided* const Guided = static_cast<CGuided*>(NarrowGameobj(Go, CObject::ClassGuided));
+            CGuided* const Guided = ObjectCast<CGuided>(Go->GetObject(), CObject::ClassGuided);
             CGuided::CreateParms Parms;
             Parms.SubTarget = SUBOBJ_ID_NONE;
             Parms.OwnerPlayer = Info.OwnerPlayer;
@@ -914,7 +899,7 @@ void IClientImpl::SendServerCreateGuided(const unsigned int& /*ClientId*/, const
     }
     if (Go != nullptr)
     {
-        CObject* const Obj = NarrowGameobj(Go, CObject::ClassGuided);
+        CObject* const Obj = ObjectCast<CObject>(Go->GetObject(), CObject::ClassGuided);
         Obj->get_archetype()->Companion->Load(1);
         Archetype::HookUpInstanceTreeMaterials(Go->get_index());
         Go->PostCreateInit();
@@ -966,7 +951,7 @@ void IClientImpl::SendServerExplodeAsteroidMine(unsigned int /*ClientId*/, const
     {
         return;
     }
-    CObject* const Obj = NarrowGameobj(Go, CObject::ClassObject);
+    CObject* const Obj = ObjectCast<CObject>(Go->GetObject(), CObject::ClassObject);
     Vector const& Offset = Info.Offset;
     Vector Pos;
     Pos.x = Offset.x + Obj->WorldPosition.x;
@@ -984,9 +969,9 @@ void IClientImpl::SendCommonUpdateObject(unsigned int /*ClientId*/, const Common
     {
         return;
     }
-    CSimple* const Simple = static_cast<CSimple*>(NarrowGameobj(Go, CObject::ClassSimple));
+    CSimple* const Simple = ObjectCast<CSimple>(Go->GetObject(), CObject::ClassSimple);
     PhySys::RCSet(Simple, Info.position, Info.orientation, (double)Info.timestamp);
-    CShip* const Ship = static_cast<CShip*>(NarrowGameobj(Go, CObject::ClassShip));
+    CShip* const Ship = ObjectCast<CShip>(Go->GetObject(), CObject::ClassShip);
     if (Ship == nullptr)
     {
         return;
@@ -1021,7 +1006,7 @@ void IClientImpl::SendServerDestroyObject(unsigned int /*ClientId*/, const Serve
     else
     {
         Go->SetOwnerPlayer(GetPlayerConnectionId());
-        CSimple* const Simple = static_cast<CSimple*>(NarrowGameobj(Go, CObject::ClassSimple));
+        CSimple* const Simple = ObjectCast<CSimple>(Go->GetObject(), CObject::ClassSimple);
         Simple->connect(GetClientObjDb());
     }
     Go->Destroy((int)DestroyType);
@@ -1071,7 +1056,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
     FClientGameobj* const Player = static_cast<FClientGameobj*>(GetPlayerObjRW());
     if (Player != nullptr)
     {
-        CEqObj* const PlayerEq = static_cast<CEqObj*>(NarrowGameobj(Player, CObject::ClassEqObj));
+        CEqObj* const PlayerEq = ObjectCast<CEqObj>(Player->GetObject(), CObject::ClassEqObj);
         IBehaviorManager* const Behavior = PlayerEq->get_behavior_interface();
         if (Behavior != nullptr)
         {
@@ -1093,7 +1078,7 @@ void IClientImpl::SendServerSystemSwitchOut(unsigned int /*ClientId*/, const Ser
     if (!IsPlayerGameobj(Ship))
     {
         Ship->SetOwnerPlayer(GetPlayerConnectionId());
-        CEqObj* const ShipEq = static_cast<CEqObj*>(NarrowGameobj(Ship, CObject::ClassEqObj));
+        CEqObj* const ShipEq = ObjectCast<CEqObj>(Ship->GetObject(), CObject::ClassEqObj);
         ShipEq->set_control_exclusion(1);
     }
 
@@ -1163,7 +1148,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
     {
         unsigned const EnterBase =
             (Dock != nullptr)
-                ? static_cast<CEqObj*>(NarrowGameobj(Dock, CObject::ClassSolar))->DockingPointBaseId
+                ? ObjectCast<CEqObj>(Dock->GetObject(), CObject::ClassSolar)->DockingPointBaseId
                 : Info.baseID;
         if ((EnterBase & 0x3fffffff) != 0 && Universe::get_base(EnterBase) == nullptr)
         {
@@ -1177,7 +1162,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
     {
         if (IsPlayerGameobj(Ship))
         {
-            CEqObj* const DockEq = static_cast<CEqObj*>(NarrowGameobj(Dock, CObject::ClassSolar));
+            CEqObj* const DockEq = ObjectCast<CEqObj>(Dock->GetObject(), CObject::ClassSolar);
             EnterBaseFromDock(&DockEq->DockingPointBaseId);
         }
         else
@@ -1190,7 +1175,7 @@ void IClientImpl::SendServerLand(unsigned int /*ClientId*/, const ServerLandInfo
     if (!SinglePlayer())
     {
         CObject* const Obj = const_cast<CObject*>(Ship->cobject());
-        PhySys::RCEnd(static_cast<CSimple*>(NarrowObject(Obj, CObject::ClassSimple)));
+        PhySys::RCEnd(ObjectCast<CSimple>(Obj, CObject::ClassSimple));
     }
 
     Ship->RequestLand(Dock, &Info.baseID);
@@ -1234,7 +1219,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
             IClientSMath()->QuaternionToMatrix(
                 Orient,
                 Info.orientation);
-            NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.position, Orient, false);
+            ObjectCast<CObject>(Ship->GetObject(), CObject::ClassObject)->beam_object(Info.position, Orient, false);
         }
         Ship->LaunchFromDock(LaunchGo,
                              (int)Info.launchPosIndex);
@@ -1245,7 +1230,7 @@ void IClientImpl::SendServerLaunch(unsigned int /*ClientId*/, const ServerLaunch
         IClientSMath()->QuaternionToMatrix(
             Orient,
             Info.orientation);
-        NarrowGameobj(Ship, CObject::ClassObject)->beam_object(Info.position, Orient, false);
+        ObjectCast<CObject>(Ship->GetObject(), CObject::ClassObject)->beam_object(Info.position, Orient, false);
     }
 
     SetPlayerLaunchAcknowledged(true); // DAT_00678b96
@@ -1311,7 +1296,7 @@ void IClientImpl::SendServerDamageObject(unsigned int /*ClientId*/, unsigned int
     {
         return;
     }
-    CEqObj* const Eq = static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj));
+    CEqObj* const Eq = ObjectCast<CEqObj>(Go->GetObject(), CObject::ClassEqObj);
     // Retail uses the narrowed object untested (0053be10..0053be33): the gameobj under the
     // player's ship id need not be a ship (a loot the server created with it after the ship
     // was removed). The port leaves the player's records alone then.
@@ -1383,7 +1368,7 @@ void IClientImpl::SendServerItemTractored(unsigned int /*ClientId*/, const Paylo
         return;
     }
     // Retail uses the CLoot narrow untested (0053c642); the port skips an id that is no loot.
-    CLoot* const Loot = static_cast<CLoot*>(NarrowGameobj(LootGo, CObject::ClassLoot));
+    CLoot* const Loot = ObjectCast<CLoot>(LootGo->GetObject(), CObject::ClassLoot);
     if (Loot == nullptr)
     {
         return;
@@ -1403,7 +1388,7 @@ void IClientImpl::SendServerUseItem(unsigned int /*ClientId*/, const PayloadServ
         {
             // Retail uses the narrow untested (0053c69f..0053c6a7); the port skips the step for a
             // gameobj that is no equipped object.
-            CEqObj* const Eq = static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj));
+            CEqObj* const Eq = ObjectCast<CEqObj>(Go->GetObject(), CObject::ClassEqObj);
             CECargo* const Cargo =
                 (Eq != nullptr) ? CECargo::cast(Eq->EquipManager.FindByID(Info.equipID)) : nullptr;
             if (Cargo != nullptr)
@@ -1507,7 +1492,7 @@ void IClientImpl::SendServerRemoteObjectCargoUpdate(const unsigned int& /*Client
         return;
     }
     CEqObj* const Eq =
-        static_cast<CEqObj*>(NarrowObject(const_cast<CObject*>(Go->cobject()), CObject::ClassShip));
+        ObjectCast<CEqObj>(const_cast<CObject*>(Go->cobject()), CObject::ClassShip);
     if (Eq == nullptr)
     {
         return;
@@ -1530,7 +1515,7 @@ void IClientImpl::SendServerObjectCargoUpdate(const unsigned int& /*ClientId*/, 
         // Retail uses the narrow untested (0053dfc5..0053dfd4); the port skips the step for a
         // gameobj that is no equipped object.
         CEqObj* const Eq =
-            (Go != nullptr) ? static_cast<CEqObj*>(NarrowGameobj(Go, CObject::ClassEqObj)) : nullptr;
+            (Go != nullptr) ? ObjectCast<CEqObj>(Go->GetObject(), CObject::ClassEqObj) : nullptr;
         if (Eq != nullptr)
         {
             CEquip* const Equip = Eq->EquipManager.FindByID(Desc->Id);
@@ -1777,7 +1762,7 @@ void IClientImpl::SendServerSetDirective(const unsigned int& /*ClientId*/, const
         return;
     }
     FClientGameobj* const Player = static_cast<FClientGameobj*>(PlayerObj);
-    CEqObj* const PlayerEq = static_cast<CEqObj*>(NarrowGameobj(Player, CObject::ClassShip));
+    CEqObj* const PlayerEq = ObjectCast<CEqObj>(Player->GetObject(), CObject::ClassShip);
     IBehaviorManager* const Behavior = PlayerEq->get_behavior_interface();
 
     switch (Info.directiveKind)
@@ -1888,7 +1873,7 @@ void IClientImpl::SendServerMiscObjUpdateObjectGroup(unsigned int /*ClientId*/, 
         return;
     }
     CShip* const Ship =
-        static_cast<CShip*>(NarrowObject(const_cast<CObject*>(Go->cobject()), CObject::ClassShip));
+        ObjectCast<CShip>(const_cast<CObject*>(Go->cobject()), CObject::ClassShip);
     if (Ship == nullptr)
     {
         return;
@@ -1924,7 +1909,7 @@ void IClientImpl::SendServerMiscObjUpdateAffiliation(unsigned int /*ClientId*/, 
     if (Go != nullptr)
     {
         CEqObj* const Eq =
-            static_cast<CEqObj*>(NarrowObject(const_cast<CObject*>(Go->cobject()), CObject::ClassEqObj));
+            ObjectCast<CEqObj>(const_cast<CObject*>(Go->cobject()), CObject::ClassEqObj);
         if (Eq == nullptr)
         {
             return;

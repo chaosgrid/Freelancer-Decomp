@@ -73,8 +73,8 @@ void SrvTractor::notify(Event Code, void* Param)
 }
 
 // LAB_06d06c30 -- the multiplayer collision filter StarSystem::init installs into
-// PhySys::m_pCollisionFilter. Collides when either side's client object is (& 0x27) (a
-// projectile type). Retail calls GetRoot on both and DISCARDS the results.
+// PhySys::m_pCollisionFilter. Collides when either side's client object is a munition (beam or
+// guided: CLASS_MUNITION). Retail calls GetRoot on both and DISCARDS the results.
 static IVP_BOOL __cdecl StarSystem_MpCollisionFilter(IVP_Real_Object* A, IVP_Real_Object* B)
 {
     if (SinglePlayer())
@@ -96,9 +96,9 @@ static IVP_BOOL __cdecl StarSystem_MpCollisionFilter(IVP_Real_Object* A, IVP_Rea
     if (ClientB != nullptr)
         GetRoot(ClientB);
 
-    if (ClientA != nullptr && ((unsigned int)ClientA->ObjectClass & 0x27) != 0x27)
+    if (ClientA != nullptr && !IsObjectClass(ClientA, CObject::CLASS_MUNITION))
         ClientA = nullptr;
-    if (ClientB != nullptr && ((unsigned int)ClientB->ObjectClass & 0x27) != 0x27)
+    if (ClientB != nullptr && !IsObjectClass(ClientB, CObject::CLASS_MUNITION))
         ClientB = nullptr;
 
     if (ClientA != nullptr || ClientB != nullptr)

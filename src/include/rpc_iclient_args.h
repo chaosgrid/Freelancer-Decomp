@@ -504,10 +504,10 @@ static_assert(sizeof(PayloadServerAdjustAttitude) == 0x08, "ADJUSTATTITUDE paylo
 // delivers. Shared by rpclocal (PayloadServerPlayerList) and RemoteClient / RemoteServer
 // (CServerPlayerListPacket) so the senders and receivers cannot drift apart.
 // ---------------------------------------------------------------------------
-const unsigned int PLAYER_LIST_KIND_CLEAR = 0u;   // slot 112 SendServerPlayerListClear
-const unsigned int PLAYER_LIST_KIND_ENTRY = 1u;   // slot 110 SendServerPlayerListAdd
-const unsigned int PLAYER_LIST_KIND_DROP  = 2u;   // slot 111 SendServerPlayerListRemove
-const unsigned int PLAYER_LIST_KIND_NONE  = 3u;   // the constructors' seed
+const unsigned int PLAYER_LIST_KIND_CLEAR = 0;   // slot 112 SendServerPlayerListClear
+const unsigned int PLAYER_LIST_KIND_ENTRY = 1;   // slot 110 SendServerPlayerListAdd
+const unsigned int PLAYER_LIST_KIND_DROP  = 2;   // slot 111 SendServerPlayerListRemove
+const unsigned int PLAYER_LIST_KIND_NONE  = 3;   // the constructors' seed
 
 // FLPACKET_SERVER_LOADHINT: the receivers (rpclocal caseD_4d 06d81ba3, RemoteServer caseD_4d 06bd1c93)
 // build a hint only for the BaseHint::Kind that CostumeHint's constructor (COMMON 0xb1370) seeds.

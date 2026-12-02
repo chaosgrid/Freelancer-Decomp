@@ -64,12 +64,21 @@ inline IObjRW* ObjRwFromWatchable(void* WatchableSubObject)
     return reinterpret_cast<IObjRW*>(static_cast<char*>(WatchableSubObject) - 8);
 }
 
+// The same for a typed Watchable, also a const one (a watcher's target() is const): the
+// object is returned writable, as the original uses it.
+inline IObjRW* ObjRwFromWatchable(Watchable const* watchable)
+{
+    if (watchable == nullptr)
+        return nullptr;
+    return reinterpret_cast<IObjRW*>(reinterpret_cast<char*>(const_cast<Watchable*>(watchable)) - 8);
+}
+
 // The object a watcher watches, or null: ObjRwFromWatchable of its target(). Reads the target
 // once per call; a caller that reads it twice calls this twice. Callers that use the result
 // without a test do so where the original does.
 inline IObjRW* WatchedObject(BaseWatcher const& watcher)
 {
-    return ObjRwFromWatchable(const_cast<Watchable*>(watcher.target()));
+    return ObjRwFromWatchable(watcher.target());
 }
 
 // The RequestType of IObjAffect::request_event / request_cancel and the first argument of
