@@ -61,6 +61,15 @@ public:
                                      unsigned int* outLength);
     unsigned int DecodeWireEquipList(const unsigned char* buffer, unsigned int size,
                                      unsigned int* outLength);
+
+protected:
+    // FUN_06da2240 / FUN_06da2480 -- the list on the wire, { word Count; Count * { dword
+    // count, float status, dword archID, word id, byte equipped, byte mission, word
+    // hardpointSize, hardpointSize bytes } }. Called from the four equipment / cargo slots
+    // (06d916f6 / 06d95c3f) and from the ch2 0x3d REMOTEOBJECTCARGOUPDATE slots (06d8f902 /
+    // 06d8fa17). Bodies in rpc_wire_generic.cpp, where the field derivation is.
+    bool PutEquipList(RPCMarshalStream& stream) const;
+    bool GetEquipList(RPCMarshalStream& stream);
 };
 
 // Vtable 06db3fb4, slot 0 the purecall stub LAB_06db1dd0: abstract. CREATESHIP and
@@ -102,6 +111,10 @@ public:
                         unsigned int* outLength) override;   // 06dacca0 (rpc_wire_varlen.cpp)
     unsigned int Decode(const unsigned char* buffer, unsigned int size,
                         unsigned int* outLength) override;   // 06dacd70
+    // FUN_06d8f710 -- the payload list = source (std::list::operator=). Called by the two
+    // senders, SendServerSetCollisionGroups (06d88482) and IServerImpl::ReqCollisionGroups
+    // (06d8cf72). Defined in rpc_containers.cpp.
+    void AssignGroups(const std::list<CollisionGroupDesc>& source);
     // +0x20. The retail std::list header itself; FUN_06d8f7d0 hands out its address.
     RPCCollisionGroupList m_Wire;
 };

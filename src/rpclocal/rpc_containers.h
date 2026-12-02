@@ -135,6 +135,8 @@ static_assert(sizeof(RPCCollisionGroupNode) == 0x10,
 
 // The 0x0c-byte list header. For the two COLLISIONGROUPS types this struct IS the
 // payload, at packet+0x20, exactly as retail keeps it.
+struct RPCCollisionGroupDescMirror;
+
 struct RPCCollisionGroupList {
     unsigned char m_Allocator;        // +0x00  VC6 allocator<T>: one byte, never read back
     unsigned char Pad_0x01[3];      // +0x01
@@ -145,6 +147,13 @@ struct RPCCollisionGroupList {
     // collision lists that still exist (SETCOLLISIONGROUPS / REQCOLLISIONGROUPS payloads and
     // the CHARACTERINFO record).
     void Init();
+
+    // The retail std::list::operator= in its three phases, generic over the SOURCE (below).
+    template<typename IteratorType>
+    void AssignRange(IteratorType first, IteratorType last);
+
+    // Init, then AssignRange over count 8-byte values; with count 0 every node is erased.
+    void Assign(const RPCCollisionGroupDescMirror* items, unsigned int count);
 };
 
 static_assert(sizeof(RPCCollisionGroupList) == 0x0c,
@@ -240,6 +249,11 @@ struct RPCEquipWireHandle {
     // FUN_06d913f0 -- deep copy of one handle into another. Allocates a fresh 0x18 record
     // per element, including a fresh copy of the hardpoint string.
     void Copy(const RPCEquipWireHandle* source);
+
+private:
+    // Builds the list (header and self-linked dummy) and stores it in m_List; inlined in
+    // PushBack (06d9159f) and Copy (06d91426).
+    RPCEquipWireListHeader* BuildList();
 };
 
 static_assert(sizeof(RPCEquipWireHandle) == 4,
@@ -306,10 +320,10 @@ __declspec(dllexport) const RPCCollisionGroupList* RPCPacketCollisionGroups(cons
 // (CServerSetCollisionGroupsPacket / _CLIENT_REQCOLLISIONGROUPS in
 // rpc_packet_classes.h, retail 0x06d9e8b0 / 0x06da10b0).
 
-// FUN_06d8f710 -- list assignment into the payload: RPCCollisionGroupListAssignRange
-// (below, with the create-object primitives) on the packet's m_Wire.
+// FUN_06d8f710 -- list assignment into the payload: CRPCCollisionGroupPacket::AssignGroups
+// (RPCCollisionGroupList::AssignRange on the packet's m_Wire).
 
-// Walks a retail-layout node chain front to back, for RPCCollisionGroupListAssignRange
+// Walks a retail-layout node chain front to back, for RPCCollisionGroupList::AssignRange
 // when the SOURCE is itself a retail-layout list (the create-object record copy in
 // rpc_containers.cpp).
 struct RPCCollisionGroupNodeIterator {
@@ -510,11 +524,8 @@ struct RPCCreateObjectWire : RPCCreateObjectHead {
     DamageList damage;
 };
 
-void RPCCollisionGroupListAssign(RPCCollisionGroupList* dest,
-                                 const RPCCollisionGroupDescMirror* items,
-                                 unsigned int count);
-
-// FUN_06d8f710's three phases, generic over the SOURCE: the port's callers hand either a
+// std::list::operator= as retail inlines it (FUN_06d8f710, 06d89dd2, 06d94880): three phases,
+// generic over the SOURCE: the port's callers hand either a
 // std::list<CollisionGroupDesc> or an array of 8-byte mirrors. The value travels as 8 raw
 // bytes in two dword moves, whatever type the iterator yields.
 //
@@ -522,10 +533,9 @@ void RPCCollisionGroupListAssign(RPCCollisionGroupList* dest,
 // source and destination are never the same object. The destination's dummy node exists
 // already (RPCCollisionGroupList::Init, the stand-in for the packet constructor).
 template<typename IteratorType>
-void RPCCollisionGroupListAssignRange(RPCCollisionGroupList* list, IteratorType first,
-                                      IteratorType last) {
+void RPCCollisionGroupList::AssignRange(IteratorType first, IteratorType last) {
     static_assert(sizeof(*first) == 8, "a CollisionGroupDesc value is 8 bytes");
-    RPCCollisionGroupNode* dummy = list->m_Head;
+    RPCCollisionGroupNode* dummy = m_Head;
 
     // Phase 1: overwrite the values of the nodes already there, stopping at whichever of
     // the two lists runs out first.
@@ -544,7 +554,7 @@ void RPCCollisionGroupListAssignRange(RPCCollisionGroupList* list, IteratorType 
         node->prev->next = node->next;
         node->next->prev = node->prev;
         ::operator delete(node);
-        --list->m_Size;
+        --m_Size;
         node = next;
     }
 
@@ -564,7 +574,7 @@ void RPCCollisionGroupListAssignRange(RPCCollisionGroupList* list, IteratorType 
         const unsigned int* value = reinterpret_cast<const unsigned int*>(&(*first));
         newNode->id = value[0];
         newNode->healthBits = value[1];
-        ++list->m_Size;
+        ++m_Size;
         ++first;
     }
 }
@@ -831,33 +841,6 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
                                   const CharacterSet::CharacterInfo* source);
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
                                     const RPCCharacterInfoWireRecord* wire);
-
-// ===========================================================================
-// The {dword size, that many raw bytes} pair, retail's only variable-length primitive
-// outside the strings. The encode side is inlined at every call site; the decode side
-// is the real function FUN_06da1620, which allocates the buffer
-// with operator new BEFORE its second bounds check -- so the pointer is stored even
-// when the byte run then overruns, and the packet's destructor is what frees it.
-//
-// Shared out of rpc_containers.cpp because ch2 0x29 SETREPUTATION calls FUN_06da1620
-// twice (payload+0x00 and payload+0x08) and inlines the encode side the same way the
-// create-object pair does.
-// ===========================================================================
-bool RPCPutSizedBlock(RPCMarshalStream& stream, unsigned int size, const void* buffer);
-bool RPCGetSizedBlock(RPCMarshalStream& stream, unsigned int& outSize, void*& outBuffer);
-
-// ===========================================================================
-// FUN_06da2240 / FUN_06da2480 -- the equipment/cargo list on the wire, { word Count;
-// Count * { dword count, float status, dword archID, word id, byte equipped, byte
-// mission, word hardpointSize, hardpointSize bytes } }.
-//
-// Retail calls both out of line from TWO slot families, not one: 06d916f6 / 06d95c3f are
-// the SETEQUIPMENT / SETCARGO / REQEQUIPMENT / REQCARGO slots, and 06d8f902 / 06d8fa17
-// are the ch2 0x3d REMOTEOBJECTCARGOUPDATE slots. Those four are every call site in the
-// module. The bodies live in rpc_wire_generic.cpp, where the field derivation is.
-// ===========================================================================
-bool RPCPutEquipList(RPCMarshalStream& stream, RPCEquipWireHandle* const* slot);
-bool RPCGetEquipList(RPCMarshalStream& stream, RPCEquipWireHandle** slot);
 
 // ===========================================================================
 // The shape-only codec slots transcribed in rpc_wire_generic.cpp.

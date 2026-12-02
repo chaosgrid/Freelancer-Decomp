@@ -758,15 +758,15 @@ unsigned int CCommonSetWeaponGroupPacket::Decode(const unsigned char* buffer,
 // ===========================================================================
 
 // ===========================================================================
-// FUN_06da2240 / FUN_06da2480, factored out of the slots that call them. Retail calls each
-// from exactly two places: the slots above and the ch2 0x3d REMOTEOBJECTCARGOUPDATE codec
-// (LAB_06d8f840). Their three stack arguments are dead (every access goes through the
-// packet), hence the stream-and-slot signature.
+// FUN_06da2240 / FUN_06da2480, members of the equipment-list packet (`this` = the packet,
+// the handle pointer at +0x20). Retail calls each from exactly two places: the slots above
+// and the ch2 0x3d REMOTEOBJECTCARGOUPDATE codec (LAB_06d8f840). Their three stack
+// arguments are dead (every access goes through the packet); the port passes the stream.
 // ===========================================================================
-bool RPCPutEquipList(RPCMarshalStream& stream, RPCEquipWireHandle* const* slot) {
+bool CRPCEquipListPacket::PutEquipList(RPCMarshalStream& stream) const {
     // The count is zero when the payload slot is null or the handle has no list yet.
     unsigned short count = 0;
-    const RPCEquipWireListHeader* header = (*slot)->GetList();
+    const RPCEquipWireListHeader* header = m_EquipHandle->GetList();
     if (header != nullptr) {
         count = (unsigned short)(header->size & 0xffff);
     }
@@ -776,7 +776,7 @@ bool RPCPutEquipList(RPCMarshalStream& stream, RPCEquipWireHandle* const* slot) 
     if (count == 0)
         return true;
     // The handle is dereferenced and tested a second time.
-    const RPCEquipWireListHeader* walk = (*slot)->GetList();
+    const RPCEquipWireListHeader* walk = m_EquipHandle->GetList();
     if (walk == nullptr || walk->head == nullptr)
         return true;
     const RPCEquipWireNode* node = walk->head->next;
@@ -813,7 +813,7 @@ bool RPCPutEquipList(RPCMarshalStream& stream, RPCEquipWireHandle* const* slot) 
     return true;
 }
 
-bool RPCGetEquipList(RPCMarshalStream& stream, RPCEquipWireHandle** slot) {
+bool CRPCEquipListPacket::GetEquipList(RPCMarshalStream& stream) {
     unsigned short count = 0;
     if (!stream.GetWord(count)) {                                       // 06da2487..06da24b2
         return false;
@@ -821,14 +821,14 @@ bool RPCGetEquipList(RPCMarshalStream& stream, RPCEquipWireHandle** slot) {
     // An empty list is a complete packet; no handle is allocated for it.
     if (count == 0)
         return true;
-    if (*slot == nullptr) {                                         // 06da24c8
+    if (m_EquipHandle == nullptr) {                                 // 06da24c8
         RPCEquipWireHandle* handle =
             static_cast<RPCEquipWireHandle*>(::operator new(sizeof(RPCEquipWireHandle),
                                                              std::nothrow));
         if (handle != nullptr) {
             handle->m_List = nullptr;
         }
-        *slot = handle;
+        m_EquipHandle = handle;
     }
     // Retail tests the count a second time before the loop.
     for (unsigned short index = 0; index < count; ++index) {        // 06da26bf..06da26cb
@@ -883,7 +883,7 @@ bool RPCGetEquipList(RPCMarshalStream& stream, RPCEquipWireHandle** slot) {
             return false;
         }
         // 06da26b1 FUN_06d91580 -- the list takes ownership of the record.
-        (*slot)->PushBack(item);
+        m_EquipHandle->PushBack(item);
     }
     return true;
 }
@@ -892,12 +892,10 @@ bool RPCGetEquipList(RPCMarshalStream& stream, RPCEquipWireHandle** slot) {
 unsigned int CRPCEquipListPacket::EncodeWireEquipList(unsigned char** bufferHolder,
                                                       unsigned int capacity,
                                                       unsigned int* outLength) {
-    RPCEquipWireHandle* const* slot = &m_EquipHandle;
-
     RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
 
-    if (!RPCPutEquipList(stream, slot)) {                                // FUN_06da2240
+    if (!PutEquipList(stream)) {                                         // FUN_06da2240
         return RPCMarshalStream::ENCODE_OVERFLOW;
     }
 
@@ -909,11 +907,9 @@ unsigned int CRPCEquipListPacket::EncodeWireEquipList(unsigned char** bufferHold
 // 0x06d95bf0 (slot) + 0x06da2480 (body) -- Decode.
 unsigned int CRPCEquipListPacket::DecodeWireEquipList(const unsigned char* buffer,
                                                       unsigned int size, unsigned int* outLength) {
-    RPCEquipWireHandle** slot = &m_EquipHandle;
-
     RPCMarshalStream stream(*this, const_cast<unsigned char*>(buffer), size);
 
-    if (!RPCGetEquipList(stream, slot)) {                                // FUN_06da2480
+    if (!GetEquipList(stream)) {                                         // FUN_06da2480
         return stream.GetError();
     }
 

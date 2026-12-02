@@ -1017,11 +1017,9 @@ static bool MarshalReqCollisionGroups(CClientRequestCollisionGroupsPacket& packe
     const std::list<CollisionGroupDesc>& source =
         *reinterpret_cast<const std::list<CollisionGroupDesc>*>(args[0]);
 
-    // FUN_06d8f710 walks the caller's list directly into the list the packet constructor
-    // built; each value travels as 8 raw bytes. Its self-assignment test cannot fire here
-    // (different types).
-    RPCCollisionGroupList* list = &packet.m_Wire;
-    RPCCollisionGroupListAssignRange(list, source.begin(), source.end());
+    // Walks the caller's list directly into the list the packet constructor built; each
+    // value travels as 8 raw bytes.
+    packet.AssignGroups(source);                                       // FUN_06d8f710
     return true;
 }
 

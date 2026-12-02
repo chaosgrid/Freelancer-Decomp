@@ -223,13 +223,13 @@ unsigned int CCommonTractorObjectsPacket::Decode(const unsigned char* buffer,
 //
 // { dword size, size bytes, dword targetID, dword senderID } -- the block first, the
 // reverse of struct order. Neither side guards the zero-length case (the decoder calls
-// operator new(size) unconditionally): RPCPutSizedBlock / RPCGetSizedBlock.
+// operator new(size) unconditionally): PutSizedBlock / GetSizedBlock.
 // ===========================================================================
 unsigned int CCommonChatMsgPacket::Encode(unsigned char** bufferHolder,
                                                      unsigned int capacity, unsigned int* outLength) {
     RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
-    if (!RPCPutSizedBlock(stream, m_Wire.size, m_Wire.buffer)) {              // 06da6495/06da64de
+    if (!stream.PutSizedBlock(m_Wire.size, m_Wire.buffer)) {              // 06da6495/06da64de
         return stream.GetError();
     }
     stream.PutDword(m_Wire.targetID);
@@ -248,7 +248,7 @@ unsigned int CCommonChatMsgPacket::Decode(const unsigned char* buffer, unsigned 
     if (stream.Failed()) {
         return stream.GetError();
     }
-    if (!RPCGetSizedBlock(stream, m_Wire.size, m_Wire.buffer)) {              // 06da6636/06da6686
+    if (!stream.GetSizedBlock(m_Wire.size, m_Wire.buffer)) {              // 06da6636/06da6686
         return stream.Failed() ? stream.GetError()
                                : RPCMarshalStream::DECODE_OVERRUN;
     }
@@ -265,7 +265,7 @@ unsigned int CCommonChatMsgPacket::Decode(const unsigned char* buffer, unsigned 
 // ===========================================================================
 // ch1 0x1b FLPACKET_COMMON_POP_UP_DIALOG -- LAB_06da5de0 (206) / LAB_06da5fe0 (101).
 //
-// The decoder is two RPCGetSizedBlock calls (FUN_06da1620) plus a dword.
+// The decoder is two GetSizedBlock calls (FUN_06da1620) plus a dword.
 //
 // Retail bug, reproduced: the encoder's second block announces sizeB (06da5ede) but
 // reserves and copies sizeA bytes out of bufferB (06da5ee8, 06da5f14 / 06da5f19). The two
@@ -278,7 +278,7 @@ unsigned int CCommonPopUpDialogPacket::Encode(unsigned char** bufferHolder,
     RPCMarshalStream stream(*this, *bufferHolder, capacity);
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     // First pair, consistent: length sizeA, sizeA bytes of bufferA.
-    if (!RPCPutSizedBlock(stream, m_Wire.sizeA, m_Wire.bufferA)) {            // 06da5e55/06da5e9e
+    if (!stream.PutSizedBlock(m_Wire.sizeA, m_Wire.bufferA)) {            // 06da5e55/06da5e9e
         return stream.GetError();
     }
     // Second pair, retail's mismatch.
@@ -305,11 +305,11 @@ unsigned int CCommonPopUpDialogPacket::Decode(const unsigned char* buffer,
     if (stream.Failed()) {
         return stream.GetError();
     }
-    if (!RPCGetSizedBlock(stream, m_Wire.sizeA, m_Wire.bufferA)) {            // 06da6028
+    if (!stream.GetSizedBlock(m_Wire.sizeA, m_Wire.bufferA)) {            // 06da6028
         return stream.Failed() ? stream.GetError()
                                : RPCMarshalStream::DECODE_OVERRUN;
     }
-    if (!RPCGetSizedBlock(stream, m_Wire.sizeB, m_Wire.bufferB)) {            // 06da6033
+    if (!stream.GetSizedBlock(m_Wire.sizeB, m_Wire.bufferB)) {            // 06da6033
         return stream.Failed() ? stream.GetError()
                                : RPCMarshalStream::DECODE_OVERRUN;
     }

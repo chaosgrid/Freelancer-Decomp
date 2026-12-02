@@ -141,6 +141,14 @@ public:
     bool GetBytes(void* dest, unsigned int count);
     // Consumes count bytes without storing them.
     bool GetGap(unsigned int count);
+
+    // The {dword size, that many raw bytes} pair, the only variable-length primitive
+    // outside the strings. The encode side is inlined at every retail call site; the
+    // decode side is the packet method FUN_06da1620, which allocates the buffer with
+    // operator new BEFORE its second bounds check, so the pointer is stored even when the
+    // byte run then overruns, and the packet's destructor frees it.
+    bool PutSizedBlock(unsigned int size, const void* buffer);
+    bool GetSizedBlock(unsigned int& outSize, void*& outBuffer);
     // invScale is the reciprocal constant (ORIENTATION_INV_SCALE / PERCENT_INV_SCALE).
     //
     // The two extensions are not interchangeable (the wrong one silently corrupts one bit
@@ -166,7 +174,7 @@ public:
 
     // --- the wide-string pair, FUN_06da14f0 / FUN_06da1580 ---
     //
-    // A separate primitive from RPCPutSizedBlock's {dword size, bytes}; only ch3 0x39
+    // A separate primitive from PutSizedBlock's {dword size, bytes}; only ch3 0x39
     // CREATENEWCHAR uses them. Differences from everything else here:
     //  * the count is a word, wcslen without the terminator;
     //  * the bounds test is JC, not JBE, so m_MarshalCursor == m_MarshalLimit is an error

@@ -282,8 +282,8 @@ unsigned int CServerSetReputationPacket::Encode(unsigned char** bufferHolder,
         stream.PutBytes(m_Wire.displayName, m_Wire.displayNameLength * 2);
     }
     if ((flagNames & mask) != 0) {                                 // 06d920b4
-        RPCPutSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer);
-        RPCPutSizedBlock(stream, m_Wire.nameBSize, m_Wire.nameBBuffer);
+        stream.PutSizedBlock(m_Wire.nameASize, m_Wire.nameABuffer);
+        stream.PutSizedBlock(m_Wire.nameBSize, m_Wire.nameBBuffer);
     }
     if (IsMPServer()) {                                        // 06d921d0 / 06d921d8
         stream.PutFloat(m_Wire.attitude);                        // FLD/FSTP
@@ -366,10 +366,10 @@ unsigned int CServerSetReputationPacket::Decode(const unsigned char* buffer,
         }
         if ((flagNames & mask) != 0) {                             // 06d924e9
             // FUN_06da1620 on payload+0x00 and payload+0x08, each a {size, buffer} pair.
-            if (!RPCGetSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer)) {
+            if (!stream.GetSizedBlock(m_Wire.nameASize, m_Wire.nameABuffer)) {
                 return stream.GetError();
             }
-            if (!RPCGetSizedBlock(stream, m_Wire.nameBSize, m_Wire.nameBBuffer)) {
+            if (!stream.GetSizedBlock(m_Wire.nameBSize, m_Wire.nameBBuffer)) {
                 return stream.GetError();
             }
         }
@@ -1144,7 +1144,7 @@ unsigned int CServerSetAddItemPacket::Decode(const unsigned char* buffer,
 //
 // The list walk is guarded twice (count == 0, list empty); both guards are reproduced.
 //
-// Decode (FUN_06d8ffd0): RPCGetSizedBlock (FUN_06da1620) three times; each record is
+// Decode (FUN_06d8ffd0): GetSizedBlock (FUN_06da1620) three times; each record is
 // operator new(0xc) with +0x04/+0x08 zeroed and byte 0 from the wire, pushed before the
 // sentinel. Only the list's own m_Size is bumped; the payload count comes off the wire.
 // ===========================================================================
@@ -1157,8 +1157,8 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
     stream.PutDword(m_Wire.missionID);
     stream.PutDword(m_Wire.count);
     stream.PutDword(m_Wire.missionType);
-    RPCPutSizedBlock(stream, m_Wire.textASize, m_Wire.textABuffer);       // / 06d8fdcc
-    RPCPutSizedBlock(stream, m_Wire.textBSize, m_Wire.textBBuffer);       // / 06d8fe62
+    stream.PutSizedBlock(m_Wire.textASize, m_Wire.textABuffer);       // / 06d8fdcc
+    stream.PutSizedBlock(m_Wire.textBSize, m_Wire.textBBuffer);       // / 06d8fe62
 
     // The sentinel is dereferenced untested: count and list size move together
     // (FUN_06d8fc10), so a non-zero count means the list was built.
@@ -1169,7 +1169,7 @@ unsigned int CServerSetMissionObjectivesPacket::Encode(unsigned char** bufferHol
             // The value is used untested.
             const RPCMissionObjectiveRecord* record = node->value;
             stream.PutByte(record->state);
-            RPCPutSizedBlock(stream, record->textSize, record->textBuffer);
+            stream.PutSizedBlock(record->textSize, record->textBuffer);
         }
     }
 
@@ -1194,10 +1194,10 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
     m_Wire.count = scratch;
     if (!stream.GetDword(scratch)) { return stream.GetError(); }
     m_Wire.missionType = scratch;
-    if (!RPCGetSizedBlock(stream, m_Wire.textASize, m_Wire.textABuffer)) {
+    if (!stream.GetSizedBlock(m_Wire.textASize, m_Wire.textABuffer)) {
         return stream.GetError();                                     // FUN_06da1620
     }
-    if (!RPCGetSizedBlock(stream, m_Wire.textBSize, m_Wire.textBBuffer)) {
+    if (!stream.GetSizedBlock(m_Wire.textBSize, m_Wire.textBBuffer)) {
         return stream.GetError();                                     // FUN_06da1620
     }
 
@@ -1224,7 +1224,7 @@ unsigned int CServerSetMissionObjectivesPacket::Decode(const unsigned char* buff
             return stream.GetError();
         }
         record->state = small8;
-        if (!RPCGetSizedBlock(stream, record->textSize, record->textBuffer)) {
+        if (!stream.GetSizedBlock(record->textSize, record->textBuffer)) {
             return stream.GetError();
         }
         // Insert before the sentinel, then bump the list's m_Size.
@@ -1611,7 +1611,7 @@ unsigned int CServerReplaceMissionObjectivePacket::Encode(unsigned char** buffer
     stream.PutHeaderUnchecked(RPCPacketHeaderWord(m_PacketID));
     stream.PutDword(m_Wire.missionID);
     stream.PutDword(m_Wire.state);
-    if (!RPCPutSizedBlock(stream, m_Wire.textSize, m_Wire.textBuffer)) {      // 06dab572/06dab5af
+    if (!stream.PutSizedBlock(m_Wire.textSize, m_Wire.textBuffer)) {      // 06dab572/06dab5af
         return stream.GetError();
     }
     *outLength = stream.Length();
@@ -1628,7 +1628,7 @@ unsigned int CServerReplaceMissionObjectivePacket::Decode(const unsigned char* b
     }
     stream.GetDword(m_Wire.missionID);
     stream.GetDword(m_Wire.state);
-    if (!RPCGetSizedBlock(stream, m_Wire.textSize, m_Wire.textBuffer)) {      // 06dab6d0
+    if (!stream.GetSizedBlock(m_Wire.textSize, m_Wire.textBuffer)) {      // 06dab6d0
         return stream.Failed() ? stream.GetError()
                                : RPCMarshalStream::DECODE_OVERRUN;
     }

@@ -408,6 +408,26 @@ bool RPCMarshalStream::GetGap(unsigned int count) {
     return true;
 }
 
+// The encoders inline this pair (CREATESHIP 06d9803b / 06d980d8, CREATESOLAR 06dac923 /
+// 06dac9aa, SETREPUTATION, the ch1 blobs).
+bool RPCMarshalStream::PutSizedBlock(unsigned int size, const void* buffer) {
+    if (!PutDword(size)) {
+        return false;
+    }
+    return PutBytes(buffer, size);
+}
+
+// FUN_06da1620, called with a pointer to the CONTIGUOUS {Size, Buffer} pair. Retail
+// allocates BEFORE the second bounds check, so the pointer is stored even when the read
+// then fails -- the packet's destructor frees it either way.
+bool RPCMarshalStream::GetSizedBlock(unsigned int& outSize, void*& outBuffer) {
+    if (!GetDword(outSize)) {
+        return false;
+    }
+    outBuffer = ::operator new(outSize, std::nothrow);                   // untested
+    return GetBytes(outBuffer, outSize);
+}
+
 // The inverse of PutQuantized: the byte is sign-extended, then multiplied by the
 // reciprocal (DAT_06db3fe0), so the 127.0 scale covers [-1,1].
 bool RPCMarshalStream::GetQuantizedSigned(float& outValue, double invScale) {

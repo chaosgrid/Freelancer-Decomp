@@ -96,7 +96,7 @@ RPCEquipWireListHeader* RPCEquipWireHandle::GetList() const {
 // The "build the list" half. Retail inlines it twice, identically: push_back 06d9159f and the
 // deep copy 06d91426. The header allocation is tested and a null header is stored into the
 // handle all the same before the caller bails out on it; the dummy's allocation is untested.
-static RPCEquipWireListHeader* RPCEquipHandleBuildList(RPCEquipWireHandle* handle) {
+RPCEquipWireListHeader* RPCEquipWireHandle::BuildList() {
     RPCEquipWireListHeader* header =
         static_cast<RPCEquipWireListHeader*>(::operator new(sizeof(RPCEquipWireListHeader),
                                                              std::nothrow));
@@ -116,7 +116,7 @@ static RPCEquipWireListHeader* RPCEquipHandleBuildList(RPCEquipWireHandle* handl
         header->head = dummy;
         header->size = 0;
     }
-    handle->m_List = header;
+    m_List = header;
     return header;
 }
 
@@ -141,7 +141,7 @@ static void RPCEquipHandleLinkBack(RPCEquipWireListHeader* header, RPCEquipWireR
 }
 
 void RPCEquipWireHandle::PushBack(RPCEquipWireRecord* record) {
-    if (m_List == nullptr && RPCEquipHandleBuildList(this) == nullptr) {
+    if (m_List == nullptr && BuildList() == nullptr) {
         return;
     }
     RPCEquipHandleLinkBack(m_List, record);
@@ -204,7 +204,7 @@ void RPCEquipWireHandle::Copy(const RPCEquipWireHandle* source) {
     if (source->m_List == nullptr) {
         return;
     }
-    if (m_List == nullptr && RPCEquipHandleBuildList(this) == nullptr) {
+    if (m_List == nullptr && BuildList() == nullptr) {
         return;
     }
     // The loop bound re-reads the source's dummy every round.
@@ -474,13 +474,18 @@ void RPCCollisionGroupList::Init() {
     m_Size = 0;
 }
 
-// FUN_06d8f710 -- list assignment, in retail's three phases, from an array of 8-byte
-// values. The phases live in RPCCollisionGroupListAssignRange (rpc_containers.h).
-void RPCCollisionGroupListAssign(RPCCollisionGroupList* list,
-                                 const RPCCollisionGroupDescMirror* items,
-                                 unsigned int count) {
-    list->Init();
-    RPCCollisionGroupListAssignRange(list, items, items + count);
+// List assignment in retail's three phases from an array of 8-byte values; the phases
+// live in AssignRange (rpc_containers.h).
+void RPCCollisionGroupList::Assign(const RPCCollisionGroupDescMirror* items,
+                                   unsigned int count) {
+    Init();
+    AssignRange(items, items + count);
+}
+
+// FUN_06d8f710 -- the payload list = source. Retail's self-assignment test cannot fire
+// here (different types).
+void CRPCCollisionGroupPacket::AssignGroups(const std::list<CollisionGroupDesc>& source) {
+    m_Wire.AssignRange(source.begin(), source.end());
 }
 
 // ===========================================================================
@@ -1030,9 +1035,8 @@ void RPCCharacterInfoRecordToWire(RPCCharacterInfoWireRecord* wire,
 
     // 06d89dd2: list assignment of src+0x254 onto rec+0x268, each value moved as two raw
     // dwords.
-    RPCCollisionGroupListAssignRange(&wire->collisionGroups,
-                                     source->collisionGroups.begin(),
-                                     source->collisionGroups.end());
+    wire->collisionGroups.AssignRange(source->collisionGroups.begin(),
+                                      source->collisionGroups.end());
 }
 
 void RPCCharacterInfoRecordFromWire(CharacterSet::CharacterInfo* dest,
@@ -1281,9 +1285,9 @@ void RPCCharacterInfoWireList::Copy(const RPCCharacterInfoWireList* source) {
         }
 
         // List assignment inlined (06d94880), each value moved as two raw dwords.
-        RPCCollisionGroupListAssignRange(&to->collisionGroups,
-                                         RPCCollisionGroupNodeIterator(from->collisionGroups.m_Head->next),
-                                         RPCCollisionGroupNodeIterator(from->collisionGroups.m_Head));
+        to->collisionGroups.AssignRange(
+            RPCCollisionGroupNodeIterator(from->collisionGroups.m_Head->next),
+            RPCCollisionGroupNodeIterator(from->collisionGroups.m_Head));
 
         PushBack(to);
     }

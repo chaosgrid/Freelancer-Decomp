@@ -171,7 +171,7 @@ unsigned int CRPCCollisionGroupPacket::Decode(const unsigned char* buffer, unsig
         return stream.GetError();
     }
     // FUN_06d8f5e0 begins here: erase(begin, end).
-    RPCCollisionGroupListAssign(list, nullptr, 0);
+    list->Assign(nullptr, 0);
     unsigned short count = 0;
     if (!stream.GetWord(count)) {                                      // 06d8f606 / 06d8f629
         return stream.GetError();
@@ -221,7 +221,7 @@ unsigned int CRPCCollisionGroupPacket::Decode(const unsigned char* buffer, unsig
 //
 // The wire order is not the struct order: type (payload+0x08) goes out first, then the
 // size and that many bytes of the text. The decoder reads the size/bytes pair with
-// FUN_06da1620 (RPCGetSizedBlock, allocation before the second bounds check included).
+// FUN_06da1620 (GetSizedBlock, allocation before the second bounds check included).
 // ===========================================================================
 unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder,
                                                                  unsigned int capacity,
@@ -232,7 +232,7 @@ unsigned int CServerSetMissionMessagePacket::Encode(unsigned char** bufferHolder
     if (stream.Failed()) {
         return stream.GetError();
     }
-    RPCPutSizedBlock(stream, m_Wire.textSize, m_Wire.textBuffer);          // / 06dabc5a
+    stream.PutSizedBlock(m_Wire.textSize, m_Wire.textBuffer);          // / 06dabc5a
     if (stream.Failed()) {
         return stream.GetError();                                      // / 06dabc6a
     }
@@ -255,7 +255,7 @@ unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
     m_Wire.type = scratch;
     // Retail quirk: the pointer is overwritten without freeing what the payload held (only
     // the destructor FUN_06d9d9e0 frees it), so a second decode leaks.
-    if (!RPCGetSizedBlock(stream, m_Wire.textSize, m_Wire.textBuffer)) {
+    if (!stream.GetSizedBlock(m_Wire.textSize, m_Wire.textBuffer)) {
         return stream.GetError();                                      // FUN_06da1620
     }
     *outLength = stream.Length();
@@ -271,8 +271,8 @@ unsigned int CServerSetMissionMessagePacket::Decode(const unsigned char* buffer,
 // Vtable 06db3c70 (ctor 06d9ecfd, header 0x2003d). Payload 0x0c.
 //
 // Carries the same equipment/cargo list as ch2 0x24 / 0x25 and ch3 0x16 / 0x17, through
-// the same out-of-line bodies FUN_06da2240 / FUN_06da2480 (RPCPutEquipList /
-// RPCGetEquipList in rpc_wire_generic.cpp).
+// the same out-of-line bodies FUN_06da2240 / FUN_06da2480 (CRPCEquipListPacket::PutEquipList /
+// GetEquipList in rpc_wire_generic.cpp).
 //
 // Wire order: m_ObjectID (payload+0x08), then the byte at payload+0x04 (one byte both ways;
 // its padding never travels), then the list at payload+0x00.
@@ -290,7 +290,7 @@ unsigned int CServerRemoteObjectCargoUpdatePacket::Encode(unsigned char** buffer
     if (stream.Failed()) {
         return stream.GetError();
     }
-    if (!RPCPutEquipList(stream, &m_EquipHandle)) {                      // 06d8f902 FUN_06da2240
+    if (!PutEquipList(stream)) {                                         // 06d8f902 FUN_06da2240
         return RPCMarshalStream::ENCODE_OVERFLOW;
     }
     *outLength = stream.Length();
@@ -315,7 +315,7 @@ unsigned int CServerRemoteObjectCargoUpdatePacket::Decode(const unsigned char* b
         return stream.GetError();
     }
     m_Flag = scratchByte;
-    if (!RPCGetEquipList(stream, &m_EquipHandle)) {                      // 06d8fa17 FUN_06da2480
+    if (!GetEquipList(stream)) {                                         // 06d8fa17 FUN_06da2480
         return stream.GetError();
     }
     *outLength = stream.Length();

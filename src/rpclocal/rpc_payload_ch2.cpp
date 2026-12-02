@@ -1020,10 +1020,8 @@ static bool MarshalSetCollisionGroups(CServerSetCollisionGroupsPacket& packet,
                                       const unsigned int* args, unsigned int argCount) {
     const std::list<CollisionGroupDesc>& source =
         *reinterpret_cast<const std::list<CollisionGroupDesc>*>(args[1]);
-    // FUN_06d8f710(packet, source): walks the caller's nodes into the list the packet
-    // constructor built. Its self-assignment test cannot fire here (different types).
-    RPCCollisionGroupList* list = &packet.m_Wire;
-    RPCCollisionGroupListAssignRange(list, source.begin(), source.end());
+    // Walks the caller's nodes into the list the packet constructor built.
+    packet.AssignGroups(source);                                       // FUN_06d8f710
     return true;
 }
 

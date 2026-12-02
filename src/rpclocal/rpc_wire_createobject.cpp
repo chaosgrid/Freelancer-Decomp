@@ -641,28 +641,6 @@ static_assert(sizeof(PayloadServerCreateSolar) -
                   offsetof(PayloadServerCreateSolar, destructible) == 0x98 - 0x7c,
               "CREATESOLAR's tail is 0x1c bytes (retail payload 0x98)");
 
-// The create-object encoders inline this pair twice each (CREATESHIP 06d9803b / 06d980d8,
-// CREATESOLAR 06dac923 / 06dac9aa).
-bool RPCPutSizedBlock(RPCMarshalStream& stream, unsigned int size,
-                      const void* buffer) {
-    if (!stream.PutDword(size)) {
-        return false;
-    }
-    return stream.PutBytes(buffer, size);
-}
-
-// FUN_06da1620, the decode-side counterpart, called with a pointer to the CONTIGUOUS
-// {Size, Buffer} pair. Retail allocates BEFORE the second bounds check, so the pointer is
-// stored even when the read then fails -- the packet's destructor frees it either way.
-bool RPCGetSizedBlock(RPCMarshalStream& stream, unsigned int& outSize,
-                      void*& outBuffer) {
-    if (!stream.GetDword(outSize)) {
-        return false;
-    }
-    outBuffer = ::operator new(outSize, std::nothrow);                   // untested
-    return stream.GetBytes(outBuffer, outSize);
-}
-
 // ===========================================================================
 // The four OUTER wire slots of the create-object pair
 //
@@ -746,10 +724,10 @@ unsigned int CServerCreateShipPacket::Encode(unsigned char** bufferHolder,
             }
         }
     } else if (!SinglePlayer()) {
-        if (!RPCPutSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer)) {
+        if (!stream.PutSizedBlock(m_Wire.nameASize, m_Wire.nameABuffer)) {
             return stream.GetError();
         }
-        if (!RPCPutSizedBlock(stream, m_Wire.nameBSize, m_Wire.nameBBuffer)) {
+        if (!stream.PutSizedBlock(m_Wire.nameBSize, m_Wire.nameBBuffer)) {
             return stream.GetError();
         }
     }
@@ -836,10 +814,10 @@ unsigned int CServerCreateShipPacket::Decode(const unsigned char* buffer,
             m_Wire.displayName[length] = L'\0';
         }
     } else if (!SinglePlayer()) {
-        if (!RPCGetSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer)) {
+        if (!stream.GetSizedBlock(m_Wire.nameASize, m_Wire.nameABuffer)) {
             return stream.GetError();
         }
-        if (!RPCGetSizedBlock(stream, m_Wire.nameBSize, m_Wire.nameBBuffer)) {
+        if (!stream.GetSizedBlock(m_Wire.nameBSize, m_Wire.nameBBuffer)) {
             return stream.GetError();
         }
     }
@@ -883,10 +861,10 @@ unsigned int CServerCreateSolarPacket::Encode(unsigned char** bufferHolder,
         if (!stream.PutQuantized(m_Wire.attitude, RPCMarshalStream::ORIENTATION_SCALE)) {
             return stream.GetError();
         }
-        if (!RPCPutSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer)) {
+        if (!stream.PutSizedBlock(m_Wire.nameASize, m_Wire.nameABuffer)) {
             return stream.GetError();
         }
-        if (!RPCPutSizedBlock(stream, m_Wire.nameBSize, m_Wire.nameBBuffer)) {
+        if (!stream.PutSizedBlock(m_Wire.nameBSize, m_Wire.nameBBuffer)) {
             return stream.GetError();
         }
     }
@@ -918,10 +896,10 @@ unsigned int CServerCreateSolarPacket::Decode(const unsigned char* buffer,
                                        RPCMarshalStream::ORIENTATION_INV_SCALE)) {
             return stream.GetError();
         }
-        if (!RPCGetSizedBlock(stream, m_Wire.nameASize, m_Wire.nameABuffer)) {
+        if (!stream.GetSizedBlock(m_Wire.nameASize, m_Wire.nameABuffer)) {
             return stream.GetError();
         }
-        if (!RPCGetSizedBlock(stream, m_Wire.nameBSize, m_Wire.nameBBuffer)) {
+        if (!stream.GetSizedBlock(m_Wire.nameBSize, m_Wire.nameBBuffer)) {
             return stream.GetError();
         }
     }
