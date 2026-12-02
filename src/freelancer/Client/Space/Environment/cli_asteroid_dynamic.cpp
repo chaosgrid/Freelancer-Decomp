@@ -9,7 +9,7 @@
 
 #include "DALib.h"
 #include "Space/Environment/cli_asteroid_med.h"       // CliAsteroidSlot1BcBody (LAB_005250f0)
-#include "Space/Effects/cli_launcher.h"      // CliEffectListRemove (FUN_004fcef0)
+#include "Space/Effects/cli_launcher.h"      // GameobjEffectListStorage::Remove (FUN_004fcef0)
 #include "Common/client_cliobj.h"          // CliDynamicAsteroidHasParticleEffect / ...ParticleEffect
 #include "Space/Effects/client_explosion.h"       // Action_Explode (FUN_005361e0)
 #include "Space/client_objdb.h"           // ClientObjDB_RegisterGameobj (FUN_00540c30)
@@ -203,7 +203,7 @@ void CCliDynamicAsteroidGameobj::Explode(Vector const* pos)
     m_Active = 0;
     if (m_Object != nullptr)
         PhySys::SetCollisionState(m_Object, false);
-    CliEffectListRemove(&m_EffectList, reinterpret_cast<EffectCompanion*>(m_Companion));
+    m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_Companion));
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
 
@@ -678,7 +678,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         place.z = placeRadius * unit.z + centre.z;
 
         go = m_SlotPtrs[index];
-        CliEffectListRemove(&go->m_EffectList, reinterpret_cast<EffectCompanion*>(go->m_Companion));
+        go->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(go->m_Companion));
         if (m_SlotPtrs[index]->GetObject() != nullptr)
             PhySys::SetCollisionState(m_SlotPtrs[index]->GetObject(), false);
         m_SlotPtrs[index]->Place(&place, m_MaxVelocity, m_MaxAngularVelocity);
@@ -703,7 +703,7 @@ void CliDynamicAsteroid::Update(CSpaceCamera* cam, float dt,
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_CliAsteroidSourceFile, 0x87c,
                   "dynamic asteroid effect already created");
-            CliEffectListRemove(&go->m_EffectList, reinterpret_cast<EffectCompanion*>(go->m_Companion));
+            go->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(go->m_Companion));
         }
 
         // The archetype companion's particle_effect as a one-shot on the gameobj (DAT_00674c60)

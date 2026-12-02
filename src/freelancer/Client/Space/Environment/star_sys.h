@@ -51,6 +51,9 @@ struct StarSphereLayer
 {
     CMeshHolder holder;
     CacheString name;
+
+    // FUN_00552fd0 -- load the layer's mesh when it is not bound yet.
+    void Load();
 };
 
 // DAT_00679900. Constructor FUN_00552b80, destructor FUN_00552c70.

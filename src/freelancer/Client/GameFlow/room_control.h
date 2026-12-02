@@ -469,4 +469,9 @@ struct CRoomRuntime : public CRoomObject, public CEventHandler
     // player ship pad (+0x1034 != -1) and its ShipPlaceInfo has a landing script (+0x38).
     // Caller: FUN_005588a0.
     bool HasLandingScript();
+
+private:
+    // FUN_0044bd50 (thiscall, RET 4) -- a RoomData camera of that name exists and the +0x500
+    // camera already stands on it.
+    bool IsCameraAt(char const* cameraName);
 };

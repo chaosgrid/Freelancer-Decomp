@@ -19,6 +19,8 @@ namespace Archetype
     struct ISound;
 }
 
+class INIReader;
+
 // Retail m_VisEffect (Client\cmn\VisEffectArch.cpp), 0x38 bytes, held by value in the map
 // DAT_00667df0. Default state from the map's node build (FUN_0042eaa0):
 // both vectors empty, has_alpha 0, RefCount 0, m_ALEHandle -1. Retail offsets in the comments;
@@ -56,6 +58,13 @@ struct VisEffectArch
     // FUN_0042e160 (thiscall) -- VisEffectArch Release. At zero: release every texture slot
     // (FUN_0041b030) and the .ale (FUN_00401300), handle back to -1; true only then.
     bool Release();
+
+private:
+    // FUN_0042e1d0 (thiscall) -- resolve one material-cache entry per texture name, in order;
+    // false for an empty list.
+    bool LoadTextures();
+    // Inlined in FUN_0042e080 and FUN_0042e160: FUN_0041b030 on every slot.
+    void ReleaseTextures();
 };
 
 // Client\cmn\ALELib.cpp: .ale files by name (map DAT_00616440, compared with stricmp), each
@@ -112,6 +121,14 @@ struct EffectArch
     // FUN_0040e990 (thiscall) -- EffectArch::Release: m_VisEffect through FUN_0042e160, SoundArch
     // through slot 4 (+0x10), then --RefCount.
     void Release();
+
+    // FUN_0040e300 (thiscall, RET 4) -- one INI value into an open [Effect] arch; true for
+    // every key it knows (a failed lookup included), false otherwise.
+    bool ParseValue(INIReader* reader);
+
+    // FUN_0040e6e0 (thiscall on the registered arch, RET 4) -- a reload's copy of an [Effect]
+    // merged into the registered one: every field that differs is warned about, then copied.
+    void Merge(EffectArch const* incoming);
 };
 static_assert(sizeof(EffectArch) == 0x58, "EffectArch 0x58");
 

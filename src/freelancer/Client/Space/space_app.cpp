@@ -114,98 +114,98 @@ namespace
         sprintf_s(name, "%s%c", "HPDockCam", portIndex + 'A');
         return port->GetHardpoint(name, &csys->translation, &csys->rotation) == 0;
     }
+}
 
-    // FUN_0054b230
-    void UpdateSpaceDocking(CSpaceApp* state)
+// FUN_0054b230
+void CSpaceApp::UpdateSpaceDocking()
+{
+    if (m_SpaceReady != 0)
     {
-        if (state->m_SpaceReady != 0)
+        // Once the ship is no longer excluded from control bit 4
+        // the launch is over -- +0xba9 drops and, unless +0xba8 holds it, the camera goes
+        // back to "player" (attach target 0).
+        CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
+        if (eqObj != nullptr && !eqObj->IsControlExcluded(4))
         {
-            // Once the ship is no longer excluded from control bit 4
-            // the launch is over -- +0xba9 drops and, unless +0xba8 holds it, the camera goes
-            // back to "player" (attach target 0).
-            CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
-            if (eqObj != nullptr && !eqObj->IsControlExcluded(4))
-            {
-                state->m_SpaceReady = 0;
-                if (state->m_ScriptCameraLatch == 0)
-                    SwitchSpaceCameraMode("player", nullptr);
-            }
+            m_SpaceReady = 0;
+            if (m_ScriptCameraLatch == 0)
+                SwitchSpaceCameraMode("player", nullptr);
         }
-        else if (state->m_DockingPending == 0)
+    }
+    else if (m_DockingPending == 0)
+    {
+        // The object the active camera (not tested again after the frame's own test)
+        // watches through its +0xc0 BaseWatcher, minus eight; null when nothing is watched.
+        CGameCamera* const cam = GetActiveSpaceCamera();
+        CWatchable const* const watched = cam->m_Watched.Target();
+        void const* const watchedObjRW =
+            watched != nullptr ? reinterpret_cast<unsigned char const*>(watched) - 8
+                               : nullptr;
+        // The camera must be watching exactly the player's ship.
+        CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
+        if (eqObj != nullptr && watchedObjRW == GetPlayerObjRW())
         {
-            // The object the active camera (not tested again after the frame's own test)
-            // watches through its +0xc0 BaseWatcher, minus eight; null when nothing is watched.
-            CGameCamera* const cam = GetActiveSpaceCamera();
-            CWatchable const* const watched = cam->m_Watched.Target();
-            void const* const watchedObjRW =
-                watched != nullptr ? reinterpret_cast<unsigned char const*>(watched) - 8
-                                   : nullptr;
-            // The camera must be watching exactly the player's ship.
-            CEqObj* const eqObj = PlayerEqObj(CObject::CLASS_SHIP);
-            if (eqObj != nullptr && watchedObjRW == GetPlayerObjRW())
+            IObjRW const* port = nullptr;
+            int portIndex = 0;
+            m_DockingPending = (char)(
+                eqObj->GetBehaviorInterface()->GetDockingPort(port, portIndex) ? 1 : 0);
+            if (m_DockingPending != 0)
             {
-                IObjRW const* port = nullptr;
-                int portIndex = 0;
-                state->m_DockingPending = (char)(
-                    eqObj->GetBehaviorInterface()->GetDockingPort(port, portIndex) ? 1 : 0);
-                if (state->m_DockingPending != 0)
+                // IServer slot 57, no test on the server.
+                GetLocalServerInterface()
+                    ->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->m_ID, true,
+                                             INVINCIBILITY_DOCKING,
+                                             GetPlayerConnectionID());
+                // The port's type (skipped without a port) tested for 0x120.
+                unsigned portType = 0;
+                if (port != nullptr)
+                    port->GetType(portType);
+                if ((portType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
                 {
-                    // IServer slot 57, no test on the server.
-                    GetLocalServerInterface()
-                        ->SPRequestInvincibility(static_cast<CSimple*>(eqObj)->m_ID, true,
-                                                 INVINCIBILITY_DOCKING,
-                                                 GetPlayerConnectionID());
-                    // The port's type (skipped without a port) tested for 0x120.
-                    unsigned portType = 0;
-                    if (port != nullptr)
-                        port->GetType(portType);
-                    if ((portType & (OBJ_DOCKING_RING | OBJ_STATION)) != 0)
+                    float csys[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
+                                      0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
+                    Transform* const dockCsys = reinterpret_cast<Transform*>(csys);
+                    if (GetDockCameraCsys(port, portIndex, dockCsys))
                     {
-                        float csys[12] = {1.0f, 0.0f, 0.0f, 0.0f, 1.0f, 0.0f,
-                                          0.0f, 0.0f, 1.0f, 0.0f, 0.0f, 0.0f};
-                        Transform* const dockCsys = reinterpret_cast<Transform*>(csys);
-                        if (GetDockCameraCsys(port, portIndex, dockCsys))
-                        {
-                            // The body of FUN_0054bb90, inlined in retail.
-                            SetDockingCameraTransform(dockCsys);
-                        }
+                        // The body of FUN_0054bb90, inlined in retail.
+                        SetDockingCameraTransform(dockCsys);
                     }
-                    // HUD_Status is not null-tested.
-                    if (GetHUDStatus()->m_RearView == 1)
-                        HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
-                    if (GetHUDStatus()->m_TurretView == 1)
-                        HUDPostCommand(USER_AUTO_TURRET, 0);
-                    if (!IsLetterboxVisible())
-                    {
-                        SetLetterboxTarget(1.0f, 3.0f);
-                        SetClientMouseCursorDrawFlag(0);
-                    }
-                    eqObj->SetControlExclusion(4);
                 }
+                // HUD_Status is not null-tested.
+                if (GetHUDStatus()->m_RearView == 1)
+                    HUDPostCommand(USER_REARVIEW_CAMERA_MODE_OFF, 0);
+                if (GetHUDStatus()->m_TurretView == 1)
+                    HUDPostCommand(USER_AUTO_TURRET, 0);
+                if (!IsLetterboxVisible())
+                {
+                    SetLetterboxTarget(1.0f, 3.0f);
+                    SetClientMouseCursorDrawFlag(0);
+                }
+                eqObj->SetControlExclusion(4);
             }
         }
+    }
 
-        // While docking with a player object, the ship Gameobj's +0x158 state (FUN_005437d0)
-        // steers +0xbab: raised once the state leaves 0, and when it is back at 0 with +0xbab
-        // raised both bytes drop.
-        IObjRW* const playerObjRW = GetPlayerObjRW();
-        if (state->m_DockingPending == 0 || playerObjRW == nullptr)
-            return;
+    // While docking with a player object, the ship Gameobj's +0x158 state (FUN_005437d0)
+    // steers +0xbab: raised once the state leaves 0, and when it is back at 0 with +0xbab
+    // raised both bytes drop.
+    IObjRW* const playerObjRW = GetPlayerObjRW();
+    if (m_DockingPending == 0 || playerObjRW == nullptr)
+        return;
 
-        CClientShipGameobj const* const ship = static_cast<CClientShipGameobj const*>(playerObjRW);
-        int const dockState = ship->m_JumpState;
-        if (state->m_DockingActive != 0)
+    CClientShipGameobj const* const ship = static_cast<CClientShipGameobj const*>(playerObjRW);
+    int const dockState = ship->m_JumpState;
+    if (m_DockingActive != 0)
+    {
+        if (dockState == 0)
         {
-            if (dockState == 0)
-            {
-                state->m_DockingActive = 0;
-                state->m_DockingPending = 0;
-            }
+            m_DockingActive = 0;
+            m_DockingPending = 0;
         }
-        else if (dockState != 0)
-        {
-            state->m_DockingActive = 1;
-        }
+    }
+    else if (dockState != 0)
+    {
+        m_DockingActive = 1;
     }
 }
 
@@ -499,7 +499,7 @@ bool CSpaceAppEventFace::OnEvent(unsigned msgID)
     }
 }
 
-void SpaceAppLoadCamerasINI(CSpaceApp* app)
+void CSpaceApp::LoadCamerasINI()
 {
     // FUN_00549830
     INIReader reader;
@@ -513,15 +513,15 @@ void SpaceAppLoadCamerasINI(CSpaceApp* app)
         if (reader.IsHeader("WinCamera"))
             camera = Win3DGetCamera();
         else if (reader.IsHeader("CockpitCamera"))
-            camera = &app->m_FirstPerson;
+            camera = &m_FirstPerson;
         else if (reader.IsHeader("ThirdPersonCamera"))
-            camera = &app->m_ThirdPerson;
+            camera = &m_ThirdPerson;
         else if (reader.IsHeader("TurretCamera"))
-            camera = SpaceCameraOf(&app->m_Turret);
+            camera = SpaceCameraOf(&m_Turret);
         else if (reader.IsHeader("RearViewCamera"))
-            camera = SpaceCameraOf(&app->m_RearView);
+            camera = SpaceCameraOf(&m_RearView);
         else if (reader.IsHeader("DeathCamera"))
-            camera = SpaceCameraOf(&app->m_Death);
+            camera = SpaceCameraOf(&m_Death);
         else
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Unknown camera type? (%s)",
@@ -875,7 +875,7 @@ bool CSpaceApp::Init(int param)
     ResetCameraShakeAmount();
     RefreshLoadingProgress();
 
-    SpaceAppLoadCamerasINI(this);
+    LoadCamerasINI();
     RefreshLoadingProgress();
 
     // FUN_004120d0(1) -- fade in from a covered screen.
@@ -968,7 +968,7 @@ int CSpaceApp::Update(float deltaSeconds)
             LightGridRebuild();
         }
 
-        UpdateSpaceDocking(this);
+        UpdateSpaceDocking();
 
         // The active camera's slot 0x6c, re-read and tested.
         CGameCamera* const cam = GetActiveSpaceCamera();

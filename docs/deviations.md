@@ -122,9 +122,9 @@ The loader `FUN_06337250` (`SYSTEM`) keeps two stack slots between INI sections 
 Status: permanent safety fix. Retail reads freed memory when the destination and the source of the chain copy are the same. The port does not free the chain in that case.
 Code: freelancer.exe / SPACE_OBJ (`src/freelancer/Client/Common/client_cliobj.cpp`).
 
-The base `Inherit` `LAB_00406970` (`FCliObj::Inherit`, `client_cliobj.cpp:2109`) first copies fields member by member (the donor's `+0x04` lands in the recipient). Then it calls `FUN_00402500(&this->LodHead, Src->LodHead)` (`0x00402500..0x00402575`). If this gives `*Dest == Source`, retail frees the donor's shared LOD chain (`0x00402510..0x00402520`) and then reads the freed nodes (`0x00402550`, `0x00402565`). This is a use-after-free, and its outcome depends on the MSVCRT heap. Either way the recipient is left with an empty chain (`*Dest` = null, the copies are lost) and the donor with a dangling pointer.
+The base `Inherit` `LAB_00406970` (`FCliObj::Inherit`, `client_cliobj.cpp:2110`) first copies fields member by member (the donor's `+0x04` lands in the recipient). Then it calls `FUN_00402500(&this->LodHead, Src->LodHead)` (`0x00402500..0x00402575`). If this gives `*Dest == Source`, retail frees the donor's shared LOD chain (`0x00402510..0x00402520`) and then reads the freed nodes (`0x00402550`, `0x00402565`). This is a use-after-free, and its outcome depends on the MSVCRT heap. Either way the recipient is left with an empty chain (`*Dest` = null, the copies are lost) and the donor with a dangling pointer.
 
-The port (`CopyLodChain`, `client_cliobj.cpp:1473`) does not free the chain in the only differing case, `*Dest == Source != null`. The recipient gets the same result (empty), and the donor keeps a live chain. The port builds no copies of the nodes at all, while retail builds them and loses them. Every caller still sees the same empty list, and nothing leaks.
+The port (`CopyLodChain`, `client_cliobj.cpp:1474`) does not free the chain in the only differing case, `*Dest == Source != null`. The recipient gets the same result (empty), and the donor keeps a live chain. The port builds no copies of the nodes at all, while retail builds them and loses them. Every caller still sees the same empty list, and nothing leaks.
 
 On every other path (`*Dest != Source`) the port frees the destination's chain and leaves the slot null. This is also retail's result: its copies are unreachable and leaked.
 
@@ -284,7 +284,7 @@ Known places in Common.dll (files under `src/Common/`):
 
 - `pub::StateGraph::LoadFromFile` (`AI/common_pubstategraph.cpp`): retail scans the name straight into its field and the type into a 0x100-byte stack buffer with an unbounded `"%s"`. The port bounds both and cuts the name to the field; names up to 0x3f characters are identical.
 - `CopyZ` in `PetalInterfaceDatabase::load_from_ini` (`Archetypes/common_petaldb.cpp`): the value copies into the 0x400-byte buffers, and at most 16 extra values. Retail writes a 17th and later extra value through pointers that were never set.
-- `LogEntryConfigure` (`Core/common_errorhandler.cpp`): the log name into 0x80 bytes.
+- `LogEntry::Configure` (`Core/common_errorhandler.cpp`): the log name into 0x80 bytes.
 - `log_comment` (same file, `FUN_0630b540`): retail formats into 0x100 bytes with `vsprintf`. The port formats into 0x400 bytes and cuts there; lines shorter than 0x100 bytes are identical.
 - `CFLIDMaker::CreateStaticID`, `MakeLocationID`, `MakeId` (`Core/common_id.cpp`): the 0x100-, 0x100- and 0x80-byte stack buffers.
 - `CEquip::IdentifyEquipment` (`Equipment/common_cequip.cpp`): the `sprintf` into 0x40 bytes.
@@ -388,7 +388,7 @@ Status: permanent safety fix. Retail dereferences a pointer that is never null i
 Known places:
 
 - `FStarGlowDesc::LoadFromIni`, `FSunEffectBody::LensGlowLoadFromIni`, `FStarFxChild40::LensFlareLoadFromIni`, `FStarFxChild40::SpinesLoadFromIni` (`src/freelancer/Client/Space/Environment/star_sphere.cpp`; retail `FUN_0050c950`, `FUN_0050d420`, `FUN_0050f3a0`, `FUN_0050fba0`): failure for a null path or nickname. The callers pass the ini path and strings read from the star ini.
-- `SunBodyComputeCoronaFactor` (same file, `FUN_0050f2a0`): 0 for a null body; `FSunEffectBody::BakeCorona` (same file, `FUN_0050d930`): 0 for a null `this`.
+- `SunEffectBody::ComputeCoronaFactor` (same file, `FUN_0050f2a0`): its caller `CStarSphere::Draw` takes 0 for a null body; `FSunEffectBody::BakeCorona` (same file, `FUN_0050d930`): 0 for a null `this`.
 - `FClientGameobj::ClearEquipFx` (`src/freelancer/Client/Space/Effects/client_equip_fx.cpp`, `FUN_00533080`): returns for a null list sentinel and tests every node, wrapper, previous and next pointer, which retail dereferences.
 - `FDeformPart::Reset` (`src/Deformable2/DeformablePart.cpp`, `FUN_065f6760`): the first release of the LOD holder is skipped when the holder is null. Retail calls `FUN_065f17e0` on it without a test (`065f6791..065f6793`), which reads through it. Only a part that was constructed but never bound to a holder (a failed part load) reaches this.
 
@@ -522,13 +522,13 @@ Code: `src/Thorn/ThornEvent.cpp` (`InterpolateCameraProps`, called from `FThornE
 ### Thorn, Shading, IVP, network codecs, sound: floating-point code in C++ that differs only on inputs or x87 modes the game does not produce
 
 Status: permanent. Small difference in results. A result can differ from retail's only for the inputs and x87 modes listed below, none of which the game produces.
-Code: `src/Thorn/SplineMath.h`, `ParamCurve.cpp`, `SplinePath.cpp`, `ThornEvent.cpp`, `ThornLua.cpp`, `ThornSceneHelpers.cpp`, `lua32/src/lobject.c`, `lua32/src/lvm.c`, `lua32/src/lib/lmathlib.c` (`math_sqrt`); `src/Shading/TextureLibrary.cpp` (`PlaybackDuration`, `AdvancePlayback`); `src/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`); `src/RemoteCommon/remote_packet_codecs.cpp` (`RPCUpdateQuantize`); `src/freelancer/Client/Common/Audio/sound_arch.cpp` (`FSpatialSource::Update`).
+Code: `src/Thorn/SplineMath.h`, `ParamCurve.cpp`, `SplinePath.cpp`, `ThornEvent.cpp`, `ThornLua.cpp`, `ThornSceneHelpers.cpp`, `lua32/src/lobject.c`, `lua32/src/lvm.c`, `lua32/src/lib/lmathlib.c` (`math_sqrt`); `src/Shading/TextureLibrary.cpp` (`PlaybackDuration`, `TexturePlayback::Advance`); `src/IVP/ivp_physics/ivp_environment.cpp` (`IVP_Sim_Unit_Manager::simulate_variable_time_step`); `src/RemoteCommon/remote_packet_codecs.cpp` (`RPCUpdateQuantize`); `src/freelancer/Client/Common/Audio/sound_arch.cpp` (`FSpatialSource::Update`).
 
 **Retail.** These functions use x87 instructions directly.
 **Port.** They are C++ expressions of the same operations in the same order, compiled to x87 code (`/arch:IA32`). For every other input the results and the raised exception flags are retail's. The exceptions:
 - A signalling NaN meets another NaN in one operation (Thorn vector, quaternion and interpolation helpers, the curve tangents): the resulting NaN can have another payload or sign. Arithmetic, Lua numbers and `atof` produce only quiet NaNs.
 - Under a 24-bit precision control, a count of 2^31 or more: Shading `PlaybackDuration` (the frame count), Thorn `SampleParameter` with a step other than 0.0625 (every caller passes 0.0625), `GetLightDoubleProbe` (the index). The counts are sizes of containers in a 32-bit process.
-- Under a 64-bit precision control: Shading `AdvancePlayback` compares and stores the elapsed time rounded to double, and Thorn `CrossLookAtVector` can round a product once more. The game sets that precision only inside the physics step, which runs no Shading or Thorn code.
+- Under a 64-bit precision control: Shading `TexturePlayback::Advance` compares and stores the elapsed time rounded to double, and Thorn `CrossLookAtVector` can round a product once more. The game sets that precision only inside the physics step, which runs no Shading or Thorn code.
 - `simulate_variable_time_step` sets the 64-bit precision with `__control87_2`, which leaves a caller's control word with the reserved precision encoding 01 unchanged. Nothing in the game or the CRT sets that encoding.
 - Lua `math_sqrt` differs by one unit in the last place under a directed rounding mode. The game leaves round-to-nearest set while scripts run.
 - With x87 exceptions unmasked (the client's `+X` switch, FLServer's exception option) the same inputs trap, but the trap can come at another instruction, and with another exception code when several operands fault (for example in the position update of a sound source). The UPDATEOBJECT quantizer (`RPCUpdateQuantize`) can store the packet's write pointer before or after the trap. Lua's number parser (`LuaParseSignedNumberObject`) has no `FWAIT` after its store, so a pending trap is reported at the next x87 instruction. The process ends at the trap in both forms.

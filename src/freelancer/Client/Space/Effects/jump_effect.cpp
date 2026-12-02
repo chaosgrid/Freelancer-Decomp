@@ -7,7 +7,7 @@
 
 #include "Space/Effects/jump_effect.h"
 
-#include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / Clear, CliEffectListRemove
+#include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / Clear, GameobjEffectListStorage::Remove
 #include "Space/client_gameobj.h"
 #include "common_cobject.h"    // CObject / CSolar
 #include "common_goods.h"      // FindHardpoint_PS / HardpointToWorld / HardpointInfo
@@ -53,7 +53,7 @@ namespace
 JumpFXCompanion::~JumpFXCompanion()
 {
     // FUN_00502d90.
-    CliEffectCompanionClear(this);
+    Clear();
 }
 
 JumpGateRingFX::JumpGateRingFX()
@@ -122,7 +122,7 @@ JumpGateEffect::~JumpGateEffect()
     if (m_Solar != nullptr)
     {
         for (int ring = 0; ring < m_Desc->ringCount; ++ring)
-            CliEffectListRemove(&m_Solar->m_EffectList, &m_Rings[ring].fx);
+            m_Solar->m_EffectList.Remove(&m_Rings[ring].fx);
     }
 }
 
@@ -532,12 +532,12 @@ JumpShipEffect::~JumpShipEffect()
 {
     // FUN_00503a80. The order is A, C, D, B; the ship pointer is used with no test.
     CliEffectCompanionArmStop(&m_FXA);
-    CliEffectCompanionClear(&m_FXA);
+    m_FXA.Clear();
     CliEffectCompanionArmStop(&m_FXC);
-    CliEffectCompanionClear(&m_FXC);
-    CliEffectListRemove(&m_Ship->m_EffectList, &m_FXD);
+    m_FXC.Clear();
+    m_Ship->m_EffectList.Remove(&m_FXD);
     CliEffectCompanionArmStop(&m_FXB);
-    CliEffectCompanionClear(&m_FXB);
+    m_FXB.Clear();
 }
 
 double JumpShipEffect::ShakeAmplitude() const
@@ -587,7 +587,7 @@ namespace
         if (fx.sound != nullptr)
             fx.sound->SetPose(index, &xform);
         if (fx.light != nullptr)
-            CliExplosionAttachLocalXform(fx.light, index, &xform);
+            fx.light->AttachLocalXform(index, &xform);
     }
 }
 
@@ -739,6 +739,6 @@ void JumpShipEffect::Update(float dt)
 
     // The tunnel effect companion is stopped and released (both inlined in retail).
     CliEffectCompanionArmStop(&m_FXB);
-    CliEffectCompanionClear(&m_FXB);
+    m_FXB.Clear();
     m_TunnelEffectKilled = 1;
 }

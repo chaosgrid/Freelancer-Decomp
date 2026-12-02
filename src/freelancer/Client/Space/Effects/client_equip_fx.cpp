@@ -95,6 +95,14 @@ namespace
         unsigned char Pad81[3];
         unsigned long m_TexFrame[5];          // +0x84 TextureLib slot +0x58 frame of "shine"
         CCliEquipGameLight* m_EngineLight;    // +0x98 the real light (player-owned only)
+
+        // FUN_004fda00 -- blink parameters from the CliEQLight, the "shine" frame, and for a
+        // player-owned light a real GameLight. Always returns 1.
+        unsigned char Init(Archetype::ICliObj* companion);
+
+    private:
+        // FUN_004fdda0 -- the flare. Returns 1.
+        unsigned char DrawFlare(CSpaceCamera* cam);
     };
     static_assert(sizeof(CCliEquipLight) == 0x9c, "CliEquipLight 0x9c");
     static_assert(offsetof(CCliEquipLight, m_Companion) == 0x6c, "Companion");
@@ -137,51 +145,57 @@ namespace
         return static_cast<CClientEquippedObj*>(host)->m_Fuses.count;
     }
 
-    // FUN_00534240 — the host's Ignite slot (+0x1c0; NOT FUN_005340b0 at +0x1a0). Published as
-    // CClientEquippedObj::LightFuse (end of file); CClientEquippedObj::LightFuse runs it.
-    bool HostIgniteFuseImpl(CClientGameobj* host, unsigned sourceID, IDString const& fuseID,
-                            unsigned short subObjID, float atT, float overrideLifetime)
+} // namespace
+
+// FUN_00534240 — the Ignite slot (+0x1c0; NOT FUN_005340b0 at +0x1a0).
+bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* inFuseID,
+                                   unsigned short subObjID, float atT, float overrideLifetime)
+{
+    IDString const& fuseID = *inFuseID;
+
+    // The first burn-list node whose fuse nickname matches is ignited and the walk stops.
+    FuseBurnNode* sentinel = HostFuseSentinelRef(this);
+    for (FuseBurnNode* node = sentinel->next; node != sentinel; node = node->next)
     {
-        // The first burn-list node whose fuse nickname matches is ignited and the walk stops.
-        FuseBurnNode* sentinel = HostFuseSentinelRef(host);
-        for (FuseBurnNode* node = sentinel->next; node != sentinel; node = node->next)
+        if (node->live.Name().m_ID == fuseID.m_ID)
         {
-            if (node->live.Name().m_ID == fuseID.m_ID)
-            {
-                node->live.IgniteAt(sourceID, subObjID, atT);
-                return true;
-            }
+            node->live.IgniteAt(sourceID, subObjID, atT);
+            return true;
         }
-
-        CClientFuse* proto = ClientFuseDB::Find(fuseID.m_ID);
-        if (proto == nullptr)
-        {
-            g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
-                  "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp", 0x2b8,
-                  fuseID.GetString());
-            return false;
-        }
-
-        // A temporary copy of the prototype (the Fuse copy ctor clones the actions), pushed back
-        // as a copy of it (FUN_00535a20), then destroyed.
-        {
-            CClientFuse temp(*proto);
-            FuseBurnNode* newNode = new FuseBurnNode{sentinel, sentinel->prev, temp};
-            sentinel->prev->next = newNode;
-            sentinel->prev = newNode;
-            HostFuseCountRef(host) = HostFuseCountRef(host) + 1;
-        }
-
-        // All on the new last node.
-        CClientFuse& live = sentinel->prev->live;
-        live.BindHost(host);
-        live.RandomizeActions();
-        // Unless exactly -1.0f (DAT_005c7500).
-        if (overrideLifetime != -1.0f)
-            live.OverrideLifetime(overrideLifetime);
-        live.IgniteAt(sourceID, subObjID, atT);
-        return true;
     }
+
+    CClientFuse* proto = ClientFuseDB::Find(fuseID.m_ID);
+    if (proto == nullptr)
+    {
+        g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: Fuse(%s) not found in FuseDB. Aborting.",
+              "E:\\FL\\Scratch\\Source\\Client\\Space\\EquippedObj.cpp", 0x2b8,
+              fuseID.GetString());
+        return false;
+    }
+
+    // A temporary copy of the prototype (the Fuse copy ctor clones the actions), pushed back
+    // as a copy of it (FUN_00535a20), then destroyed.
+    {
+        CClientFuse temp(*proto);
+        FuseBurnNode* newNode = new FuseBurnNode{sentinel, sentinel->prev, temp};
+        sentinel->prev->next = newNode;
+        sentinel->prev = newNode;
+        HostFuseCountRef(this) = HostFuseCountRef(this) + 1;
+    }
+
+    // All on the new last node.
+    CClientFuse& live = sentinel->prev->live;
+    live.BindHost(this);
+    live.RandomizeActions();
+    // Unless exactly -1.0f (DAT_005c7500).
+    if (overrideLifetime != -1.0f)
+        live.OverrideLifetime(overrideLifetime);
+    live.IgniteAt(sourceID, subObjID, atT);
+    return true;
+}
+
+namespace
+{
 
     CEqObj* ResolveEqObjFromHost(CClientGameobj* host)
     {
@@ -262,20 +276,15 @@ namespace
         self->m_EngineLight = nullptr;
     }
 
-    CCliEquipLight* CliEquipLightConstruct(CCliEquipLight* self, unsigned char playerOwned)
-    {
-        return ::new (self) CCliEquipLight(playerOwned);
-    }
-
     // FUN_004fda00 -- blink parameters from the CliEQLight, the "shine" frame, and for a
     // player-owned light a real GameLight. Always returns 1.
-    unsigned char CliEquipLightInit(CCliEquipLight* self, Archetype::ICliObj* companion)
+    unsigned char CCliEquipLight::Init(Archetype::ICliObj* companion)
     {
-        self->m_Companion = companion;
-        self->m_BlinkRate = 0.0f;
-        self->m_BlinkDuty = 1.0f;
+        m_Companion = companion;
+        m_BlinkRate = 0.0f;
+        m_BlinkDuty = 1.0f;
         Archetype::CCliEQLightArchetype const* const view =
-            static_cast<Archetype::CCliEQLightArchetype const*>(self->m_Companion);
+            static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
 
         // The period (rand / 32768 * 0.2 + 0.9) * avg_delay is tested unrounded and kept as a
         // float for the rest.
@@ -288,31 +297,31 @@ namespace
         {
             // The quotient stays unrounded for the duty below.
             double const rateExt = 1.0 / (double)period;
-            self->m_BlinkRate = (float)rateExt;
+            m_BlinkRate = (float)rateExt;
             // blink_duration at or below the period (or NaN) is used as is, above it the period.
             float const lit = (view->m_BlinkDuration > period) ? period : view->m_BlinkDuration;
-            self->m_BlinkDuty = (float)(rateExt * (double)lit);
+            m_BlinkDuty = (float)(rateExt * (double)lit);
         }
 
-        self->m_BlinkBrightness = 1.0f;
-        self->m_BlinkPhase = (float)((double)rand() * RAND_UNIT);
+        m_BlinkBrightness = 1.0f;
+        m_BlinkPhase = (float)((double)rand() * RAND_UNIT);
 
         // The inlined ShapeDB lookup FDUMPs a miss; the record is not tested before use.
         TexShape* const shine = g_EffectShapeDB.Find("shine");
-        DALib::g_TextureLib->GetTextureFrame(shine->m_Texture, 0, self->m_TexFrame);
+        DALib::g_TextureLib->GetTextureFrame(shine->m_Texture, 0, m_TexFrame);
 
         // Only an intensity above zero.
         if (!(view->m_Intensity > 0.0f))
             return 1;
 
         // Only an exact 0.0 rate is quiet.
-        if (self->m_BlinkRate != 0.0f)
+        if (m_BlinkRate != 0.0f)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s", g_FlashLightCpp, 0x8d,
                   "CliEquipLight: real light sources so no longer blink");
         }
 
-        if (self->m_PlayerOwned == 0)
+        if (m_PlayerOwned == 0)
             return 1;
 
         // FUN_00537a90(0x130) is a plain malloc, not the pool; +0x98 stored either way.
@@ -321,9 +330,9 @@ namespace
         if (mem != nullptr)
         {
             light = ::new (mem) CCliEquipGameLight();
-            light->m_Owner = self;
+            light->m_Owner = this;
         }
-        self->m_EngineLight = light;
+        m_EngineLight = light;
 
         unsigned char rgb[3];
         rgb[0] = LightColorByte(view->m_Color.r);
@@ -346,22 +355,22 @@ namespace
         // A refused enable releases the light.
         if (!light->Enable())
         {
-            self->m_EngineLight->Release();
-            self->m_EngineLight = nullptr;
+            m_EngineLight->Release();
+            m_EngineLight = nullptr;
         }
         return 1;
     }
 
     // FUN_004fdda0 -- the flare: the "shine" node of the screen-quad batch, the fade from the
     // flare cone, then FUN_004038f0. Returns 1.
-    unsigned char CliEquipLightDrawFlare(CCliEquipLight* self, CSpaceCamera* cam)
+    unsigned char CCliEquipLight::DrawFlare(CSpaceCamera* cam)
     {
         Transform world;
-        self->GetWorldTransform(&world);
-        ScreenQuadBeginBatchFrame(self->m_TexFrame, 1, true);
+        GetWorldTransform(&world);
+        ScreenQuadBeginBatchFrame(m_TexFrame, 1, true);
 
         Archetype::CCliEQLightArchetype const* const view =
-            static_cast<Archetype::CCliEQLightArchetype const*>(self->m_Companion);
+            static_cast<Archetype::CCliEQLightArchetype const*>(m_Companion);
         float fade = 1.0f;
         // Only m_FlareConeCos[0] strictly above m_FlareConeCos[1] fades.
         if (view->m_FlareConeCos[0] > view->m_FlareConeCos[1])
@@ -407,7 +416,7 @@ namespace
             }
         }
 
-        float const brightness = self->m_BlinkBrightness;
+        float const brightness = m_BlinkBrightness;
         ColorRGB glow;
         glow.r = brightness * view->m_GlowColor.r;
         glow.g = brightness * view->m_GlowColor.g;
@@ -512,7 +521,7 @@ namespace
         if (self->m_BlinkBrightness < 0.0f)
             return 0;
         if (GetGameOption(GAME_OPT_FLASHLIGHTS) == 1)
-            return CliEquipLightDrawFlare(self, cam);
+            return self->DrawFlare(cam);
         return 1;
     }
 
@@ -527,7 +536,7 @@ namespace
         self->CGameLight::Tick(dt);
         Transform world;
         self->m_Owner->GetWorldTransform(&world);
-        EngineLightSetTransform(self, &world.rotation.e[0][0], &world.translation);
+        self->SetTransform(&world.rotation.e[0][0], &world.translation);
     }
 
     CCliLightEquipFX::CCliLightEquipFX(CEquip* equipParam, CClientGameobj* hostParam)
@@ -559,7 +568,7 @@ namespace
     CCliLightEquipFX::~CCliLightEquipFX()
     {
         // FUN_005323c0. The node the host's effect list holds keeps its own references.
-        CliEffectCompanionClear(reinterpret_cast<EffectCompanion*>(m_Companion));
+        reinterpret_cast<EffectCompanion*>(m_Companion)->Clear();
         // The inlined base destructor is ~CClientEquip.
     }
 
@@ -577,7 +586,7 @@ namespace
                 (sound != nullptr && sound->IsActive() != 0) ||
                 (light != nullptr && light->m_Anim.m_Keys == nullptr))
             {
-                CliEffectListRemove(&m_Host->m_EffectList, reinterpret_cast<EffectCompanion*>(m_Companion));
+                m_Host->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_Companion));
             }
             return;
         }
@@ -600,7 +609,7 @@ namespace
 
         if (code == EQUIP_DESTROYING)
         {
-            CliEffectListRemove(&m_Host->m_EffectList, reinterpret_cast<EffectCompanion*>(m_Companion));
+            m_Host->m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_Companion));
             m_Equip->NotifyDisconnecting(this);
             m_Equip = nullptr;
         }
@@ -615,7 +624,7 @@ namespace
         {
             unsigned char const player = (unsigned char)(
                 static_cast<IObjRW*>(m_Host) == GetPlayerObjRW() ? 1 : 0);
-            light = CliEquipLightConstruct(static_cast<CCliEquipLight*>(mem), player);
+            light = ::new (mem) CCliEquipLight(player);
         }
 
         // Called on the CEquip without a cast check.
@@ -636,7 +645,7 @@ namespace
 
         // The arch's CliEQLight companion, null without an equipment.
         Archetype::ICliObj* const lightArch = (m_Equip != nullptr) ? m_Equip->m_Arch->m_Companion : nullptr;
-        unsigned char const ok = CliEquipLightInit(light, lightArch);
+        unsigned char const ok = light->Init(lightArch);
         if (ok != 0)
         {
             // A local companion {0, 0, light, 0} (its copy takes a reference), assigned into
@@ -644,7 +653,7 @@ namespace
             void* const local4[4] = {nullptr, nullptr, light, nullptr};
             if (light != nullptr)
                 light->AddRef();
-            CliEffectCompanionClear(reinterpret_cast<EffectCompanion*>(m_Companion));
+            reinterpret_cast<EffectCompanion*>(m_Companion)->Clear();
             m_Companion[0] = local4[0];
             m_Companion[2] = local4[2];
             if (light != nullptr)
@@ -654,7 +663,7 @@ namespace
             if (light != nullptr)
                 light->Release();
 
-            CliEffectListInsert(&m_Host->m_EffectList, m_Companion);
+            m_Host->m_EffectList.Insert(m_Companion);
         }
 
         // The allocation's own reference goes.
@@ -1052,7 +1061,7 @@ namespace
         {
             effect->SetIntensity(m_Equip->GetRelativeHealth());
         }
-        CliEffectCompanionClear(&companion);
+        companion.Clear();
     }
 
     void CCliShieldEquipFX::OnMunitionHit(ClientCollisionRecord const* hitInfo, CClientGameobj* munition)
@@ -1090,7 +1099,7 @@ namespace
             shot1 = munObject;
         Vector const velocity = shot1->GetVelocity();
         m_Host->SpawnSplashHitEffect(liveEffect, &hitInfo->point, &hitInfo->surfaceNormal, &velocity, nullptr);
-        CliEffectCompanionClear(&companion);
+        companion.Clear();
     }
 
     // The thruster's client wrapper (CliThruster.cpp): operator new(0x20), constructor
@@ -1193,6 +1202,10 @@ namespace
         unsigned short Pad02;
         CParticleEffect* trailFX;   // +0x04  companion+0x9c
         CParticleEffect* cruiseFX;  // +0x08  companion+0xa0/+0xa4
+
+        // FUN_00528d00 -- the slot's destructor body: the cruise reference, then the trail
+        // reference.
+        void Destruct();
     };
     static_assert(sizeof(CliEngineNozzleSlot) == 0xc, "Engine nozzle slot 0xc");
 
@@ -1253,6 +1266,23 @@ namespace
         int m_CruiseState;                  // +0x34 0..3, set by FUN_00528560 (notify 0xe)
         ISoundSource* m_SoundEmitters[9];   // +0x38 … +0x58  FUN_00528f90
         EffectArch* m_TrailEffect;         // +0x5c companion+0xa8
+
+    private:
+        // FUN_00528d70 -- the average nozzle position in the host's frame, added into OutPos;
+        // returns how many nozzles resolved.
+        int AvgNozzleLocalPos(Vector* outPos);
+        // FUN_005295d0 -- stop, release and clear every sound emitter.
+        void ReleaseSoundEmitters();
+        // FUN_00528f90 -- the nine sound emitters at the nozzles' average.
+        void SoundInit();
+        // FUN_00528980 -- one nozzle slot with a trail and a cruise effect per resolved nozzle.
+        void AttachExhaustEffects();
+        // FUN_005288a0 -- notify 0xb passes 0, 0xc passes 1.
+        void SetActiveSounds(unsigned char deactivating);
+        // FUN_00528560 -- notify 0xe, the new cruise state.
+        void SetCruiseState(int state);
+        // FUN_005296d0 -- notify 0xd: every emitter re-seated on the nozzles that are left.
+        void RepositionSounds();
     };
     // Retail sizeof 0x60 (operator new(0x60) in FUN_00527b80's caller); the offsets on the
     // members above are retail's -- the std::vector at +0x10 is not VC6-sized, and nothing
@@ -1277,12 +1307,12 @@ namespace
 
     // FUN_00528d70 (on the wrapper): the average nozzle position in the HOST's
     // frame. Adds into *OutPos (the callers zero it) and returns how many nozzles resolved.
-    int CliEngineAvgNozzleLocalPos(CCliEngineEquipFX* wrapper, Vector* outPos)
+    int CCliEngineEquipFX::AvgNozzleLocalPos(Vector* outPos)
     {
         // The equipment's nozzle vector (read with no class test): no element returns 0 with
         // *OutPos untouched.
         std::vector<ExhaustNozzleInfo> const& nozzles =
-            static_cast<CEEngine*>(wrapper->m_Equip)->NozzleInfos();
+            static_cast<CEEngine*>(m_Equip)->NozzleInfos();
         if (nozzles.empty())
             return 0;
 
@@ -1309,7 +1339,7 @@ namespace
             // The inverse of the host's frame (the Transform get_orientation points into carries
             // the position at +0x24): rotation transposed, position -(M^T * P).
             Transform const& hostFrame =
-                reinterpret_cast<Transform const&>(wrapper->m_Host->GetOrientation());
+                reinterpret_cast<Transform const&>(m_Host->GetOrientation());
             Matrix const& hostRotation = hostFrame.rotation;
             Vector hostPos;
             hostPos = hostFrame.translation;
@@ -1367,29 +1397,29 @@ namespace
             CliEngineStartEmitter(emitter);
     }
 
-    void CliEngineReleaseSoundEmitters(CCliEngineEquipFX* wrapper)
+    void CCliEngineEquipFX::ReleaseSoundEmitters()
     {
         // FUN_005295d0: +0x38..+0x58 in order, each when set: Stop (+0x60), Release (+8),
         // clear (every slot is also cleared on the null path).
         for (int index = 0; index < 9; ++index)
         {
-            ISoundSource* src = wrapper->m_SoundEmitters[index];
+            ISoundSource* src = m_SoundEmitters[index];
             if (src == nullptr)
                 continue;
             src->Stop();
             src->Release();
-            wrapper->m_SoundEmitters[index] = nullptr;
+            m_SoundEmitters[index] = nullptr;
         }
     }
 
-    void CliEngineSoundInit(CCliEngineEquipFX* wrapper)
+    void CCliEngineEquipFX::SoundInit()
     {
         // FUN_00528f90 (on the wrapper). No nozzle resolved and the archetype not
         // indestructible (read with no class test) ends here.
         Vector nozzleAvg = {0.0f, 0.0f, 0.0f};
-        int const nozzleCount = CliEngineAvgNozzleLocalPos(wrapper, &nozzleAvg);
+        int const nozzleCount = AvgNozzleLocalPos(&nozzleAvg);
         if (nozzleCount == 0 &&
-            !static_cast<Archetype::CEngineArchetype const*>(wrapper->m_Equip->m_Arch)->m_Indestructible)
+            !static_cast<Archetype::CEngineArchetype const*>(m_Equip->m_Arch)->m_Indestructible)
         {
             return;
         }
@@ -1404,7 +1434,7 @@ namespace
         // The companion (a null equipment gives a null companion that is read anyway): cone
         // angles +0x54 / +0x58 as unsigned ints to float, cone outside volume +0x5c raw.
         Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
-            wrapper->m_Equip != nullptr ? wrapper->m_Equip->m_Arch->m_Companion : nullptr);
+            m_Equip != nullptr ? m_Equip->m_Arch->m_Companion : nullptr);
         float const coneInner = (float)(long long)comp->m_InsideSoundCone;
         float const coneOuter = (float)(long long)comp->m_OutsideSoundCone;
         float const coneOutsideVol = comp->m_OutsideConeAttenuation;
@@ -1423,7 +1453,7 @@ namespace
                 if (soundArch != nullptr)
                     emitter = CreateClientEquipSoundEmitter(soundArch);
             }
-            wrapper->m_SoundEmitters[index] = emitter;
+            m_SoundEmitters[index] = emitter;
             if (emitter == nullptr)
                 continue;
             if (ENGINE_SOUND_CONE[index] != 0)
@@ -1431,25 +1461,25 @@ namespace
                 SetClientSoundSourceCone(emitter, coneInner, coneOuter);
                 SetClientSoundSourceConeOutsideVolume(emitter, coneOutsideVol);
             }
-            emitter->SetPose((int)wrapper->m_Host->GetIndex(),
+            emitter->SetPose((int)m_Host->GetIndex(),
                              &poseXform);
             emitter->SetLooping(g_EngineSoundLoop[index]);
         }
 
         // In cruise (no class test) the cruise loop starts, otherwise rumble, character start
         // and character loop.
-        if (static_cast<CEEngine*>(wrapper->m_Equip)->m_CruiseActive != 0)
+        if (static_cast<CEEngine*>(m_Equip)->m_CruiseActive != 0)
         {
-            if (wrapper->m_SoundEmitters[5] != nullptr)
-                CliEngineStartEmitter(wrapper->m_SoundEmitters[5]);
+            if (m_SoundEmitters[5] != nullptr)
+                CliEngineStartEmitter(m_SoundEmitters[5]);
             return;
         }
-        if (wrapper->m_SoundEmitters[0] != nullptr)
-            CliEngineStartEmitter(wrapper->m_SoundEmitters[0]);
-        if (wrapper->m_SoundEmitters[1] != nullptr)
-            CliEngineStartEmitter(wrapper->m_SoundEmitters[1]);
-        if (wrapper->m_SoundEmitters[2] != nullptr)
-            CliEngineStartEmitter(wrapper->m_SoundEmitters[2]);
+        if (m_SoundEmitters[0] != nullptr)
+            CliEngineStartEmitter(m_SoundEmitters[0]);
+        if (m_SoundEmitters[1] != nullptr)
+            CliEngineStartEmitter(m_SoundEmitters[1]);
+        if (m_SoundEmitters[2] != nullptr)
+            CliEngineStartEmitter(m_SoundEmitters[2]);
     }
 
     // FUN_005299b0 as FUN_00528980 uses it: insert(end, 1, an empty slot) on the nozzle vector,
@@ -1486,11 +1516,11 @@ namespace
 
     // FUN_00528980 (on the wrapper): one slot per nozzle whose hardpoint resolves, with a trail
     // and a cruise particle effect.
-    void CliEngineAttachExhaustEffects(CCliEngineEquipFX* wrapper)
+    void CCliEngineEquipFX::AttachExhaustEffects()
     {
         // A null equipment gives a null companion that is read anyway.
         Archetype::CCliEngineArchetype const* const comp = static_cast<Archetype::CCliEngineArchetype const*>(
-            wrapper->m_Equip != nullptr ? wrapper->m_Equip->m_Arch->m_Companion : nullptr);
+            m_Equip != nullptr ? m_Equip->m_Arch->m_Companion : nullptr);
         EffectArch* trailArch = nullptr;
         EffectArch* cruiseNpcArch = nullptr;
         EffectArch* cruisePlayerArch = nullptr;
@@ -1498,7 +1528,7 @@ namespace
         if (!flameID->IsEmpty())
             trailArch = FindEffectArch(&flameID->m_ID);
         // The player's engine (host id against DAT_00673378) takes +0xa4, every other +0xa0.
-        if (wrapper->m_Host->GetID() != GetPlayerCharacterID())
+        if (m_Host->GetID() != GetPlayerCharacterID())
         {
             IDString const* const trailID = &comp->m_TrailEffect;
             if (!trailID->IsEmpty())
@@ -1518,7 +1548,7 @@ namespace
         Transform hpXform;
         TransformSetIdentity(hpXform);
         std::vector<ExhaustNozzleInfo> const& nozzles =
-            static_cast<CEEngine*>(wrapper->m_Equip)->NozzleInfos();
+            static_cast<CEEngine*>(m_Equip)->NozzleInfos();
         for (std::vector<ExhaustNozzleInfo>::const_iterator cur = nozzles.begin(); cur != nozzles.end();
              ++cur)
         {
@@ -1526,7 +1556,7 @@ namespace
                 continue;
 
             // An empty slot appended, then it takes the nozzle's +0 word.
-            CliEngineNozzleSlot* const slot = CliEngineNozzlePushBack(wrapper);
+            CliEngineNozzleSlot* const slot = CliEngineNozzlePushBack(this);
             slot->subObjID = cur->m_SubObjID;
             Transform const* const local = &hpXform;
             int const part = (int)cur->m_ParentInstance;
@@ -1536,7 +1566,7 @@ namespace
             if (trailArch != nullptr)
             {
                 CParticleEffect* const effect = ParticleEffectCreate();
-                effect->Attach(wrapper->m_Host, part, local);
+                effect->Attach(m_Host, part, local);
                 if (effect->CParticleEffect::Start(trailArch) != 0)
                     CliEngineAssignParticleRef(slot->trailFX, effect);
                 effect->Release();
@@ -1557,7 +1587,7 @@ namespace
             if (cruiseArch == nullptr)
                 continue;
 
-            cruise->Attach(wrapper->m_Host, part, local);
+            cruise->Attach(m_Host, part, local);
             if (cruise->CParticleEffect::Start(cruiseArch) != 0)
                 CliEngineAssignParticleRef(slot->cruiseFX, cruise);
             cruise->Release();
@@ -1599,6 +1629,11 @@ namespace
         // lane switch FUN_00516910; Update
         // spins the rings up while it is 0 and down otherwise.
         int m_ShipsUsingLane;
+
+        // FUN_00516af0 -- the TLR_Left / TLR_Right joint channels.
+        void FindTlrHardpoints();
+        // FUN_00516d10 -- the lane and shield effects.
+        void AttachLaneEffects();
     };
     static_assert(sizeof(CCliTradeLaneEquipFX) == 0x34, "TradeLaneFx 0x34");
     static_assert(offsetof(CCliTradeLaneEquipFX, m_TlrLeft) == 0x10, "TLR left @+0x10");
@@ -1623,11 +1658,11 @@ namespace
     }
 
     // FUN_00516af0 — walk Engine GetRelatedInstance(OwnerRoot, 0, cursor) for TLR_Left/Right.
-    void CliTradeLaneFindTlrHardpoints(CCliTradeLaneEquipFX* wrapper)
+    void CCliTradeLaneEquipFX::FindTlrHardpoints()
     {
-        if (wrapper == nullptr || wrapper->m_Equip == nullptr || DALib::g_Engine == nullptr)
+        if (m_Equip == nullptr || DALib::g_Engine == nullptr)
             return;
-        CEqObj* owner = wrapper->m_Equip->m_Owner;
+        CEqObj* owner = m_Equip->m_Owner;
         if (owner == nullptr)
             return;
         InstanceIndex root = owner->m_EngineInstanceID;
@@ -1643,16 +1678,16 @@ namespace
             int const childID = (int)child;
             if (std::strcmp(text, "TLR_Right") == 0)
             {
-                wrapper->m_TlrRight.m_ChildIndex = childID;
-                wrapper->m_TlrRight.m_Owner = wrapper;
-                if (wrapper->m_TlrLeft.m_ChildIndex != -1)
+                m_TlrRight.m_ChildIndex = childID;
+                m_TlrRight.m_Owner = this;
+                if (m_TlrLeft.m_ChildIndex != -1)
                     return;
             }
             else if (std::strcmp(text, "TLR_Left") == 0)
             {
-                wrapper->m_TlrLeft.m_ChildIndex = childID;
-                wrapper->m_TlrLeft.m_Owner = wrapper;
-                if (wrapper->m_TlrRight.m_ChildIndex != -1)
+                m_TlrLeft.m_ChildIndex = childID;
+                m_TlrLeft.m_Owner = this;
+                if (m_TlrRight.m_ChildIndex != -1)
                     return;
             }
             child = DALib::g_Engine->GetRelatedInstance(root, 0, child);
@@ -1663,12 +1698,12 @@ namespace
     // HpRightLane then HpLeftLane (each tried on its own), the shield effect on HpShield01. Every
     // effect is attached to the root index, not the hardpoint handle FindHardpoint_PS wrote
     // (that out value is unused).
-    void CliTradeLaneAttachLaneEffects(CCliTradeLaneEquipFX* wrapper)
+    void CCliTradeLaneEquipFX::AttachLaneEffects()
     {
-        CClientGameobj* const host = wrapper->m_Host;
+        CClientGameobj* const host = m_Host;
         long const root = host->GetIndex();
         Archetype::CCliTradeLaneArchetype* const comp =
-            static_cast<Archetype::CCliTradeLaneArchetype*>(wrapper->m_Equip->EquipArch()->m_Companion);
+            static_cast<Archetype::CCliTradeLaneArchetype*>(m_Equip->EquipArch()->m_Companion);
 
         EffectArch* const laneFX = FindEffectArch(&comp->m_RingTube.m_ID);
         if (laneFX != nullptr)
@@ -1771,7 +1806,7 @@ namespace
     CCliRepairDroidEquipFX::~CCliRepairDroidEquipFX()
     {
         // FUN_005328e0; the base destructor follows.
-        CliEffectCompanionClear(&m_Companion);
+        m_Companion.Clear();
     }
 
     void CCliRepairDroidEquipFX::Notify(Event code, void* /*Param*/)
@@ -1780,7 +1815,7 @@ namespace
         if (code == EQUIP_ACTIVATING)
         {
             CliEffectCompanionArmStop(&m_Companion);
-            CliEffectCompanionClear(&m_Companion);
+            m_Companion.Clear();
             // The companion archetype is null without an equipment and read anyway.
             Transform identity;
             TransformSetIdentity(identity);
@@ -1800,7 +1835,7 @@ namespace
         }
         if (code == EQUIP_DEACTIVATING)
         {
-            CliEffectListRemove(&m_Host->m_EffectList, &m_Companion);
+            m_Host->m_EffectList.Remove(&m_Companion);
             if (!CliEquipHostIsPlayer(m_Host))
                 return;
 
@@ -1882,8 +1917,8 @@ namespace
         if (m_CompleteSound != nullptr)
             m_CompleteSound->Release();
         // The two companions in reverse member order.
-        CliEffectCompanionClear(&m_OperatingCompanion);
-        CliEffectCompanionClear(&m_BeamCompanion);
+        m_OperatingCompanion.Clear();
+        m_BeamCompanion.Clear();
         // The base destructor FUN_00531af0 follows.
     }
 
@@ -1899,7 +1934,7 @@ namespace
             void* local[4] = {nullptr, nullptr, beam, nullptr};
             if (beam != nullptr)
                 beam->AddRef();
-            CliEffectListInsert(&m_Host->m_EffectList, local);
+            m_Host->m_EffectList.Insert(local);
             if (local[2] != nullptr)
                 static_cast<CEffectBase*>(local[2])->Release();
 
@@ -1907,7 +1942,7 @@ namespace
             // then the local released.
             if (beam != nullptr)
                 beam->AddRef();
-            CliEffectCompanionClear(&m_BeamCompanion);
+            m_BeamCompanion.Clear();
             m_BeamCompanion.effect = beam;
             if (beam != nullptr)
                 beam->AddRef();
@@ -1947,8 +1982,8 @@ namespace
         switch (code)
         {
         case EQUIP_DESTROYING:
-            CliEffectListRemove(&m_Host->m_EffectList, &m_BeamCompanion);
-            CliEffectListRemove(&m_Host->m_EffectList, &m_OperatingCompanion);
+            m_Host->m_EffectList.Remove(&m_BeamCompanion);
+            m_Host->m_EffectList.Remove(&m_OperatingCompanion);
             break;
         case EQUIP_ACTIVATING:
             StartBeam();
@@ -1971,8 +2006,8 @@ namespace
             key[3] = BitCast<unsigned>(source.y);
             key[4] = BitCast<unsigned>(source.z);
             PlayClientSoundArch(m_CompleteSound, key, nullptr, 0);
-            CliEffectListRemove(&m_Host->m_EffectList, &m_BeamCompanion);
-            CliEffectListRemove(&m_Host->m_EffectList, &m_OperatingCompanion);
+            m_Host->m_EffectList.Remove(&m_BeamCompanion);
+            m_Host->m_EffectList.Remove(&m_OperatingCompanion);
             break;
         }
         case TRACTOR_TARGET_REJECTED:
@@ -2062,7 +2097,7 @@ namespace
     CCliThrusterEquipFX::~CCliThrusterEquipFX()
     {
         // FUN_0052edc0; the base destructor FUN_00531af0 follows.
-        CliEffectCompanionClear(&m_Companion);
+        m_Companion.Clear();
     }
 
     void CCliThrusterEquipFX::Notify(Event code, void* param)
@@ -2073,7 +2108,7 @@ namespace
         case EQUIP_DESTROYING:
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
                 NNVoiceEnqueue(THRUSTER_DESTROYED_ID, 0);
-            CliEffectListRemove(&m_Host->m_EffectList, &m_Companion);
+            m_Host->m_EffectList.Remove(&m_Companion);
             break;
         case EQUIP_ACTIVATING:
         case EQUIP_DEACTIVATING:
@@ -2145,7 +2180,7 @@ namespace
     {
         // FUN_005323c0 (shared with the light wrapper): the companion's destructor, then the
         // inlined base destructor (~CClientEquip).
-        CliEffectCompanionClear(&m_Companion);
+        m_Companion.Clear();
     }
 
     void CCliAttachedFXEquipFX::Notify(Event code, void* /*Param*/)
@@ -2153,7 +2188,7 @@ namespace
         // LAB_00532460: code 0xa only.
         if (code == EQUIP_DESTROYING)
         {
-            CliEffectListRemove(&m_Host->m_EffectList, &m_Companion);
+            m_Host->m_EffectList.Remove(&m_Companion);
             m_Equip->NotifyDisconnecting(this);
             m_Equip = nullptr;
         }
@@ -2264,8 +2299,8 @@ namespace
             wrapper->m_TrailEffect->AddRef(0);
         }
 
-        CliEngineAttachExhaustEffects(wrapper);
-        CliEngineSoundInit(wrapper);
+        wrapper->AttachExhaustEffects();
+        wrapper->SoundInit();
     }
 
     CCliEngineEquipFX* CliEngineEquipFXConstruct(CEquip* equip, CClientGameobj* host)
@@ -2291,8 +2326,8 @@ namespace
         wrapper->m_TlrLeft.m_ChildIndex = -1;
         wrapper->m_TlrRight.m_ChildIndex = -1;
         wrapper->m_SpinSpeed = static_cast<Archetype::CCliTradeLaneArchetype const*>(equip->m_Arch->m_Companion)->m_SpinMax;
-        CliTradeLaneFindTlrHardpoints(wrapper);
-        CliTradeLaneAttachLaneEffects(wrapper);
+        wrapper->FindTlrHardpoints();
+        wrapper->AttachLaneEffects();
         // FUN_0040c690 on the companion, no test.
         Archetype::CliTradeLaneAddEffectRef(equip->EquipArch()->m_Companion);
         return wrapper;
@@ -2390,12 +2425,13 @@ namespace
         }
     }
 
-    // FUN_00528d00: the nozzle slot's destructor -- the cruise reference (+8), then the trail
-    // reference (+4), each through the FUN_005298c0 body.
-    void CliEngineNozzleSlotDestruct(CliEngineNozzleSlot* slot)
+    // FUN_00528d00: the nozzle slot's destructor body -- the cruise reference (+8), then the
+    // trail reference (+4), each through the FUN_005298c0 body. Not a C++ destructor: the
+    // std::vector relocates the slots bitwise.
+    void CliEngineNozzleSlot::Destruct()
     {
-        CliEngineReleaseParticleRef(slot->cruiseFX);
-        CliEngineReleaseParticleRef(slot->trailFX);
+        CliEngineReleaseParticleRef(cruiseFX);
+        CliEngineReleaseParticleRef(trailFX);
     }
 
     // FUN_00529920 (on the vector at +0x10): erase(begin, end). The copy-down loop
@@ -2405,7 +2441,7 @@ namespace
     {
         CliEngineNozzleVector& vec = wrapper->m_Nozzles;
         for (CliEngineNozzleSlot* slot = vec.First(); slot != vec.Last(); ++slot)
-            CliEngineNozzleSlotDestruct(slot);
+            slot->Destruct();
         vec.m_Slots.clear();
     }
 
@@ -2414,13 +2450,13 @@ namespace
         // FUN_005298e0 (also the inlined tail of FUN_00527d10): every slot destroyed; the buffer
         // itself goes with the std::vector member.
         for (CliEngineNozzleSlot* slot = First(); slot != Last(); ++slot)
-            CliEngineNozzleSlotDestruct(slot);
+            slot->Destruct();
     }
 
     // FUN_005288a0: notify 0xb passes 0, 0xc passes 1.
-    void CliEngineSetActiveSounds(CCliEngineEquipFX* wrapper, unsigned char deactivating)
+    void CCliEngineEquipFX::SetActiveSounds(unsigned char deactivating)
     {
-        ISoundSource** const snd = wrapper->m_SoundEmitters;
+        ISoundSource** const snd = m_SoundEmitters;
         if (deactivating != 0)
         {
             // Stop rumble, character loop and character start.
@@ -2452,16 +2488,16 @@ namespace
     }
 
     // FUN_00528560: notify 0xe, the new cruise state. The old one is +0x34.
-    void CliEngineSetCruiseState(CCliEngineEquipFX* wrapper, int state)
+    void CCliEngineEquipFX::SetCruiseState(int state)
     {
-        ISoundSource** const snd = wrapper->m_SoundEmitters;
+        ISoundSource** const snd = m_SoundEmitters;
         // Above 3 (unsigned) takes the common tail.
         switch ((unsigned)state)
         {
         case 0:
         {
             // Only from state 3 or 2; anything else is the common tail.
-            int const old = wrapper->m_CruiseState;
+            int const old = m_CruiseState;
             if (old != 3 && old != 2)
                 break;
             if (old == 3)
@@ -2486,7 +2522,7 @@ namespace
         }
         case 1:
         {
-            if (wrapper->m_CruiseState == 3)
+            if (m_CruiseState == 3)
             {
                 // Cruise loop stopped, disrupt restarted.
                 if (snd[5] != nullptr)
@@ -2509,18 +2545,18 @@ namespace
             // With a backfire effect, one one-shot per nozzle whose hardpoint resolves (one
             // frame shared by the loop), no companion. The nozzle vector is read without a
             // class test.
-            if (wrapper->m_TrailEffect == nullptr)
+            if (m_TrailEffect == nullptr)
                 break;
             Transform xform;
             TransformSetIdentity(xform);
             std::vector<ExhaustNozzleInfo> const& nozzles =
-                static_cast<CEEngine*>(wrapper->m_Equip)->NozzleInfos();
+                static_cast<CEEngine*>(m_Equip)->NozzleInfos();
             for (std::vector<ExhaustNozzleInfo>::const_iterator cur = nozzles.begin();
                  cur != nozzles.end(); ++cur)
             {
                 if (cur->GetHardpointOffsetNS(xform))
                 {
-                    CliCreateEffectOneShot(wrapper->m_TrailEffect, wrapper->m_Host,
+                    CliCreateEffectOneShot(m_TrailEffect, m_Host,
                                            (int)cur->m_ParentInstance,
                                            &xform, nullptr);
                 }
@@ -2553,27 +2589,27 @@ namespace
                 snd[3]->Stop();
             if (snd[5] != nullptr)
                 CliEngineStartEmitter(snd[5]);
-            wrapper->m_CruiseState = state;
+            m_CruiseState = state;
             return;
         default:
             break;
         }
         // The common tail.
-        wrapper->m_CruiseTime = 0.0f;
-        wrapper->m_CruiseState = state;
+        m_CruiseTime = 0.0f;
+        m_CruiseState = state;
     }
 
     // FUN_005296d0: notify 0xd, after a nozzle's effects went. Re-seats every emitter on the
     // average of the nozzles that are left (FUN_00528d70), and drops all of them when none
     // is left and the engine is not indestructible (archetype +0x84, read without a test).
-    void CliEngineRepositionSounds(CCliEngineEquipFX* wrapper)
+    void CCliEngineEquipFX::RepositionSounds()
     {
         Vector avg = {0.0f, 0.0f, 0.0f};
-        int const count = CliEngineAvgNozzleLocalPos(wrapper, &avg);
+        int const count = AvgNozzleLocalPos(&avg);
         if (count == 0 &&
-            !static_cast<Archetype::CEngineArchetype const*>(wrapper->m_Equip->m_Arch)->m_Indestructible)
+            !static_cast<Archetype::CEngineArchetype const*>(m_Equip->m_Arch)->m_Indestructible)
         {
-            CliEngineReleaseSoundEmitters(wrapper);
+            ReleaseSoundEmitters();
         }
         // Retail goes on after the release; every emitter is null by then.
         Transform pose;
@@ -2582,10 +2618,10 @@ namespace
         // The host's index is read per emitter.
         for (int index = 0; index < 9; ++index)
         {
-            ISoundSource* const emitter = wrapper->m_SoundEmitters[index];
+            ISoundSource* const emitter = m_SoundEmitters[index];
             if (emitter != nullptr)
             {
-                emitter->SetPose((int)wrapper->m_Host->GetIndex(),
+                emitter->SetPose((int)m_Host->GetIndex(),
                                  &pose);
             }
         }
@@ -2617,16 +2653,16 @@ namespace
                 }
             }
             CliEngineClearNozzles(this);
-            CliEngineReleaseSoundEmitters(this);
+            ReleaseSoundEmitters();
             if (CliEquipHostIsLivePlayer(m_Host, CObject::CLASS_SHIP))
                 NNVoiceEnqueue(ENGINE_DESTROYED_ID, 0);
             break;
         }
         case EQUIP_ACTIVATING:
-            CliEngineSetActiveSounds(this, 0);
+            SetActiveSounds(0);
             break;
         case EQUIP_DEACTIVATING:
-            CliEngineSetActiveSounds(this, 1);
+            SetActiveSounds(1);
             break;
         case ARCH_GROUP_DESTROYED:
         {
@@ -2656,11 +2692,11 @@ namespace
                     slot->cruiseFX = nullptr;
                 }
             }
-            CliEngineRepositionSounds(this);
+            RepositionSounds();
             break;
         }
         case ENGINE_CRUISE_STATE_CHANGED:
-            CliEngineSetCruiseState(this, *static_cast<int const*>(param));
+            SetCruiseState(*static_cast<int const*>(param));
             break;
         default:
             break;
@@ -2694,7 +2730,7 @@ namespace
         }
         // The inlined erase(begin, end).
         CliEngineClearNozzles(this);
-        CliEngineReleaseSoundEmitters(this);
+        ReleaseSoundEmitters();
         // The pointer is left as it is.
         if (m_TrailEffect != nullptr)
             m_TrailEffect->Release();
@@ -3103,7 +3139,7 @@ void CClientGameobj::RebuildEquipFX()
 }
 
 // The CliEquipLights are linked into bucket 0x2e by the owner's effect-list sweep (FUN_004fd040,
-// space_scene_obj_draw.cpp GameobjSweepEffectList) and ticked / drawn by the bucket walk
+// GameobjEffectList::Sweep in space_scene_obj_draw.cpp) and ticked / drawn by the bucket walk
 // FUN_004f7810 inside FUN_004f7480, whose FUN_00403ea0 flushes the flares.
 
 // ---- ClientEquip (vtable PTR_FUN_005de13c) -------------------------------------------------
@@ -3111,7 +3147,7 @@ void CClientGameobj::RebuildEquipFX()
 // Retail has no out-of-line default constructor: FUN_00531a30 (the base constructor proper, with
 // its CEquip::ConnectClientEquip and separation-explosion reference) is what the wrappers run;
 // the port's derived constructors still do that part themselves (CliEquipFXBaseFill,
-// CliLauncherFXBaseFill, CCliLightEquipFX's constructor), so this one only nulls the fields.
+// CCliLauncherFX::Fill, CCliLightEquipFX's constructor), so this one only nulls the fields.
 CClientEquip::CClientEquip()
     : m_Equip(nullptr)
     , m_Host(nullptr)
@@ -3155,7 +3191,7 @@ int* CliTradeLaneEquipFXShipCount(CClientEquip* wrapper)
 void CliTradeLaneEquipFXAttachLaneEffects(CClientEquip* wrapper)
 {
     // FUN_00516910 calls FUN_00516d10 on the wrapper when the count returns to 0.
-    CliTradeLaneAttachLaneEffects(static_cast<CCliTradeLaneEquipFX*>(wrapper));
+    static_cast<CCliTradeLaneEquipFX*>(wrapper)->AttachLaneEffects();
 }
 
 void CClientEquip::BaseFill(CEquip* equip, CClientGameobj* host)
@@ -3198,14 +3234,6 @@ CClientEquip* CClientGameobj::FindEquipFX(unsigned short equipID)
             return node->wrapper;
     }
     return nullptr;
-}
-
-// FUN_00534240 -- its body is CClientEquippedObj::LightFuse (client_equip_fx.cpp).
-bool CClientEquippedObj::LightFuse(unsigned sourceID, IDString const* inFuseID,
-                                 unsigned short subObjID, float atT, float overrideLifetime)
-{
-    // FUN_00534240 (CClientEquippedObj::LightFuse's body).
-    return HostIgniteFuseImpl(this, sourceID, *inFuseID, subObjID, atT, overrideLifetime);
 }
 
 void CliTractorEquipFXDropLoot(CClientEquip* wrapper, unsigned lootID, int units)

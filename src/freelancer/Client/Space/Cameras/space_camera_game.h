@@ -128,6 +128,15 @@ struct CGameCamera : CSpaceCamera
     // whole surface when the letterbox shows and the colour is not black, then the colour inside
     // the camera's viewport), bit 1 adds the depth buffer; the first clear is always full-surface.
     void Clear();
+
+private:
+    // FUN_0051b730: pick the field controller among the StarSys nebulae; every other nebula is
+    // queued as a ZItemNebula in bucket 2. Caller: DrawScene.
+    void SelectFieldControllers();
+    // FUN_0051ba20: every CliAsteroid field becomes far draw nodes. Caller: DrawScene.
+    void EnqueueAsteroidFarHelpers();
+    // FUN_0051be10: every TexturePanels instance becomes draw nodes. Caller: DrawScene.
+    void EnqueueTexturePanelPieces();
 };
 
 // The HUDCamera ctor's first own write is the vptr at +0xf8, so CGameCamera is exactly 0xf8.
@@ -155,6 +164,9 @@ struct CHUDCamera : CGameCamera, CEventHandler
     bool Activate(int const* viewRect4) override;
     void Deactivate() override;
     void Update(float deltaSeconds) override;
+    // Slots 0x70 (FUN_0051da40 / LAB_0051ad20) and 0x74 (LAB_0051da70): offer a command to the
+    // HUD elements unless a NeuroNet window is up. GameCamera's own 0x70/0x74 (LAB_0053e180)
+    // return 0.
     int HandleCommand70(SpaceCommand* command) override;
     int HandleCommand74(SpaceCommand* command) override;
     void DrawScene(unsigned layerFlags, unsigned param2) override;
@@ -201,12 +213,6 @@ extern const float GAME_CAMERA_DEFAULT_HALF_FOV_X_DEG;
 const char* GameCameraGetName();
 const char* HUDCameraGetName();
 
-
-// Slots 0x70 (FUN_0051da40 / LAB_0051ad20) and 0x74 (LAB_0051da70) of every HUDCamera: offer a
-// command to the HUD elements unless a NeuroNet window is up. GameCamera's own 0x70/0x74
-// (LAB_0053e180) return 0.
-int HUDCameraCommand70(SpaceCommand* command);
-int HUDCameraCommand74(SpaceCommand* command);
 
 // The space init's store DAT_00675294 = 0 (0x0054ad78).
 void ResetCameraShakeAmount();

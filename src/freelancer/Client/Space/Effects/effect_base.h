@@ -118,6 +118,16 @@ struct EffectCompanion
         };
         void* slot[4]; // the same four words by index (the tractor wrapper's init loop)
     };
+
+    // FUN_005154a0 -- +0x00 Arch, +0x04 Sound, +0x08 Particle, +0x0c Light (retail argument
+    // order: Arch, Particle, Sound, Light), AddRef each non-null one. Callers: Beam activate
+    // FUN_0053f340 (Beam +0xc0) and the effect paths.
+    void Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound, CGameLight* newLight);
+    // FUN_00502d90 -- release particle (+8), sound (+4) and light (+0xc), zero the arch.
+    void Clear();
+    // FUN_00515640 -- the stop sequence of CliEffectCompanionArmStop, then Clear's, both
+    // inlined.
+    void StopAndClear();
 };
 static_assert(sizeof(EffectCompanion) == 0x10, "effect companion 0x10");
 

@@ -9,7 +9,7 @@
 #include "bit_cast.h"
 #include "color_rgb.h"
 
-#include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / CliEffectCompanionClear (+0xe4)
+#include "Space/Effects/cli_launcher.h" // CliEffectCompanionArmStop / EffectCompanion::Clear (+0xe4)
 #include "Common/Graphics/client_mesh_load.h"
 #include "common_csys.h"
 #include "common_id.h"
@@ -61,6 +61,9 @@ struct NebulaZoneShell
     float shellScalar;    // +0x24
     float maxAlpha;       // +0x28
     ColorRGB tint;        // +0x2c
+
+    // FUN_00506eb0
+    ~NebulaZoneShell();
 };
 static_assert(sizeof(NebulaZoneShell) == 0x38, "zone_shell mesh is 0x38");
 static_assert(offsetof(NebulaZoneShell, shellScalar) == 0x24, "zone_shell +0x24");
@@ -104,13 +107,17 @@ namespace
         return it;
     }
 
-    // FUN_00506eb0 -- the zone_shell's destructor: FUN_00420f70 (instance and both material
-    // slots released), then ~ObjectHandle FUN_00420d10 (vptr reset only). The caller frees the
-    // memory.
-    void NebulaZoneShellDestroy(NebulaZoneShell* shell)
-    {
-        shell->handle.Release();
-    }
+} // namespace
+
+// FUN_00506eb0 -- FUN_00420f70 (instance and both material slots released), then the
+// handle's own destructor FUN_00420d10 (vptr reset only).
+NebulaZoneShell::~NebulaZoneShell()
+{
+    handle.Release();
+}
+
+namespace
+{
 
     // DAT_0067505c/60/64 is the TexturePanels instance list, not a nebula list; it and its
     // walks (FUN_00509f30 / FUN_00509f60) live in texture_panels.cpp.
@@ -285,181 +292,179 @@ namespace
 
     float const CLOUDS_RAND_SCALE = 3.0517578125e-05f; // DAT_005caeec = 1/32768
 
-    // FUN_00550180: only these fields; the rest of the 0x12c block keeps what operator new
-    // left there until the [Clouds] parse.
-    void LocalNebulaCloudsConstruct(NebulaClouds* clouds)
-    {
-        clouds->m_DetailCountScale = 1.0f;
-        clouds->m_DetailRadiusScale = 1.0f;
-        clouds->m_Centre[0] = 0.0f;
-        clouds->m_Centre[1] = 0.0f;
-        clouds->m_Centre[2] = 0.0f;
-        clouds->m_PuffTable = nullptr;
-        clouds->m_PuffCountINI = 0;
-        clouds->m_PuffCount = 0;
-        clouds->m_Owner = nullptr;
-        clouds->m_Loaded = 0;
-        clouds->m_DisableBatcher = 0;
-    }
+} // namespace
 
-    // The detail pair both FUN_00552530 and FUN_005524a0 compute, on the FPU: a = 1.0f - d;
-    // +0x08 = float(0.5f * a + d); +0xac = float((1.0f - e) * 0.707f + e), e = 1.0f - a * a
-    // (0.707f is DAT_005e0e10).
-    void CloudsDetailFactors(NebulaClouds* clouds, float detail)
-    {
-        double const a = 1.0f - (double)detail;
-        clouds->m_DetailCountScale = (float)(0.5f * a + detail);
-        double const ease = 1.0f - a * a;
-        clouds->m_DetailRadiusScale = (float)((1.0f - ease) * 0.707f + ease);
-    }
+// FUN_00550180: only these fields; the rest of the 0x12c block keeps what operator new
+// left there until the [Clouds] parse.
+void NebulaClouds::Construct()
+{
+    m_DetailCountScale = 1.0f;
+    m_DetailRadiusScale = 1.0f;
+    m_Centre[0] = 0.0f;
+    m_Centre[1] = 0.0f;
+    m_Centre[2] = 0.0f;
+    m_PuffTable = nullptr;
+    m_PuffCountINI = 0;
+    m_PuffCount = 0;
+    m_Owner = nullptr;
+    m_Loaded = 0;
+    m_DisableBatcher = 0;
+}
 
-    // FUN_00552530. No test of `this`.
-    void LocalNebulaCloudsSetDetail(NebulaClouds* clouds, float detail)
-    {
-        CloudsDetailFactors(clouds, detail);
-    }
+// FUN_00552530 (FUN_005524a0 inlines it), on the FPU: a = 1.0f - d;
+// +0x08 = float(0.5f * a + d); +0xac = float((1.0f - e) * 0.707f + e), e = 1.0f - a * a
+// (0.707f is DAT_005e0e10). No test of `this`.
+void NebulaClouds::SetDetail(float detail)
+{
+    double const a = 1.0f - (double)detail;
+    m_DetailCountScale = (float)(0.5f * a + detail);
+    double const ease = 1.0f - a * a;
+    m_DetailRadiusScale = (float)((1.0f - ease) * 0.707f + ease);
+}
 
-    // FUN_00550cf0: free every non-null puff of the table (+0x00, count +0x0c re-read each
-    // step) and null its slot, then free the table. No test of the table pointer; +0x04 /
-    // +0xec are left alone.
-    void LocalNebulaCloudsFreePuffTable(NebulaClouds* clouds)
+// FUN_00550cf0: free every non-null puff of the table (+0x00, count +0x0c re-read each
+// step) and null its slot, then free the table. No test of the table pointer; +0x04 /
+// +0xec are left alone.
+void NebulaClouds::FreePuffTable()
+{
+    for (int i = 0; i < m_PuffCount; ++i)
     {
-        for (int i = 0; i < clouds->m_PuffCount; ++i)
+        if (m_PuffTable[i] != nullptr)
+            operator delete(m_PuffTable[i]);
+        m_PuffTable[i] = nullptr;
+    }
+    operator delete(m_PuffTable);
+    m_PuffTable = nullptr;
+}
+
+// FUN_005501e0
+void NebulaClouds::ReleaseBits()
+{
+    if (m_Loaded == 0)
+        return;
+    FreePuffTable();
+    m_PuffCountINI = 0;
+    m_Loaded = 0;
+}
+
+// FUN_00550040 (thiscall on the puff).
+void NebulaCloudPuff::Fill(Vector const& sample, float scale, Vector const& minCorner,
+                           Vector const& maxCorner, float const* weights, int weightCount)
+{
+    position = sample;
+
+    // Constants: double 0x005e0bd8, double(0.8f) 0x005e0bd0.
+    int const rSize = rand();
+    size = (float)(
+        ((double)rSize * CLOUDS_RAND_SCALE * 0.40000003576278687 +
+         0.800000011920929) *
+        scale);
+
+    // x is rounded once after the add; y and z add Min to the rounded product.
+    float const dx = maxCorner.x - minCorner.x;
+    float const dy = maxCorner.y - minCorner.y;
+    float const dz = maxCorner.z - minCorner.z;
+    int const rTint = rand();
+    double const t = (double)rTint * CLOUDS_RAND_SCALE;
+    float const py = (float)(dy * t);
+    float const pz = (float)(dz * t);
+    color.r = (float)(dx * t + minCorner.x);
+    color.g = py + minCorner.y;
+    color.b = pz + minCorner.z;
+
+    int const rIndex = rand();
+    shapeIndex = (rIndex * weightCount) / 32768;
+
+    // The weights accumulate on the FPU; the first running sum strictly above the pick
+    // replaces +0x1c.
+    int const rPick = rand();
+    float const pick = (float)((double)rPick * CLOUDS_RAND_SCALE);
+    double running = 0.0f;
+    for (int i = 0; i < weightCount; ++i)
+    {
+        running += weights[i];
+        if (pick < running)
         {
-            if (clouds->m_PuffTable[i] != nullptr)
-                operator delete(clouds->m_PuffTable[i]);
-            clouds->m_PuffTable[i] = nullptr;
-        }
-        operator delete(clouds->m_PuffTable);
-        clouds->m_PuffTable = nullptr;
-    }
-
-    // FUN_005501e0
-    void LocalNebulaCloudsReleaseBits(NebulaClouds* clouds)
-    {
-        if (clouds->m_Loaded == 0)
-            return;
-        LocalNebulaCloudsFreePuffTable(clouds);
-        clouds->m_PuffCountINI = 0;
-        clouds->m_Loaded = 0;
-    }
-
-    // FUN_00550040 (thiscall on the puff).
-    void LocalNebulaCloudsFillPuff(NebulaCloudPuff* puff, Vector const& sample, float scale,
-                                   Vector const& minCorner, Vector const& maxCorner,
-                                   float const* weights, int weightCount)
-    {
-        puff->position = sample;
-
-        // Constants: double 0x005e0bd8, double(0.8f) 0x005e0bd0.
-        int const rSize = rand();
-        puff->size = (float)(
-            ((double)rSize * CLOUDS_RAND_SCALE * 0.40000003576278687 +
-             0.800000011920929) *
-            scale);
-
-        // x is rounded once after the add; y and z add Min to the rounded product.
-        float const dx = maxCorner.x - minCorner.x;
-        float const dy = maxCorner.y - minCorner.y;
-        float const dz = maxCorner.z - minCorner.z;
-        int const rTint = rand();
-        double const t = (double)rTint * CLOUDS_RAND_SCALE;
-        float const py = (float)(dy * t);
-        float const pz = (float)(dz * t);
-        puff->color.r = (float)(dx * t + minCorner.x);
-        puff->color.g = py + minCorner.y;
-        puff->color.b = pz + minCorner.z;
-
-        int const rIndex = rand();
-        puff->shapeIndex = (rIndex * weightCount) / 32768;
-
-        // The weights accumulate on the FPU; the first running sum strictly above the pick
-        // replaces +0x1c.
-        int const rPick = rand();
-        float const pick = (float)((double)rPick * CLOUDS_RAND_SCALE);
-        double running = 0.0f;
-        for (int i = 0; i < weightCount; ++i)
-        {
-            running += weights[i];
-            if (pick < running)
-            {
-                puff->shapeIndex = i;
-                break;
-            }
-        }
-
-        puff->viewDepth = 0.0f;
-        puff->lightningTimer = -1.0f;
-    }
-
-    // FUN_00550b60: rebuild the puff table while +0xec is set.
-    void LocalNebulaCloudsRebuildBits(NebulaClouds* clouds)
-    {
-        if (clouds->m_Loaded == 0)
-            return;
-
-        // The table is the one pointer tested here.
-        if (clouds->m_PuffTable != nullptr)
-            LocalNebulaCloudsFreePuffTable(clouds);
-
-        // The new table is not tested for null.
-        int const count = (int)(
-            (double)clouds->m_PuffCountINI * clouds->m_DetailCountScale +
-            0.5f);
-        clouds->m_PuffCount = count;
-        NebulaCloudPuff** const table =
-            static_cast<NebulaCloudPuff**>(operator new((unsigned)count << 2));
-        clouds->m_PuffTable = table;
-
-        for (int i = 0; i < clouds->m_PuffCount; ++i)
-        {
-            NebulaCloudPuff* puff = static_cast<NebulaCloudPuff*>(operator new(sizeof(NebulaCloudPuff)));
-            if (puff != nullptr)
-            {
-                puff->active = 0;
-                puff->hidden = 0;
-            }
-            table[i] = puff;
-
-            // Box +0x78 / +0x84, weights +0x48, count +0x68.
-            Vector const sample = RandomInsideSphere(clouds->m_CloudRadius);
-            float const scale = clouds->m_PuffRadius * clouds->m_DetailRadiusScale;
-            LocalNebulaCloudsFillPuff(puff, sample, scale,
-                                      clouds->m_PuffColorA,
-                                      clouds->m_PuffColorB,
-                                      clouds->m_PuffWeights, clouds->m_PuffShapeCount);
-
-            Vector const drift = RandomInsideSphere(clouds->m_PuffDrift);
-            puff->velocity[0] = drift.x;
-            puff->velocity[1] = drift.y;
-            puff->velocity[2] = drift.z;
-
-            // A lightning duration <= 0 or unordered gives timer -1.0f. Constants 0x005e0df8 /
-            // 0x005db0b8.
-            if (!(clouds->m_LightningDuration > 0.0f))
-            {
-                puff->lightningTimer = -1.0f;
-            }
-            else
-            {
-                int const rPhase = rand();
-                puff->lightningTimer = (float)(
-                    (-0.800000011920929 -
-                     (double)rPhase * CLOUDS_RAND_SCALE * 0.699999988079071) *
-                    clouds->m_LightningGap);
-            }
-            puff->active = 1;
+            shapeIndex = i;
+            break;
         }
     }
 
-    // FUN_005524a0: frees the table without the +0xec test, then the FUN_00552530 factors and
-    // FUN_00550b60 (which tests +0xec itself). No test of `this`.
-    void LocalNebulaCloudsApplyDetail(NebulaClouds* clouds, float detail)
+    viewDepth = 0.0f;
+    lightningTimer = -1.0f;
+}
+
+// FUN_00550b60: rebuild the puff table while +0xec is set.
+void NebulaClouds::RebuildBits()
+{
+    if (m_Loaded == 0)
+        return;
+
+    // The table is the one pointer tested here.
+    if (m_PuffTable != nullptr)
+        FreePuffTable();
+
+    // The new table is not tested for null.
+    int const count = (int)(
+        (double)m_PuffCountINI * m_DetailCountScale +
+        0.5f);
+    m_PuffCount = count;
+    NebulaCloudPuff** const table =
+        static_cast<NebulaCloudPuff**>(operator new((unsigned)count << 2));
+    m_PuffTable = table;
+
+    for (int i = 0; i < m_PuffCount; ++i)
     {
-        LocalNebulaCloudsFreePuffTable(clouds);
-        CloudsDetailFactors(clouds, detail);
-        LocalNebulaCloudsRebuildBits(clouds);
+        NebulaCloudPuff* puff = static_cast<NebulaCloudPuff*>(operator new(sizeof(NebulaCloudPuff)));
+        if (puff != nullptr)
+        {
+            puff->active = 0;
+            puff->hidden = 0;
+        }
+        table[i] = puff;
+
+        // Box +0x78 / +0x84, weights +0x48, count +0x68.
+        Vector const sample = RandomInsideSphere(m_CloudRadius);
+        float const scale = m_PuffRadius * m_DetailRadiusScale;
+        puff->Fill(sample, scale,
+                   m_PuffColorA,
+                   m_PuffColorB,
+                   m_PuffWeights, m_PuffShapeCount);
+
+        Vector const drift = RandomInsideSphere(m_PuffDrift);
+        puff->velocity[0] = drift.x;
+        puff->velocity[1] = drift.y;
+        puff->velocity[2] = drift.z;
+
+        // A lightning duration <= 0 or unordered gives timer -1.0f. Constants 0x005e0df8 /
+        // 0x005db0b8.
+        if (!(m_LightningDuration > 0.0f))
+        {
+            puff->lightningTimer = -1.0f;
+        }
+        else
+        {
+            int const rPhase = rand();
+            puff->lightningTimer = (float)(
+                (-0.800000011920929 -
+                 (double)rPhase * CLOUDS_RAND_SCALE * 0.699999988079071) *
+                m_LightningGap);
+        }
+        puff->active = 1;
     }
+}
+
+// FUN_005524a0: frees the table without the +0xec test, then the FUN_00552530 factors and
+// FUN_00550b60 (which tests +0xec itself). No test of `this`.
+void NebulaClouds::ApplyDetail(float detail)
+{
+    FreePuffTable();
+    SetDetail(detail);
+    RebuildBits();
+}
+
+namespace
+{
 
     // DAT_006140b0 (.data, initialised 1, read only by FUN_00550d40): puff sort direction.
     // Non-zero sorts the table by descending +0x54, zero by ascending.
@@ -481,595 +486,595 @@ namespace
     double const CLOUDS_TWO_PI = 6.2831854820251465;        // DAT_005c97f8
     float const CLOUDS_DRIFT_SPEED = 5.0f;                  // DAT_005d8464
 
-    // FUN_00550d40. Callers: the nebula update (visibility = nebula +0x294, manager = nebula
-    // +0x34) and the TexturePanels update (visibility = panels +0x70, manager = null).
-    // Each puff drifts by its velocity; its lightning timer runs while lightning_duration is
-    // positive (NebulaCloudPuff).
-    void LocalNebulaCloudsUpdate(NebulaClouds* clouds, ICamera* camera, float dt, float visibility,
-                                 Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
-    {
-        if (clouds->m_Loaded == 0)
-            return;
-
-        int const puffCount = clouds->m_PuffCount;
-        int budget = (int)((double)visibility /
-                                      (double)clouds->m_BudgetVisibility *
-                                      (double)puffCount);
-        clouds->m_PuffBudget = budget;
-        if (budget < 0)
-            clouds->m_PuffBudget = 0;
-        else if (budget > puffCount)
-            clouds->m_PuffBudget = puffCount;
-
-        // Fade: an ordered visibility <= 0 gives 0.0; everything else below the full value
-        // (including unordered) divides.
-        float const fullVisibility = clouds->m_FullVisibility;
-        if (visibility > fullVisibility)
-            clouds->m_Fade = 1.0f;
-        else if (visibility <= 0.0f)
-            clouds->m_Fade = 0.0f;
-        else
-            clouds->m_Fade = visibility / fullVisibility;
-
-        ICamera* const cam = camera;
-        float const radius = clouds->m_CloudRadius;
-        float const ahead = clouds->m_NearFadeReach + radius;
-        clouds->m_CentreAhead = ahead;
-        float cullDistSq = (float)((double)radius * radius *
-                                              (double)CLOUDS_CULL_SLACK);
-        Vector aheadLocal;
-        aheadLocal = {0.0f, 0.0f, -ahead};
-
-        // Cloud centre +0xf4 = the camera transform applied to that vector.
-        Transform const* const camXf = reinterpret_cast<Transform const*>(cam->GetOrientation());
-        Vector centre;
-        AcquireCloudsMath()->TransformXform(centre, *camXf, aheadLocal);
-        clouds->m_Centre[0] = centre.x;
-        clouds->m_Centre[1] = centre.y;
-        clouds->m_Centre[2] = centre.z;
-
-        NebulaCloudPuff** const table = clouds->m_PuffTable;
-
-        // Pass 1: cull.
-        int active = 0;
-        for (int i = 0; i < clouds->m_PuffCount; ++i)
-        {
-            NebulaCloudPuff* const puff = table[i];
-            // An ordered fade <= 0 deactivates every puff.
-            if (clouds->m_Fade <= 0.0f)
-            {
-                puff->active = 0;
-                puff->hidden = 1;
-            }
-            if (puff->active == 0)
-                continue;
-            // <= and unordered distances stay active.
-            double const dx = (double)clouds->m_Centre[0] - puff->position.x;
-            double const dy = (double)clouds->m_Centre[1] - puff->position.y;
-            double const dz = (double)clouds->m_Centre[2] - puff->position.z;
-            double const distSq = dz * dz + dy * dy + dx * dx;
-            if (distSq > cullDistSq)
-            {
-                puff->active = 0;
-                puff->hidden = 1;
-            }
-            else
-                ++active;
-        }
-
-        // The second pass lowers this to the nearest lightning anchor distance; nothing reads
-        // the result.
-        float nearestDistSq = (float)((double)clouds->m_LLightRange *
-                                                 clouds->m_LLightRange);
-
-        // Bubble sort by +0x54 until a pass makes no swap; unordered pairs never swap.
-        for (;;)
-        {
-            if (clouds->m_PuffCount <= 1)
-                break;
-            int swaps = 0;
-            for (int j = 1; j < clouds->m_PuffCount; ++j)
-            {
-                NebulaCloudPuff* const left = table[j - 1];
-                NebulaCloudPuff* const right = table[j];
-                float const l = left->viewDepth;
-                float const r = right->viewDepth;
-                bool const swap = g_CloudsSortDescending != 0 ? (l < r) : (l > r);
-                if (swap)
-                {
-                    table[j - 1] = right;
-                    ++swaps;
-                    table[j] = left;
-                }
-            }
-            if (swaps <= 0)
-                break;
-        }
-
-        // Pass 2: respawn, lightning, move.
-        for (int i = 0; i < clouds->m_PuffCount; ++i)
-        {
-            // An inactive puff respawns while fewer than the budget are active.
-            if (table[i]->active == 0 && active < clouds->m_PuffBudget)
-            {
-                // On the sphere of radius R around the centre.
-                float const spawnRadius = clouds->m_CloudRadius;
-                Vector const onSphere = RandomOnUnitSphere();
-                float const sz = (float)((double)spawnRadius * onSphere.z);
-                float* const pos = &table[i]->position.x;
-                pos[0] = (float)((double)spawnRadius * onSphere.x +
-                                            clouds->m_Centre[0]);
-                pos[1] = (float)((double)spawnRadius * onSphere.y +
-                                            clouds->m_Centre[1]);
-                pos[2] = (float)((double)sz + clouds->m_Centre[2]);
-
-                Vector const vel = RandomInsideSphere(clouds->m_PuffDrift);
-                table[i]->velocity[0] = vel.x;
-                table[i]->velocity[1] = vel.y;
-                table[i]->velocity[2] = vel.z;
-
-                // Visibility not below +0x10c accepts outright; otherwise the owner zone
-                // (+0xc4, null rejects) must report a density above 0 at the new position.
-                bool accept = true;
-                if (!(visibility >= clouds->m_AcceptVisibility))
-                {
-                    Universe::IZoneImmersion const* const owner = clouds->m_Owner;
-                    if (owner == nullptr)
-                        accept = false;
-                    else
-                    {
-                        float const density =
-                            (float)owner->GetImmersion(*reinterpret_cast<Vector const*>(pos));
-                        if (!((double)density > 0.0))
-                            accept = false;
-                    }
-                }
-
-                if (accept)
-                {
-                    // Inside an exclusion zone deeper than 0.9 it stays hidden.
-                    ++active;
-                    table[i]->active = 1;
-                    table[i]->hidden = 0;
-                    if (exclusionMgr != nullptr)
-                    {
-                        Exclusion::NebulaExclusionZone* hitZone;
-                        float depth = -1.0f;
-                        if (exclusionMgr->IsInExclusionZone(
-                                table[i]->position, &hitZone, &depth,
-                                true) &&
-                            depth > CLOUDS_EXCLUSION_DEPTH)
-                            table[i]->hidden = 1;
-                    }
-                }
-            }
-
-            // Only active, visible puffs flash and move.
-            NebulaCloudPuff* const puff = table[i];
-            if (puff->active == 0 || puff->hidden != 0)
-                continue;
-
-            float* const timer = &puff->lightningTimer;
-            float const period = clouds->m_LightningDuration;
-            if (period > 0.0f)
-            {
-                // The branch is taken on the OLD timer value; < 0 and unordered go to the
-                // zero-crossing test.
-                float const oldTimer = *timer;
-                *timer = (float)((double)dt + oldTimer);
-                if (oldTimer >= 0.0f)
-                {
-                    // Lightning anchor +0x20.
-                    if (clouds->m_LLightRange > 0.0f)
-                    {
-                        const float* const camPos = (const float*)cam->GetPosition();
-                        double const ax = (double)puff->lightningAnchor[0] - camPos[0];
-                        double const ay = (double)puff->lightningAnchor[1] - camPos[1];
-                        double const az = (double)puff->lightningAnchor[2] - camPos[2];
-                        double const anchorDistSq = az * az + ay * ay + ax * ax;
-                        if (anchorDistSq < nearestDistSq)
-                            nearestDistSq = (float)anchorDistSq;
-                    }
-                    // Past the period the timer restarts negative.
-                    if (*timer > period)
-                    {
-                        int const r = rand();
-                        *timer = (float)(
-                            (CLOUDS_DRIFT_BASE -
-                             (double)r * CLOUDS_RAND_SCALE * CLOUDS_DRIFT_SPAN) *
-                            clouds->m_LightningGap);
-                    }
-                }
-                else if (*timer >= 0.0f)
-                {
-                    // The timer just crossed zero: anchor = position; the lightning direction is
-                    // a random in-plane direction of LookMatrix(anchor - camera), length 5.0.
-                    puff->lightningAnchor[0] = puff->position.x;
-                    puff->lightningAnchor[1] = puff->position.y;
-                    puff->lightningAnchor[2] = puff->position.z;
-                    const Vector* const camPos = cam->GetPosition();
-                    Vector toAnchor;
-                    toAnchor.x = puff->lightningAnchor[0] - camPos->x;
-                    toAnchor.y = puff->lightningAnchor[1] - camPos->y;
-                    toAnchor.z = puff->lightningAnchor[2] - camPos->z;
-                    Matrix const look = LookMatrix(toAnchor);
-
-                    int const rAngle = rand();
-                    double const angle = (double)rAngle * CLOUDS_RAND_SCALE * CLOUDS_TWO_PI;
-                    Vector inPlane;
-                    inPlane.x = (float)cos(angle);
-                    inPlane.y = (float)sin(angle);
-                    inPlane.z = 0.0f;
-                    Vector dir;
-                    AcquireCloudsMath()->TransformMatrix(
-                        dir, look, inPlane);
-                    float* const driftDir = puff->lightningDir;
-                    driftDir[0] = dir.x;
-                    driftDir[1] = dir.y;
-                    driftDir[2] = dir.z;
-                    double const len = sqrt((double)driftDir[0] * driftDir[0] +
-                                            (double)driftDir[1] * driftDir[1] +
-                                            (double)driftDir[2] * driftDir[2]);
-                    double const scale = (double)CLOUDS_DRIFT_SPEED / len;
-                    driftDir[0] = (float)(scale * driftDir[0]);
-                    driftDir[1] = (float)(scale * driftDir[1]);
-                    driftDir[2] = (float)(scale * driftDir[2]);
-
-                    int const rPhase = rand();
-                    puff->lightningPhase =
-                        (float)((double)rPhase * CLOUDS_RAND_SCALE);
-                }
-
-                // < 0 and unordered skip.
-                if (*timer >= 0.0f)
-                {
-                    int const RA = rand();
-                    float const a = (float)((double)RA * CLOUDS_RAND_SCALE);
-                    int const RB = rand();
-                    puff->lightningFlash = (float)(
-                        (double)RB * a * CLOUDS_RAND_SCALE);
-                }
-            }
-
-            float* const pos = &puff->position.x;
-            float const stepZ = (float)((double)dt * puff->velocity[2]);
-            pos[0] = (float)((double)dt * puff->velocity[0] + pos[0]);
-            pos[1] = (float)((double)dt * puff->velocity[1] + pos[1]);
-            pos[2] = (float)((double)stepZ + pos[2]);
-        }
-
-        clouds->m_ActiveCount = active;
-    }
-
-    // FUN_005513b0 (arg the nebula's exclusion manager): re-seed every puff of the table
-    // around the clouds centre (+0xf4..+0xfc). No test of `this`, the table or a puff.
-    void LocalNebulaCloudsRegenExcluded(NebulaClouds* clouds, void* exclusionCtx)
-    {
-        Exclusion::CNebulaExclusionZoneMgr* const exclMgr =
-            static_cast<Exclusion::CNebulaExclusionZoneMgr*>(exclusionCtx);
-        for (int i = 0; i < clouds->m_PuffCount; ++i)
-        {
-            NebulaCloudPuff* const puff = clouds->m_PuffTable[i];
-            // Past the budget (+0x10) -> hidden.
-            if (i >= clouds->m_PuffBudget)
-            {
-                puff->active = 0;
-                puff->hidden = 1;
-                continue;
-            }
-
-            Vector const sample = RandomInsideSphere(clouds->m_CloudRadius);
-            puff->position.x = clouds->m_Centre[0] + sample.x;
-            puff->position.y = clouds->m_Centre[1] + sample.y;
-            puff->position.z = clouds->m_Centre[2] + sample.z;
-            Vector const drift = RandomInsideSphere(clouds->m_PuffDrift);
-            puff->velocity[0] = drift.x;
-            puff->velocity[1] = drift.y;
-            puff->velocity[2] = drift.z;
-
-            // A null zone (+0xc4) counts as outside; only an immersion strictly above 0 is in.
-            Universe::IZoneImmersion const* const zone = clouds->m_Owner;
-            if (zone == nullptr ||
-                !(zone->GetImmersion(puff->position) > 0.0))
-            {
-                puff->active = 0;
-                puff->hidden = 1;
-                continue;
-            }
-
-            // An exclusion hit deeper than 0.9f (0x005e0e00) hides it again.
-            puff->active = 1;
-            puff->hidden = 0;
-            if (exclMgr == nullptr)
-                continue;
-
-            Exclusion::NebulaExclusionZone* hitZone = nullptr;
-            float hitDist = -1.0f;
-            if (exclMgr->IsInExclusionZone(puff->position, &hitZone,
-                                              &hitDist, true) &&
-                hitDist > 0.9f)
-            {
-                puff->hidden = 1;
-            }
-        }
-    }
-
-    // FUN_00506f00. No test of `this`.
-    void LocalNebulaCloudsDestroy(NebulaClouds* clouds, unsigned char flags)
-    {
-        LocalNebulaCloudsReleaseBits(clouds);
-        if ((flags & 1) != 0)
-            operator delete(clouds);
-    }
-
-    // FUN_00550240 -- the [Clouds] section. Shapes is the owner's ShapeDB (nebula or
-    // TexturePanels +0x04). No test of `this`.
-    void LocalNebulaCloudsParseINI(NebulaClouds* clouds, INIReader& reader, ShapeDB* shapes)
-    {
-        if (clouds->m_Loaded != 0)
-        {
-            LocalNebulaCloudsFreePuffTable(clouds);
-            clouds->m_PuffCountINI = 0;
-            clouds->m_Loaded = 0;
-        }
-
-        // Defaults; +0x11c, +0x128, +0x90..+0x98 and +0x18..+0x44 are left as they are.
-        clouds->m_ZWriteClouds = 0;
-        clouds->m_NoCloudBlend = 0;
-        clouds->m_DisableLightningFlash = 0;
-        clouds->m_DisableLightningBolts = 0;
-        clouds->m_DisableClouds = 0;
-        clouds->m_Up.z = 0.0f;
-        clouds->m_Up.x = 1.0f;
-        clouds->m_Up.y = 1.0f;
-        {
-            // Normalised on the FPU, no zero test.
-            float* const n = &clouds->m_Up.x;
-            double const inv = 1.0f / sqrt(((double)n[0] * n[0] +
-                                            (double)n[1] * n[1]) +
-                                           (double)n[2] * n[2]);
-            n[0] = (float)(inv * n[0]);
-            n[1] = (float)(inv * n[1]);
-            n[2] = (float)(inv * n[2]);
-        }
-        clouds->m_LightningSize = 1.0f;
-        clouds->m_LightningIntensity = 1.0f;
-        clouds->m_PuffRadius = 50.0f;
-        clouds->m_PuffMaxAlpha = 0.75f;
-        clouds->m_LightningDuration = 0.0f;
-        clouds->m_PuffDrift = 0.0f;
-        clouds->m_MaxDistance = 1500.0f;
-        clouds->m_LLightRange = 0.0f;
-        clouds->m_PuffShapeCount = 0;
-        for (int i = 0; i < 8; ++i)
-            clouds->m_PuffWeights[i] = 1.0f;
-        clouds->m_NearFadeStart = 50.0f;
-        clouds->m_NearFadeEnd = 100.0f;
-        clouds->m_FullVisibility = BitCast<float>(0x3dcccccdu);
-        clouds->m_BudgetVisibility = BitCast<float>(0x3e99999au);
-        clouds->m_AcceptVisibility = BitCast<float>(0x3e99999au);
-        clouds->Unknown_0xf0 = 0;
-
-        // How many puff_colora / puff_colorb keys were taken (at most two).
-        int colorCount = 0;
-        while (reader.ReadValue())
-        {
-            if (reader.IsValue("puff_count"))
-            {
-                clouds->m_PuffCountINI = (int)reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("puff_radius"))
-            {
-                clouds->m_PuffRadius = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("puff_colora") || reader.IsValue("puff_colorb"))
-            {
-                // Either name fills the next of the two colour slots (+0x78, +0x84) in the
-                // order the keys come; the first one also seeds the second slot. A third is
-                // ignored.
-                if (colorCount < 2)
-                {
-                    ColorRGB color;
-                    ReadColor255(reader, &color.r);
-                    float* const dest = colorCount == 0 ? &clouds->m_PuffColorA.x : &clouds->m_PuffColorB.x;
-                    dest[0] = color.r;
-                    dest[1] = color.g;
-                    dest[2] = color.b;
-                    if (colorCount == 0)
-                    {
-                        float* const second = &clouds->m_PuffColorB.x;
-                        second[0] = dest[0];
-                        second[1] = dest[1];
-                        second[2] = dest[2];
-                    }
-                    ++colorCount;
-                }
-            }
-            else if (reader.IsValue("puff_shape"))
-            {
-                // At most eight (+0x68). A miss is the ShapeDB warning and then this file's own
-                // error; the null shape is stored anyway.
-                if (clouds->m_PuffShapeCount < 8)
-                {
-                    char const* const name = reader.GetValueString();
-                    TexShape* const shape = shapes->Find(name);
-                    if (shape == nullptr)
-                    {
-                        char const* const file = reader.GetFileName();
-                        g_Fdump(FDUMP_ERROR,
-                              "%s(%d) : *** ERROR: Texture Shape (%s) not found for [Clouds] in "
-                              "file (%s)",
-                              "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
-                              0x523, reader.GetValueString(), file);
-                    }
-                    clouds->m_PuffShapes[clouds->m_PuffShapeCount] = shape;
-                    ++clouds->m_PuffShapeCount;
-                }
-            }
-            else if (reader.IsValue("puff_weights"))
-            {
-                for (int i = 0; i < clouds->m_PuffShapeCount; ++i)
-                    clouds->m_PuffWeights[i] = reader.GetValueFloat(i);
-            }
-            else if (reader.IsValue("puff_opacity"))
-            {
-                // Recognised and ignored.
-            }
-            else if (reader.IsValue("puff_max_alpha"))
-            {
-                clouds->m_PuffMaxAlpha = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("puff_drift"))
-            {
-                clouds->m_PuffDrift = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("lightning_shape"))
-            {
-                // Four shapes (+0x18..+0x24); each value is copied into a 32-byte buffer
-                // (FUN_00417c50, at most 31 characters) before the find; a miss stores null.
-                for (int i = 0; i < 4; ++i)
-                {
-                    char buf[0x20];
-                    buf[0] = '\0';
-                    char const* const src = reader.GetValueString((unsigned)i);
-                    if (src != nullptr)
-                    {
-                        size_t len = strlen(src);
-                        if (len >= sizeof(buf))
-                            len = sizeof(buf) - 1;
-                        memcpy(buf, src, len);
-                        buf[len] = '\0';
-                    }
-                    clouds->m_LightningShapes[i] = shapes->Find(buf);
-                }
-            }
-            else if (reader.IsValue("lightning_color"))
-            {
-                ReadColor255(reader, &clouds->m_LightningColor.r);
-            }
-            else if (reader.IsValue("lightning_gap"))
-            {
-                clouds->m_LightningGap = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("lightning_duration"))
-            {
-                clouds->m_LightningDuration = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("lightning_size"))
-            {
-                clouds->m_LightningSize = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("llight_range"))
-            {
-                clouds->m_LLightRange = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("llight_color"))
-            {
-                ReadColor255(reader, &clouds->m_LLightColor.r);
-            }
-            else if (reader.IsValue("lightning_intensity"))
-            {
-                clouds->m_LightningIntensity = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("max_distance"))
-            {
-                clouds->m_MaxDistance = reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("near_fade_distance"))
-            {
-                // A second value strictly below the first warns and swaps the two.
-                clouds->m_NearFadeStart = reader.GetValueFloat(0);
-                clouds->m_NearFadeEnd = reader.GetValueFloat(1);
-                if (clouds->m_NearFadeEnd < clouds->m_NearFadeStart)
-                {
-                    g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
-                          "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
-                          0x555, "near_fade_distances are flipped");
-                    float const farValue = clouds->m_NearFadeEnd;
-                    clouds->m_NearFadeEnd = clouds->m_NearFadeStart;
-                    clouds->m_NearFadeStart = farValue;
-                }
-            }
-            else if (reader.IsValue("no_cloud_blend"))
-            {
-                clouds->m_NoCloudBlend = (int)reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("zwrite_clouds"))
-            {
-                clouds->m_ZWriteClouds = (int)reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("disable_clouds"))
-            {
-                clouds->m_DisableClouds = (int)reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("disable_wisps"))
-            {
-                clouds->m_DisableWisps = (int)reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("disable_lightning_flash"))
-            {
-                clouds->m_DisableLightningFlash = (int)reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("disable_lightning_bolts"))
-            {
-                clouds->m_DisableLightningBolts = (int)reader.GetValueFloat(0);
-            }
-            else if (reader.IsValue("disable_batcher"))
-            {
-                clouds->m_DisableBatcher = (int)reader.GetValueFloat(0);
-            }
-        }
-
-        // Weights normalised; the sum stays on the FPU, no zero test.
-        clouds->m_Loaded = 1;
-        {
-            float* const weights = clouds->m_PuffWeights;
-            int const weightCount = clouds->m_PuffShapeCount;
-            double sum = 0.0f;
-            for (int i = 0; i < weightCount; ++i)
-                sum += weights[i];
-            if (weightCount > 0)
-            {
-                double const invSum = 1.0f / sum;
-                for (int i = 0; i < clouds->m_PuffShapeCount; ++i)
-                    weights[i] = (float)(invSum * weights[i]);
-            }
-        }
-
-        clouds->m_PuffCount = clouds->m_PuffCountINI;
-        clouds->m_PuffBudget = clouds->m_PuffCountINI;
-        clouds->m_CloudRadius =
-            (float)((double)clouds->m_MaxDistance * 0.5f + clouds->m_PuffRadius);
-        LocalNebulaCloudsRebuildBits(clouds);
-
-        // +0xbc, the near-fade reach; only a +0xe4 strictly above 0 computes it.
-        float const nearFade = clouds->m_NearFadeStart;
-        if (!(nearFade > 0.0f))
-        {
-            clouds->m_NearFadeReach = 0.0f;
-            return;
-        }
-        // Tangent constant: double 0x005e0be0. A is rounded to float, BReach stays on the FPU.
-        double const tanValue = tan(0.6108652551968893);
-        double const reach = clouds->m_CloudRadius;
-        float const a = (float)(reach * 0.8f / tanValue - nearFade);
-        double const bReach =
-            (tanValue * nearFade + (double)clouds->m_PuffRadius * 1.2f) * 1.25f;
-        double x;
-        if (bReach > reach)
-            x = a;
-        else
-            x = sqrt(reach * reach - bReach * bReach);
-        if (x > a)
-            x = a;
-        // Only an ordered "less" becomes 0.
-        double const result = (x + nearFade) - reach;
-        clouds->m_NearFadeReach = (float)result;
-        if (result < 0.0)
-            clouds->m_NearFadeReach = 0.0f;
-    }
-
 } // namespace
+
+// FUN_00550d40. Callers: the nebula update (visibility = nebula +0x294, manager = nebula
+// +0x34) and the TexturePanels update (visibility = panels +0x70, manager = null).
+// Each puff drifts by its velocity; its lightning timer runs while lightning_duration is
+// positive (NebulaCloudPuff).
+void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
+                          Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
+{
+    if (m_Loaded == 0)
+        return;
+
+    int const puffCount = m_PuffCount;
+    int budget = (int)((double)visibility /
+                                  (double)m_BudgetVisibility *
+                                  (double)puffCount);
+    m_PuffBudget = budget;
+    if (budget < 0)
+        m_PuffBudget = 0;
+    else if (budget > puffCount)
+        m_PuffBudget = puffCount;
+
+    // Fade: an ordered visibility <= 0 gives 0.0; everything else below the full value
+    // (including unordered) divides.
+    float const fullVisibility = m_FullVisibility;
+    if (visibility > fullVisibility)
+        m_Fade = 1.0f;
+    else if (visibility <= 0.0f)
+        m_Fade = 0.0f;
+    else
+        m_Fade = visibility / fullVisibility;
+
+    ICamera* const cam = camera;
+    float const radius = m_CloudRadius;
+    float const ahead = m_NearFadeReach + radius;
+    m_CentreAhead = ahead;
+    float cullDistSq = (float)((double)radius * radius *
+                                          (double)CLOUDS_CULL_SLACK);
+    Vector aheadLocal;
+    aheadLocal = {0.0f, 0.0f, -ahead};
+
+    // Cloud centre +0xf4 = the camera transform applied to that vector.
+    Transform const* const camXf = reinterpret_cast<Transform const*>(cam->GetOrientation());
+    Vector centre;
+    AcquireCloudsMath()->TransformXform(centre, *camXf, aheadLocal);
+    m_Centre[0] = centre.x;
+    m_Centre[1] = centre.y;
+    m_Centre[2] = centre.z;
+
+    NebulaCloudPuff** const table = m_PuffTable;
+
+    // Pass 1: cull.
+    int active = 0;
+    for (int i = 0; i < m_PuffCount; ++i)
+    {
+        NebulaCloudPuff* const puff = table[i];
+        // An ordered fade <= 0 deactivates every puff.
+        if (m_Fade <= 0.0f)
+        {
+            puff->active = 0;
+            puff->hidden = 1;
+        }
+        if (puff->active == 0)
+            continue;
+        // <= and unordered distances stay active.
+        double const dx = (double)m_Centre[0] - puff->position.x;
+        double const dy = (double)m_Centre[1] - puff->position.y;
+        double const dz = (double)m_Centre[2] - puff->position.z;
+        double const distSq = dz * dz + dy * dy + dx * dx;
+        if (distSq > cullDistSq)
+        {
+            puff->active = 0;
+            puff->hidden = 1;
+        }
+        else
+            ++active;
+    }
+
+    // The second pass lowers this to the nearest lightning anchor distance; nothing reads
+    // the result.
+    float nearestDistSq = (float)((double)m_LLightRange *
+                                             m_LLightRange);
+
+    // Bubble sort by +0x54 until a pass makes no swap; unordered pairs never swap.
+    for (;;)
+    {
+        if (m_PuffCount <= 1)
+            break;
+        int swaps = 0;
+        for (int j = 1; j < m_PuffCount; ++j)
+        {
+            NebulaCloudPuff* const left = table[j - 1];
+            NebulaCloudPuff* const right = table[j];
+            float const l = left->viewDepth;
+            float const r = right->viewDepth;
+            bool const swap = g_CloudsSortDescending != 0 ? (l < r) : (l > r);
+            if (swap)
+            {
+                table[j - 1] = right;
+                ++swaps;
+                table[j] = left;
+            }
+        }
+        if (swaps <= 0)
+            break;
+    }
+
+    // Pass 2: respawn, lightning, move.
+    for (int i = 0; i < m_PuffCount; ++i)
+    {
+        // An inactive puff respawns while fewer than the budget are active.
+        if (table[i]->active == 0 && active < m_PuffBudget)
+        {
+            // On the sphere of radius R around the centre.
+            float const spawnRadius = m_CloudRadius;
+            Vector const onSphere = RandomOnUnitSphere();
+            float const sz = (float)((double)spawnRadius * onSphere.z);
+            float* const pos = &table[i]->position.x;
+            pos[0] = (float)((double)spawnRadius * onSphere.x +
+                                        m_Centre[0]);
+            pos[1] = (float)((double)spawnRadius * onSphere.y +
+                                        m_Centre[1]);
+            pos[2] = (float)((double)sz + m_Centre[2]);
+
+            Vector const vel = RandomInsideSphere(m_PuffDrift);
+            table[i]->velocity[0] = vel.x;
+            table[i]->velocity[1] = vel.y;
+            table[i]->velocity[2] = vel.z;
+
+            // Visibility not below +0x10c accepts outright; otherwise the owner zone
+            // (+0xc4, null rejects) must report a density above 0 at the new position.
+            bool accept = true;
+            if (!(visibility >= m_AcceptVisibility))
+            {
+                Universe::IZoneImmersion const* const owner = m_Owner;
+                if (owner == nullptr)
+                    accept = false;
+                else
+                {
+                    float const density =
+                        (float)owner->GetImmersion(*reinterpret_cast<Vector const*>(pos));
+                    if (!((double)density > 0.0))
+                        accept = false;
+                }
+            }
+
+            if (accept)
+            {
+                // Inside an exclusion zone deeper than 0.9 it stays hidden.
+                ++active;
+                table[i]->active = 1;
+                table[i]->hidden = 0;
+                if (exclusionMgr != nullptr)
+                {
+                    Exclusion::NebulaExclusionZone* hitZone;
+                    float depth = -1.0f;
+                    if (exclusionMgr->IsInExclusionZone(
+                            table[i]->position, &hitZone, &depth,
+                            true) &&
+                        depth > CLOUDS_EXCLUSION_DEPTH)
+                        table[i]->hidden = 1;
+                }
+            }
+        }
+
+        // Only active, visible puffs flash and move.
+        NebulaCloudPuff* const puff = table[i];
+        if (puff->active == 0 || puff->hidden != 0)
+            continue;
+
+        float* const timer = &puff->lightningTimer;
+        float const period = m_LightningDuration;
+        if (period > 0.0f)
+        {
+            // The branch is taken on the OLD timer value; < 0 and unordered go to the
+            // zero-crossing test.
+            float const oldTimer = *timer;
+            *timer = (float)((double)dt + oldTimer);
+            if (oldTimer >= 0.0f)
+            {
+                // Lightning anchor +0x20.
+                if (m_LLightRange > 0.0f)
+                {
+                    const float* const camPos = (const float*)cam->GetPosition();
+                    double const ax = (double)puff->lightningAnchor[0] - camPos[0];
+                    double const ay = (double)puff->lightningAnchor[1] - camPos[1];
+                    double const az = (double)puff->lightningAnchor[2] - camPos[2];
+                    double const anchorDistSq = az * az + ay * ay + ax * ax;
+                    if (anchorDistSq < nearestDistSq)
+                        nearestDistSq = (float)anchorDistSq;
+                }
+                // Past the period the timer restarts negative.
+                if (*timer > period)
+                {
+                    int const r = rand();
+                    *timer = (float)(
+                        (CLOUDS_DRIFT_BASE -
+                         (double)r * CLOUDS_RAND_SCALE * CLOUDS_DRIFT_SPAN) *
+                        m_LightningGap);
+                }
+            }
+            else if (*timer >= 0.0f)
+            {
+                // The timer just crossed zero: anchor = position; the lightning direction is
+                // a random in-plane direction of LookMatrix(anchor - camera), length 5.0.
+                puff->lightningAnchor[0] = puff->position.x;
+                puff->lightningAnchor[1] = puff->position.y;
+                puff->lightningAnchor[2] = puff->position.z;
+                const Vector* const camPos = cam->GetPosition();
+                Vector toAnchor;
+                toAnchor.x = puff->lightningAnchor[0] - camPos->x;
+                toAnchor.y = puff->lightningAnchor[1] - camPos->y;
+                toAnchor.z = puff->lightningAnchor[2] - camPos->z;
+                Matrix const look = LookMatrix(toAnchor);
+
+                int const rAngle = rand();
+                double const angle = (double)rAngle * CLOUDS_RAND_SCALE * CLOUDS_TWO_PI;
+                Vector inPlane;
+                inPlane.x = (float)cos(angle);
+                inPlane.y = (float)sin(angle);
+                inPlane.z = 0.0f;
+                Vector dir;
+                AcquireCloudsMath()->TransformMatrix(
+                    dir, look, inPlane);
+                float* const driftDir = puff->lightningDir;
+                driftDir[0] = dir.x;
+                driftDir[1] = dir.y;
+                driftDir[2] = dir.z;
+                double const len = sqrt((double)driftDir[0] * driftDir[0] +
+                                        (double)driftDir[1] * driftDir[1] +
+                                        (double)driftDir[2] * driftDir[2]);
+                double const scale = (double)CLOUDS_DRIFT_SPEED / len;
+                driftDir[0] = (float)(scale * driftDir[0]);
+                driftDir[1] = (float)(scale * driftDir[1]);
+                driftDir[2] = (float)(scale * driftDir[2]);
+
+                int const rPhase = rand();
+                puff->lightningPhase =
+                    (float)((double)rPhase * CLOUDS_RAND_SCALE);
+            }
+
+            // < 0 and unordered skip.
+            if (*timer >= 0.0f)
+            {
+                int const RA = rand();
+                float const a = (float)((double)RA * CLOUDS_RAND_SCALE);
+                int const RB = rand();
+                puff->lightningFlash = (float)(
+                    (double)RB * a * CLOUDS_RAND_SCALE);
+            }
+        }
+
+        float* const pos = &puff->position.x;
+        float const stepZ = (float)((double)dt * puff->velocity[2]);
+        pos[0] = (float)((double)dt * puff->velocity[0] + pos[0]);
+        pos[1] = (float)((double)dt * puff->velocity[1] + pos[1]);
+        pos[2] = (float)((double)stepZ + pos[2]);
+    }
+
+    m_ActiveCount = active;
+}
+
+// FUN_005513b0 (arg the nebula's exclusion manager): re-seed every puff of the table
+// around the clouds centre (+0xf4..+0xfc). No test of `this`, the table or a puff.
+void NebulaClouds::RegenExcluded(void* exclusionCtx)
+{
+    Exclusion::CNebulaExclusionZoneMgr* const exclMgr =
+        static_cast<Exclusion::CNebulaExclusionZoneMgr*>(exclusionCtx);
+    for (int i = 0; i < m_PuffCount; ++i)
+    {
+        NebulaCloudPuff* const puff = m_PuffTable[i];
+        // Past the budget (+0x10) -> hidden.
+        if (i >= m_PuffBudget)
+        {
+            puff->active = 0;
+            puff->hidden = 1;
+            continue;
+        }
+
+        Vector const sample = RandomInsideSphere(m_CloudRadius);
+        puff->position.x = m_Centre[0] + sample.x;
+        puff->position.y = m_Centre[1] + sample.y;
+        puff->position.z = m_Centre[2] + sample.z;
+        Vector const drift = RandomInsideSphere(m_PuffDrift);
+        puff->velocity[0] = drift.x;
+        puff->velocity[1] = drift.y;
+        puff->velocity[2] = drift.z;
+
+        // A null zone (+0xc4) counts as outside; only an immersion strictly above 0 is in.
+        Universe::IZoneImmersion const* const zone = m_Owner;
+        if (zone == nullptr ||
+            !(zone->GetImmersion(puff->position) > 0.0))
+        {
+            puff->active = 0;
+            puff->hidden = 1;
+            continue;
+        }
+
+        // An exclusion hit deeper than 0.9f (0x005e0e00) hides it again.
+        puff->active = 1;
+        puff->hidden = 0;
+        if (exclMgr == nullptr)
+            continue;
+
+        Exclusion::NebulaExclusionZone* hitZone = nullptr;
+        float hitDist = -1.0f;
+        if (exclMgr->IsInExclusionZone(puff->position, &hitZone,
+                                          &hitDist, true) &&
+            hitDist > 0.9f)
+        {
+            puff->hidden = 1;
+        }
+    }
+}
+
+// FUN_00506f00. No test of `this`.
+void NebulaClouds::Destroy(unsigned char flags)
+{
+    ReleaseBits();
+    if ((flags & 1) != 0)
+        operator delete(this);
+}
+
+// FUN_00550240 -- the [Clouds] section. Shapes is the owner's ShapeDB (nebula or
+// TexturePanels +0x04). No test of `this`.
+void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
+{
+    if (m_Loaded != 0)
+    {
+        FreePuffTable();
+        m_PuffCountINI = 0;
+        m_Loaded = 0;
+    }
+
+    // Defaults; +0x11c, +0x128, +0x90..+0x98 and +0x18..+0x44 are left as they are.
+    m_ZWriteClouds = 0;
+    m_NoCloudBlend = 0;
+    m_DisableLightningFlash = 0;
+    m_DisableLightningBolts = 0;
+    m_DisableClouds = 0;
+    m_Up.z = 0.0f;
+    m_Up.x = 1.0f;
+    m_Up.y = 1.0f;
+    {
+        // Normalised on the FPU, no zero test.
+        float* const n = &m_Up.x;
+        double const inv = 1.0f / sqrt(((double)n[0] * n[0] +
+                                        (double)n[1] * n[1]) +
+                                       (double)n[2] * n[2]);
+        n[0] = (float)(inv * n[0]);
+        n[1] = (float)(inv * n[1]);
+        n[2] = (float)(inv * n[2]);
+    }
+    m_LightningSize = 1.0f;
+    m_LightningIntensity = 1.0f;
+    m_PuffRadius = 50.0f;
+    m_PuffMaxAlpha = 0.75f;
+    m_LightningDuration = 0.0f;
+    m_PuffDrift = 0.0f;
+    m_MaxDistance = 1500.0f;
+    m_LLightRange = 0.0f;
+    m_PuffShapeCount = 0;
+    for (int i = 0; i < 8; ++i)
+        m_PuffWeights[i] = 1.0f;
+    m_NearFadeStart = 50.0f;
+    m_NearFadeEnd = 100.0f;
+    m_FullVisibility = BitCast<float>(0x3dcccccdu);
+    m_BudgetVisibility = BitCast<float>(0x3e99999au);
+    m_AcceptVisibility = BitCast<float>(0x3e99999au);
+    Unknown_0xf0 = 0;
+
+    // How many puff_colora / puff_colorb keys were taken (at most two).
+    int colorCount = 0;
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("puff_count"))
+        {
+            m_PuffCountINI = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("puff_radius"))
+        {
+            m_PuffRadius = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("puff_colora") || reader.IsValue("puff_colorb"))
+        {
+            // Either name fills the next of the two colour slots (+0x78, +0x84) in the
+            // order the keys come; the first one also seeds the second slot. A third is
+            // ignored.
+            if (colorCount < 2)
+            {
+                ColorRGB color;
+                ReadColor255(reader, &color.r);
+                float* const dest = colorCount == 0 ? &m_PuffColorA.x : &m_PuffColorB.x;
+                dest[0] = color.r;
+                dest[1] = color.g;
+                dest[2] = color.b;
+                if (colorCount == 0)
+                {
+                    float* const second = &m_PuffColorB.x;
+                    second[0] = dest[0];
+                    second[1] = dest[1];
+                    second[2] = dest[2];
+                }
+                ++colorCount;
+            }
+        }
+        else if (reader.IsValue("puff_shape"))
+        {
+            // At most eight (+0x68). A miss is the ShapeDB warning and then this file's own
+            // error; the null shape is stored anyway.
+            if (m_PuffShapeCount < 8)
+            {
+                char const* const name = reader.GetValueString();
+                TexShape* const shape = shapes->Find(name);
+                if (shape == nullptr)
+                {
+                    char const* const file = reader.GetFileName();
+                    g_Fdump(FDUMP_ERROR,
+                          "%s(%d) : *** ERROR: Texture Shape (%s) not found for [Clouds] in "
+                          "file (%s)",
+                          "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
+                          0x523, reader.GetValueString(), file);
+                }
+                m_PuffShapes[m_PuffShapeCount] = shape;
+                ++m_PuffShapeCount;
+            }
+        }
+        else if (reader.IsValue("puff_weights"))
+        {
+            for (int i = 0; i < m_PuffShapeCount; ++i)
+                m_PuffWeights[i] = reader.GetValueFloat(i);
+        }
+        else if (reader.IsValue("puff_opacity"))
+        {
+            // Recognised and ignored.
+        }
+        else if (reader.IsValue("puff_max_alpha"))
+        {
+            m_PuffMaxAlpha = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("puff_drift"))
+        {
+            m_PuffDrift = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("lightning_shape"))
+        {
+            // Four shapes (+0x18..+0x24); each value is copied into a 32-byte buffer
+            // (FUN_00417c50, at most 31 characters) before the find; a miss stores null.
+            for (int i = 0; i < 4; ++i)
+            {
+                char buf[0x20];
+                buf[0] = '\0';
+                char const* const src = reader.GetValueString((unsigned)i);
+                if (src != nullptr)
+                {
+                    size_t len = strlen(src);
+                    if (len >= sizeof(buf))
+                        len = sizeof(buf) - 1;
+                    memcpy(buf, src, len);
+                    buf[len] = '\0';
+                }
+                m_LightningShapes[i] = shapes->Find(buf);
+            }
+        }
+        else if (reader.IsValue("lightning_color"))
+        {
+            ReadColor255(reader, &m_LightningColor.r);
+        }
+        else if (reader.IsValue("lightning_gap"))
+        {
+            m_LightningGap = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("lightning_duration"))
+        {
+            m_LightningDuration = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("lightning_size"))
+        {
+            m_LightningSize = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("llight_range"))
+        {
+            m_LLightRange = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("llight_color"))
+        {
+            ReadColor255(reader, &m_LLightColor.r);
+        }
+        else if (reader.IsValue("lightning_intensity"))
+        {
+            m_LightningIntensity = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("max_distance"))
+        {
+            m_MaxDistance = reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("near_fade_distance"))
+        {
+            // A second value strictly below the first warns and swaps the two.
+            m_NearFadeStart = reader.GetValueFloat(0);
+            m_NearFadeEnd = reader.GetValueFloat(1);
+            if (m_NearFadeEnd < m_NearFadeStart)
+            {
+                g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: %s",
+                      "E:\\FL\\Scratch\\Source\\Client\\Space\\SpaceTerrainRenderComp.cpp",
+                      0x555, "near_fade_distances are flipped");
+                float const farValue = m_NearFadeEnd;
+                m_NearFadeEnd = m_NearFadeStart;
+                m_NearFadeStart = farValue;
+            }
+        }
+        else if (reader.IsValue("no_cloud_blend"))
+        {
+            m_NoCloudBlend = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("zwrite_clouds"))
+        {
+            m_ZWriteClouds = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("disable_clouds"))
+        {
+            m_DisableClouds = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("disable_wisps"))
+        {
+            m_DisableWisps = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("disable_lightning_flash"))
+        {
+            m_DisableLightningFlash = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("disable_lightning_bolts"))
+        {
+            m_DisableLightningBolts = (int)reader.GetValueFloat(0);
+        }
+        else if (reader.IsValue("disable_batcher"))
+        {
+            m_DisableBatcher = (int)reader.GetValueFloat(0);
+        }
+    }
+
+    // Weights normalised; the sum stays on the FPU, no zero test.
+    m_Loaded = 1;
+    {
+        float* const weights = m_PuffWeights;
+        int const weightCount = m_PuffShapeCount;
+        double sum = 0.0f;
+        for (int i = 0; i < weightCount; ++i)
+            sum += weights[i];
+        if (weightCount > 0)
+        {
+            double const invSum = 1.0f / sum;
+            for (int i = 0; i < m_PuffShapeCount; ++i)
+                weights[i] = (float)(invSum * weights[i]);
+        }
+    }
+
+    m_PuffCount = m_PuffCountINI;
+    m_PuffBudget = m_PuffCountINI;
+    m_CloudRadius =
+        (float)((double)m_MaxDistance * 0.5f + m_PuffRadius);
+    RebuildBits();
+
+    // +0xbc, the near-fade reach; only a +0xe4 strictly above 0 computes it.
+    float const nearFade = m_NearFadeStart;
+    if (!(nearFade > 0.0f))
+    {
+        m_NearFadeReach = 0.0f;
+        return;
+    }
+    // Tangent constant: double 0x005e0be0. A is rounded to float, BReach stays on the FPU.
+    double const tanValue = tan(0.6108652551968893);
+    double const reach = m_CloudRadius;
+    float const a = (float)(reach * 0.8f / tanValue - nearFade);
+    double const bReach =
+        (tanValue * nearFade + (double)m_PuffRadius * 1.2f) * 1.25f;
+    double x;
+    if (bReach > reach)
+        x = a;
+    else
+        x = sqrt(reach * reach - bReach * bReach);
+    if (x > a)
+        x = a;
+    // Only an ordered "less" becomes 0.
+    double const result = (x + nearFade) - reach;
+    m_NearFadeReach = (float)result;
+    if (result < 0.0)
+        m_NearFadeReach = 0.0f;
+}
 
 // FUN_00504e60's clouds-list insert (node FUN_0042a7e0, value FUN_005999b0): push_back
 // before the sentinel (+0xf8). No tests.
@@ -1320,7 +1325,6 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
             // FUN_00420dd0; on failure there is no current shell.
             if (!newShell->handle.Load(name, nullptr))
             {
-                NebulaZoneShellDestroy(newShell);
                 delete newShell;
                 continue;
             }
@@ -1374,52 +1378,52 @@ void CNebulaEffect::ParseExclusionZonesSection(INIReader& reader, unsigned syste
     }
 }
 
+// FUN_00552570 — [Lightning] INI into the member at Nebula+0x100; no test of `this`.
+void NebulaLightning::LoadINI(INIReader& reader)
+{
+    if (active != 0)
+        active = 0;
+    zone = nullptr;
+    while (reader.ReadValue())
+    {
+        if (reader.IsValue("gap"))
+            gap = reader.GetValueFloat(0);
+        else if (reader.IsValue("color"))
+        {
+            color.r = reader.GetValueFloat(0) * (1.0f / 255.0f);
+            color.g = reader.GetValueFloat(1) * (1.0f / 255.0f);
+            color.b = reader.GetValueFloat(2) * (1.0f / 255.0f);
+        }
+        else if (reader.IsValue("size"))
+            size = reader.GetValueFloat(0);
+        else if (reader.IsValue("duration"))
+            duration = reader.GetValueFloat(0);
+    }
+    Unknown_0x18 = 0.0f;
+    texture = nullptr;
+    Unknown_0x3c[0] = 0.0f;
+    Unknown_0x3c[1] = 0.0f;
+    Unknown_0x3c[2] = 0.0f;
+    // The first flash is a negative countdown (DAT_005e0df8 = double(-0.8f),
+    // DAT_005db0b8 = double(0.7f)). This is the only write of +0x00 in Freelancer.exe, so
+    // the draw's "+0x00 >= 0" test keeps a lightning with a positive gap dark for good.
+    int const r = rand();
+    active = 1;
+    timer = (float)(
+        ((double)(-0.8f) -
+         (double)r * 3.0517578125e-05f * (double)0.7f) *
+        gap);
+}
+
+// FUN_005526d0 — clear the lightning's active flag (+0x14c).
+void NebulaLightning::Disable()
+{
+    if (active != 0)
+        active = 0;
+}
+
 namespace
 {
-
-    // FUN_00552570 — [Lightning] INI into the member at Nebula+0x100; no test of `this`.
-    void LightningLoadINI(NebulaLightning* lightning, INIReader& reader)
-    {
-        if (lightning->active != 0)
-            lightning->active = 0;
-        lightning->zone = nullptr;
-        while (reader.ReadValue())
-        {
-            if (reader.IsValue("gap"))
-                lightning->gap = reader.GetValueFloat(0);
-            else if (reader.IsValue("color"))
-            {
-                lightning->color.r = reader.GetValueFloat(0) * (1.0f / 255.0f);
-                lightning->color.g = reader.GetValueFloat(1) * (1.0f / 255.0f);
-                lightning->color.b = reader.GetValueFloat(2) * (1.0f / 255.0f);
-            }
-            else if (reader.IsValue("size"))
-                lightning->size = reader.GetValueFloat(0);
-            else if (reader.IsValue("duration"))
-                lightning->duration = reader.GetValueFloat(0);
-        }
-        lightning->Unknown_0x18 = 0.0f;
-        lightning->texture = nullptr;
-        lightning->Unknown_0x3c[0] = 0.0f;
-        lightning->Unknown_0x3c[1] = 0.0f;
-        lightning->Unknown_0x3c[2] = 0.0f;
-        // The first flash is a negative countdown (DAT_005e0df8 = double(-0.8f),
-        // DAT_005db0b8 = double(0.7f)). This is the only write of +0x00 in Freelancer.exe, so
-        // the draw's "+0x00 >= 0" test keeps a lightning with a positive gap dark for good.
-        int const r = rand();
-        lightning->active = 1;
-        lightning->timer = (float)(
-            ((double)(-0.8f) -
-             (double)r * 3.0517578125e-05f * (double)0.7f) *
-            lightning->gap);
-    }
-
-    // FUN_005526d0 — clear the lightning's active flag (+0x14c).
-    void LightningDisable(NebulaLightning* lightning)
-    {
-        if (lightning->active != 0)
-            lightning->active = 0;
-    }
 
     // FUN_005526f0 (stdcall) — one lightning bolt segment as a camera-facing quad. The
     // inlined vector helpers (FUN_00423b60, FUN_00423b30, FUN_00411d60) each store float.
@@ -1496,86 +1500,55 @@ namespace
         Win3DVertex3f(mid.x - cross.x, mid.y - cross.y, mid.z - cross.z);
     }
 
-    // FUN_005529b0 — the lightning flash draw.
-    void LightningDraw(NebulaLightning* lightning, ICamera* camera)
+} // namespace
+
+// FUN_005529b0 — the lightning flash draw.
+void NebulaLightning::Draw(ICamera* camera)
+{
+    // Nothing unless active (+0x14c) and the countdown +0x00 is not below zero (only an
+    // ordered "less" returns). Retail FUN_005529b0 tests only these two. Nothing in
+    // Freelancer.exe loads the texture (+0x38, zeroed by the load), builds the segments
+    // or advances the countdown, so with gap <= 0, NaN or no gap key retail goes on and
+    // faults reading the null texture in FUN_00425640 (0x00425640). The port also
+    // returns while the texture is null, before any render state is touched.
+    if (active == 0 || timer < 0.0f || texture == nullptr)
+        return;
+
+    Win3DDisable(WIN3D_CULL_FACE);
+    Win3DEnable(WIN3D_BLEND);
+    Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
+    Win3DSetDepthWrite(0);
+
+    // The red product stays on the FPU between the two multiplies; green and blue are
+    // rounded to float after the first.
+    double const jitter = (double)rand() * 3.0517578125e-05f;
+    float const intensity = this->intensity;
+    float const red =
+        (float)((double)color.r * jitter * intensity);
+    float const green = (float)(
+        (double)(float)(color.g * jitter) * intensity);
+    float const blue = (float)(
+        (double)(float)(color.b * jitter) * intensity);
+
+    Win3DApplyCamera(camera);
+
+    Win3DBindTexture(texture->GetGPUHandle(0));
+
+    Win3DColor3f(red, green, blue);
+    Win3DBegin(WIN3D_QUADS);
+
+    // Each of the eight segments draws while its age is below 3; the eye is re-read per
+    // segment.
+    for (int i = 0; i < 8; ++i)
     {
-        // Nothing unless active (+0x14c) and the countdown +0x00 is not below zero (only an
-        // ordered "less" returns). Retail FUN_005529b0 tests only these two. Nothing in
-        // Freelancer.exe loads the texture (+0x38, zeroed by the load), builds the segments
-        // or advances the countdown, so with gap <= 0, NaN or no gap key retail goes on and
-        // faults reading the null texture in FUN_00425640 (0x00425640). The port also
-        // returns while the texture is null, before any render state is touched.
-        if (lightning->active == 0 || lightning->timer < 0.0f || lightning->texture == nullptr)
-            return;
-
-        Win3DDisable(WIN3D_CULL_FACE);
-        Win3DEnable(WIN3D_BLEND);
-        Win3DSetBlendFunc(WIN3D_BLEND_ONE, WIN3D_BLEND_ONE);
-        Win3DSetDepthWrite(0);
-
-        // The red product stays on the FPU between the two multiplies; green and blue are
-        // rounded to float after the first.
-        double const jitter = (double)rand() * 3.0517578125e-05f;
-        float const intensity = lightning->intensity;
-        float const red =
-            (float)((double)lightning->color.r * jitter * intensity);
-        float const green = (float)(
-            (double)(float)(lightning->color.g * jitter) * intensity);
-        float const blue = (float)(
-            (double)(float)(lightning->color.b * jitter) * intensity);
-
-        Win3DApplyCamera(camera);
-
-        Win3DBindTexture(lightning->texture->GetGPUHandle(0));
-
-        Win3DColor3f(red, green, blue);
-        Win3DBegin(WIN3D_QUADS);
-
-        // Each of the eight segments draws while its age is below 3; the eye is re-read per
-        // segment.
-        for (int i = 0; i < 8; ++i)
-        {
-            if (lightning->segmentAge[i] < 3)
-                LightningDrawSegment(&lightning->segments[i], (const float*)camera->GetPosition());
-        }
-
-        Win3DEnd();
-        Win3DSetDepthWrite(1);
-        Win3DDisable(WIN3D_BLEND);
-        Win3DEnable(WIN3D_CULL_FACE);
+        if (segmentAge[i] < 3)
+            LightningDrawSegment(&segments[i], (const float*)camera->GetPosition());
     }
 
-} // anonymous namespace
-
-void NebulaClouds::Construct()
-{
-    LocalNebulaCloudsConstruct(this);
-}
-
-void NebulaClouds::ApplyDetail(float detail)
-{
-    LocalNebulaCloudsApplyDetail(this, detail);
-}
-
-void NebulaClouds::ReleaseBits()
-{
-    LocalNebulaCloudsReleaseBits(this);
-}
-
-void NebulaClouds::RegenExcluded(void* exclusionCtx)
-{
-    LocalNebulaCloudsRegenExcluded(this, exclusionCtx);
-}
-
-void NebulaClouds::Update(ICamera* camera, float dt, float visibility,
-                           Exclusion::CNebulaExclusionZoneMgr* exclusionMgr)
-{
-    LocalNebulaCloudsUpdate(this, camera, dt, visibility, exclusionMgr);
-}
-
-void NebulaClouds::ParseINI(INIReader& reader, ShapeDB* shapes)
-{
-    LocalNebulaCloudsParseINI(this, reader, shapes);
+    Win3DEnd();
+    Win3DSetDepthWrite(1);
+    Win3DDisable(WIN3D_BLEND);
+    Win3DEnable(WIN3D_CULL_FACE);
 }
 
 // FUN_00504e60 -- vt+0x00. Caller: StarSysLoadINI's [Nebula] block. No test of `this` or of
@@ -1635,10 +1608,10 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
                 if (mem != nullptr)
                 {
                     clouds = static_cast<NebulaClouds*>(mem);
-                    LocalNebulaCloudsConstruct(clouds);
+                    clouds->Construct();
                 }
-                LocalNebulaCloudsSetDetail(clouds, g_NebulaDetail);
-                LocalNebulaCloudsParseINI(clouds, reader, &m_Shapes);
+                clouds->SetDetail(g_NebulaDetail);
+                clouds->ParseINI(reader, &m_Shapes);
                 clouds->m_Owner = m_Zone;
                 PushClouds(clouds);
             }
@@ -1661,7 +1634,7 @@ void CNebulaEffect::Load(char const* filePath, char const* zoneName)
             }
             else if (reader.IsHeader("Lightning"))
             {
-                LightningLoadINI(&m_Lightning, reader);
+                m_Lightning.LoadINI(reader);
                 m_Lightning.zone = m_Zone;
             }
             else if (reader.IsHeader("BackgroundLightning"))
@@ -1789,7 +1762,7 @@ void CNebulaEffect::DrawFogOverlay(CSpaceCamera* camera)
 
     // +0x294 is re-read; only a value strictly above 0 draws the lightning.
     if (*fadePtr > 0.0f)
-        LightningDraw(&m_Lightning, camera);
+        m_Lightning.Draw(camera);
 }
 
 // LAB_00508cf0 — fog shell (fill sheets) under the g_MaterialBatcher / depth gate. No test of
@@ -2154,7 +2127,7 @@ NebulaEffectCompanion::NebulaEffectCompanion()
 
 NebulaEffectCompanion::~NebulaEffectCompanion()
 {
-    CliEffectCompanionClear(this);
+    Clear();
 }
 
 NebulaCloudsListStorage::NebulaCloudsListStorage()
@@ -2260,7 +2233,7 @@ void CNebulaEffect::Detail(float detail)
     // FUN_00509b80 does that); no test of `this` or of a node.
     NebulaCloudsListNode* const sentinel = m_Clouds.sentinel;
     for (NebulaCloudsListNode* n = sentinel->next; n != sentinel; n = n->next)
-        LocalNebulaCloudsApplyDetail(n->clouds, detail);
+        n->clouds->ApplyDetail(detail);
     Rebuild();
 }
 
@@ -3205,7 +3178,7 @@ void CNebulaEffect::Shutdown()
     while (n != sentinel)
     {
         if (n->clouds != nullptr)
-            LocalNebulaCloudsDestroy(n->clouds, 1);
+            n->clouds->Destroy(1);
         n = n->next;
     }
     n = sentinel->next;
@@ -3232,19 +3205,18 @@ void CNebulaEffect::Shutdown()
             NebulaZoneShell* const shell = it->second;
             if (shell != nullptr)
             {
-                NebulaZoneShellDestroy(shell);
                 delete shell;
             }
         }
         shells.clear();
     }
 
-    LightningDisable(&m_Lightning);
+    m_Lightning.Disable();
 
     // The effect / sound / light companion at +0xe4 is stopped (FUN_004fcef0 prelude inlined)
     // and released (FUN_00502d90 inlined). Nothing in Nebula.cpp ever fills it.
     CliEffectCompanionArmStop(&m_Companion);
-    CliEffectCompanionClear(&m_Companion);
+    m_Companion.Clear();
 
     // +0x270 is NOT cleared -- only a later Load with a positive period rewrites it.
     CGameLight* const ambient = m_DynamicLight;
@@ -3266,12 +3238,7 @@ CNebulaEffect::~CNebulaEffect()
     CNebulaEffect::Shutdown();
 
     // ~lightning (+0x100) is FUN_005526d0.
-    LightningDisable(&m_Lightning);
+    m_Lightning.Disable();
 
     // Clouds, companion, zone-shell map and ShapeDB unwind in reverse member order.
-}
-
-void NebulaDestruct(CNebulaEffect* nebula)
-{
-    nebula->CNebulaEffect::~CNebulaEffect();
 }

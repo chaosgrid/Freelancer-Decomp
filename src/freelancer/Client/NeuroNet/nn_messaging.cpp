@@ -45,6 +45,9 @@ namespace
 
         NNVoiceMessage(NNVoiceMessage const&) = delete;
         NNVoiceMessage& operator=(NNVoiceMessage const&) = delete;
+
+        // FUN_00489a80
+        void Play();
     };
 
     // DAT_00671f50: constructed by the XC entry LAB_00489c70 (FUN_00489c90), destroyed at exit
@@ -57,8 +60,8 @@ namespace
     // NN_Messaging.cpp's overflow limit (0x00489b70).
     int const NN_VOICE_QUEUE_CAPACITY = 4;
 
-    // FUN_00489a80 (thiscall on the entry): start the entry's line through the NNVoice profile.
-    void NNVoicePlay(NNVoiceMessage* entry)
+    // FUN_00489a80: start the entry's line through the NNVoice profile.
+    void NNVoiceMessage::Play()
     {
         if (IsLetterboxVisible()) // FUN_0041a3e0
         {
@@ -71,12 +74,12 @@ namespace
         // With a player ship, make sure the line is on the system's preload list.
         if (GetPlayerObjRW() != nullptr)
         {
-            if (!StarSysHasVoiceMessage(g_NNVoiceID, entry->msgID)) // FUN_00553660
+            if (!StarSysHasVoiceMessage(g_NNVoiceID, msgID)) // FUN_00553660
             {
-                StarSysPreloadVoiceMessage(g_NNVoiceID, entry->msgID); // FUN_00553590
+                StarSysPreloadVoiceMessage(g_NNVoiceID, msgID); // FUN_00553590
             }
         }
-        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(entry->msgID); // profile vt+0x14
+        CVoiceMsg* const msg = g_NNVoiceProfile->FindMessage(msgID); // profile vt+0x14
         if (msg == nullptr)
         {
             return;
@@ -84,18 +87,18 @@ namespace
         // The play key: dword 1 takes the entry's flag in bit 2. Deviation: retail leaves bits
         // 3..31 of dword 1 as stack garbage; the port has 0. Dwords 0, 2..5 are 0.
         unsigned playKey[6] = {};
-        playKey[1] = (unsigned)((entry->keyBit2 << 2) & 4);
+        playKey[1] = (unsigned)((keyBit2 << 2) & 4);
         ISoundSource* handle = nullptr;
         PlayClientSoundArchIfIdle(msg, playKey, &handle);
         // FUN_004285f0 writes the out pointer only when it starts a source.
         if (handle != nullptr)
         {
-            entry->source = handle;
+            source = handle;
         }
         // Category 5: voice.
-        if (entry->source != nullptr)
+        if (source != nullptr)
         {
-            SetClientSoundSourceType(entry->source, 5);
+            SetClientSoundSourceType(source, 5);
         }
     }
 
@@ -122,7 +125,7 @@ namespace
         // The queue was empty: start the new head now.
         if (countBefore == 0)
         {
-            NNVoicePlay(&g_NNVoiceQueue.front());
+            g_NNVoiceQueue.front().Play();
         }
     }
 }
@@ -151,7 +154,7 @@ void NNVoiceTick(float unused)
     g_NNVoiceQueue.pop_front();
     if (!g_NNVoiceQueue.empty())
     {
-        NNVoicePlay(&g_NNVoiceQueue.front());
+        g_NNVoiceQueue.front().Play();
     }
 }
 

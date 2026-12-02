@@ -1901,44 +1901,44 @@ void CNNPreferences::BeginKeyCapture(int row, bool alt)
     }
 }
 
+// FUN_004afd80 (RET 8) -- one "option = id[, info, default, slider, byte15[, min, max]]"
+// line; a lone id is a header. With Seed the matching perf option (FUN_005b3770 by ids) takes
+// float(Default * 0.01) as its value (its vt[0], a no-op in every retail PerfOption, is not
+// modelled). The value is a percentage only for sliders: for a toggle or the difficulty row
+// (0x57f) it is meaningless, and ApplyPercent (the FUN_004b0370 cascade, same call as the
+// seed) overwrites it through the row's own setter before anything reads it or the file is
+// written. Only rows 0x534 and 0x657 on a device lacking the matching ability keep the seed
+// (their setters return early).
+void PrefOption::ParseLine(INIReader& reader, bool seed)
+{
+    unsigned const count = reader.GetNumParameters();
+    id = reader.GetValueInt(0);
+    if (count > 1)
+    {
+        infoIDs = reader.GetValueInt(1);
+        defaultValue = reader.GetValueInt(2);
+        slider = (unsigned char)reader.GetValueBool(3);
+        disabledInGame = (unsigned char)reader.GetValueBool(4);
+        if (count > 5)
+        {
+            minimum = reader.GetValueInt(5);
+            maximum = reader.GetValueInt(6);
+        }
+    }
+    else
+    {
+        header = 1;
+    }
+    if (!seed)
+        return;
+    PerfOption* const perf = FindPerfOptionByIDs(id);
+    if (perf == nullptr)
+        return;
+    perf->value = (float)(defaultValue * 0.01);
+}
+
 namespace
 {
-    // FUN_004afd80 (thiscall on the row, RET 8) -- one "option = id[, info, default, slider,
-    // byte15[, min, max]]" line; a lone id is a header. With bSeed the matching perf option
-    // (FUN_005b3770 by ids) takes float(Default * 0.01) as its value (its vt[0], a no-op in
-    // every retail PerfOption, is not modelled). The value is a percentage only for sliders:
-    // for a toggle or the difficulty row (0x57f) it is meaningless, and ApplyPercent (the
-    // FUN_004b0370 cascade, same call as the seed) overwrites it through the row's own setter
-    // before anything reads it or the file is written. Only rows 0x534 and 0x657 on a device
-    // lacking the matching ability keep the seed (their setters return early).
-    void ParseOptLine(PrefOption* option, INIReader& reader, bool seed)
-    {
-        unsigned const count = reader.GetNumParameters();
-        option->id = reader.GetValueInt(0);
-        if (count > 1)
-        {
-            option->infoIDs = reader.GetValueInt(1);
-            option->defaultValue = reader.GetValueInt(2);
-            option->slider = (unsigned char)reader.GetValueBool(3);
-            option->disabledInGame = (unsigned char)reader.GetValueBool(4);
-            if (count > 5)
-            {
-                option->minimum = reader.GetValueInt(5);
-                option->maximum = reader.GetValueInt(6);
-            }
-        }
-        else
-        {
-            option->header = 1;
-        }
-        if (!seed)
-            return;
-        PerfOption* const perf = FindPerfOptionByIDs(option->id);
-        if (perf == nullptr)
-            return;
-        perf->value = (float)(option->defaultValue * 0.01);
-    }
-
     PrefOption BlankOption()
     {
         PrefOption option;
@@ -1964,7 +1964,7 @@ namespace
             if (!reader.IsValue("option"))
                 continue;
             PrefOption option = BlankOption();
-            ParseOptLine(&option, reader, seed);
+            option.ParseLine(reader, seed);
             ++count;
             options.push_back(option);
         }

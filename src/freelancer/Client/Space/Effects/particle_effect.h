@@ -176,6 +176,7 @@ struct CCliEffectFactory;
 // generic Effect* slot: the one-shot creators touch the object only through the shared head
 // and vtable slots 0 and 8, so a CameraParticles goes through it as well.
 struct ISoundSource;
+struct IDString; // common_id.h
 struct CCliEffectFactory
 {
     virtual CEffectBase* CreateParticle() const = 0;
@@ -188,11 +189,20 @@ struct CCliEffectFactory
                                         Transform const* localXform, EffectCompanion* companionOut) const;
 
     // FUN_00503f40 (on Factory) — world-space one-shot (no ListOwner attach).
-    // Copies 0x30 LocalXform into particle+0x10 / light+0xf0 (or EngineLightSetTransform when
+    // Copies 0x30 LocalXform into particle+0x10 / light+0xf0 (or CEngineLight::SetTransform when
     // light EngIndex==-1); Pos3 → particle+0x4c / sound SetVelocity / GameLight+0x120.
     // CompanionOut may be null (tradelane player leave/approach). No FUN_004fcea0.
     unsigned char CreateEffectWorldOneShotOn(EffectArch* effectArch, Transform const* localXform,
                                              float const* pos3, EffectCompanion* companionOut) const;
+
+    // FUN_00514070 -- an empty Id gives false, else FUN_00503070 on this factory with
+    // FindEffectArch(Id).
+    unsigned char CreateEffectFromID(IDString const* id, CClientGameobj* listOwner, int engineIndex,
+                                     Transform const* xform, EffectCompanion* companionOut) const;
+    // FUN_00515dd0 -- the world-space twin of CreateEffectFromID: FUN_00503f40 with
+    // FindEffectArch(Id).
+    unsigned char CreateWorldEffectFromID(IDString const* id, Transform const* xform,
+                                          float const* pos3, EffectCompanion* companionOut) const;
 };
 
 struct CStandardCliEffectFactory : CCliEffectFactory

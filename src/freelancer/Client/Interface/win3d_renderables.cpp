@@ -104,137 +104,11 @@ namespace
         }
     };
 
-    // FUN_005a2ee0 (thiscall on a batcher).
-    void FlushImmedBatch(ImmedBatcher* batch)
-    {
-        // The dirty byte is raised before the empty test.
-        batch->m_Dirty = 1;
-        if (batch->m_VertCount == 0)
-            return;
-
-        CSpaceCamera* const winCamera = Win3DGetCamera();
-        if (batch->m_Ortho == 0)
-        {
-            Win3DApplyCamera(AsCamera(winCamera));
-            Win3DDisable(WIN3D_LIGHTING_CAP);
-            Win3DDisable(WIN3D_DEPTH_TEST);
-            Win3DDisable(WIN3D_CULL_FACE);
-            Win3DDisable(WIN3D_TEXTURE2D);
-            Win3DEnable(WIN3D_BLEND);
-            Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-        }
-        else
-        {
-            Win3DDisable(WIN3D_LIGHTING_CAP);
-            Win3DDisable(WIN3D_TEXTURE2D);
-            Win3DDisable(WIN3D_CULL_FACE);
-            Win3DDisable(WIN3D_DEPTH_TEST);
-            Win3DDisable(WIN3D_FOG);
-            DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
-            Win3DSetOrtho2DForCamera(winCamera);
-            DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
-            Win3DEnable(WIN3D_BLEND);
-            Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-        }
-
-        RpVertexSrcDesc desc;
-        memset(&desc, 0, sizeof(desc));
-        desc.flags = 2;
-        desc.position.base = reinterpret_cast<unsigned char const*>(batch->m_VertBase);
-        desc.position.byteSize = 0xc;
-        desc.position.stride = 0x10;
-        desc.diffuse.base = reinterpret_cast<unsigned char const*>(batch->m_VertBase) + 0xc;
-        desc.diffuse.byteSize = 4;
-        desc.diffuse.stride = 0x10;
-        desc.srcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
-        desc.srcCount = (unsigned int)batch->m_VertCount;
-
-        for (ImmedStatePair const* pair = g_ImmedRsOn; pair->state != 0; ++pair)
-            DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
-        {
-            ImmedStateSaver lightingSaver(0x89);
-            for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
-                DALib::g_Pipeline->SetTextureStageState(0, pair->state, pair->value);
-            for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
-                DALib::g_Pipeline->SetTextureStageState(1, pair->state, pair->value);
-
-            // The first non-zero result skips the rest; the draw's own result is not read.
-            unsigned int vbOffset = 0;
-            unsigned int ibOffset = 0;
-            if (batch->m_VB->CopyVertices(g_ImmedCurrentBuffer, &vbOffset, &desc, 0,
-                                        (unsigned int)batch->m_VertCount) == 0 &&
-                batch->m_IB->CopyIndices(g_ImmedCurrentBuffer, &ibOffset, batch->m_IndexBase,
-                                       (unsigned int)batch->m_IndexCount) == 0 &&
-                batch->m_VB->SelectVB(g_ImmedCurrentBuffer) == 0 &&
-                batch->m_IB->SelectIB(g_ImmedCurrentBuffer, vbOffset, 0, 0) == 0)
-            {
-                batch->m_Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
-                                                  (unsigned int)batch->m_VertCount,
-                                                  ibOffset,
-                                                  (unsigned int)batch->m_IndexCount);
-            }
-
-            // The perspective again after an ortho flush; the saver restores RS 0x89 last.
-            for (ImmedStatePair const* pair = g_ImmedRsOff; pair->state != 0; ++pair)
-                DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
-            if (batch->m_Ortho != 0)
-                Win3DApplyCamera(AsCamera(winCamera));
-        }
-    }
-
-    // FUN_005a2df0 (thiscall). The cursors are left to the reset; the query results are not
-    // read.
-    void CreateImmedBatch(ImmedBatcher* batch)
-    {
-        batch->m_VertBase = static_cast<ImmedVertex*>(operator new(0xc000));
-        batch->m_IndexBase = static_cast<unsigned short*>(operator new(0x3000));
-        batch->m_VertCount = 0;
-        batch->m_IndexCount = 0;
-        if (batch->m_VB == nullptr)
-            DALib::g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer,
-                                            reinterpret_cast<void**>(&batch->m_VB));
-        if (batch->m_IB == nullptr)
-            DALib::g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer,
-                                            reinterpret_cast<void**>(&batch->m_IB));
-        if (batch->m_Draw == nullptr)
-            DALib::g_Pipeline->QueryInterface(Iids::g_RPDraw, reinterpret_cast<void**>(&batch->m_Draw));
-    }
-
-    // FUN_005a2e80 (thiscall).
-    void DestroyImmedBatch(ImmedBatcher* batch)
-    {
-        if (batch->m_VertBase != nullptr)
-        {
-            operator delete(batch->m_VertBase);
-            batch->m_VertBase = nullptr;
-        }
-        if (batch->m_IndexBase != nullptr)
-        {
-            operator delete(batch->m_IndexBase);
-            batch->m_IndexBase = nullptr;
-        }
-        if (batch->m_VB != nullptr)
-        {
-            batch->m_VB->Release();
-            batch->m_VB = nullptr;
-        }
-        if (batch->m_IB != nullptr)
-        {
-            batch->m_IB->Release();
-            batch->m_IB = nullptr;
-        }
-        if (batch->m_Draw != nullptr)
-        {
-            batch->m_Draw->Release();
-            batch->m_Draw = nullptr;
-        }
-    }
-
     void FlushImmedBatchers()
     {
         // FUN_005a2a20
-        FlushImmedBatch(&g_ImmedBatchA);
-        FlushImmedBatch(&g_ImmedBatchB);
+        g_ImmedBatchA.Flush();
+        g_ImmedBatchB.Flush();
     }
 
     void EnsureButtonMontage()
@@ -293,6 +167,132 @@ namespace
     }
 }
 
+// FUN_005a2ee0 (thiscall).
+void ImmedBatcher::Flush()
+{
+    // The dirty byte is raised before the empty test.
+    m_Dirty = 1;
+    if (m_VertCount == 0)
+        return;
+
+    CSpaceCamera* const winCamera = Win3DGetCamera();
+    if (m_Ortho == 0)
+    {
+        Win3DApplyCamera(AsCamera(winCamera));
+        Win3DDisable(WIN3D_LIGHTING_CAP);
+        Win3DDisable(WIN3D_DEPTH_TEST);
+        Win3DDisable(WIN3D_CULL_FACE);
+        Win3DDisable(WIN3D_TEXTURE2D);
+        Win3DEnable(WIN3D_BLEND);
+        Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
+    }
+    else
+    {
+        Win3DDisable(WIN3D_LIGHTING_CAP);
+        Win3DDisable(WIN3D_TEXTURE2D);
+        Win3DDisable(WIN3D_CULL_FACE);
+        Win3DDisable(WIN3D_DEPTH_TEST);
+        Win3DDisable(WIN3D_FOG);
+        DALib::g_Pipeline->SetRenderState(D3DRS_CULLMODE, D3DCULL_NONE);
+        Win3DSetOrtho2DForCamera(winCamera);
+        DALib::g_Pipeline->SetRenderState(D3DRS_AMBIENT, -1);
+        Win3DEnable(WIN3D_BLEND);
+        Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
+    }
+
+    RpVertexSrcDesc desc;
+    memset(&desc, 0, sizeof(desc));
+    desc.flags = 2;
+    desc.position.base = reinterpret_cast<unsigned char const*>(m_VertBase);
+    desc.position.byteSize = 0xc;
+    desc.position.stride = 0x10;
+    desc.diffuse.base = reinterpret_cast<unsigned char const*>(m_VertBase) + 0xc;
+    desc.diffuse.byteSize = 4;
+    desc.diffuse.stride = 0x10;
+    desc.srcFvf = D3DFVF_XYZ | D3DFVF_DIFFUSE;
+    desc.srcCount = (unsigned int)m_VertCount;
+
+    for (ImmedStatePair const* pair = g_ImmedRsOn; pair->state != 0; ++pair)
+        DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
+    {
+        ImmedStateSaver lightingSaver(0x89);
+        for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
+            DALib::g_Pipeline->SetTextureStageState(0, pair->state, pair->value);
+        for (ImmedStatePair const* pair = g_ImmedTss; pair->state != 0; ++pair)
+            DALib::g_Pipeline->SetTextureStageState(1, pair->state, pair->value);
+
+        // The first non-zero result skips the rest; the draw's own result is not read.
+        unsigned int vbOffset = 0;
+        unsigned int ibOffset = 0;
+        if (m_VB->CopyVertices(g_ImmedCurrentBuffer, &vbOffset, &desc, 0,
+                               (unsigned int)m_VertCount) == 0 &&
+            m_IB->CopyIndices(g_ImmedCurrentBuffer, &ibOffset, m_IndexBase,
+                              (unsigned int)m_IndexCount) == 0 &&
+            m_VB->SelectVB(g_ImmedCurrentBuffer) == 0 &&
+            m_IB->SelectIB(g_ImmedCurrentBuffer, vbOffset, 0, 0) == 0)
+        {
+            m_Draw->DrawIndexedPrimitive(D3DPT_TRIANGLELIST, 0,
+                                         (unsigned int)m_VertCount,
+                                         ibOffset,
+                                         (unsigned int)m_IndexCount);
+        }
+
+        // The perspective again after an ortho flush; the saver restores RS 0x89 last.
+        for (ImmedStatePair const* pair = g_ImmedRsOff; pair->state != 0; ++pair)
+            DALib::g_Pipeline->SetRenderState((D3DRENDERSTATETYPE)pair->state, pair->value);
+        if (m_Ortho != 0)
+            Win3DApplyCamera(AsCamera(winCamera));
+    }
+}
+
+// FUN_005a2df0 (thiscall). The cursors are left to the reset; the query results are not
+// read.
+void ImmedBatcher::Create()
+{
+    m_VertBase = static_cast<ImmedVertex*>(operator new(0xc000));
+    m_IndexBase = static_cast<unsigned short*>(operator new(0x3000));
+    m_VertCount = 0;
+    m_IndexCount = 0;
+    if (m_VB == nullptr)
+        DALib::g_Pipeline->QueryInterface(Iids::g_RPVertexBuffer,
+                                        reinterpret_cast<void**>(&m_VB));
+    if (m_IB == nullptr)
+        DALib::g_Pipeline->QueryInterface(Iids::g_RPIndexBuffer,
+                                        reinterpret_cast<void**>(&m_IB));
+    if (m_Draw == nullptr)
+        DALib::g_Pipeline->QueryInterface(Iids::g_RPDraw, reinterpret_cast<void**>(&m_Draw));
+}
+
+// FUN_005a2e80 (thiscall).
+void ImmedBatcher::Destroy()
+{
+    if (m_VertBase != nullptr)
+    {
+        operator delete(m_VertBase);
+        m_VertBase = nullptr;
+    }
+    if (m_IndexBase != nullptr)
+    {
+        operator delete(m_IndexBase);
+        m_IndexBase = nullptr;
+    }
+    if (m_VB != nullptr)
+    {
+        m_VB->Release();
+        m_VB = nullptr;
+    }
+    if (m_IB != nullptr)
+    {
+        m_IB->Release();
+        m_IB = nullptr;
+    }
+    if (m_Draw != nullptr)
+    {
+        m_Draw->Release();
+        m_Draw = nullptr;
+    }
+}
+
 void Win3DImmedBatchReset()
 {
     ResetImmedBatchDirty();
@@ -309,8 +309,8 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
     // FUN_005a2a40. Signed compares; the reset is inlined.
     if (m_IndexCount + 12 >= 0x1800 || m_VertCount + 8 >= 0xc00)
     {
-        FlushImmedBatch(&g_ImmedBatchA);
-        FlushImmedBatch(&g_ImmedBatchB);
+        g_ImmedBatchA.Flush();
+        g_ImmedBatchB.Flush();
         ResetImmedBatchDirty();
     }
 
@@ -359,16 +359,16 @@ void ImmedBatcher::AddLine(Vector const* a, Vector const* b, unsigned long color
 void Win3DImmedBatchCreateAll()
 {
     // FUN_005a2970
-    CreateImmedBatch(&g_ImmedBatchA);
-    CreateImmedBatch(&g_ImmedBatchB);
+    g_ImmedBatchA.Create();
+    g_ImmedBatchB.Create();
     g_ImmedBatchB.m_Ortho = 1;
 }
 
 void Win3DImmedBatchDestroyAll()
 {
     // FUN_005a2990
-    DestroyImmedBatch(&g_ImmedBatchA);
-    DestroyImmedBatch(&g_ImmedBatchB);
+    g_ImmedBatchA.Destroy();
+    g_ImmedBatchB.Destroy();
 }
 
 void Win3DImmedDrawLine(Vector const* a, Vector const* b, unsigned long color,

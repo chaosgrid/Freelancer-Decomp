@@ -54,6 +54,9 @@ namespace
         Win3DListNode* head; // +4
         Win3DListNode* tail; // +8
 
+        // FUN_0059e810 (thiscall, RET 4) -- append a node holding Payload.
+        bool PushBack(void* payload);
+
         // The atexit bodies LAB_0059d480 / LAB_0059d4f0. The payloads are not touched.
         ~Win3DList()
         {
@@ -94,7 +97,7 @@ namespace
 
     // FUN_0059e810 (thiscall on the list, RET 4). A null allocation still runs the tail with
     // node 0, as retail does.
-    bool ListPushBack(Win3DList* list, void* payload)
+    bool Win3DList::PushBack(void* payload)
     {
         Win3DListNode* node = static_cast<Win3DListNode*>(operator new(sizeof(Win3DListNode)));
         if (node != nullptr)
@@ -103,14 +106,14 @@ namespace
             node->prev = nullptr;
             node->payload = payload;
         }
-        if (list->tail != nullptr)
-            list->tail->next = node;
+        if (tail != nullptr)
+            tail->next = node;
         else
-            list->head = node;
-        node->prev = list->tail;
-        list->tail = node;
+            head = node;
+        node->prev = tail;
+        tail = node;
         node->next = nullptr;
-        list->count = list->count + 1;
+        count = count + 1;
         return true;
     }
 
@@ -702,7 +705,7 @@ CWin3D* Win3DGetHover()
 void Win3DRegister(CWin3D* object)
 {
     // FUN_0059dbf0.
-    ListPushBack(&g_Registry, object);
+    g_Registry.PushBack(object);
 }
 
 bool Win3DUnregister(CWin3D* object)
@@ -731,7 +734,7 @@ bool Win3DUnregister(CWin3D* object)
         LinkTreeRemoveChild(&up->childHead, object);
         object->parent = nullptr;
     }
-    ListPushBack(&g_PendingRemove, node);
+    g_PendingRemove.PushBack(node);
     node->payload = nullptr;
     return true;
 }
@@ -1225,7 +1228,7 @@ void Win3DShutdownManager()
                     LinkTreeRemoveChild(&up->childHead, object);
                     object->parent = nullptr;
                 }
-                ListPushBack(&g_PendingRemove, found);
+                g_PendingRemove.PushBack(found);
                 found->payload = nullptr;
             }
         }

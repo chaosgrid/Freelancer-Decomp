@@ -64,6 +64,34 @@ struct TradeLaneRingRuntime
     // +0x30 -- an effect companion {arch, sound, particle, light} (FUN_005154a0): the ring's
     // tl_ring_active effect.
     EffectCompanion effectCompanion; // +0x30
+
+    // FUN_005139d0 (this is not read) -- the ship's tunnel and lane effects stopped, its flags
+    // and node pointer cleared.
+    void ShipLeaveRingEffects(CClientGameobj* ship);
+    // FUN_00514750 -- the travel effect, once.
+    void Oneshot14750(CClientGameobj* ship);
+    // FUN_00514f20 -- leaving the lane early: the exit or the disrupt effect.
+    void LeaveOneshot14F20(CClientGameobj* ship);
+    // FUN_005142e0 -- puts the ship on this node.
+    void AssignShipToRing(CClientGameobj* ship);
+    // FUN_005163e0 -- one pass over the node's ships; the nearest ship not riding the lane.
+    CClientGameobj* UpdateShips();
+    // FUN_00513b40 -- false when the ring gameobj is gone; else the ship pass and the glow.
+    bool KeepAlive(float dt);
+    // FUN_005137c0 -- the node emptied on its way to the free list.
+    void Destroy();
+    // FUN_00515730 -- the node's destructor, called before the node is freed.
+    void Destruct();
+
+private:
+    // FUN_005145a0 -- the enter effect, once.
+    void Oneshot145A0(CClientGameobj* ship);
+    // FUN_00514960 -- the splash ahead of the next ring, once.
+    void Oneshot14960(CClientGameobj* ship);
+    // FUN_00514bf0 -- the exit effect, once.
+    void Oneshot14Bf0(CClientGameobj* ship, bool announce);
+    // FUN_00514260 -- the next ring of the lane in the node's direction, or null.
+    CClientGameobj* NextRingGameobj();
 };
 static_assert(sizeof(TradeLaneRingRuntime) == 0x40, "TradeLaneRingRuntime 0x40");
 static_assert(offsetof(TradeLaneRingRuntime, shipListSentinel) == 0x0c, "ship list @+0x0c");

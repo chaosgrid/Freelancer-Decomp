@@ -159,6 +159,7 @@ namespace
     struct RenderStateRestorer
     {
         explicit RenderStateRestorer(int inState);
+        // FUN_00405840
         ~RenderStateRestorer() noexcept(false);
 
         IRenderPipeline* pipeline; // +0
@@ -166,27 +167,17 @@ namespace
         int old;                     // +8
     };
 
-    void RenderStateSave(RenderStateRestorer* saver, int state)
+    RenderStateRestorer::RenderStateRestorer(int inState)
     {
-        saver->pipeline = DALib::g_Pipeline;
-        saver->state = state;
-        saver->pipeline->GetRenderState((D3DRENDERSTATETYPE)state, &saver->old);
+        pipeline = DALib::g_Pipeline;
+        state = inState;
+        pipeline->GetRenderState((D3DRENDERSTATETYPE)inState, &old);
     }
 
     // FUN_00405840.
-    void RenderStateRestore(RenderStateRestorer* saver)
-    {
-        saver->pipeline->SetRenderState((D3DRENDERSTATETYPE)saver->state, saver->old);
-    }
-
-    RenderStateRestorer::RenderStateRestorer(int inState)
-    {
-        RenderStateSave(this, inState);
-    }
-
     RenderStateRestorer::~RenderStateRestorer() noexcept(false)
     {
-        RenderStateRestore(this);
+        pipeline->SetRenderState((D3DRENDERSTATETYPE)state, old);
     }
 
     struct PanelVertexBatcher
@@ -216,6 +207,15 @@ namespace
         float stageV;              // +0x38
         float stageU1;             // +0x3c
         float stageV1;             // +0x40
+
+        // FUN_0050c190 -- reset counters and ensure index capacity for one more slot.
+        void Reset();
+        // FUN_0050bb60 -- push one XYZ vertex from staging color/UV.
+        void PushVert(float x, float y, float z);
+
+    private:
+        // FUN_0050c120 -- grow vertex buffer when VertCount >= vertCap.
+        void GrowVerts();
     };
 
     // Static initializer LAB_00509f90: FUN_00509fb0(this = DAT_00675018, 0, 0x80). Retail then
@@ -253,82 +253,82 @@ namespace
     PanelBatcherAtExit g_PanelBatcherAtExit;
 
     // FUN_0050c120 — grow vertex buffer when VertCount >= vertCap.
-    void PanelBatcherGrowVerts(PanelVertexBatcher* b)
+    void PanelVertexBatcher::GrowVerts()
     {
-        if (b->vertCap > (unsigned)b->vertCount)
+        if (vertCap > (unsigned)vertCount)
             return;
-        int const grow = b->vertGrow;
-        unsigned const newCap = b->vertCap + (unsigned)grow;
+        int const grow = vertGrow;
+        unsigned const newCap = vertCap + (unsigned)grow;
         PanelVert20* const neu =
             static_cast<PanelVert20*>(operator new(newCap * sizeof(PanelVert20)));
         if (neu == nullptr)
             return;
-        if (b->verts != nullptr)
+        if (verts != nullptr)
         {
-            memcpy(neu, b->verts, b->vertCap * sizeof(PanelVert20));
-            operator delete(b->verts);
+            memcpy(neu, verts, vertCap * sizeof(PanelVert20));
+            operator delete(verts);
         }
-        b->verts = neu;
-        b->vertCap = newCap;
+        verts = neu;
+        vertCap = newCap;
     }
 
     // FUN_0050c190 — reset counters and ensure index capacity for one more slot.
-    void PanelBatcherReset(PanelVertexBatcher* b)
+    void PanelVertexBatcher::Reset()
     {
-        b->vertCount = 0;
-        b->stripMode = 0;
-        b->closeLoop = 0;
-        b->quadCounter = 0;
-        b->indexCount = 0;
-        PanelBatcherGrowVerts(b);
-        if (b->indexCap >= (unsigned)b->indexCount + 1)
+        vertCount = 0;
+        stripMode = 0;
+        closeLoop = 0;
+        quadCounter = 0;
+        indexCount = 0;
+        GrowVerts();
+        if (indexCap >= (unsigned)indexCount + 1)
             return;
 
-        int const grow = b->vertGrow * 3;
-        unsigned const newCap = b->indexCap + (unsigned)grow;
+        int const grow = vertGrow * 3;
+        unsigned const newCap = indexCap + (unsigned)grow;
         unsigned short* const neu =
             static_cast<unsigned short*>(operator new(newCap * sizeof(unsigned short)));
         if (neu == nullptr)
             return;
 
-        if (b->indices != nullptr)
+        if (indices != nullptr)
         {
-            memcpy(neu, b->indices, b->indexCap * sizeof(unsigned short));
-            operator delete(b->indices);
+            memcpy(neu, indices, indexCap * sizeof(unsigned short));
+            operator delete(indices);
         }
-        b->indices = neu;
-        b->indexCap = newCap;
+        indices = neu;
+        indexCap = newCap;
     }
 
     // FUN_0050bb60 — push one XYZ vertex from staging color/UV.
-    void PanelBatcherPushVert(PanelVertexBatcher* b, float x, float y, float z)
+    void PanelVertexBatcher::PushVert(float x, float y, float z)
     {
-        if (b->stripMode != 0)
+        if (stripMode != 0)
         {
-            if ((b->quadCounter & 3) == 3)
+            if ((quadCounter & 3) == 3)
             {
-                b->vertCount += 2;
-                PanelBatcherGrowVerts(b);
-                int const c = b->vertCount;
-                b->verts[c - 2] = b->verts[c - 5];
-                b->verts[c - 1] = b->verts[c - 3];
+                vertCount += 2;
+                GrowVerts();
+                int const c = vertCount;
+                verts[c - 2] = verts[c - 5];
+                verts[c - 1] = verts[c - 3];
             }
-            b->quadCounter += 1;
+            quadCounter += 1;
         }
-        PanelVert20* const v = &b->verts[b->vertCount];
-        v->b = b->colorB;
-        v->g = b->colorG;
-        v->r = b->colorR;
-        v->a = b->colorA;
-        v->u = b->stageU;
-        v->v = b->stageV;
-        v->u1 = b->stageU1;
-        v->v1 = b->stageV1;
+        PanelVert20* const v = &verts[vertCount];
+        v->b = colorB;
+        v->g = colorG;
+        v->r = colorR;
+        v->a = colorA;
+        v->u = stageU;
+        v->v = stageV;
+        v->u1 = stageU1;
+        v->v1 = stageV1;
         v->x = x;
         v->y = y;
         v->z = z;
-        b->vertCount += 1;
-        PanelBatcherGrowVerts(b);
+        vertCount += 1;
+        GrowVerts();
     }
 
     // FUN_0050bb20 (cdecl: pipeline, stage, table). Neither the pipeline nor the table is tested.
@@ -826,7 +826,7 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
     }
 
     // Primitive 5 (triangle strip).
-    PanelBatcherReset(&g_PanelBatcher);
+    g_PanelBatcher.Reset();
     g_PanelBatcher.primitiveType = 5;
     g_PanelBatcher.closeLoop = 0;
     g_PanelBatcher.stripMode = 0;
@@ -870,14 +870,14 @@ void CTexturePanels::DrawPiece(ICamera* camera, int pieceIndex)
         g_PanelBatcher.stageU = u;
         g_PanelBatcher.stageV1 = 0.0f;
         g_PanelBatcher.stageU1 = detailU;
-        PanelBatcherPushVert(&g_PanelBatcher, ax, ay, az);
+        g_PanelBatcher.PushVert(ax, ay, az);
 
         // Vertex b: detail V = detail_tile U.
         g_PanelBatcher.stageV = shape->m_V1;
         g_PanelBatcher.stageU = u;
         g_PanelBatcher.stageV1 = m_DetailTileU;
         g_PanelBatcher.stageU1 = detailU;
-        PanelBatcherPushVert(&g_PanelBatcher, bx, by, bz);
+        g_PanelBatcher.PushVert(bx, by, bz);
 
         twice += 2;
     }

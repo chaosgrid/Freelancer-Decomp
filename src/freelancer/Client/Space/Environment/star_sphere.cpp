@@ -146,12 +146,6 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
 
     // ------------------------------------------------------------------ helpers
 
-    void* ResolveShapeTextureHandle(TexShape const* shape)
-    {
-        // FUN_00425640 — Slot22(Shape->Texture, frame, out); return out[0] GPU handle.
-        return shape->GetGPUHandle(0);
-    }
-
     // The alpha flag both probe sites write (FUN_0050e6f0 into +0x2e4, LAB_00511690 into the
     // glow desc +0x4c): cleared, the id seeded with FUN_005b7010(0); with a shape, Pipeline
     // GetTextureFormat on its FUN_00425640 handle, and only a 0 result sets the flag -- ids
@@ -164,7 +158,7 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
             return hasAlpha;
 
         IRenderPipeline* const pipe = DALib::g_Pipeline;
-        if (pipe->GetTextureFormat(ResolveShapeTextureHandle(shape), &format) == 0)
+        if (pipe->GetTextureFormat(shape->GetGPUHandle(0), &format) == 0)
         {
             if (format >= 10 && format <= 14)
                 hasAlpha = 1;
@@ -218,17 +212,15 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
     }
 
     // FUN_00512460 — per-corona-slot alpha approach toward (1-param1)*param4.
-    void CoronaSlotApproachAlpha(SunCoronaSlot* slot, float param1, float stepUp, float stepDown,
-                                 float param4)
+    void SunCoronaSlot::ApproachAlpha(float param1, float stepUp, float stepDown, float param4)
     {
-        slot->touched = 1;
-        float* const alpha = &slot->alpha;
+        touched = 1;
         float target = (1.0f - param1) * param4;
-        *alpha = ApproachFloat(*alpha, target, stepUp, stepDown);
-        if (*alpha < 0.0f)
-            *alpha = 0.0f;
-        if (*alpha > 1.0f)
-            *alpha = 1.0f;
+        alpha = ApproachFloat(alpha, target, stepUp, stepDown);
+        if (alpha < 0.0f)
+            alpha = 0.0f;
+        if (alpha > 1.0f)
+            alpha = 1.0f;
     }
 
     // The Draw's inlined corona-slot fade toward 0 (twice in LAB_00511ca0): 13 slots from
@@ -284,21 +276,19 @@ static StarFXChild40* AllocChild40(float minRadius, float maxRadius)
     }
 
     // FUN_0050f2a0 — weighted corona alpha → Draw stores 1−result at m_CoronaOcclusion.
-    float SunBodyComputeCoronaFactor(SunEffectBody* body)
+    float SunEffectBody::ComputeCoronaFactor()
     {
-        if (body == nullptr)
-            return 0.0f;
-        int const lod = body->m_LOD;
-        float const center = body->m_Slots[0].alpha;
+        int const lod = m_LOD;
+        float const center = m_Slots[0].alpha;
         if (lod == 0)
             return center;
         float sum = 0.0f;
         for (int i = 1; i < 13; ++i)
-            sum += body->m_Slots[i].alpha;
+            sum += m_Slots[i].alpha;
         if (lod < 3)
             return center * 0.2f + sum * (1.0f / 12.0f) * 0.8f;
         for (int i = 0; i < 12; ++i)
-            sum += body->m_InteriorSlots[i].alpha;
+            sum += m_InteriorSlots[i].alpha;
         return
  center * 0.1f + sum * (1.0f / 24.0f) * 0.9f;
     }
@@ -523,13 +513,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // FUN_0050da20 (thiscall on the lens-glow body; its only caller the Draw): per-frame
     // occlusion of the corona samples. Retail tests nothing for null.
     // The centre slot 0 and the rim ring 1..12 are Slots, the interior ring 0..11 m_InteriorSlots.
-    void SunBodyUpdateOcclusion(SunEffectBody* body, ICamera* cam, CStarSphere* sphere, float dt)
+    void SunEffectBody::UpdateOcclusion(ICamera* cam, CStarSphere* sphere, float dt)
     {
         ICamera* const camera = cam;
 
         // Both steps spilled to floats.
-        float const stepUp = dt / body->m_GlowFadeIn;
-        float const stepDown = dt / body->m_GlowFadeOut;
+        float const stepUp = dt / m_GlowFadeIn;
+        float const stepDown = dt / m_GlowFadeOut;
 
         // Viewport W = r - l + 1, H = b - t + 1.
         int const* const vp = camera->GetViewport();
@@ -542,14 +532,14 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // Touched flags cleared -- rim and interior slot i for i = 0..11, then rim slot 12.
         for (int i = 0; i < 12; ++i)
         {
-            body->m_Slots[i].touched = 0;
-            body->m_InteriorSlots[i].touched = 0;
+            m_Slots[i].touched = 0;
+            m_InteriorSlots[i].touched = 0;
         }
-        body->m_Slots[12].touched = 0;
+        m_Slots[12].touched = 0;
 
         // LOD = the first k whose int threshold (+0x2f8 + 4k) is an ordered "greater" than the
         // pixel scale, else 5.
-        int const* const thresholds = body->m_LODPixelThresholds;
+        int const* const thresholds = m_LODPixelThresholds;
         int lod = 5;
         if ((double)thresholds[0] > pixelScale)
             lod = 0;
@@ -562,16 +552,16 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         else if ((double)thresholds[4] > pixelScale)
             lod = 4;
         // Minus +0x2b8 (0 when below it, signed), capped at +0x2b4.
-        int* const lodSlot = &body->m_LOD;
-        int const lodMin = body->m_LODReduction;
+        int* const lodSlot = &m_LOD;
+        int const lodMin = m_LODReduction;
         *lodSlot = (lod >= lodMin) ? lod - lodMin : 0;
-        int const lodCap = body->m_MaxLOD;
+        int const lodCap = m_MaxLOD;
         if (*lodSlot > lodCap)
             *lodSlot = lodCap;
 
         // Margin R stored as float; the unrounded value against 50.0f (DAT_005d440c), only an
         // ordered R < 50 becomes 50.
-        double const marginExt = (double)pixelScale * body->m_RadiusScale;
+        double const marginExt = (double)pixelScale * m_RadiusScale;
         float margin = (float)marginExt;
         if (marginExt < 50.0)
             margin = 50.0f;
@@ -588,7 +578,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // The main sample at (+0x88 * slot[0] + X, +0x88 * slot[4] + Y).
         float const negMargin = -margin;
-        SunCoronaSlot* const main = &body->m_Slots[0];
+        SunCoronaSlot* const main = &m_Slots[0];
         float* const mainAlpha = &main->alpha;
         {
             float const sx =
@@ -645,8 +635,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         if (lodNow > 2)
         {
             float const mul = (float)(((double)(*mainAlpha) + 1.0) * 0.5);
-            float const spread = body->m_InteriorRayTween;
-            SunCoronaSlot* slot = &body->m_InteriorSlots[0];
+            float const spread = m_InteriorRayTween;
+            SunCoronaSlot* slot = &m_InteriorSlots[0];
             for (int i = 0; i < 12; i += strideOuter)
             {
                 float const sx = (float)(
@@ -678,12 +668,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             float mul = (float)(((double)(*mainAlpha) + 1.0) * 0.5);
             for (int i = 1; i < 13; i += strideInner)
             {
-                SunCoronaSlot* const slot = &body->m_Slots[i];
+                SunCoronaSlot* const slot = &m_Slots[i];
                 float const sx =
                     (float)((double)pixelScale * slot->x + screenX);
                 if (*lodSlot > 2)
                     mul = (float)(
-                        ((double)body->m_InteriorSlots[i - 1].alpha + 1.0) * 0.5);
+                        ((double)m_InteriorSlots[i - 1].alpha + 1.0) * 0.5);
                 float const sy =
                     (float)((double)pixelScale * slot->y + screenY);
                 float* const alpha = &slot->alpha;
@@ -708,7 +698,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         {
             float const mainValue = *mainAlpha;
             for (int i = 1; i < 13; ++i)
-                body->m_Slots[i].alpha = mainValue;
+                m_Slots[i].alpha = mainValue;
             return;
         }
         if (lodPost < 0 || lodPost > 4)
@@ -727,8 +717,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 {
                     int const next = i + stride;
                     int const neighbourSlot = next > 12 ? next - 12 : next;
-                    float const neighbour = body->m_Slots[neighbourSlot].alpha;
-                    body->m_Slots[i + half].alpha = CoronaBlendPair(body->m_Slots[i].alpha, neighbour);
+                    float const neighbour = m_Slots[neighbourSlot].alpha;
+                    m_Slots[i + half].alpha = CoronaBlendPair(m_Slots[i].alpha, neighbour);
                     i = next;
                 }
                 stride = half;
@@ -741,8 +731,8 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         {
             for (int j = 0; j < 12; j += 2)
             {
-                float const rim = body->m_Slots[j + 1].alpha;
-                body->m_InteriorSlots[j].alpha =
+                float const rim = m_Slots[j + 1].alpha;
+                m_InteriorSlots[j].alpha =
                     (float)(((double)rim + *mainAlpha) * 0.5);
             }
         }
@@ -761,9 +751,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             {
                 int const next = i + stride;
                 int const neighbourSlot = next > 11 ? next - 12 : next;
-                float const neighbour = body->m_InteriorSlots[neighbourSlot].alpha;
-                body->m_InteriorSlots[i + half].alpha =
-                    CoronaBlendPair(body->m_InteriorSlots[i].alpha, neighbour);
+                float const neighbour = m_InteriorSlots[neighbourSlot].alpha;
+                m_InteriorSlots[i + half].alpha =
+                    CoronaBlendPair(m_InteriorSlots[i].alpha, neighbour);
                 i = next;
             }
             stride = half;
@@ -782,24 +772,24 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     // FUN_0050f230 (thiscall on one corona slot {x, y, u, v, alpha}; the flag byte argument is
     // never read). Each product and sum stays on the FPU and is rounded once. FUN_0050e6f0
     // inlines the same sequence for every other corona vertex, so it uses this too.
-    void CoronaEmitVertex(SunCoronaSlot const* slot, float sx, float sy, float scale,
-                          ColorRGB const* rgb, float intensityMul)
+    void SunCoronaSlot::EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb,
+                                   float intensityMul) const
     {
         Win3DColor4f(rgb->r, rgb->g, rgb->b,
-                     (float)((double)HALF * slot->alpha * intensityMul));
-        Win3DTexCoord2f(slot->u, slot->v);
-        float const y = (float)((double)scale * slot->y + sy);
-        float const x = (float)((double)scale * slot->x + sx);
-        Win3DVertex3f(x, y, 0.0f);
+                     (float)((double)HALF * alpha * intensityMul));
+        Win3DTexCoord2f(u, v);
+        float const screenY = (float)((double)scale * y + sy);
+        float const screenX = (float)((double)scale * x + sx);
+        Win3DVertex3f(screenX, screenY, 0.0f);
     }
 
     // FUN_0050e6f0 — corona/glow via Win3D. LOD<3 fan + LOD≥3 triangle adjacency + outer fan.
-    void SunBodyDrawCorona(SunEffectBody* body, CStarSphere* sphere, float intensityMul)
+    void SunEffectBody::DrawCorona(CStarSphere* sphere, float intensityMul)
     {
         // Retail tests neither `this` nor the sphere.
-        TexShape const** shapeSlot = &body->m_Shape;
-        unsigned char* alphaFlag = &body->m_ShapeAlpha;
-        char const* shapeName = body->m_ShapeName;
+        TexShape const** shapeSlot = &m_Shape;
+        unsigned char* alphaFlag = &m_ShapeAlpha;
+        char const* shapeName = m_ShapeName;
         TexShape const* shape = ResolveNamedShape(shapeName, shapeSlot, alphaFlag);
         if (shape == nullptr)
             return;
@@ -812,28 +802,28 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // The scale is rounded to a float.
         float const scale =
-            (float)((double)body->m_RadiusScale * sphere->m_PixelScale);
+            (float)((double)m_RadiusScale * sphere->m_PixelScale);
         float const cx = sphere->m_ScreenX;
         float const cy = sphere->m_ScreenY;
-        int const lod = body->m_LOD;
-        ColorRGB const* const centerRGB = &body->m_InnerColor;
-        ColorRGB const* const midRGB = &body->m_InteriorColor;
-        ColorRGB const* const outerRGB = &body->m_OuterColor;
+        int const lod = m_LOD;
+        ColorRGB const* const centerRGB = &m_InnerColor;
+        ColorRGB const* const midRGB = &m_InteriorColor;
+        ColorRGB const* const outerRGB = &m_OuterColor;
         // The centre is Slots[0], the ring slots k = 1..12 Slots[k], the mid ring slots
         // i = 0..11 m_InteriorSlots[i].
-        SunCoronaSlot const* const centre = &body->m_Slots[0];
+        SunCoronaSlot const* const centre = &m_Slots[0];
 
         if (lod < 3)
         {
             // The shape's texture bound, a fan (Begin 6): the centre in
             // the centre colour, ring slots 1 .. DAT_0061345c - 1 (the count re-read each pass)
             // and slot 1 again in the outer colour; End at LAB_0050f201.
-            Win3DBindTexture(ResolveShapeTextureHandle(shape));
+            Win3DBindTexture(shape->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLE_FAN);
-            CoronaEmitVertex(centre, cx, cy, scale, centerRGB, intensityMul);
+            centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
             for (int index = 1; index < CORONA_RING_COUNT; ++index)
-                CoronaEmitVertex(&body->m_Slots[index], cx, cy, scale, outerRGB, intensityMul);
-            CoronaEmitVertex(&body->m_Slots[1], cx, cy, scale, outerRGB, intensityMul);
+                m_Slots[index].EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+            m_Slots[1].EmitVertex(cx, cy, scale, outerRGB, intensityMul);
             Win3DEnd();
         }
         else
@@ -842,7 +832,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // DAT_006751a0 start slot while below DAT_00613460 (re-read each pass). For mid slot
             // i: A = i + 1 (0 past 11) in the mid ring, B = i + 1 and C = i + 2 (1 past 12) in the
             // outer ring; the edge flag +0x258[i] picks the diagonal.
-            Win3DBindTexture(ResolveShapeTextureHandle(shape));
+            Win3DBindTexture(shape->GetGPUHandle(0));
             Win3DBegin(WIN3D_TRIANGLES);
             int index = g_CoronaLOD3Start;
             while (index < CORONA_OUTER_COUNT)
@@ -851,11 +841,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 int const slotA = (local <= 11) ? local : local - 12;
                 int const slotB = (local <= 12) ? local : local - 12;
                 int const slotC = (local + 1 <= 12) ? local + 1 : local + 1 - 12;
-                SunCoronaSlot const* const mid = &body->m_InteriorSlots[index];
-                SunCoronaSlot const* const midA = &body->m_InteriorSlots[slotA];
-                SunCoronaSlot const* const ringB = &body->m_Slots[slotB];
-                SunCoronaSlot const* const ringC = &body->m_Slots[slotC];
-                int* const edgeFlag = &body->m_EdgeFlags[index];
+                SunCoronaSlot const* const mid = &m_InteriorSlots[index];
+                SunCoronaSlot const* const midA = &m_InteriorSlots[slotA];
+                SunCoronaSlot const* const ringB = &m_Slots[slotB];
+                SunCoronaSlot const* const ringC = &m_Slots[slotC];
+                int* const edgeFlag = &m_EdgeFlags[index];
 
                 // Alpha bands (above 0.999f -> 1; below 0.001f -> -1; else and unordered 0) of
                 // mid i and mid A;
@@ -888,21 +878,21 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
                 // in the mid colour, ring slots in the outer colour.
                 if (*edgeFlag == 0)
                 {
-                    CoronaEmitVertex(midA, cx, cy, scale, midRGB, intensityMul);
-                    CoronaEmitVertex(mid, cx, cy, scale, midRGB, intensityMul);
-                    CoronaEmitVertex(ringB, cx, cy, scale, outerRGB, intensityMul);
-                    CoronaEmitVertex(midA, cx, cy, scale, midRGB, intensityMul);
-                    CoronaEmitVertex(ringB, cx, cy, scale, outerRGB, intensityMul);
-                    CoronaEmitVertex(ringC, cx, cy, scale, outerRGB, intensityMul);
+                    midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    mid->EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    ringB->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    ringB->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    ringC->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
                 }
                 else
                 {
-                    CoronaEmitVertex(midA, cx, cy, scale, midRGB, intensityMul);
-                    CoronaEmitVertex(mid, cx, cy, scale, midRGB, intensityMul);
-                    CoronaEmitVertex(ringC, cx, cy, scale, outerRGB, intensityMul);
-                    CoronaEmitVertex(mid, cx, cy, scale, midRGB, intensityMul);
-                    CoronaEmitVertex(ringB, cx, cy, scale, outerRGB, intensityMul);
-                    CoronaEmitVertex(ringC, cx, cy, scale, outerRGB, intensityMul);
+                    midA->EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    mid->EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    ringC->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    mid->EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                    ringB->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
+                    ringC->EmitVertex(cx, cy, scale, outerRGB, intensityMul);
                 }
                 ++index;
             }
@@ -915,13 +905,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             // (this + 0x138) with the mid colour; End at LAB_0050f201.
             if (CORONA_OUTER_FAN_ENABLE != 0)
             {
-                Win3DBindTexture(ResolveShapeTextureHandle(*shapeSlot));
+                Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
                 Win3DBegin(WIN3D_TRIANGLE_FAN);
-                CoronaEmitVertex(centre, cx, cy, scale, centerRGB, intensityMul);
+                centre->EmitVertex(cx, cy, scale, centerRGB, intensityMul);
                 for (int fan = 0; fan < CORONA_OUTER_FAN_COUNT; ++fan)
-                    CoronaEmitVertex(&body->m_InteriorSlots[fan], cx, cy, scale, midRGB,
-                                     intensityMul);
-                CoronaEmitVertex(&body->m_InteriorSlots[0], cx, cy, scale, midRGB, intensityMul);
+                    m_InteriorSlots[fan].EmitVertex(cx, cy, scale, midRGB, intensityMul);
+                m_InteriorSlots[0].EmitVertex(cx, cy, scale, midRGB, intensityMul);
                 Win3DEnd();
             }
         }
@@ -933,13 +922,13 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // FUN_0050f850 (thiscall on the lens-flare child) -- the lens-flare quads in Win3D mode 8.
     // NOT ScreenQuadEnqueueFlare. No argument is tested.
-    void LensFlareDraw(StarFXChild40* flare, ICamera* cam, CStarSphere* sphere, float intensityMul)
+    void StarFXChild40::LensFlareDraw(ICamera* cam, CStarSphere* sphere, float intensityMul)
     {
         // The shape cached at +0x34; a miss looks the inline name at
         // +0x14 up in DAT_006750a0 as it is (ShapeDB.h:0xf2 warning and 0 when absent).
         TexShape const** const shapeSlot
- = &flare->m_Shape;
-        ResolveNamedShape(flare->m_ShapeName, shapeSlot, nullptr);
+ = &m_Shape;
+        ResolveNamedShape(m_ShapeName, shapeSlot, nullptr);
 
         // The viewport middle (0.5 is the double DAT_005c75e8), the vertical one through a
         // float.
@@ -956,10 +945,10 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // The pixel scale clamped to [+0x38, +0x3c]; unordered passes both.
         float scale = sphere->m_PixelScale;
-        if (scale > flare->m_MaxRadius)
-            scale = flare->m_MaxRadius;
-        else if (scale < flare->m_MinRadius)
-            scale = flare->m_MinRadius;
+        if (scale > m_MaxRadius)
+            scale = m_MaxRadius;
+        else if (scale < m_MinRadius)
+            scale = m_MinRadius;
 
         // The half-size base scale * brightness * intensity argument,
         // through a float.
@@ -988,15 +977,15 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // The shape's texture (FUN_00425640, frame 0) bound
         // (FUN_004220a0), Begin(8).
-        Win3DBindTexture(ResolveShapeTextureHandle(*shapeSlot));
+        Win3DBindTexture((*shapeSlot)->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
 
         // Every element pointer in [+4, +8) (the end re-read each pass):
         // colour (+8, +0xc, +0x10, fade * +0x14); centre sun + axis * +0 (the y product through
         // a float first); half size base * +4; the quad (u,v) (0,0) (1,0) (1,1) (0,1) at
         // (x-h,y-h) (x+h,y-h) (x+h,y+h) (x-h,y+h), z 0.
-        float** it = flare->beadBegin;
-        while (it != flare->beadEnd)
+        float** it = beadBegin;
+        while (it != beadEnd)
         {
             float const* const elem = *it;
             Win3DColor4f(elem[2], elem[3], elem[4],
@@ -1158,25 +1147,25 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
     // FUN_00510160 (thiscall on the spines child; the camera is never read) -- the spine strips
     // in Win3D mode 8.
-    void SpinesDraw(StarFXChild40* spines, void* /*Cam*/, CStarSphere* sphere, float intensityMul)
+    void StarFXChild40::SpinesDraw(void* /*Cam*/, CStarSphere* sphere, float intensityMul)
     {
         // The blend func is set first, before the shape is resolved, so it is applied even when
         // the shape is missing. No argument test (Sphere->m_SunBody is read as it is).
         Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_ONE);
 
         // FUN_00512660 (the out-of-line copy of the same cached find); a null shape leaves.
-        TexShape const** shapeSlot = &spines->m_Shape;
-        char const* const name = spines->m_ShapeName;
+        TexShape const** shapeSlot = &m_Shape;
+        char const* const name = m_ShapeName;
         TexShape const* shape = ResolveNamedShape(name, shapeSlot, nullptr);
         if (shape == nullptr)
             return;
 
         // The pixel scale clamped to [+0x38, +0x3c]; unordered passes both.
         float scale = sphere->m_PixelScale;
-        if (scale > spines->m_MaxRadius)
-            scale = spines->m_MaxRadius;
-        else if (scale < spines->m_MinRadius)
-            scale = spines->m_MinRadius;
+        if (scale > m_MaxRadius)
+            scale = m_MaxRadius;
+        else if (scale < m_MinRadius)
+            scale = m_MinRadius;
 
         // From the SunEffect body: the inner and outer radius as floats (1.0 / 0.5 are the
         // doubles DAT_005c89b8 / DAT_005c75e8), and the slot-0 alpha.
@@ -1192,12 +1181,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // Element count (+8 - +4) / 0x2c, 0 when +4 is null.
         int count = 0;
-        if (spines->spineBegin != nullptr)
-            count = (int)(spines->spineEnd - spines->spineBegin) / 0x2c;
+        if (spineBegin != nullptr)
+            count = (int)(spineEnd - spineBegin) / 0x2c;
 
         // The shape's texture (FUN_00425640, frame 0) bound, Begin(8) --
         // before the count test, so End always follows.
-        Win3DBindTexture(ResolveShapeTextureHandle(shape));
+        Win3DBindTexture(shape->GetGPUHandle(0));
         Win3DBegin(WIN3D_QUADS);
 
         // Per 0x2c element (cos, sin, length, width, inner rgb, outer rgb,
@@ -1206,7 +1195,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         for (int index = 0; index < count; ++index)
         {
             StarSpine const* const elem =
-                reinterpret_cast<StarSpine const*>(spines->spineBegin + index * 0x2c);
+                reinterpret_cast<StarSpine const*>(spineBegin + index * 0x2c);
             double const cos = static_cast<double>(elem->cos);
             double const sin = static_cast<double>(elem->sin);
 
@@ -1343,30 +1332,30 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
     }
 
     // FUN_0050cd50 — Cam-basis oriented star_glow / star_center triangle fan (world verts).
-    void StarGlowDrawBillboard(StarGlowDesc* desc, Vector const* pos, float scale,
-                               Vector const* right, Vector const* up, float alpha)
+    void StarGlowDesc::DrawBillboard(Vector const* pos, float scale, Vector const* right,
+                                     Vector const* up, float alpha)
     {
         // The only test is the shape (+0x48); no null tests on the
         // arguments and no shape lookup here (UpdateIntensity LAB_00511690 resolves it).
-        TexShape const* shape = desc->m_Shape;
+        TexShape const* shape = m_Shape;
         if (shape == nullptr)
             return;
 
         Win3DEnable(WIN3D_BLEND);
-        if (desc->m_ShapeAlpha == 0)
+        if (m_ShapeAlpha == 0)
             Win3DSetBlendFunc(WIN3D_BLEND_ONE, D3DBLEND_INVSRCCOLOR);
         else
             Win3DSetBlendFunc(WIN3D_BLEND_SRC_ALPHA, WIN3D_BLEND_INV_SRC_ALPHA);
-        void* const tex = ResolveShapeTextureHandle(shape);
+        void* const tex = shape->GetGPUHandle(0);
         Win3DBindTexture(tex);
 
         Vector rightHalf;
         Vector upHalf;
         Vector tmp;
         ScaleVec3(&tmp.x, &right->x, scale);
-        ScaleVec3(&rightHalf.x, &tmp.x, desc->m_Scale);
+        ScaleVec3(&rightHalf.x, &tmp.x, m_Scale);
         ScaleVec3(&tmp.x, &up->x, scale);
-        ScaleVec3(&upHalf.x, &tmp.x, desc->m_Scale);
+        ScaleVec3(&upHalf.x, &tmp.x, m_Scale);
 
         // Corners (FUN_00423b30 = add, FUN_00423b60 = subtract):
         // C0 = (Pos - R) + U, C1 = (Pos + R) + U, C2 = (Pos + R) - U, C3 = (Pos - R) - U.
@@ -1421,11 +1410,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         float const vm = (v0 + v1) * 0.5f;
 
         Win3DBegin(WIN3D_TRIANGLE_FAN);
-        Win3DColor4f(desc->m_InnerColor.r, desc->m_InnerColor.g, desc->m_InnerColor.b, alpha);
+        Win3DColor4f(m_InnerColor.r, m_InnerColor.g, m_InnerColor.b, alpha);
         Win3DTexCoord2f(um, vm);
         Win3DVertex3f(center.x, center.y, center.z);
 
-        Win3DColor4f(desc->m_OuterColor.r, desc->m_OuterColor.g, desc->m_OuterColor.b, alpha);
+        Win3DColor4f(m_OuterColor.r, m_OuterColor.g, m_OuterColor.b, alpha);
         Win3DTexCoord2f(u0, v0);
         Win3DVertex3f(c0.x, c0.y, c0.z);
         Win3DTexCoord2f(um, v0);
@@ -1672,12 +1661,12 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // FUN_0050cd50 on the star_glow -- U is its 2nd vector argument, R its 3rd, which is the
         // port's (Right = R, Up = U) naming. No null test on the star_glow.
-        StarGlowDrawBillboard(m_StarGlow, &pos, scale, &right, &up, a);
+        m_StarGlow->DrawBillboard(&pos, scale, &right, &up, a);
         // The star_center when present, with A * A.
         if (m_StarCenter != nullptr)
         {
             float const alphaSq = (float)((double)a * a);
-            StarGlowDrawBillboard(m_StarCenter, &pos, scale, &right, &up, alphaSq);
+            m_StarCenter->DrawBillboard(&pos, scale, &right, &up, alphaSq);
         }
 
         // Near / far back, the camera applied, then the states back.
@@ -1758,8 +1747,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         m_WorldPos = viewPos;
 
         // 1.0 is the double DAT_005c89b8.
-        m_CoronaOcclusion =
-            (float)(1.0 - (double)SunBodyComputeCoronaFactor(m_SunBody));
+        // Retail calls FUN_0050f2a0 on the body untested; the port gives a null body 0.
+        float const coronaFactor = m_SunBody != nullptr ? m_SunBody->ComputeCoronaFactor() : 0.0f;
+        m_CoronaOcclusion = (float)(1.0 - (double)coronaFactor);
 
         // Project takes the untransformed position, not +0x68.
         SunEffectBody* const body = m_SunBody;
@@ -1774,9 +1764,9 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
             float const stepUp = this->m_Dt / body->m_GlowFadeIn;
             float const stepDown = this->m_Dt / body->m_GlowFadeOut;
             for (int i = 0; i < 13; ++i)
-                CoronaSlotApproachAlpha(&body->m_Slots[i], 1.0f, stepUp, stepDown, 1.0f);
+                body->m_Slots[i].ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
             for (int i = 0; i < 12; ++i)
-                CoronaSlotApproachAlpha(&body->m_InteriorSlots[i], 1.0f, stepUp, stepDown, 1.0f);
+                body->m_InteriorSlots[i].ApproachAlpha(1.0f, stepUp, stepDown, 1.0f);
             return;
         }
 
@@ -1850,7 +1840,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         if (bodyOnScreen)
         {
             // FUN_0050da20
-            SunBodyUpdateOcclusion(body, cam, this, this->m_Dt);
+            body->UpdateOcclusion(cam, this, this->m_Dt);
         }
         else if (!spinesOnScreen)
         {
@@ -1886,11 +1876,11 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
         // Spines on screen and DAT_00613471 -> FUN_00510160(Cam, this,
         // 1 - +0x34).
         if (spinesOnScreen && g_StarSpinesEnabled != 0)
-            SpinesDraw(m_Spines, cam, this, 1.0f - m_ZoneOcclusion);
+            m_Spines->SpinesDraw(cam, this, 1.0f - m_ZoneOcclusion);
         // Body on screen and DAT_00613472 -> FUN_0050e6f0(Cam, this,
-        // 1 - +0x34). The port's SunBodyDrawCorona takes no camera argument.
+        // 1 - +0x34). The port's SunEffectBody::DrawCorona takes no camera argument.
         if (bodyOnScreen && g_StarCoronaDrawEnabled != 0)
-            SunBodyDrawCorona(body, this, 1.0f - m_ZoneOcclusion);
+            body->DrawCorona(this, 1.0f - m_ZoneOcclusion);
 
         // FUN_00421dd0(0xb71), FUN_00421dd0(0xb44),
         // FUN_00421ed0(0xbe2), FUN_00422950(Cam).
@@ -1933,7 +1923,7 @@ float CStarSphere::ZoneOcclusionFactor(void* cam)
 
         // DAT_00613473 -> FUN_0050f850 on the lens flare.
         if (g_StarLensFlareEnabled != 0)
-            LensFlareDraw(m_LensFlare, camera, this, faded);
+            m_LensFlare->LensFlareDraw(camera, this, faded);
 
         // Enable 0xb71, Enable 0xb44, Disable 0xbe2, FUN_00422950(camera).
         Win3DEnable(WIN3D_DEPTH_TEST);

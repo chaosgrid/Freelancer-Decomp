@@ -828,7 +828,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     if (sound != nullptr && localXform != nullptr)
         sound->SetPose(engineIndex, localXform);
     if (light != nullptr && localXform != nullptr)
-        CliExplosionAttachLocalXform(light, engineIndex, localXform);
+        light->AttachLocalXform(engineIndex, localXform);
 
     if (particle != nullptr)
     {
@@ -905,7 +905,7 @@ unsigned char CCliEffectFactory::CreateEffectOneShotOn(EffectArch* effectArch, C
     }
 
     if (listOwner != nullptr)
-        CliEffectListInsert(&listOwner->m_EffectList, localCompanion);
+        listOwner->m_EffectList.Insert(localCompanion);
 
     if (particle != nullptr)
         particle->Release();
@@ -961,8 +961,7 @@ unsigned char CCliEffectFactory::CreateEffectWorldOneShotOn(EffectArch* effectAr
     {
         if ((int)light->m_EngineIndex == -1)
         {
-            EngineLightSetTransform(light, &localXform->rotation.e[0][0],
-                                    &localXform->translation);
+            light->SetTransform(&localXform->rotation.e[0][0], &localXform->translation);
         }
         else
         {

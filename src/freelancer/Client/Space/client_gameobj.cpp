@@ -16,7 +16,7 @@
 #include "Space/client_gameobj_internal.h"
 
 #include "DALib.h"
-#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / CliEquipFirePacket / fire-host ports
+#include "Space/Effects/cli_launcher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
 #include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
 #include "Space/Effects/client_equip_fx.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
@@ -107,7 +107,7 @@ EffectListNode* GameobjEffectListStorage::Erase(EffectListNode* where)
     EffectListNode* const next = node->next;
     node->prev->next = node->next;
     node->next->prev = node->prev;
-    CliEffectCompanionClear(&node->companion);
+    node->companion.Clear();
     ::operator delete(node);
     m_Count = m_Count - 1;
     return next;
@@ -129,7 +129,7 @@ GameobjEffectList::~GameobjEffectList()
 {
     // FUN_005393e0: FUN_004fd0d0(0) under EH state 0 (its unwind action is FUN_0053aa40, the
     // storage destructor), then the storage destructor (the base) on the normal path.
-    CliEffectListClear(this, 0);
+    Clear(0);
 }
 
 void CClientGameobj::CreateOfClass(CObject::Class objectClass, Archetype::CRootArchetype* arch)
@@ -258,7 +258,7 @@ CClientGameobj::~CClientGameobj()
         m_HitEffects[index] = nullptr;
     }
 
-    CliEffectListClear(&m_EffectList, 0);
+    m_EffectList.Clear(0);
     m_Actions.Free();
     if (m_ExplosionArch != nullptr)
         ExplosionArchRelease(m_ExplosionArch);
@@ -519,7 +519,7 @@ void CClientGameobj::Explode(Vector const* pos)
         MarkForRemoval(true);
         return;
     }
-    CliEffectListClear(&m_EffectList, 0);
+    m_EffectList.Clear(0);
     Vector const* const where = (pos != nullptr) ? pos : &GetPosition();
     Vector const copy = *where;
     m_Actions.Add(CAction_Explode::Create(m_ExplosionArch, this, &copy));

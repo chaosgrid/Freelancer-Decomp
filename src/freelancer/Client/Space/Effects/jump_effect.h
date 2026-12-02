@@ -89,7 +89,7 @@ struct JumpShipEffectDesc
 };
 
 // The 0x10-byte effect companion {slot0, ISoundSource*, particle, GameLight}. Its destructor is
-// FUN_00502d90 (CliEffectCompanionClear).
+// FUN_00502d90 (EffectCompanion::Clear).
 struct JumpFXCompanion : EffectCompanion
 {
     JumpFXCompanion()

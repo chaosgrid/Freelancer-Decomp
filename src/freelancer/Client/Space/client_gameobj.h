@@ -115,10 +115,32 @@ struct GameobjEffectListStorage
     // node; returns the next node.
     EffectListNode* Erase(EffectListNode* where);
 
+    // FUN_004fcea0 -- a new node at the end with a copy of Payload (FUN_004fd480), ++count.
+    // Payload: [0] arch, [1] sound, [2] particle or beam, [3] light.
+    void Insert(void const* payload);
+    // FUN_004fcef0 -- the node holding Payload's effect, sound and light: its references
+    // dropped, Payload stopped and cleared (FUN_00502d90); 1 when found. The node is not
+    // unlinked.
+    unsigned char Remove(EffectCompanion* payload);
+    // FUN_004fd0d0 -- stop and release every node's companion (or, with a non-zero EffectType,
+    // only the nodes whose slot 0 is non-null and whose effect arch has that EFT_* type), then
+    // erase every node. Callers: GameObject's dtor, the list's own dtor FUN_005393e0 and slot
+    // 108.
+    void Clear(int effectType);
+    // FUN_004fd230 -- every node whose engine instance is PartIndex or a descendant leaves the
+    // list: with NewOwner, a still-alive one is moved to the end of NewOwner's list (FUN_004fd420
+    // + FUN_004f7d80); the rest are stopped and released. Callers: EquippedObj notify 5/6/7/8,
+    // FUN_00533d10.
+    void DetachPart(long partIndex, CClientGameobj* newOwner);
+
     unsigned char m_AllocatorByte; // +0x00  the ctor copies the kind's low byte here
     unsigned char Pad01[3];
     EffectListNode* m_Head;       // +0x04  sentinel node, operator_new(0x18), next/prev = self
     int m_Count;                   // +0x08
+
+private:
+    // FUN_004fd420 -- a new node before Where with a copy of Payload, ++count.
+    EffectListNode* InsertBefore(EffectListNode* where, EffectCompanion const* payload);
 };
 
 struct GameobjEffectList : public GameobjEffectListStorage
@@ -251,8 +273,8 @@ public:
     virtual unsigned* PickLOD(unsigned* outLOD, CSpaceCamera* camera, unsigned const* cachedLOD);
     // 96 +0x180 LAB_00401e90: empty (EquippedObj overrides).
     virtual void PreSubmitDraw();
-    // 97 +0x184 FUN_00539b40: per-object lighting (FUN_005554d0). Body: the free function
-    // CClientGameobj::UpdateDrawLighting in space_scene_obj_draw.cpp.
+    // 97 +0x184 FUN_00539b40: per-object lighting (FUN_005554d0). Defined in
+    // space_scene_obj_draw.cpp.
     virtual void UpdateDrawLighting(CSpaceCamera* camera);
     // 98 +0x188 FUN_00539980: draw submit -- PreSubmitDraw, PickLOD, the LOD gate (a failed gate
     // writes the LOD to *OutLod and returns), the effect-list sweep, UpdateDrawLighting, the
@@ -533,7 +555,7 @@ public:
     // copy of the ClientFuseDB prototype is appended, bound to this object, randomised, given
     // Lifetime unless it is -1, and ignited. False only when the fuse is not in the database
     // (FDUMP). Callers: the equip-FX rebuild FUN_00533e10, BURNFUSE FUN_0053e090, the ship
-    // override FUN_00545a90. Body: EquippedObjIgniteFuse (client_equip_fx.cpp).
+    // override FUN_00545a90. Defined in client_equip_fx.cpp.
     virtual bool LightFuse(unsigned sourceID, IDString const* fuseID, unsigned short subObjID,
                          float atT, float lifetime);
     // 113 +0x1c4 FUN_005343d0: the first fuse named FuseId on the +0xc4 list gets

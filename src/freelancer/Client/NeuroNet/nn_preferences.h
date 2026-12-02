@@ -38,6 +38,7 @@ class CRichTextWin;
 class CUIScroll;
 class CWireButtonControl;
 class CWireStaticControl;
+class INIReader;
 
 // CNNPreferences::m_CurPage / m_ReqPage (+0x7f4 / +0x7f8); see the page list above. 5 (the close button
 // or main menu button) and 6 (escape) only ever occur as the requested page.
@@ -64,6 +65,10 @@ struct PrefOption
     unsigned char disabledInGame;   // +0x15
     unsigned char header;  // +0x16 caption only
     unsigned char Pad17;
+
+    // FUN_004afd80 (RET 8) -- one optlist.ini "option" line into the row; Seed also seeds
+    // the matching perf option.
+    void ParseLine(INIReader& reader, bool seed);
 };
 static_assert(sizeof(PrefOption) == 0x18, "retail optlist row is 0x18 bytes");
 
@@ -280,7 +285,7 @@ private:
     void FillKeyRows(int first);
     // FUN_004afb80 (RET 8)
     void BeginKeyCapture(int row, bool alt);
-    // FUN_004afe30 (RET 4) -- FUN_004afd80 (one option line) is a file-local helper.
+    // FUN_004afe30 (RET 4) -- each option line through PrefOption::ParseLine (FUN_004afd80).
     bool LoadOptList(char const* path);
     // FUN_004b0370 (RET 4)
     void ApplyPercent(int percent);

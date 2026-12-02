@@ -27,6 +27,7 @@ void Win3DIdentityRotation3X3(Matrix* out);
 void Win3DBindModelview(ICamera* objectOrNull, Transform const* xform);
 
 struct TexShape;
+struct CStarSphere;
 
 // Star-glow CacheString-ish record (0x50). Shape name: length@+0, chars@+4 (0x20).
 struct StarGlowDesc
@@ -47,6 +48,10 @@ struct StarGlowDesc
 
     // FUN_00420750. Defined in star_sphere.cpp.
     void InitDefaults(unsigned char ownerTag);
+
+    // FUN_0050cd50 -- the camera-basis oriented glow triangle fan (world vertices).
+    void DrawBillboard(Vector const* pos, float scale, Vector const* right, Vector const* up,
+                       float alpha);
 };
 static_assert(sizeof(StarGlowDesc) == 0x50, "star_glow desc 0x50");
 
@@ -61,6 +66,11 @@ struct SunCoronaSlot
     float alpha;             // +0x10
     unsigned char touched;  // +0x14 set by the pass that updated Alpha this frame
     unsigned char Pad15[3];
+
+    // FUN_00512460 -- the alpha approaches (1 - param1) * param4, clamped to [0, 1].
+    void ApproachAlpha(float param1, float stepUp, float stepDown, float param4);
+    // FUN_0050f230 -- one corona vertex at the slot's offset and UV.
+    void EmitVertex(float sx, float sy, float scale, ColorRGB const* rgb, float intensityMul) const;
 };
 static_assert(sizeof(SunCoronaSlot) == 0x18, "corona slot 0x18");
 
@@ -97,6 +107,13 @@ struct SunEffectBody
 
     // FUN_0050d300
     SunEffectBody* Init();
+
+    // FUN_0050f2a0 -- the weighted corona alpha; the Draw stores 1 - it at m_CoronaOcclusion.
+    float ComputeCoronaFactor();
+    // FUN_0050da20 -- per-frame occlusion of the corona samples.
+    void UpdateOcclusion(ICamera* cam, CStarSphere* sphere, float dt);
+    // FUN_0050e6f0 -- the corona / glow in Win3D.
+    void DrawCorona(CStarSphere* sphere, float intensityMul);
 };
 static_assert(sizeof(SunEffectBody) == 0x30c, "SunEffect body 0x30c");
 static_assert(offsetof(SunEffectBody, m_InteriorSlots) == 0x138, "interior slots +0x138");
@@ -163,6 +180,12 @@ struct StarFXChild40
 
     // FUN_0050fb50. Defined in star_sphere.cpp.
     void SpinesFree();
+
+    // FUN_0050f850 -- the lens-flare quads (this = the lens-flare child).
+    void LensFlareDraw(ICamera* cam, CStarSphere* sphere, float intensityMul);
+
+    // FUN_00510160 -- the spine strips (this = the spines child; the camera is never read).
+    void SpinesDraw(void* cam, CStarSphere* sphere, float intensityMul);
 };
 static_assert(sizeof(StarFXChild40) == 0x40, "lens flare / spines 0x40");
 static_assert(offsetof(StarFXChild40, spineEnd) == 0x08, "child vector end +0x08");

@@ -9,6 +9,8 @@
 #include <string>
 #include <vector>
 
+struct HUDCmdRecord;
+
 enum KeyCmdState : unsigned
 {
     KEY_CMD_STATE_KEY_DOWN = 1,
@@ -40,6 +42,10 @@ struct KeyCmd
     unsigned idsInfo;                  // +0x08 ids_info
     unsigned stateMask;                // +0x0c KeyCmdState bits
     std::vector<KeyBinding> bindings; // +0x10
+
+    // FUN_00576550 (thiscall, RET 8) -- the state / modifier gate for one binding against the
+    // event being routed (DAT_0067c278).
+    bool BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const;
 };
 
 // One [KeyMap] group: the 0x1c-byte payload of a DAT_0067c228 list node.
@@ -88,7 +94,6 @@ void UnregisterAcceleratorGroup(char const* groupNickname);
 // DispatchMessage).
 bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam);
 
-struct HUDCmdRecord;
 // FUN_00577680 (cdecl) -- route one queued mouse event: the event kind (key -1..-8 -> 6..0xd,
 // -9 wheel -> 4, else 0) in mode 2, then the active accelerator groups' bindings on that key.
 // True = consumed.

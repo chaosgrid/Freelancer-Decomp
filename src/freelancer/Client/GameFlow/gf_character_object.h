@@ -39,6 +39,10 @@ struct CharacterLODSet
     int counts[4];                    // +0x004 the LOD count of each bodypart (0 = no part)
     float switchObject[4][16];              // +0x014 each LOD's switch distance
     DetailSwitchTable* tables[4];     // +0x114 the bodypart's DetailSwitchTable
+
+    // FUN_00443b60 (thiscall) -- build the deformable from the four bodyparts (0 body, 1 head,
+    // 2 left hand, 3 right hand) and read back its LOD switch table.
+    void BuildDeformable(Bodypart const* const* bodyParts);
 };
 
 // FUN_00443b60's part table is IDeformable::Create's DeformPartDesc / DeformLODDesc

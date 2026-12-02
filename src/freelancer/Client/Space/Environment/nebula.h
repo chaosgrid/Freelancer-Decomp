@@ -42,6 +42,11 @@ struct NebulaCloudPuff
     unsigned char hidden;    // +0x51
     unsigned char Pad52[2];
     float viewDepth;          // +0x54 sort key, written by the clouds draw
+
+    // FUN_00550040 -- a new puff at Sample: size, colour between the two corners, shape by
+    // the weights, timers.
+    void Fill(Vector const& sample, float scale, Vector const& minCorner, Vector const& maxCorner,
+              float const* weights, int weightCount);
 };
 static_assert(sizeof(NebulaCloudPuff) == 0x58, "cloud puff 0x58");
 static_assert(offsetof(NebulaCloudPuff, lightningTimer) == 0x38, "puff timer +0x38");
@@ -100,11 +105,21 @@ struct NebulaClouds
     int m_DisableLightningFlash;                 // +0x124 disable_lightning_flash
     int m_DisableBatcher;                        // +0x128 disable_batcher
 
+    // FUN_00550180 -- the detail factors, centre, table, counts, owner and flags; the rest
+    // keeps what operator new left there until the parse.
     void Construct();
+    // FUN_00550240 -- the [Clouds] section; Shapes is the owner's ShapeDB.
     void ParseINI(class INIReader& reader, ShapeDB* shapes);
+    // FUN_005501e0 -- with the bits loaded: free the puff table, zero puff_count and +0xec.
     void ReleaseBits();
+    // FUN_00552530 -- the two detail factors (+0x08, +0xac) from the detail level.
+    void SetDetail(float detail);
+    // FUN_005524a0 -- free the table, set the detail factors, rebuild the puffs.
     void ApplyDetail(float detail);
+    // FUN_005513b0 -- re-seed every puff of the table around the centre.
     void RegenExcluded(void* exclusionCtx);
+    // FUN_00506f00 -- ReleaseBits, then free this block when bit 0 of Flags is set.
+    void Destroy(unsigned char flags);
 
     // FUN_00550d40 (__thiscall, RET 0x10) — per-frame puff update: fade, cull, sort, respawn,
     // drift, move; active count at +0x14. Camera is an ICamera (vt+0x0c / vt+0x10).
@@ -113,6 +128,12 @@ struct NebulaClouds
 
     // FUN_00551500 — shared Clouds panel draw (this = NebulaClouds).
     void DrawClouds(CSpaceCamera* camera, void* exclusionCtx);
+
+private:
+    // FUN_00550cf0 -- free every puff and the table.
+    void FreePuffTable();
+    // FUN_00550b60 -- rebuild the puff table while +0xec is set.
+    void RebuildBits();
 };
 
 static_assert(sizeof(NebulaClouds) == 0x12c, "Clouds component 0x12c");
@@ -226,6 +247,13 @@ struct NebulaLightning
     Universe::IZone* zone;                 // +0x148 zeroed by the load, then the nebula zone
     unsigned char active;                 // +0x14c
     unsigned char Pad14D[3];
+
+    // FUN_00552570 -- the [Lightning] section.
+    void LoadINI(class INIReader& reader);
+    // FUN_005526d0 -- clear the active flag (+0x14c); also run as the member's destructor.
+    void Disable();
+    // FUN_005529b0 -- the lightning flash draw.
+    void Draw(ICamera* camera);
 };
 static_assert(sizeof(NebulaLightning) == 0x150, "nebula lightning 0x150");
 static_assert(offsetof(NebulaLightning, segments) == 0x48, "lightning segments +0x48");
@@ -380,9 +408,6 @@ static_assert(offsetof(CNebulaEffect, m_FlagLoaded) == 0x2c0, "FlagLoaded +0x2c0
 
 CNebulaEffect* NebulaCreate();
 void NebulaDestroy(CNebulaEffect* nebula);
-
-// FUN_00504cf0 — full object destructor body
-void NebulaDestruct(CNebulaEffect* nebula);
 
 // FUN_00509b80 — PerfOptions "Nebula" apply: set global detail, walk StarSys list.
 void NebulaApplyGlobalDetail(float detail);

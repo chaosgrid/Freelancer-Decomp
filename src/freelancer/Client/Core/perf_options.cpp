@@ -320,7 +320,7 @@ namespace
         { "default_graphics",         0,     0, 0.f, -1.f, ApplyDefaultGraphics },
         // 1.0 = transition scripts enabled (the skip latch is set below 0.5), 1.0 on a first run;
         // cockpit (1.0) and DIFFICULTY_SCALE (step * 0.5, 1.0) get their first-run values from
-        // CNNPreferences::ApplyPercent, which overwrites the Default * 0.01 seed of ParseOptLine.
+        // CNNPreferences::ApplyPercent, which overwrites the Default * 0.01 seed of PrefOption::ParseLine.
         { "skip_transition_scripts",  0x5d7, 0, 0.f, -1.f, GFScriptSequenceSetSkipOption },
         { "enable_tooltips",          0x578, 0, 0.f, -1.f, ApplyEnableTooltips },
         { "enable_rollover",          0x579, 0, 0.f, -1.f, ApplyEnableRollover },

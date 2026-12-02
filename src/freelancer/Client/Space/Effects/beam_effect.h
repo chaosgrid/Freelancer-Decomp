@@ -13,6 +13,8 @@
 
 #include <cstddef>
 
+class INIReader;
+
 // g_EffectVertexBatch is DAT_00674c7c.
 //
 // Beam archetype blob (FUN_0042e430 / FUN_0042e4a0 / FUN_0042e850) — sizeof 0x80.
@@ -52,6 +54,13 @@ struct BeamEffectArch
     float radiusTip;           // +0x74  head_width
     float radiusNearAlt;       // +0x78  flash_size
     float Pad7C;               // +0x7C  defaulted 1.0 in FUN_0042e430
+
+    // FUN_0042e430 — default TrailAppearance / BeamEffectArch (all 1.0f).
+    void InitDefaults();
+    // FUN_0042e920 — clamp lengths vs core_width and brightness to [0.01, 1].
+    void Clamp();
+    // FUN_0042e4a0 — one INI value into an open BeamSpear/Bolt arch.
+    bool ParseValue(INIReader* reader);
 };
 static_assert(sizeof(BeamEffectArch) == 0x80, "BeamEffectArch 0x80");
 

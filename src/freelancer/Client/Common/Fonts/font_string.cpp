@@ -887,16 +887,6 @@ CFontStringElement* FontString::EnsureChild(unsigned index, unsigned char kind)
     return result;
 }
 
-CNumberStringChild* FontStringEnsureNumberChild(FontString* self, unsigned index)
-{
-    // FUN_00414640 with kind 1 (from FUN_004159a0), whose result gets vt+0x30 -- a slot
-    // only a NumberString has. The element is a NumberString whenever FUN_004159a0 reaches this:
-    // a stale kind byte 1 over a m_FontString needs the m_FontString children of a non-empty text
-    // (FUN_004155c0 builds none for an empty one) to outlive that text, and every path that
-    // empties it (FUN_00415860, FUN_004159a0, FUN_004144f0) releases the children first.
-    return static_cast<CNumberStringChild*>(self->EnsureChild(index, 1));
-}
-
 void FontString::Rebuild()
 {
     // FUN_004155c0 (thiscall). Without text or font the extents are left as they are.
@@ -1137,42 +1127,47 @@ void FontStringDrawOrigin::DrawChildren(FontString* self, float drawCtx, float d
     }
 }
 
-void FontStringSetNumberText(FontString* self, char const* format)
+void FontString::SetNumberText(char const* format)
 {
     // FUN_004159a0 (thiscall, RET 8; the first argument is never read).
     // Only a non-empty wide text is dropped (with the children).
-    if (self->m_Text != nullptr && self->m_Text[0] != L'\0')
+    if (m_Text != nullptr && m_Text[0] != L'\0')
     {
-        FreeWide(self->m_Text);
-        self->m_Text = nullptr;
-        self->m_Capacity = 0;
-        for (FontStringChildSlot* it = self->m_ChildBegin; it != self->m_ChildEnd; ++it)
+        FreeWide(m_Text);
+        m_Text = nullptr;
+        m_Capacity = 0;
+        for (FontStringChildSlot* it = m_ChildBegin; it != m_ChildEnd; ++it)
         {
             if (it->child != nullptr)
             {
                 ReleaseChildSlot(*it);
             }
         }
-        self->m_ChildEnd = self->m_ChildBegin;
-        self->m_LayoutGen = 0;
+        m_ChildEnd = m_ChildBegin;
+        m_LayoutGen = 0;
     }
-    CNumberStringChild* const child = FontStringEnsureNumberChild(self, 0);
+    // FUN_00414640 with kind 1, whose result gets vt+0x30 -- a slot only a NumberString has.
+    // The element is a NumberString whenever this is reached: a stale kind byte 1 over a
+    // m_FontString needs the m_FontString children of a non-empty text (FUN_004155c0 builds
+    // none for an empty one) to outlive that text, and every path that empties it
+    // (FUN_00415860, FUN_004159a0, FUN_004144f0) releases the children first.
+    CNumberStringChild* const child = static_cast<CNumberStringChild*>(EnsureChild(0, 1));
     child->Printf(format);
     // Widest width (unsigned) and summed height; the children are not null-checked.
-    self->m_ExtentW = 0;
-    self->m_ExtentH = 0;
+    m_ExtentW = 0;
+    m_ExtentH = 0;
     for (unsigned index = 0;
-         self->m_ChildBegin != nullptr &&
-         index < (unsigned)(self->m_ChildEnd - self->m_ChildBegin);
+         m_ChildBegin != nullptr &&
+         index < (unsigned)(m_ChildEnd - m_ChildBegin);
          ++index)
     {
         int size[2] = {0, 0};
-        self->m_ChildBegin[index].child->GetSize(size);
-        if ((unsigned)size[0] > (unsigned)self->m_ExtentW)
+        m_ChildBegin[index].child->GetSize(size);
+        if ((unsigned)size[0] > (unsigned)m_ExtentW)
         {
-            self->m_ExtentW = size[0];
+            m_ExtentW = size[0];
         }
-        self->m_ExtentH += size[1];
+        m_ExtentH += size[1];
     }
 }
 

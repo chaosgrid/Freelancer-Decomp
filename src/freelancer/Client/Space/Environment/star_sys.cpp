@@ -605,29 +605,29 @@ namespace
         return false;
     }
 
-    // ------------------------------------------------------------ FUN_00552fd0
-    // Load one background layer's mesh when it is not bound yet.
-    void StarSphereLoadLayer(StarSphereLayer* layer)
-    {
-        if (!layer->holder.HasInstance())
-        {
-            if (layer->holder.Load(layer->name.m_Value, nullptr)) // FUN_00420dd0
-            {
-                float extent = 0.0f;
-                Vector center = {0.0f, 0.0f, 0.0f};
-                DALib::g_Engine->GetInstanceExtent(layer->holder.m_EngineInstance, 0, &extent,
-                                                 &center);
-                layer->holder.SetPosition(&center); // FUN_00420fd0
-                layer->holder.Update();              // FUN_00421070
-            }
-            if (!layer->holder.HasInstance())
-                g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
-                      g_StarSphereFile, 0x35, layer->name.m_Value);
-        }
-        (void)layer->holder.HasInstance(); // the return value is unused
-    }
-
 } // namespace
+
+// ------------------------------------------------------------ FUN_00552fd0
+// Load one background layer's mesh when it is not bound yet.
+void StarSphereLayer::Load()
+{
+    if (!holder.HasInstance())
+    {
+        if (holder.Load(name.m_Value, nullptr)) // FUN_00420dd0
+        {
+            float extent = 0.0f;
+            Vector center = {0.0f, 0.0f, 0.0f};
+            DALib::g_Engine->GetInstanceExtent(holder.m_EngineInstance, 0, &extent,
+                                             &center);
+            holder.SetPosition(&center); // FUN_00420fd0
+            holder.Update();              // FUN_00421070
+        }
+        if (!holder.HasInstance())
+            g_Fdump(FDUMP_ERROR, "%s(%d) : *** ERROR: couldnt create starsphere %s",
+                  g_StarSphereFile, 0x35, name.m_Value);
+    }
+    (void)holder.HasInstance(); // the return value is unused
+}
 
 // ------------------------------------------------------------ FUN_00552ea0
 void StarSphereBackground::Render(CSpaceCamera* camera)
@@ -640,19 +640,19 @@ void StarSphereBackground::Render(CSpaceCamera* camera)
         switch (m_DesiredQuality)
         {
         case STAR_SPHERE_QUALITY_NEBULAE:
-            StarSphereLoadLayer(&m_Layers[0]);
+            m_Layers[0].Load();
             m_Layers[1].holder.Release();
             m_Layers[2].holder.Release();
             break;
         case STAR_SPHERE_QUALITY_BASIC_STARS:
-            StarSphereLoadLayer(&m_Layers[0]);
-            StarSphereLoadLayer(&m_Layers[1]);
+            m_Layers[0].Load();
+            m_Layers[1].Load();
             m_Layers[2].holder.Release();
             break;
         case STAR_SPHERE_QUALITY_COMPLEX_STARS:
-            StarSphereLoadLayer(&m_Layers[0]);
+            m_Layers[0].Load();
             m_Layers[1].holder.Release();
-            StarSphereLoadLayer(&m_Layers[2]);
+            m_Layers[2].Load();
             break;
         default:
             m_Layers[0].holder.Release();

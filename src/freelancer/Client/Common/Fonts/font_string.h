@@ -142,7 +142,7 @@ static_assert(sizeof(CFontStringChild) == 0x2c, "FontString child 0x2c");
 // Retail `.?AUFontNumberString@@` — size 0x34, ctor FUN_00414d10, one vtable of 13 slots at
 // PTR_LAB_005c8ce8 (0x005c8d08 is slot 8 of it, not a second vtable). Retail derives it from the
 // interface `.?AUNumberString@Font@@` (slots 10..12 below), itself a Font::String; the port folds
-// that interface into this class, whose only user is FontStringSetNumberText. The text is a VC6
+// that interface into this class, whose only user is FontString::SetNumberText. The text is a VC6
 // vector<char> of glyph indices (0..16 into "-.0123456789MK%/" plus NUL), drawn one quad per
 // glyph out of a per-font face atlas (NumberFace).
 struct NumberFace;
@@ -298,6 +298,13 @@ struct FontString
 
     // FUN_004155c0 (thiscall; the retail function starts with a stack probe).
     void Rebuild();
+
+    // FUN_004159a0 (thiscall, RET 8; the first argument is always 0 and never read) — when
+    // the wide text is non-empty it is freed and every child released (the FUN_004144f0 body,
+    // gated); then the NumberString child at 0 (FUN_00414640(0, 1)) gets Format through slot
+    // 12 (so it is a printf format), and m_ExtentW / m_ExtentH are rebuilt as max width /
+    // summed height over the children's slot 6. Sole caller: TextControl FUN_0058a580.
+    void SetNumberText(char const* format);
 };
 
 static_assert(offsetof(FontString, m_FontIface) == 0x1c, "Font::String +0x1c");
@@ -305,12 +312,6 @@ static_assert(sizeof(FontString) == 0x34, "Font::String size 0x34");
 
 // FUN_00445dc0 -- Release on every non-null child in [First, Last); the slots stay as they are.
 void FontStringChildSlotsDestroy(FontStringChildSlot* first, FontStringChildSlot* last);
-// FUN_004159a0 (thiscall, RET 8; the first argument is always 0 and never read) — when the
-// wide text is non-empty it is freed and every child released (the FUN_004144f0 body, gated);
-// then the NumberString child at 0 (FUN_00414640(0, 1)) gets Format through slot 12 (so it
-// is a printf format), and m_ExtentW / m_ExtentH are rebuilt as max width / summed height over the
-// children's slot 6. Sole caller: TextControl FUN_0058a580.
-void FontStringSetNumberText(FontString* self, char const* format);
 
 // FUN_004143c0 thiscall: ECX = draw origin (not Font::String).
 struct FontStringDrawOrigin
@@ -327,7 +328,5 @@ struct FontStringDrawOrigin
     // Defined in font_string.cpp.
     void DrawChildAligned(CFontStringElement* child, float drawCtx, float drawArg) const;
 };
-
-CNumberStringChild* FontStringEnsureNumberChild(FontString* self, unsigned index);
 
 extern int g_FontLayoutGeneration;

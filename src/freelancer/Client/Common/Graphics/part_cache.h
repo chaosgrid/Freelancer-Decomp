@@ -41,6 +41,10 @@ struct PartCacheEntry
     unsigned char m_Field1A;          // +0x1A  ctor (LAB_00405f80) 0; never read
     unsigned char m_SkipWeightTest;  // +0x1B  IMesh path weight cull gate
 
+    // LAB_00405f80 — zero-init one entry (the constructor FUN_00405b10's vector constructor
+    // iterator runs on each element).
+    void Construct();
+
     // FUN_004058b0 — free one entry's vertex/index buffers.
     void Destroy();
 
@@ -91,9 +95,6 @@ int FvfTexcoordBlockBytes(unsigned fvf);
 
 // FUN_00406880 — copy 12 dwords (Transform / instance matrix).
 void CopyTransform12(Transform* dest, Transform const* source);
-
-// LAB_00405f80 — zero-init one entry.
-void PartCacheEntryConstruct(PartCacheEntry* entry);
 
 // FUN_00406510 (thiscall on the cache, RET 8) — draw the active parts as one line list (FVF
 // 0x42, XYZ + diffuse tag), untextured and unlit. Caller: HUD_Target's target view (the view

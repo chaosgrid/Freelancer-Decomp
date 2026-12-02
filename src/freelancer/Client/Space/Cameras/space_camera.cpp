@@ -110,62 +110,6 @@ namespace
     // DAT_006164d8 -- the camera code's lazily acquired 3DMathEngine (FUN_005b73e0 on first use).
     CI3DMathEngine* g_CameraMathEngine = nullptr;
 
-    // FUN_0040f5f0's body. No null checks: the key goes straight to stricmp.
-    int SetPropertyImpl(CSpaceCamera* cam, const char* key, const char* value)
-    {
-        if (_stricmp(key, "fovx") == 0)
-        {
-            // The INI carries the FULL angle. The tangent is taken of the unrounded half-angle;
-            // the X plane and m_XScale use the unrounded tangent, the Y plane and YScale the
-            // stored float.
-            const double halfFovX = atof(value) * FULL_FOV_TO_HALF;
-            cam->m_HalfFovXDeg = (float)halfFovX;
-            double tanX = tan(halfFovX * (double)DEGREES_TO_RADIANS);
-            // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
-            tanX *= SpaceCameraHorPlusScale(cam);
-            const double tanY = tanX / (double)cam->m_Aspect;
-            const float tanYStored = (float)tanY;
-            cam->m_FovYDeg = TangentToDegrees(tanY);
-            RebuildPlaneX(cam, tanX);
-            RebuildPlaneY(cam, tanYStored);
-            // Retail does NOT raise +0x34 here: changing the projection does not invalidate
-            // the cached VIEW matrix.
-            return 1;
-        }
-
-        if (_stricmp(key, "fovy") == 0)
-        {
-            // The mirror image of "fovx". This branch alone compares and divides with the
-            // STORED floats for both m_XScale and YScale. The planes go through FUN_00410190.
-            const double fovY = atof(value) * FULL_FOV_TO_HALF;
-            cam->m_FovYDeg = (float)fovY;
-            const double tanY = tan(fovY * (double)DEGREES_TO_RADIANS);
-            const float tanYStored = (float)tanY;
-            const double tanX = tanY * (double)cam->m_Aspect;
-            const float tanXStored = (float)tanX;
-            // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the
-            // angle of that tangent itself).
-            cam->m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(cam));
-            RebuildPlaneX(cam, tanXStored);
-            RebuildPlaneY(cam, tanYStored);
-            return 1;
-        }
-
-        // No rebuild: neither near nor far takes part in the plane maths.
-        if (_stricmp(key, "znear") == 0)
-        {
-            cam->m_ZNear = (float)atof(value);
-            return 1;
-        }
-        if (_stricmp(key, "zfar") == 0)
-        {
-            cam->m_ZFar = (float)atof(value);
-            return 1;
-        }
-
-        return 0;
-    }
-
     // ---------------------------------------------------------------- mode dispatch state
     // Retail carries all of it on the in-flight controller SpaceApp (DAT_00678b98, the `this`
     // of FUN_00549e70 / FUN_00549bc0): the eight cameras at +0x00c .. +0xa9c, the active camera
@@ -886,5 +830,56 @@ void CSpaceCamera::GetVelocity(Vector* out)
 // (0x0051b3fe) calls the base body this way. Through the vtable it is ICamera::SetProperty.
 int CSpaceCamera::SetProperty(char const* key, char const* value)
 {
-    return SetPropertyImpl(this, key, value);
+    // No null checks: the key goes straight to stricmp.
+    if (_stricmp(key, "fovx") == 0)
+    {
+        // The INI carries the FULL angle. The tangent is taken of the unrounded half-angle;
+        // the X plane and m_XScale use the unrounded tangent, the Y plane and YScale the
+        // stored float.
+        const double halfFovX = atof(value) * FULL_FOV_TO_HALF;
+        m_HalfFovXDeg = (float)halfFovX;
+        double tanX = tan(halfFovX * (double)DEGREES_TO_RADIANS);
+        // Port-only Hor+: +0x98 keeps the 4:3 angle, the frustum takes the widened one.
+        tanX *= SpaceCameraHorPlusScale(this);
+        const double tanY = tanX / (double)m_Aspect;
+        const float tanYStored = (float)tanY;
+        m_FovYDeg = TangentToDegrees(tanY);
+        RebuildPlaneX(this, tanX);
+        RebuildPlaneY(this, tanYStored);
+        // Retail does NOT raise +0x34 here: changing the projection does not invalidate
+        // the cached VIEW matrix.
+        return 1;
+    }
+
+    if (_stricmp(key, "fovy") == 0)
+    {
+        // The mirror image of "fovx". This branch alone compares and divides with the
+        // STORED floats for both m_XScale and YScale. The planes go through FUN_00410190.
+        const double fovY = atof(value) * FULL_FOV_TO_HALF;
+        m_FovYDeg = (float)fovY;
+        const double tanY = tan(fovY * (double)DEGREES_TO_RADIANS);
+        const float tanYStored = (float)tanY;
+        const double tanX = tanY * (double)m_Aspect;
+        const float tanXStored = (float)tanX;
+        // Port-only Hor+: +0x98 is the 4:3 angle the widened tangent came from (retail: the
+        // angle of that tangent itself).
+        m_HalfFovXDeg = TangentToDegrees(tanX / SpaceCameraHorPlusScale(this));
+        RebuildPlaneX(this, tanXStored);
+        RebuildPlaneY(this, tanYStored);
+        return 1;
+    }
+
+    // No rebuild: neither near nor far takes part in the plane maths.
+    if (_stricmp(key, "znear") == 0)
+    {
+        m_ZNear = (float)atof(value);
+        return 1;
+    }
+    if (_stricmp(key, "zfar") == 0)
+    {
+        m_ZFar = (float)atof(value);
+        return 1;
+    }
+
+    return 0;
 }

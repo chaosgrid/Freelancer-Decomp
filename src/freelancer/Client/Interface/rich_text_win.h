@@ -78,6 +78,10 @@ struct RichTextSurface
     HGDIOBJ previousObject;  // +0x08
     int width;               // +0x0c
     int height;              // +0x10
+
+    // FUN_00579390 (thiscall) -- the replaced object selected back, the bitmap and the DC
+    // deleted, all five fields reset (sizes -1).
+    void Release();
 };
 
 // BaseRichTextWin::m_AlignMode (SetAlignMode): where the text sits vertically in the window.

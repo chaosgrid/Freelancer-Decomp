@@ -10,7 +10,7 @@
 #include "Space/client_gameobj_internal.h"
 
 #include "DALib.h"
-#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / CliEquipFirePacket / fire-host ports
+#include "Space/Effects/cli_launcher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
 #include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
 #include "Space/Effects/client_equip_fx.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
@@ -235,7 +235,7 @@ void CClientEquippedObj::Notify(Event code, void* param)
     }
     case INotify::EQUIP_DETACHED_IN_PLACE:
         // The part's effects stop (FUN_004fd230, no new owner).
-        CliEffectListDetachPart(&m_EffectList,
+        m_EffectList.DetachPart(
                                 static_cast<CAttachedEquip*>(param)->GetRootIndex(), nullptr);
         break;
     case INotify::ARCH_GROUP_SEPARATED:
@@ -255,7 +255,7 @@ void CClientEquippedObj::Notify(Event code, void* param)
         break;
     }
     case INotify::ARCH_GROUP_DETACHED_IN_PLACE:
-        CliEffectListDetachPart(&m_EffectList, static_cast<ArchGroup*>(param)->GetRootIndex(),
+        m_EffectList.DetachPart(static_cast<ArchGroup*>(param)->GetRootIndex(),
                                 nullptr);
         break;
     default:
@@ -281,7 +281,7 @@ void CClientEquippedObj::SpawnPartDebris(CObject* partObject, IDString const* de
 
     // The part's effects move to the debris.
     CClientDebrisGameobj* const debris = CreateDebrisGameobjForObject(partObject, debrisArch);
-    CliEffectListDetachPart(&m_EffectList, partObject->m_EngineInstanceID, debris);
+    m_EffectList.DetachPart(partObject->m_EngineInstanceID, debris);
 
     // A named explosion starts on the Debris gameobj at this Gameobj's position; an unknown
     // one warns.

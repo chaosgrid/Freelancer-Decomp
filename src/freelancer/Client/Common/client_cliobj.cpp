@@ -66,7 +66,21 @@ namespace Archetype
         void* vMeshHandle;
         void* matAnimHandle;
         int refCount;
+
+        // FUN_0041acf0 — init probe/entry fields from path CRC.
+        void Init(char const* path);
     };
+
+    // FUN_0041acf0 — init probe/entry fields from path CRC.
+    void CliMaterialEntry::Init(char const* path)
+    {
+        pathCRC = DACOM_CRC::GetCRC32(path);
+        textureID = -1;
+        materialID = -1;
+        vMeshHandle = nullptr;
+        matAnimHandle = nullptr;
+        refCount = 1;
+    }
 
     namespace
     {
@@ -241,17 +255,6 @@ namespace Archetype
         // &It->second is the retail node + 0xc pointer).
         std::map<unsigned long, CliMaterialEntry> g_MaterialCacheByCRC;
 
-        // FUN_0041acf0 — init probe/entry fields from path CRC.
-        void InitMaterialEntry(CliMaterialEntry* entry, char const* path)
-        {
-            entry->pathCRC = DACOM_CRC::GetCRC32(path);
-            entry->textureID = -1;
-            entry->materialID = -1;
-            entry->vMeshHandle = nullptr;
-            entry->matAnimHandle = nullptr;
-            entry->refCount = 1;
-        }
-
         // FUN_0041a9a0 (cdecl Path, CliMaterialEntry** Out) -> bool inserted. Its one caller is
         // FUN_0041ade0 (FUN_0041aa50 inlines the same body). FUN_0041b380 is the map's unique
         // insert. Only when the key was ALREADY there does the existing entry gain a reference
@@ -260,7 +263,7 @@ namespace Archetype
         {
             EnterCriticalSection(&g_MaterialCacheLock.cs);
             CliMaterialEntry candidate;
-            InitMaterialEntry(&candidate, path);
+            candidate.Init(path);
             std::pair<std::map<unsigned long, CliMaterialEntry>::iterator, bool> const result =
                 g_MaterialCacheByCRC.insert(std::pair<unsigned long const, CliMaterialEntry>(
                     candidate.pathCRC, candidate));
@@ -863,90 +866,85 @@ namespace Archetype
         // The lookup FUN_0040f080 (::FindEffectArch) and EffectArch AddRef/Release
         // FUN_0040e960 / FUN_0040e990 (::EffectArch::AddRef / ::EffectArch::Release) live with the
         // registry in vis_effect_arch.cpp.
+    }
 
-        // FUN_00555810 — random pick from live EffectArch* vector.
-        EffectArch* ActivateDistanceRecord(CliDistanceRecord* record)
+    // FUN_00555810 — random pick from live EffectArch* vector.
+    EffectArch* CliDistanceRecord::Activate()
+    {
+        if (liveBegin == nullptr)
+            return nullptr;
+
+        int count = (int)(liveEnd - liveBegin);
+        if (count == 0)
+            return nullptr;
+
+        // Signed divide by 0x8000. rand() is at most 0x7fff, so the index is always below
+        // count; retail has no clamp.
+        int raw = rand() * count;
+        int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
+        return liveBegin[pick];
+    }
+
+    // FUN_005559c0 (also inlined in FUN_00555860).
+    void CliDistanceRecord::ClearLiveEffects()
+    {
+        // A null live begin is an empty range (retail FUN_005559c0 just finds begin == end).
+        if (liveBegin == nullptr)
+            return;
+        EffectArch** it = liveBegin;
+        EffectArch** end = liveEnd;
+        while (it != end)
         {
-            if (record->liveBegin == nullptr)
-                return nullptr;
+            (*it)->Release();
+            it += 1;
+        }
+        liveEnd = liveBegin;
+    }
 
-            int count = (int)(record->liveEnd - record->liveBegin);
-            if (count == 0)
-                return nullptr;
+    // FUN_00555860 — rebuild live list from EffectId keys (Slot12 Arg unused by AddRef body).
+    void CliDistanceRecord::Apply(unsigned arg)
+    {
+        ClearLiveEffects();
 
-            // Signed divide by 0x8000. rand() is at most 0x7fff, so the index is always below
-            // count; retail has no clamp.
-            int raw = rand() * count;
-            int pick = (raw + ((raw >> 31) & 0x7fff)) >> 15;
-            return record->liveBegin[pick];
+        int idCount = 0;
+        if (effectIDBegin != nullptr && effectIDEnd != nullptr)
+            idCount = (int)(effectIDEnd - effectIDBegin);
+
+        int capacity = 0;
+        if (liveBegin != nullptr && liveCap != nullptr)
+            capacity = (int)(liveCap - liveBegin);
+
+        if (capacity < idCount)
+        {
+            int newCap = idCount;
+            if (newCap < 0)
+                newCap = 0;
+            EffectArch** newBuf = nullptr;
+            if (newCap > 0)
+                newBuf = new EffectArch*[(unsigned)newCap];
+
+            // Retail copies old live entries then OnReceive-destroys old buffer — after
+            // ClearLiveEffects the live range is empty, so just swap buffers.
+            delete[] liveBegin;
+            liveBegin = newBuf;
+            liveEnd = newBuf;
+            liveCap = newBuf != nullptr ? newBuf + newCap : nullptr;
         }
 
-        void ClearLiveEffects(CliDistanceRecord* record)
+        unsigned* idIt = effectIDBegin;
+        unsigned* idEnd = effectIDEnd;
+        while (idIt != idEnd)
         {
-            // A null live begin is an empty range (retail FUN_005559c0 just finds begin == end).
-            if (record->liveBegin == nullptr)
-                return;
-            EffectArch** it = record->liveBegin;
-            EffectArch** end = record->liveEnd;
-            while (it != end)
+            // The reserve above guarantees room for every id, so the plain store never
+            // outgrows the buffer (retail push_back FUN_00537260).
+            EffectArch* arch = FindEffectArch(idIt);
+            if (arch != nullptr)
             {
-                (*it)->Release();
-                it += 1;
+                arch->AddRef(arg);
+                *liveEnd = arch;
+                liveEnd += 1;
             }
-            record->liveEnd = record->liveBegin;
-        }
-
-        // FUN_00555860 — rebuild live list from EffectId keys (Slot12 Arg unused by AddRef body).
-        void ApplyDistanceRecord(CliDistanceRecord* record, unsigned arg)
-        {
-            ClearLiveEffects(record);
-
-            int idCount = 0;
-            if (record->effectIDBegin != nullptr && record->effectIDEnd != nullptr)
-                idCount = (int)(record->effectIDEnd - record->effectIDBegin);
-
-            int liveCap = 0;
-            if (record->liveBegin != nullptr && record->liveCap != nullptr)
-                liveCap = (int)(record->liveCap - record->liveBegin);
-
-            if (liveCap < idCount)
-            {
-                int newCap = idCount;
-                if (newCap < 0)
-                    newCap = 0;
-                EffectArch** newBuf = nullptr;
-                if (newCap > 0)
-                    newBuf = new EffectArch*[(unsigned)newCap];
-
-                // Retail copies old live entries then OnReceive-destroys old buffer — after
-                // ClearLiveEffects the live range is empty, so just swap buffers.
-                delete[] record->liveBegin;
-                record->liveBegin = newBuf;
-                record->liveEnd = newBuf;
-                record->liveCap = newBuf != nullptr ? newBuf + newCap : nullptr;
-            }
-
-            unsigned* idIt = record->effectIDBegin;
-            unsigned* idEnd = record->effectIDEnd;
-            while (idIt != idEnd)
-            {
-                // The reserve above guarantees room for every id, so the plain store never
-                // outgrows the buffer (retail push_back FUN_00537260).
-                EffectArch* arch = FindEffectArch(idIt);
-                if (arch != nullptr)
-                {
-                    arch->AddRef(arg);
-                    *record->liveEnd = arch;
-                    record->liveEnd += 1;
-                }
-                idIt += 1;
-            }
-        }
-
-        // FUN_005559c0 — Release live EffectArch* and reset end=begin.
-        void TeardownDistanceRecord(CliDistanceRecord* record)
-        {
-            ClearLiveEffects(record);
+            idIt += 1;
         }
     }
 
@@ -1011,22 +1009,22 @@ namespace Archetype
         DestroyVc6Buffer(&m_MaterialPaths);
     }
 
+    // FUN_00407000 — free Live (+0x18) then EffectId (+0x08) buffers of one distance record
+    // (no null test on the record in retail).
+    void CliDistanceRecord::DestroyBuffers()
+    {
+        delete[] liveBegin;
+        liveBegin = nullptr;
+        liveEnd = nullptr;
+        liveCap = nullptr;
+        delete[] effectIDBegin;
+        effectIDBegin = nullptr;
+        effectIDEnd = nullptr;
+        effectIDCap = nullptr;
+    }
+
     namespace
     {
-        // FUN_00407000 — free Live (+0x18) then EffectId (+0x08) buffers of one distance record
-        // (no null test on the record in retail).
-        void DestroyDistanceRecordBuffers(CliDistanceRecord* record)
-        {
-            delete[] record->liveBegin;
-            record->liveBegin = nullptr;
-            record->liveEnd = nullptr;
-            record->liveCap = nullptr;
-            delete[] record->effectIDBegin;
-            record->effectIDBegin = nullptr;
-            record->effectIDEnd = nullptr;
-            record->effectIDCap = nullptr;
-        }
-
         // VC6 vector<POD>::operator= (FUN_005595c0 for pointers, the +0x04 block of FUN_0040e0a0
         // for unsigned, the +0x20 block of FUN_004086c0 for 8-byte pairs): only a self test; a
         // count within size or capacity reuses the buffer, otherwise it is freed and reallocated
@@ -1115,18 +1113,21 @@ namespace Archetype
             dst->liveEnd = live + liveCount;
             dst->liveCap = live + liveCount;
         }
+    }
 
-        // FUN_0040e0a0 -- distance record operator=: threshold; the id vector (skipped only on
-        // self-assignment); then the live vector through FUN_005595c0. Cookies are not copied.
-        void AssignDistanceRecord(CliDistanceRecord* dst, CliDistanceRecord const* src)
-        {
-            CliDistanceRecord* mutableSrc = const_cast<CliDistanceRecord*>(src);
-            dst->distanceThreshold = src->distanceThreshold;
-            if (dst != src)
-                AssignVc6Vector(RecordEffectIDs(dst), RecordEffectIDs(mutableSrc));
-            AssignVc6Vector(RecordLive(dst), RecordLive(mutableSrc));
-        }
+    // FUN_0040e0a0 -- distance record operator=: threshold; the id vector (skipped only on
+    // self-assignment); then the live vector through FUN_005595c0. Cookies are not copied.
+    void CliDistanceRecord::Assign(CliDistanceRecord const* src)
+    {
+        CliDistanceRecord* mutableSrc = const_cast<CliDistanceRecord*>(src);
+        distanceThreshold = src->distanceThreshold;
+        if (this != src)
+            AssignVc6Vector(RecordEffectIDs(this), RecordEffectIDs(mutableSrc));
+        AssignVc6Vector(RecordLive(this), RecordLive(mutableSrc));
+    }
 
+    namespace
+    {
         // FUN_0040d4b0 -- vector<distance record>::operator=. Self test only. Source count
         //  <= size:     assign over the first n (FUN_0040e0a0), destroy the tail (FUN_0040e200(0)
         //               = FUN_00407000), end = begin + n;
@@ -1152,13 +1153,13 @@ namespace Archetype
                 unsigned index = 0;
                 while (index < srcCount)
                 {
-                    AssignDistanceRecord(&dst->begin[index], &src->begin[index]);
+                    dst->begin[index].Assign(&src->begin[index]);
                     index += 1;
                 }
                 CliDistanceRecord* it = dst->begin + srcCount;
                 while (it != dst->end)
                 {
-                    DestroyDistanceRecordBuffers(it);
+                    it->DestroyBuffers();
                     it += 1;
                 }
                 dst->end = dst->begin + srcCount;
@@ -1174,7 +1175,7 @@ namespace Archetype
                 unsigned index = 0;
                 while (index < dstSize)
                 {
-                    AssignDistanceRecord(&dst->begin[index], &src->begin[index]);
+                    dst->begin[index].Assign(&src->begin[index]);
                     index += 1;
                 }
                 while (index < srcCount)
@@ -1189,7 +1190,7 @@ namespace Archetype
             CliDistanceRecord* it = dst->begin;
             while (it != dst->end)
             {
-                DestroyDistanceRecordBuffers(it);
+                it->DestroyBuffers();
                 it += 1;
             }
             delete[] dst->begin;
@@ -1652,7 +1653,7 @@ namespace Archetype
         CliDistanceRecord* end = m_DistanceRecords.end;
         while (it != end)
         {
-            ApplyDistanceRecord(it, arg);
+            it->Apply(arg);
             it += 1;
         }
     }
@@ -1667,7 +1668,7 @@ namespace Archetype
         CliDistanceRecord* end = m_DistanceRecords.end;
         while (it != end)
         {
-            TeardownDistanceRecord(it);
+            it->ClearLiveEffects();
             it += 1;
         }
         m_StateFlags = (unsigned char)(m_StateFlags & ~CLI_OBJ_FLAG_HIT_EFFECTS_LOADED);
@@ -1709,13 +1710,13 @@ namespace Archetype
                 {
                     if (index == 0)
                         return nullptr;
-                    return ActivateDistanceRecord(it - 1);
+                    return (it - 1)->Activate();
                 }
                 index += 1;
                 it += 1;
             }
 
-            return ActivateDistanceRecord(records->end - 1);
+            return (records->end - 1)->Activate();
         }
     }
 
@@ -2930,7 +2931,7 @@ namespace Archetype
         CliDistanceRecord* end = m_ShieldHitEffects.end;
         while (it != end)
         {
-            DestroyDistanceRecordBuffers(it);
+            it->DestroyBuffers();
             it += 1;
         }
         delete[] m_ShieldHitEffects.begin;
@@ -3020,7 +3021,7 @@ namespace Archetype
         CliDistanceRecord* it = m_ShieldHitEffects.begin;
         while (it != m_ShieldHitEffects.end)
         {
-            ApplyDistanceRecord(it, arg);
+            it->Apply(arg);
             it += 1;
         }
     }
@@ -3033,7 +3034,7 @@ namespace Archetype
         CliDistanceRecord* it = m_ShieldHitEffects.begin;
         while (it != m_ShieldHitEffects.end)
         {
-            TeardownDistanceRecord(it);
+            it->ClearLiveEffects();
             it += 1;
         }
     }

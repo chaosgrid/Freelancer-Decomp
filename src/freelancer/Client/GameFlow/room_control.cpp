@@ -712,38 +712,38 @@ namespace
     double const CAMERA_POS_EPS = (double)(1e-7f);
     double const CAMERA_FOV_EPS = (double)(1e-4f);
     double const CAMERA_QUAT_EPS = (double)(1e-5f);
+}
 
-    // FUN_0044bd50 (thiscall, RET 4) -- true when a RoomData camera of that name exists and the
-    // +0x500 camera already stands on it: the same ends and tolerances FUN_0044ba60 tests, on
-    // stack copies (nothing in the runtime is written). No camera of that name -> false.
-    bool IsRoomCameraAt(CRoomRuntime* runtime, char const* cameraName)
-    {
-        RoomCameraInfo const* const info = FindRoomDataCamera(runtime, cameraName);
-        if (info == nullptr)
-            return false;
-        Quaternion toQuat;
-        RoomCameraMath()->MatrixToQuaternion(toQuat,
-                                             info->m_Frame.m_Orient);
-        CRoomCamera* const camera = runtime->m_Camera;
-        Quaternion fromQuat;
-        RoomCameraMath()->MatrixToQuaternion(fromQuat,
-                                             *camera->GetOrientation());
-        Vector fromPos;
-        fromPos = *camera->GetPosition();
-        float const fromHalfFovX = camera->GetHalfFovXDeg();
-        float const fromZNear = camera->GetZNear();
-        float const fromZFar = camera->GetZFar();
-        return CameraMoveNear(info->m_Frame.m_Pos.x, fromPos.x, CAMERA_POS_EPS) &&
-               CameraMoveNear(info->m_Frame.m_Pos.y, fromPos.y, CAMERA_POS_EPS) &&
-               CameraMoveNear(info->m_Frame.m_Pos.z, fromPos.z, CAMERA_POS_EPS) &&
-               CameraMoveNear(info->m_Fov, fromHalfFovX, CAMERA_FOV_EPS) &&
-               CameraMoveNear(info->m_NearPlane, fromZNear, CAMERA_POS_EPS) &&
-               CameraMoveNear(info->m_FarPlane, fromZFar, CAMERA_POS_EPS) &&
-               CameraMoveNear(toQuat.w, fromQuat.w, CAMERA_QUAT_EPS) &&
-               CameraMoveNear(toQuat.x, fromQuat.x, CAMERA_QUAT_EPS) &&
-               CameraMoveNear(toQuat.y, fromQuat.y, CAMERA_QUAT_EPS) &&
-               CameraMoveNear(toQuat.z, fromQuat.z, CAMERA_QUAT_EPS);
-    }
+// FUN_0044bd50 (thiscall, RET 4) -- true when a RoomData camera of that name exists and the
+// +0x500 camera already stands on it: the same ends and tolerances FUN_0044ba60 tests, on
+// stack copies (nothing in the runtime is written). No camera of that name -> false.
+bool CRoomRuntime::IsCameraAt(char const* cameraName)
+{
+    RoomCameraInfo const* const info = FindRoomDataCamera(this, cameraName);
+    if (info == nullptr)
+        return false;
+    Quaternion toQuat;
+    RoomCameraMath()->MatrixToQuaternion(toQuat,
+                                         info->m_Frame.m_Orient);
+    CRoomCamera* const camera = m_Camera;
+    Quaternion fromQuat;
+    RoomCameraMath()->MatrixToQuaternion(fromQuat,
+                                         *camera->GetOrientation());
+    Vector fromPos;
+    fromPos = *camera->GetPosition();
+    float const fromHalfFovX = camera->GetHalfFovXDeg();
+    float const fromZNear = camera->GetZNear();
+    float const fromZFar = camera->GetZFar();
+    return CameraMoveNear(info->m_Frame.m_Pos.x, fromPos.x, CAMERA_POS_EPS) &&
+           CameraMoveNear(info->m_Frame.m_Pos.y, fromPos.y, CAMERA_POS_EPS) &&
+           CameraMoveNear(info->m_Frame.m_Pos.z, fromPos.z, CAMERA_POS_EPS) &&
+           CameraMoveNear(info->m_Fov, fromHalfFovX, CAMERA_FOV_EPS) &&
+           CameraMoveNear(info->m_NearPlane, fromZNear, CAMERA_POS_EPS) &&
+           CameraMoveNear(info->m_FarPlane, fromZFar, CAMERA_POS_EPS) &&
+           CameraMoveNear(toQuat.w, fromQuat.w, CAMERA_QUAT_EPS) &&
+           CameraMoveNear(toQuat.x, fromQuat.x, CAMERA_QUAT_EPS) &&
+           CameraMoveNear(toQuat.y, fromQuat.y, CAMERA_QUAT_EPS) &&
+           CameraMoveNear(toQuat.z, fromQuat.z, CAMERA_QUAT_EPS);
 }
 
 bool CRoomRuntime::SnapCamera(char const* cameraName)
@@ -920,7 +920,7 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
     {
         // The first step goes to Camera_Track_1.
         m_TrackCameraIndex = 1;
-        if (arg4 != 0 && IsRoomCameraAt(this, FIRST_TRACK))
+        if (arg4 != 0 && IsCameraAt(FIRST_TRACK))
             return TrackScriptCamera(arg0, done, a, b, 0);
         return TrackCamera(FIRST_TRACK, done, a, b);
     }
@@ -929,13 +929,13 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
     {
         m_TrackCameraIndex += 1;
         sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
-        if (arg4 != 0 && IsRoomCameraAt(this, name))
+        if (arg4 != 0 && IsCameraAt(name))
             return TrackScriptCamera(arg0, done, a, b, 0);
         if (TrackCamera(name, done, a, b))
             return true;
         // No such camera, or already there -> back to 1.
         m_TrackCameraIndex = 1;
-        if (arg4 != 0 && IsRoomCameraAt(this, FIRST_TRACK))
+        if (arg4 != 0 && IsCameraAt(FIRST_TRACK))
             return TrackScriptCamera(arg0, done, a, b, 0);
         return TrackCamera(FIRST_TRACK, done, a, b);
     }
@@ -957,7 +957,7 @@ bool CRoomRuntime::TrackScriptCamera(int arg0, RoomCameraDoneCallback done, void
 
     // The repeat passes Arg0 = 0 (backward).
     sprintf(name, "Camera_Track_%d", m_TrackCameraIndex);
-    if (arg4 != 0 && IsRoomCameraAt(this, name))
+    if (arg4 != 0 && IsCameraAt(name))
         return TrackScriptCamera(0, done, a, b, 0);
     return TrackCamera(name, done, a, b);
 }
@@ -2034,54 +2034,12 @@ namespace
         batcher->SetRecordTagContext(nullptr);
     }
 
-    // FUN_0044ae80 -- fog enable, scene ambient and the lights for one object.
-    void ApplyObjectLighting(CRoomRuntime* room, CRoomObject* object)
-    {
-        // Room fog active is FUN_00454700.
-        int const fog = (GFFogIsActive() && object->m_Fog != 0) ? 1 : 0;
-        DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
-
-        // The override's 1/255 is DAT_005c89c8.
-        if (!object->IsVisible())
-        {
-            GFSetSceneAmbient(0.0f, 0.0f, 0.0f);
-        }
-        else
-        {
-            int const* override = object->GetAmbientOverride();
-            if (override == nullptr)
-            {
-                GFSetSceneAmbient(room->m_FrameAmbient.r, room->m_FrameAmbient.g,
-                                  room->m_FrameAmbient.b);
-            }
-            else
-            {
-                const double INV255 = 1.0 / 255.0;
-                GFSetSceneAmbient((float)((double)override[0] * INV255),
-                                  (float)((double)override[1] * INV255),
-                                  (float)((double)override[2] * INV255));
-            }
-        }
-
-        // Lit objects take the best four frame lights of their group (FUN_005572b0), unlit ones
-        // clear the light list (thunk FUN_004101e0).
-        if (object->m_Lit != 0)
-        {
-            const InstanceIndex instance = object->GetEngineInstance();
-            GFLightsApplyNearest(room->m_FrameLights, room->m_FrameLightCount, instance,
-                                 object->m_LightGroup, room->m_Camera);
-            return;
-        }
-        EngineLightClearRegisteredList();
-    }
-
     void DACOM_API CRoomBatcherSink::BeginRecord(void* /*Material*/, void* object, void* room)
     {
         // LAB_0041a640. The record's two tags: the object and its room.
         DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, 0);
         if (object != nullptr)
-            ApplyObjectLighting(static_cast<CRoomRuntime*>(room),
-                                static_cast<CRoomObject*>(object));
+            static_cast<CRoomRuntime*>(room)->LightObject(static_cast<CRoomObject*>(object));
     }
 
     // FUN_00558000 is DrawFlashlightFlares (flash_light.cpp).
@@ -2111,7 +2069,7 @@ void CRoomRuntime::DrawObject(CRoomObject* object)
     if (instance == ROOM_OBJECT_NO_INSTANCE)
         return;
 
-    ApplyObjectLighting(this, object);
+    LightObject(object);
 
     // The glare light is RoomData +0x10c; appearance slot 6, otherwise slot 7(0).
     RoomData* data = m_Room;
@@ -2250,8 +2208,41 @@ void CRoomRuntime::DrawShadow(unsigned long a, float b, unsigned char flag)
 
 void CRoomRuntime::LightObject(CRoomObject* object)
 {
-    // FUN_0044ae80 (the body is ApplyObjectLighting above).
-    ApplyObjectLighting(this, object);
+    // FUN_0044ae80. Room fog active is FUN_00454700.
+    int const fog = (GFFogIsActive() && object->m_Fog != 0) ? 1 : 0;
+    DALib::g_Pipeline->SetRenderState(D3DRS_FOGENABLE, fog);
+
+    // The override's 1/255 is DAT_005c89c8.
+    if (!object->IsVisible())
+    {
+        GFSetSceneAmbient(0.0f, 0.0f, 0.0f);
+    }
+    else
+    {
+        int const* override = object->GetAmbientOverride();
+        if (override == nullptr)
+        {
+            GFSetSceneAmbient(m_FrameAmbient.r, m_FrameAmbient.g, m_FrameAmbient.b);
+        }
+        else
+        {
+            const double INV255 = 1.0 / 255.0;
+            GFSetSceneAmbient((float)((double)override[0] * INV255),
+                              (float)((double)override[1] * INV255),
+                              (float)((double)override[2] * INV255));
+        }
+    }
+
+    // Lit objects take the best four frame lights of their group (FUN_005572b0), unlit ones
+    // clear the light list (thunk FUN_004101e0).
+    if (object->m_Lit != 0)
+    {
+        const InstanceIndex instance = object->GetEngineInstance();
+        GFLightsApplyNearest(m_FrameLights, m_FrameLightCount, instance,
+                             object->m_LightGroup, m_Camera);
+        return;
+    }
+    EngineLightClearRegisteredList();
 }
 
 void CRoomRuntime::Draw()

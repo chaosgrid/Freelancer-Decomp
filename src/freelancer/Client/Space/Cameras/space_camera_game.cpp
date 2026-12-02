@@ -330,23 +330,6 @@ void CHUDCamera::ApplyViewport(int const* viewRect4)
     HUDElementListSetViewport(viewRect4);
 }
 
-int HUDCameraCommand70(SpaceCommand* command)
-{
-    // FUN_0051da40 (and LAB_0051ad20, which tail-jumps here). While a NeuroNet window holds the
-    // screen nothing is offered to the HUD; otherwise 1 when some element's Slot7 took it.
-    if (!g_NNScreenUp && HUDElementListAnySlot7(command))
-        return 1;
-    return 0;
-}
-
-int HUDCameraCommand74(SpaceCommand* command)
-{
-    // LAB_0051da70: the same gate, then Slot8.
-    if (g_NNScreenUp)
-        return 0;
-    return HUDElementListAnySlot8(command) ? 1 : 0;
-}
-
 bool CHUDCamera::Activate(int const* viewRect4)
 {
     // FUN_0051cad0.
@@ -1120,12 +1103,19 @@ char const* CHUDCamera::GetName()
 
 int CHUDCamera::HandleCommand70(SpaceCommand* command)
 {
-    return HUDCameraCommand70(command);
+    // FUN_0051da40 (and LAB_0051ad20, which tail-jumps here). While a NeuroNet window holds the
+    // screen nothing is offered to the HUD; otherwise 1 when some element's Slot7 took it.
+    if (!g_NNScreenUp && HUDElementListAnySlot7(command))
+        return 1;
+    return 0;
 }
 
 int CHUDCamera::HandleCommand74(SpaceCommand* command)
 {
-    return HUDCameraCommand74(command);
+    // LAB_0051da70: the same gate, then Slot8.
+    if (g_NNScreenUp)
+        return 0;
+    return HUDElementListAnySlot8(command) ? 1 : 0;
 }
 
 int CHUDCamera::GetSoundMode()

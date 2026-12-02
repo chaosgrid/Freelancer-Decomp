@@ -58,118 +58,6 @@ namespace
     // empty atexit; zero initialization here is that.
     CharacterLODSet g_SharedCharacterLOD;
 
-
-    // FUN_00443b60 (thiscall on Set) -- build Set's deformable from the four bodyparts
-    // (0 body, 1 head, 2 left hand, 3 right hand) and read back its LOD switch table.
-    void BuildCharacterDeformable(CharacterLODSet* set, Bodypart const* const* bodyParts)
-    {
-        // "low_character_lod" sets Flags bit 1 (Deformable2 skips LOD 0)
-        // and raises the LOD limit of the non-first parts from 2 to 3.
-        unsigned long partFlags = 0;
-        unsigned long childLODLimit = 2;
-        if (RtcSlider::IsEnabled("low_character_lod"))
-        {
-            partFlags = 2;
-            childLODLimit = 3;
-        }
-
-        DeformPartDesc entries[4];
-        int index = 0;
-        for (index = 0; index < 4; ++index)
-        {
-            entries[index].lodCount = 0;
-            entries[index].lods = nullptr;
-            entries[index].field08 = 0;
-            entries[index].path = nullptr;
-            entries[index].flags = 0;
-            entries[index].lodLimit = 0xFFFFFFFF;
-        }
-
-        // One entry per bodypart with a mesh; with FileSystem and Name zeroed Deformable2 opens
-        // the part by Path.
-        DeformLODDesc lodSlots[4][16];
-        char paths[4][0x400];
-        int count = 0;
-        for (index = 0; index < 4; ++index)
-        {
-            Bodypart const* const part = bodyParts[index];
-            if (part == nullptr || part->m_Mesh.empty())
-                continue;
-            strcpy(paths[count], GetFullFilename(part->m_Mesh.c_str()));
-            int lod = 0;
-            for (lod = 0; lod < 16; ++lod)
-            {
-                lodSlots[count][lod].fileSystem = nullptr;
-                lodSlots[count][lod].name = nullptr;
-            }
-            entries[count].lodCount = 16;
-            entries[count].lods = lodSlots[count];
-            entries[count].field08 = 0;
-            entries[count].path = paths[count];
-            entries[count].flags = partFlags;
-            entries[count].lodLimit = (index == 0) ? 0xFFFFFFFF : childLODLimit;
-            ++count;
-        }
-
-        DeformPartTable table;
-        table.count = count;
-        table.entries = entries;
-        RefreshLoadingProgress();
-
-        // A material-library reference per bodypart mesh (FUN_0041aa50) while the body loads.
-        Archetype::CliMaterialEntry* materials[4];
-        for (index = 0; index < 4; ++index)
-        {
-            Bodypart const* const part = bodyParts[index];
-            if (part == nullptr || part->m_Mesh.empty())
-                continue;
-            materials[index] = Archetype::ResolveMaterialEntry(part->m_Mesh.c_str(), true,
-                                                               0xffffffff);
-        }
-        RefreshLoadingProgress();
-
-        DALib::g_Deform->Create(&set->instance, &table, nullptr, nullptr, nullptr);
-        RefreshLoadingProgress();
-
-        for (index = 0; index < 4; ++index)
-        {
-            Bodypart const* const part = bodyParts[index];
-            if (part == nullptr || part->m_Mesh.empty())
-                continue;
-            Archetype::ReleaseMaterialEntrySlot(&materials[index]);
-        }
-        RefreshLoadingProgress();
-
-        // Per bodypart, the LOD count the part came back with and each
-        // LOD's switch distance (DetailSwitchTable::get_switch_distance(fraction * 100.0)); the
-        // last one is the table's distance at 0. A part without a mesh gets 0 and no table.
-        int entryIndex = 0;
-        for (index = 0; index < 4; ++index)
-        {
-            Bodypart const* const part = bodyParts[index];
-            if (part == nullptr || part->m_Mesh.empty())
-            {
-                set->counts[index] = 0;
-                set->tables[index] = nullptr;
-                continue;
-            }
-            int const lodCount = entries[entryIndex].lodCount;
-            set->counts[index] = lodCount;
-            int lod = 0;
-            for (lod = 0; lod < lodCount; ++lod)
-            {
-                DetailSwitchTable* const detailSwitchTable = part->m_Switch;
-                float const fraction = (float)(
-                    (double)entries[entryIndex].lods[lod].fraction * 100.0);
-                set->switchObject[index][lod] = detailSwitchTable->GetSwitchDistance(fraction);
-                set->tables[index] = detailSwitchTable;
-            }
-            if (set->counts[index] > 0)
-                set->switchObject[index][set->counts[index] - 1] = part->m_Switch->GetSwitchDistance(0.0f);
-            ++entryIndex;
-        }
-    }
-
     // The dealer screen a role opens (inlined in FUN_00445c10 and LAB_00445d30): 2 -> 5,
     // 3 -> 7, 4 -> 8 (NavBarOpenButton, FUN_00442200); the bartender (1) and no role open
     // nothing.
@@ -204,6 +92,117 @@ namespace
                 return cursor;
         }
         return nullptr;
+    }
+}
+
+// FUN_00443b60 (thiscall) -- build the deformable from the four bodyparts (0 body, 1 head,
+// 2 left hand, 3 right hand) and read back its LOD switch table.
+void CharacterLODSet::BuildDeformable(Bodypart const* const* bodyParts)
+{
+    // "low_character_lod" sets Flags bit 1 (Deformable2 skips LOD 0)
+    // and raises the LOD limit of the non-first parts from 2 to 3.
+    unsigned long partFlags = 0;
+    unsigned long childLODLimit = 2;
+    if (RtcSlider::IsEnabled("low_character_lod"))
+    {
+        partFlags = 2;
+        childLODLimit = 3;
+    }
+
+    DeformPartDesc entries[4];
+    int index = 0;
+    for (index = 0; index < 4; ++index)
+    {
+        entries[index].lodCount = 0;
+        entries[index].lods = nullptr;
+        entries[index].field08 = 0;
+        entries[index].path = nullptr;
+        entries[index].flags = 0;
+        entries[index].lodLimit = 0xFFFFFFFF;
+    }
+
+    // One entry per bodypart with a mesh; with FileSystem and Name zeroed Deformable2 opens
+    // the part by Path.
+    DeformLODDesc lodSlots[4][16];
+    char paths[4][0x400];
+    int count = 0;
+    for (index = 0; index < 4; ++index)
+    {
+        Bodypart const* const part = bodyParts[index];
+        if (part == nullptr || part->m_Mesh.empty())
+            continue;
+        strcpy(paths[count], GetFullFilename(part->m_Mesh.c_str()));
+        int lod = 0;
+        for (lod = 0; lod < 16; ++lod)
+        {
+            lodSlots[count][lod].fileSystem = nullptr;
+            lodSlots[count][lod].name = nullptr;
+        }
+        entries[count].lodCount = 16;
+        entries[count].lods = lodSlots[count];
+        entries[count].field08 = 0;
+        entries[count].path = paths[count];
+        entries[count].flags = partFlags;
+        entries[count].lodLimit = (index == 0) ? 0xFFFFFFFF : childLODLimit;
+        ++count;
+    }
+
+    DeformPartTable table;
+    table.count = count;
+    table.entries = entries;
+    RefreshLoadingProgress();
+
+    // A material-library reference per bodypart mesh (FUN_0041aa50) while the body loads.
+    Archetype::CliMaterialEntry* materials[4];
+    for (index = 0; index < 4; ++index)
+    {
+        Bodypart const* const part = bodyParts[index];
+        if (part == nullptr || part->m_Mesh.empty())
+            continue;
+        materials[index] = Archetype::ResolveMaterialEntry(part->m_Mesh.c_str(), true,
+                                                           0xffffffff);
+    }
+    RefreshLoadingProgress();
+
+    DALib::g_Deform->Create(&instance, &table, nullptr, nullptr, nullptr);
+    RefreshLoadingProgress();
+
+    for (index = 0; index < 4; ++index)
+    {
+        Bodypart const* const part = bodyParts[index];
+        if (part == nullptr || part->m_Mesh.empty())
+            continue;
+        Archetype::ReleaseMaterialEntrySlot(&materials[index]);
+    }
+    RefreshLoadingProgress();
+
+    // Per bodypart, the LOD count the part came back with and each
+    // LOD's switch distance (DetailSwitchTable::get_switch_distance(fraction * 100.0)); the
+    // last one is the table's distance at 0. A part without a mesh gets 0 and no table.
+    int entryIndex = 0;
+    for (index = 0; index < 4; ++index)
+    {
+        Bodypart const* const part = bodyParts[index];
+        if (part == nullptr || part->m_Mesh.empty())
+        {
+            counts[index] = 0;
+            tables[index] = nullptr;
+            continue;
+        }
+        int const lodCount = entries[entryIndex].lodCount;
+        counts[index] = lodCount;
+        int lod = 0;
+        for (lod = 0; lod < lodCount; ++lod)
+        {
+            DetailSwitchTable* const detailSwitchTable = part->m_Switch;
+            float const fraction = (float)(
+                (double)entries[entryIndex].lods[lod].fraction * 100.0);
+            switchObject[index][lod] = detailSwitchTable->GetSwitchDistance(fraction);
+            tables[index] = detailSwitchTable;
+        }
+        if (counts[index] > 0)
+            switchObject[index][counts[index] - 1] = part->m_Switch->GetSwitchDistance(0.0f);
+        ++entryIndex;
     }
 }
 
@@ -427,12 +426,12 @@ void CCharacterObject::Load(CharacterDesc const& desc)
     // The body -- built for this character, or the shared one (built the first time) copied in.
     if (m_SharedDeform == 0)
     {
-        BuildCharacterDeformable(&m_LOD, bodyParts);
+        m_LOD.BuildDeformable(bodyParts);
     }
     else
     {
         if (g_SharedCharacterLOD.instance == nullptr)
-            BuildCharacterDeformable(&g_SharedCharacterLOD, bodyParts);
+            g_SharedCharacterLOD.BuildDeformable(bodyParts);
         m_LOD.instance = g_SharedCharacterLOD.instance;
         for (index = 0; index < 4; ++index)
         {

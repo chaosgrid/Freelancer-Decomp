@@ -195,32 +195,31 @@ namespace
         return cmd->nicknameID != 0;
     }
 
-    // FUN_00576550 (thiscall on the KeyCmd, RET 8) -- the state / modifier gate for one binding
-    // against the event being routed (DAT_0067c278).
-    bool BindingMatchesState(KeyCmd const* cmd, KeyBinding const* binding,
-                             HUDCmdRecord const* record)
-    {
-        // record+0x18 (key down) selects the keydown bit, else keyup.
-        unsigned const needBit =
-            record->keyDown != 0 ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
-        if ((cmd->stateMask & needBit) == 0)
-            return false;
-
-        // An auto-repeat key-down (record+0x19) needs the `repeat` bit.
-        if (record->repeat != 0 && (cmd->stateMask & KEY_CMD_STATE_REPEAT) == 0)
-            return false;
-
-        if ((cmd->stateMask & KEY_CMD_STATE_SHIFT_IGNORE) != 0)
-            return true;
-
-        return binding->modifiers == record->modifiers;
-    }
-
     // FUN_00576410 -- the body is in event_handler.cpp (KeyMap handler tree).
     bool DispatchKeyCommand(unsigned nicknameID, int eventKind)
     {
         return HUDDispatchCommand(nicknameID, eventKind) != 0;
     }
+}
+
+// FUN_00576550 (thiscall, RET 8) -- the state / modifier gate for one binding against the event
+// being routed (DAT_0067c278).
+bool KeyCmd::BindingMatchesState(KeyBinding const* binding, HUDCmdRecord const* record) const
+{
+    // record+0x18 (key down) selects the keydown bit, else keyup.
+    unsigned const needBit =
+        record->keyDown != 0 ? KEY_CMD_STATE_KEY_DOWN : KEY_CMD_STATE_KEY_UP;
+    if ((stateMask & needBit) == 0)
+        return false;
+
+    // An auto-repeat key-down (record+0x19) needs the `repeat` bit.
+    if (record->repeat != 0 && (stateMask & KEY_CMD_STATE_REPEAT) == 0)
+        return false;
+
+    if ((stateMask & KEY_CMD_STATE_SHIFT_IGNORE) != 0)
+        return true;
+
+    return binding->modifiers == record->modifiers;
 }
 
 int LoadKeyMapINI(char const* relPath, bool fatal)
@@ -683,7 +682,7 @@ bool KeyMapRouteInputMessage(unsigned message, unsigned wparam, unsigned lparam)
                         KeyBinding const* binding = &cmd->bindings[bindIndex];
                         if ((unsigned)binding->virtualKey != record->key)
                             continue;
-                        if (!BindingMatchesState(cmd, binding, record))
+                        if (!cmd->BindingMatchesState(binding, record))
                             continue;
                         // Consumed returns at once: the lent modifiers are NOT restored on
                         // this path, as retail.
@@ -782,7 +781,7 @@ bool KeyMapRouteMouseEvent(HUDCmdRecord const* event)
                 KeyBinding const* binding = &cmd->bindings[bindIndex];
                 if ((unsigned)binding->virtualKey != record->key)
                     continue;
-                if (!BindingMatchesState(cmd, binding, record))
+                if (!cmd->BindingMatchesState(binding, record))
                     continue;
                 if (DispatchKeyCommand(cmd->nicknameID, 2))
                     return true;

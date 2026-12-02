@@ -160,34 +160,41 @@ namespace
         unsigned frame;         // +0x64
         float fps;              // +0x68 "anim" [2]
         FixedString<32> animName;   // +0x6c "anim" [0] -- a printf format taking the frame
+
+        // FUN_0041e550 -- the constructor FUN_0041df30 runs on the new record.
+        void Construct();
+        // FUN_0041dae0 (RET 8) -- frame, shape name and shape from the elapsed time.
+        void Animate(ShapeDB* shapeDB, float time);
+        // FUN_0041d9c0 (RET 0xc) -- the four corners of the cursor quad at X, Y.
+        bool ComputeQuad(float* out, int x, int y) const;
     };
     static_assert(sizeof(MouseCursor) == 0x90, "FUN_0041df30 allocates 0x90 bytes");
 
     // FUN_0041e550. Fps (+0x68) is not written by retail; operator new leaves it as it finds it.
     // The port zeroes it -- it is read only after "anim" has stored it (FUN_0041dae0 tests
     // animName first).
-    void CursorConstruct(MouseCursor* cursor)
+    void MouseCursor::Construct()
     {
-        cursor->name.length = 0;
-        cursor->name.data[0] = '\0';
-        cursor->shapeName.length = 0;
-        cursor->shapeName.data[0] = '\0';
-        cursor->animName.length = 0;
-        cursor->animName.data[0] = '\0';
-        cursor->shape = nullptr;
-        cursor->hotspotX = 0.0f;
-        cursor->hotspotY = 0.0f;
-        cursor->color[3] = 0xff;
-        cursor->color[2] = 0xff;
-        cursor->color[1] = 0xff;
-        cursor->color[0] = 0xff;
-        cursor->blend = 1;
-        cursor->scale = 1.0f;
-        cursor->spin = 0.0f;
-        cursor->angle = 0.0f;
-        cursor->frameCount = 0;
-        cursor->frame = 0;
-        cursor->fps = 0.0f;
+        name.length = 0;
+        name.data[0] = '\0';
+        shapeName.length = 0;
+        shapeName.data[0] = '\0';
+        animName.length = 0;
+        animName.data[0] = '\0';
+        shape = nullptr;
+        hotspotX = 0.0f;
+        hotspotY = 0.0f;
+        color[3] = 0xff;
+        color[2] = 0xff;
+        color[1] = 0xff;
+        color[0] = 0xff;
+        blend = 1;
+        scale = 1.0f;
+        spin = 0.0f;
+        angle = 0.0f;
+        frameCount = 0;
+        frame = 0;
+        fps = 0.0f;
     }
 
     MouseCursor* g_Cursors[MAX_CURSORS] = {}; // DAT_00616744
@@ -624,71 +631,71 @@ namespace
     // FUN_0041dae0 (thiscall on the cursor, RET 8: ShapeDB, time). An animated cursor picks its
     // frame from the elapsed time and re-formats its shape name; the shape is looked up whenever
     // it is not resolved; a spinning cursor's angle follows the time.
-    void CursorAnimate(MouseCursor* cursor, ShapeDB* shapeDB, float time)
+    void MouseCursor::Animate(ShapeDB* shapeDB, float time)
     {
-        if (cursor->animName.length != 0 &&
-            (cursor->frameCount > 1 || cursor->shapeName.length == 0))
+        if (animName.length != 0 &&
+            (frameCount > 1 || shapeName.length == 0))
         {
             // x87 equality test: skipped only when Fps equals 0 (a NaN does not skip).
-            if (!(cursor->fps == 0.0f))
+            if (!(fps == 0.0f))
             {
                 unsigned const tick =
                     (unsigned)(int)((double)time *
-                                                           (double)cursor->fps);
-                cursor->frame = tick % cursor->frameCount;
+                                                           (double)fps);
+                frame = tick % frameCount;
             }
-            FormatShapeName(&cursor->shapeName, cursor->animName.data, cursor->frame);
-            cursor->shape = nullptr;
+            FormatShapeName(&shapeName, animName.data, frame);
+            shape = nullptr;
         }
 
-        if (cursor->shape == nullptr)
+        if (shape == nullptr)
         {
             // The ShapeDB.h:0xf2 find, inlined (key FUN_004205c0, cache FUN_00420690, lookup
             // FUN_004206c0, warning with ShapeDB.h's full path).
-            TexShape* const shape = shapeDB->Find(cursor->shapeName.data, g_ShapeDBHeaderFull);
-            cursor->shape = shape;
-            if (shape == nullptr)
+            TexShape* const found = shapeDB->Find(shapeName.data, g_ShapeDBHeaderFull);
+            shape = found;
+            if (found == nullptr)
             {
                 g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing cursor shape (%s)\n", g_MouseCpp,
-                      0x430, cursor->shapeName.data);
+                      0x430, shapeName.data);
             }
         }
 
         // The same equality test on Spin.
-        if (!(cursor->spin == 0.0f))
-            cursor->angle = time * cursor->spin;
+        if (!(spin == 0.0f))
+            angle = time * spin;
     }
 
     // FUN_0041d9c0 (thiscall on the cursor, RET 0xc: out[8], x, y): the four corners of the
     // cursor quad, rotated by Angle about the hotspot and scaled by Scale and the surface width.
-    bool CursorComputeQuad(MouseCursor const* cursor, float* out, int x, int y)
+    bool MouseCursor::ComputeQuad(float* out, int x, int y) const
     {
         // Port-only Hor+: the cursor keeps its size relative to the height-scaled interface
         // (retail scales by the surface width itself).
         float const surfaceScale = (float)(
             WidescreenEquivalentSurfaceWidth() * (double)CURSOR_QUAD_SCALE);
-        if (cursor->shape == nullptr)
+        if (shape == nullptr)
         {
             g_Fdump(FDUMP_WARNING, "%s(%d) : *** WARNING: missing shape (%s)\n", g_MouseCpp, 0x401,
-                  cursor->name.data);
-            return cursor->shape != nullptr;
+                  name.data);
+            return shape != nullptr;
         }
 
-        double const width = (double)cursor->shape->m_PixelW;
-        double const height = (double)cursor->shape->m_PixelH;
+        double const width = (double)shape->m_PixelW;
+        double const height = (double)shape->m_PixelH;
         // S stays on the x87 stack; C is stored to a float first.
-        double const sine = sin((double)cursor->angle) *
-                            (double)cursor->scale *
+        double const sine = sin((double)angle) *
+                            (double)scale *
                             (double)surfaceScale;
-        float const cosine = (float)(cos((double)cursor->angle) *
-                                                (double)cursor->scale *
+        float const cosine = (float)(cos((double)angle) *
+                                                (double)scale *
                                                 (double)surfaceScale);
 
         float const ax = (float)((double)x -
-                                            (double)cosine * cursor->hotspotX +
-                                            sine * cursor->hotspotY);
-        float const ay = (float)((double)y - sine * cursor->hotspotX -
-                                            (double)cosine * cursor->hotspotY);
+                                            (double)cosine * hotspotX +
+                                            sine * hotspotY);
+        float const ay = (float)((double)y - sine * hotspotX -
+                                            (double)cosine * hotspotY);
 
         double const rightX = (double)ax + (double)cosine * width;
         float const sineWidth = (float)(sine * width);   // [param_3]
@@ -704,7 +711,7 @@ namespace
                                     (double)ay);
         out[6] = (float)((double)ax - (double)sineHeight);
         out[7] = (float)(cosineHeight + (double)ay);
-        return cursor->shape != nullptr;
+        return shape != nullptr;
     }
 
     // FUN_00405840's object: {Pipeline, State, Saved}. Built in place (GetRenderState, slot
@@ -740,7 +747,7 @@ namespace
         if (g_CurrentCursor != nullptr)
         {
             float const time = (float)GetClientElapsedTime(); // FUN_0042d660
-            CursorAnimate(g_CurrentCursor, &g_MouseShapeDB, time);
+            g_CurrentCursor->Animate(&g_MouseShapeDB, time);
         }
 
         if (GetGameOption(GAME_OPT_INTERFACE_GROUP) == 0 || GetGameOption(GAME_OPT_DRAW_MOUSE) == 0)
@@ -804,7 +811,7 @@ namespace
                               g_CurrentCursor->blend != 0 ? 1 : 0);
 
         float quad[8];
-        if (CursorComputeQuad(g_CurrentCursor, quad, g_CursorX, g_CursorY))
+        if (g_CurrentCursor->ComputeQuad(quad, g_CursorX, g_CursorY))
         {
             Win3DBegin(WIN3D_QUADS);
             Win3DTexCoord2f(shape->m_U0, shape->m_V0);
@@ -866,7 +873,7 @@ namespace
 
             char const* const nickname = reader.GetValueString(0);
             MouseCursor* const cursor = static_cast<MouseCursor*>(operator new(0x90));
-            CursorConstruct(cursor);
+            cursor->Construct();
             cursor->name = nickname; // FUN_00420750
 
             // Past 0x14 cursors the record is still filled but never stored.

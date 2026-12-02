@@ -110,6 +110,11 @@ struct CEngineLight
     // FUN_00410f60 — 3x3 orientation.
     void SetOrientation(float const* orient9);
 
+    // FUN_00410fe0 — combined "set orientation + position" from one {Orient[9], Pos[3]}
+    // block, in that order (position first, then orientation) with the pipeline pushed after
+    // each half, exactly like calling SetPosition then SetOrientation back to back.
+    void SetTransform(float const* orient9, Vector const* pos3);
+
     // FUN_00410ec0 — the PushLightUpdate tail every setter below already runs inline; retail also
     // calls it out of line (e.g. from the [LightSource] reader FUN_00411690).
     void PushUpdate();
@@ -205,11 +210,6 @@ static_assert(sizeof(CEngineLight) == 0xC8, "retail operator new(200)");
 
 // FUN_00410ca0 — construct in place. LightType 1/2/3 and -2 are kept, anything else is -1.
 void EngineLightInit(CEngineLight* light, int lightType);
-
-// FUN_00410fe0 — combined "set orientation + position" from one {Orient[9], Pos[3]} block, in
-// that order (position first, then orientation) with the pipeline pushed after each half,
-// exactly like calling CEngineLight::SetPosition then CEngineLight::SetOrientation back to back.
-void EngineLightSetTransform(CEngineLight* light, float const* orient9, Vector const* pos3);
 
 // FUN_00411350 — generic 3-float negate. Lives in EngineLight.cpp in retail (most callers are
 // outside this subsystem).
@@ -426,6 +426,11 @@ struct CGameLight : CEngineLight
 
     // FUN_005377a0 — copy velocity/offset float[3] into GameLight+0x120.
     void SetFreeMotionOffset(float const* offset3);
+
+    // FUN_005377c0 -- bind to EngineIndex with LocalXform as the local frame, place the light
+    // at the instance's world transform times it, zero the free-motion velocity. No null
+    // test: every caller tests the light first.
+    void AttachLocalXform(int engineIndex, Transform const* localXform);
 };
 
 static_assert(offsetof(CGameLight, m_RefCount) == 0xD0, "GameLight RefCount +0xD0");
@@ -441,7 +446,7 @@ inline void GameLightVirtualDisable(CGameLight* light)
 }
 
 // DAT_006789c0 -- the game light unit's lazily filled CI3DMathEngine (FUN_005b73e0 on first
-// use). Its only readers are FUN_005377c0 (CliExplosionAttachLocalXform) and FUN_00537860
+// use). Its only readers are FUN_005377c0 (CGameLight::AttachLocalXform) and FUN_00537860
 // (CGameLight::Tick).
 struct CI3DMathEngine;
 extern CI3DMathEngine* g_GameLightMath;

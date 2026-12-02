@@ -64,7 +64,7 @@ struct FLauncherAnimHandle
 // The +0x30 0x10-byte effect companion {arch, ISoundSource*, effect, CGameLight*}.
 struct FLauncherEffectCompanion : EffectCompanion
 {
-    // FUN_00502d90 (CliEffectCompanionClear).
+    // FUN_00502d90 (EffectCompanion::Clear).
     ~FLauncherEffectCompanion();
 };
 
@@ -89,6 +89,11 @@ struct CCliLauncherFX : CClientEquip
     CCliLauncherFX();
     // FUN_0052caa0 (the body of the scalar deleting FUN_0052ca80 / FUN_0052d590).
     ~CCliLauncherFX() override;
+
+    // FUN_0052c830 after the allocation (the default constructor has zeroed +0x10..+0x3c and
+    // set +0x10 to -1): the ClientEquip fill, the use animation, the sounds, the effect and
+    // explosion archs. Called by the mine, CM and gun factories.
+    void Fill(CEquip* equip, CClientGameobj* host);
 
     // LAB_0052ccb0: code 0xa -- the use-animation dropped, the companion out of the host's
     // effect list, the muzzle effect killed and released -- then FUN_00531b20.
@@ -233,45 +238,13 @@ static_assert(offsetof(CliEquipFirePacket, activateSubOp) == 0x14, "activate sub
 static_assert(offsetof(CliEquipFirePacket, targetPos) == 0x18, "fire pkt tgt @ +0x18");
 static_assert(sizeof(CliEquipFirePacket) == 0x28, "fire pkt 0x28 (10 dwords)");
 
-// FUN_005154a0 (on the 0x10 companion) -- +0x00 Arch, +0x04 Sound,
-// +0x08 Particle, +0x0c Light (retail argument order: Arch, Particle, Sound, Light), AddRef
-// each non-null one. Callers: Beam activate FUN_0053f340 (Beam +0xc0) and the effect paths.
-void CliEffectCompanionInit(EffectCompanion* companion, EffectArch* arch, CEffectBase* particle,
-                            ISoundSource* sound, CGameLight* light);
-
-// FUN_004fcea0 — insert payload (0x10) into intrusive list at ListOwner+0x28.
-// Payload layout matches FUN_004fd480: [0] arch/slot0, [1] sound, [2] particle/beam, [3] light.
-void CliEffectListInsert(GameobjEffectListStorage* list, void const* payload);
-
-// FUN_004fcef0 — find matching payload in list at ListOwner+0x28, ArmDeath/stop/release,
-// clear companion (FUN_00502d90), return 1 if found.
-unsigned char CliEffectListRemove(GameobjEffectListStorage* list, EffectCompanion* payload);
-
-// FUN_00502d90 — release particle(+8)/sound(+4)/light(+0xc) and zero 0x10 companion.
-void CliEffectCompanionClear(EffectCompanion* companion);
-
 // The inline stop sequence that precedes a companion clear (FUN_004fcef0, FUN_005139d0,
 // FUN_005137c0, FUN_00503a80): particle ArmDeath, sound SetPose(-1, identity) and Stop, light
 // FUN_005379b0 then disable.
 void CliEffectCompanionArmStop(EffectCompanion* companion);
 
-// FUN_004fd0d0 (on the list at ListOwner+0x28) — stop and release every node's companion (or,
-// with a non-zero EffectType, only the nodes whose slot 0 is non-null and whose effect arch has
-// that EFT_* type in its first dword), then erase EVERY node. Callers: GameObject's dtor, the
-// list's own dtor FUN_005393e0 and slot 108.
-void CliEffectListClear(GameobjEffectListStorage* list, int effectType);
-
-// FUN_004fd230 (on the list at ListOwner+0x28) — every node whose engine
-// instance is PartIndex or a descendant leaves the list: with NewOwner, a still-alive one is
-// moved to the end of NewOwner's list (FUN_004fd420 + FUN_004f7d80); the rest are stopped and
-// released. Callers: EquippedObj notify 5/6/7/8, FUN_00533d10.
-void CliEffectListDetachPart(GameobjEffectListStorage* list, long partIndex, CClientGameobj* newOwner);
-
 // FUN_004fd480 — copy 4 pointers + AddRef particle(+8) / sound(+4) / light(+0xc).
 void CliEffectListCopyPayload(EffectCompanion* dst, EffectCompanion const* src);
-
-// FUN_005377c0 — explosion FX local transform (when SlotExplosionFx non-null).
-void CliExplosionAttachLocalXform(CGameLight* explosionFX, int engineIndex, Transform const* localXform);
 
 // The fire hooks FUN_0052d410 / FUN_0052d280 / FUN_0052d510 / FUN_0052dd00 / FUN_0052dd40 are
 // the CCliLauncherFX / CCliGunFX virtuals TryFire / FireBarrelAim / FireDirect above.

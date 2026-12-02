@@ -11,7 +11,7 @@
 #include "Space/client_gameobj_internal.h"
 
 #include "DALib.h"
-#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / CliEquipFirePacket / fire-host ports
+#include "Space/Effects/cli_launcher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
 #include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
 #include "Space/Effects/client_equip_fx.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
@@ -175,10 +175,10 @@ CClientShipGameobj::~CClientShipGameobj()
         ObjectCast<CEqObj>(m_Object, CObject::CLASS_EQ_OBJ)->Disconnect(static_cast<INotify*>(this));
     }
     // The +0x160 member's destructor (FUN_00544710, inlined): +0x174 first, then +0x164.
-    CliEffectCompanionClear(reinterpret_cast<EffectCompanion*>(m_TradeLaneTunnelCompanion));
-    CliEffectCompanionClear(reinterpret_cast<EffectCompanion*>(m_TradeLaneShipCompanion));
+    reinterpret_cast<EffectCompanion*>(m_TradeLaneTunnelCompanion)->Clear();
+    reinterpret_cast<EffectCompanion*>(m_TradeLaneShipCompanion)->Clear();
     // (FUN_00420d10 on +0x108 only restores the holder's vptr.)
-    CliEffectCompanionClear(reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
+    reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion)->Clear();
 }
 
 namespace
@@ -219,7 +219,7 @@ namespace
         }
         ~ScopedEffectCompanion()
         {
-            CliEffectCompanionClear(&slots); // FUN_00502d90
+            slots.Clear(); // FUN_00502d90
         }
         EffectCompanion slots;
 
@@ -320,11 +320,11 @@ namespace
         if (companion->sound != nullptr)
             companion->sound->SetPose(engineIndex, pose);
         if (companion->light != nullptr)
-            CliExplosionAttachLocalXform(companion->light, engineIndex,
-                                         pose);
+            companion->light->AttachLocalXform(engineIndex,
+                                               pose);
 
         if (CreateEffectStart(companion, arch))
-            CliEffectListInsert(&go->m_EffectList, companion);
+            go->m_EffectList.Insert(companion);
     }
 
     // FUN_00545670 case 2: the bay doors' sound at the hull's
@@ -899,7 +899,7 @@ void CClientShipGameobj::Update(float dt)
         // It leaves the effect list once the ship stops colliding, leaves the atmosphere or is
         // landing (+0x18c bit 3).
         if (!collides || atmosphere == nullptr || (m_ShipFlags & SHIP_FLAG_LANDING) != 0)
-            CliEffectListRemove(&m_EffectList, reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
+            m_EffectList.Remove(reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
     }
     else if (collides && atmosphere != nullptr && (m_ShipFlags & SHIP_FLAG_LANDING) == 0)
     {
@@ -1153,7 +1153,7 @@ void CClientShipGameobj::Explode(Vector const* pos)
 {
     // LAB_00545d80. Retail inlines the companion's stop and release here.
     CliEffectCompanionArmStop(reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
-    CliEffectCompanionClear(reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion));
+    reinterpret_cast<EffectCompanion*>(m_AtmosphereBurnCompanion)->Clear();
     CClientEquippedObj::Explode(pos);
 }
 

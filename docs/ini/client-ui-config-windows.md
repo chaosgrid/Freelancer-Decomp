@@ -123,7 +123,7 @@ All three use the same parser ([nn_button_control.cpp:365](../../src/freelancer/
 | `height` | number | `0` | Text box height. | [nn_text_control.cpp:252](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L252) |
 | `font_scale` | – | – | Recognised and skipped (no effect). | [nn_text_control.cpp:256](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L256) |
 | `stringID` | number → int | none | String-resource id of the displayed text. | [nn_text_control.cpp:260](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L260) |
-| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L264), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L321) |
+| `justification` | number → int | `0` | Horizontal alignment: `1` = centre, `2` = right, anything else = left. | [nn_text_control.cpp:264](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L264), [font_string.h](../../src/freelancer/Client/Common/Fonts/font_string.h#L322) |
 | `tooltip` | number → int | `0` | Tooltip string-resource id; a non-zero value also makes the text box hoverable. | [nn_text_control.cpp:268](../../src/freelancer/Client/NeuroNet/Controls/nn_text_control.cpp#L268) |
 
 ### 2.4 `ScrollControl`

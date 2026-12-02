@@ -404,12 +404,12 @@ void CEngineLight::PushUpdate()
     PushLightUpdate(this);
 }
 
-void EngineLightSetTransform(CEngineLight* light, float const* orient9, Vector const* pos3)
+void CEngineLight::SetTransform(float const* orient9, Vector const* pos3)
 {
     // FUN_00410fe0 (thiscall, RET 4) on one {Orient[9], Pos[3]} block: FUN_00410ef0's body,
     // then FUN_00410f60's, inlined. Same order, same two pushes. No null tests.
-    light->SetPosition(pos3);
-    light->SetOrientation(orient9);
+    SetPosition(pos3);
+    SetOrientation(orient9);
 }
 
 void CEngineLight::SetType(int lightType, bool dynamic)
@@ -1528,7 +1528,7 @@ void CGameLight::Tick(float dt)
         g_GameLightMath->MulTransform(world, *reinterpret_cast<Transform const*>(instRaw),
                                       m_LocalXform);
         Transform const copy = world;
-        EngineLightSetTransform(this, &copy.rotation.e[0][0], &copy.translation);
+        SetTransform(&copy.rotation.e[0][0], &copy.translation);
     }
     if (m_Anim.m_Keys != nullptr)
         m_Anim.TickAnim(dt, this);

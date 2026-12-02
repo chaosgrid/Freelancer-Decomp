@@ -6,7 +6,7 @@ This page documents the client-side effect configuration files: the effect archi
 
 | `[Data]` key | Read by | When |
 |---|---|---|
-| `effects` (repeatable) | `EffectArchLoadIni(path, false)` ([vis_effect_arch.cpp:749](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L749)) via `LoadClientDataValue` ([dataconfig_progress.cpp:130](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L130)) | Client start-up, in the order the keys appear in `[Data]`. |
+| `effects` (repeatable) | `EffectArchLoadIni(path, false)` ([vis_effect_arch.cpp:322](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L322)) via `LoadClientDataValue` ([dataconfig_progress.cpp:130](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L130)) | Client start-up, in the order the keys appear in `[Data]`. |
 | `effect_shapes` | queued, loaded into the effect shape library (format in [client-ui-config.md](client-ui-config.md)) | End of engine initialisation; the shape names of gate tunnel layers are looked up there. |
 | `gate_tunnels` | `GateTunnelIniLoad` ([gate_tunnel.cpp:1042](../../src/freelancer/Client/Space/Effects/gate_tunnel.cpp#L1042)); the value is captured by `DisplaySettings::LoadStartupConfig` ([startup_config.cpp:130](../../src/freelancer/Client/Core/startup_config.cpp#L130)) | At every system load of the player (space entry), before the system file is read ([space_app.cpp:862](../../src/freelancer/Client/Space/space_app.cpp#L862)). |
 | `jump_effect` | `JumpEffectIniLoad` ([jump_effect.cpp:202](../../src/freelancer/Client/Space/Effects/jump_effect.cpp#L202)); value captured as above | Each time a system is entered, before the system file is read ([space_app.cpp:765](../../src/freelancer/Client/Space/space_app.cpp#L765)). |
@@ -21,29 +21,29 @@ A file that does not open is skipped silently by all of these loaders (no messag
 
 | Header | Reader | Purpose |
 |---|---|---|
-| `[Effect]` | `LoadEffectSection` ([L640](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L640)) | An effect archetype: ties a visual effect, a sound and a light together under one nickname. This is the nickname that weapons, engines, explosions, fuses etc. refer to. |
-| `[VisEffect]` | `VisEffectLoadSection` ([L706](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L706)) | A particle/alchemy visual effect and its texture libraries. |
-| `[BeamSpear]`, `[BeamBolt]` | `LoadBeamSection` ([L360](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L360)) | Beam appearance (projectile streaks). |
+| `[Effect]` | `LoadEffectSection` ([L213](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L213)) | An effect archetype: ties a visual effect, a sound and a light together under one nickname. This is the nickname that weapons, engines, explosions, fuses etc. refer to. |
+| `[VisEffect]` | `VisEffectLoadSection` ([L279](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L279)) | A particle/alchemy visual effect and its texture libraries. |
+| `[BeamSpear]`, `[BeamBolt]` | `LoadBeamSection` ([L157](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L157)) | Beam appearance (projectile streaks). |
 | `[EffectType]` | `LoadEffectTypeSection` ([effect_type_info.cpp:129](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp#L129)) | Overrides built-in per-type parameters (priority, LOD, radius, ...). |
 | `[EffectLOD]` | `LoadEffectLodSection` ([effect_type_info.cpp:226](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp#L226)) | Screen-size thresholds for the LOD classes. |
 
 ### 1.1 `[Effect]`
 
-[EffectArchParseValue, vis_effect_arch.cpp:399](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L399). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded (the reload/merge path is never selected by the data loader). Unknown keys are ignored without a message. `nickname` has no special position, but an effect without one is registered under id 0.
+[EffectArch::ParseValue, vis_effect_arch.cpp:408](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L408). The registry is keyed by `nickname`. A nickname that already exists logs "[Effect] nickname = %s value is not unique. Aborted second version." and the second section is discarded (the reload/merge path is never selected by the data loader). Unknown keys are ignored without a message. `nickname` has no special position, but an effect without one is registered under id 0.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | id (`str`) | 0 | Registry key. | [L401](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L401) |
-| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. An unknown name logs the error "unknown effect type" (plus an `INI_Reader` link message) and the effect is stored with the invalid index 47. When the type's `run_time` is negative, bit 0 of the effect's flags is set (cleared otherwise). | [L406](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L406) |
-| `vis_effect` | str (whole value) | none | Nickname of an already loaded `[VisEffect]`. A miss logs "[Effect] %s couldn't find [VisEffect] %s." | [L435](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L435) |
-| `vis_generic` | str (whole value) | none | Second `[VisEffect]`, the "generic" variant: it replaces `vis_effect` when the generic-effects performance level is above the type's `priority` but not above its `generic_priority` ([particle_effect.cpp:246](../../src/freelancer/Client/Space/Effects/particle_effect.cpp#L246)). Same lookup and message as `vis_effect`. | [L449](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L449) |
-| `vis_beam` | str (whole value) | none | Nickname of an already loaded `[BeamSpear]`/`[BeamBolt]`. A miss logs "[Effect] %s couldn't find [VisBeam] %s." | [L461](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L461) |
-| `snd_effect` | id (`str`) | none | Sound archetype nickname. A miss logs "[Effect] %s couldn't find [Sound] %s." | [L473](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L473) |
-| `lgt_effect` | str (whole value), max 31 chars | empty | Name of a light animation (`[LightAnim]` `name`, section 2) played with the effect. The name is looked up when the effect runs, not at load time ([particle_effect.cpp:869](../../src/freelancer/Client/Space/Effects/particle_effect.cpp#L869)). | [L488](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L488) |
-| `lgt_range_scale` | float | 1.0 | Scale of the light range. | [L505](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L505) |
-| `lgt_time_scale` | float | 1.0 | Scale of the light animation time. | [L510](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L510) |
-| `lgt_radius` | float | 0 | Light radius. | [L515](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L515) |
-| `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Light RGB, 0..255 (low 8 bits of the truncated value). | [L520](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L520) |
+| `nickname` | id (`str`) | 0 | Registry key. | [L410](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L410) |
+| `effect_type` | str (whole value), exact match | `EFT_NONE` (index 0) | One of the built-in type names in the table below, compared with a **case-sensitive** `strcmp`. An unknown name logs the error "unknown effect type" (plus an `INI_Reader` link message) and the effect is stored with the invalid index 47. When the type's `run_time` is negative, bit 0 of the effect's flags is set (cleared otherwise). | [L415](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L415) |
+| `vis_effect` | str (whole value) | none | Nickname of an already loaded `[VisEffect]`. A miss logs "[Effect] %s couldn't find [VisEffect] %s." | [L444](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L444) |
+| `vis_generic` | str (whole value) | none | Second `[VisEffect]`, the "generic" variant: it replaces `vis_effect` when the generic-effects performance level is above the type's `priority` but not above its `generic_priority` ([particle_effect.cpp:246](../../src/freelancer/Client/Space/Effects/particle_effect.cpp#L246)). Same lookup and message as `vis_effect`. | [L458](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L458) |
+| `vis_beam` | str (whole value) | none | Nickname of an already loaded `[BeamSpear]`/`[BeamBolt]`. A miss logs "[Effect] %s couldn't find [VisBeam] %s." | [L470](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L470) |
+| `snd_effect` | id (`str`) | none | Sound archetype nickname. A miss logs "[Effect] %s couldn't find [Sound] %s." | [L482](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L482) |
+| `lgt_effect` | str (whole value), max 31 chars | empty | Name of a light animation (`[LightAnim]` `name`, section 2) played with the effect. The name is looked up when the effect runs, not at load time ([particle_effect.cpp:869](../../src/freelancer/Client/Space/Effects/particle_effect.cpp#L869)). | [L497](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L497) |
+| `lgt_range_scale` | float | 1.0 | Scale of the light range. | [L514](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L514) |
+| `lgt_time_scale` | float | 1.0 | Scale of the light animation time. | [L519](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L519) |
+| `lgt_radius` | float | 0 | Light radius. | [L524](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L524) |
+| `lgt_color` | byte x3 (`float[0..2]`) | `255, 255, 255` | Light RGB, 0..255 (low 8 bits of the truncated value). | [L529](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L529) |
 
 Built-in effect type names (47; index = position in this list): `EFT_NONE`, `EFT_EXPLOSION_SMALL`, `EFT_EXPLOSION_MEDIUM`, `EFT_EXPLOSION_LARGE`, `EFT_EXPLOSION_DEBRIS`, `EFT_EXPLOSION_SHIP`, `EFT_EXPLOSION_MISSILE`, `EFT_EXPLOSION_MINE`, `EFT_MUZZLE_FLASH`, `EFT_MUZZLE_LARGE_FLASH`, `EFT_MISSILE_DRIVE`, `EFT_WEAPON_PROJ`, `EFT_WEAPON_LARGE_PROJ`, `EFT_WEAPON_IMPACT`, `EFT_WEAPON_LARGE_IMPACT`, `EFT_WEAPON_COUNTER_MEASURE`, `EFT_WEAPON_MINE`, `EFT_DAMAGE_HULL`, `EFT_DAMAGE_LARGE_SHIELD`, `EFT_DAMAGE_SHIELD`, `EFT_DAMAGE_CRUISE`, `EFT_DAMAGE_SMOKE`, `EFT_DAMAGE_LARGE_SMOKE`, `EFT_DEBRIS_TRAIL`, `EFT_ENGINE_CONTRAIL`, `EFT_ENGINE_TRAIL`, `EFT_ENGINE_LARGE_TRAIL`, `EFT_ENGINE_FIRE`, `EFT_ENGINE_LARGE_FIRE`, `EFT_ENGINE_THRUSTER`, `EFT_EQUIP_CLOAK`, `EFT_EQUIP_LARGE_CLOAK`, `EFT_EQUIP_ATTACHED`, `EFT_EQUIP_ATTACHED_LARGE`, `EFT_EQUIP_ATTACHED_INSANELY_LARGE`, `EFT_MISC_DUST`, `EFT_MOTION_DUST`, `EFT_JUMP_EFFECTS`, `EFT_JUMP_GATE_EFFECTS`, `EFT_LANE_ACTIVE`, `EFT_LANE_TUBE`, `EFT_LANE_SHIP`, `EFT_LANE_SHIP_TRAVEL`, `EFT_CUSTOM_EFFECTS`, `EFT_CODE_PROJ_EFFECT`, `EFT_TRACTORBEAM`, `EFT_FLASHLIGHT` ([effect_type_info.cpp:46](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp#L46)). The numeric defaults of each type live in that table, not in the data files.
 
@@ -62,40 +62,40 @@ lgt_radius = 12
 
 ### 1.2 `[VisEffect]`
 
-[VisEffectLoadSection, L707](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L706). The section is keyed by its **first `nickname`**; keys before it are dropped. Entries are found case-insensitively and an existing entry is **modified, not replaced**: a second section with the same nickname overwrites scalar keys and appends further `textures`. Unknown keys are ignored.
+[VisEffectLoadSection, L707](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L279). The section is keyed by its **first `nickname`**; keys before it are dropped. Entries are found case-insensitively and an existing entry is **modified, not replaced**: a second section with the same nickname overwrites scalar keys and appends further `textures`. Unknown keys are ignored.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Entry key (case-insensitive). | [L713](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L713) |
-| `effect_crc` | int (`atoi`) | 0 | Stored unchanged (the name suggests the CRC of the alchemy effect it plays; the loader does not check it). | [L723](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L723) |
-| `has_alpha` | bool | false | Effect uses alpha blending. | [L727](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L727) |
-| `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) the effect comes from. | [L731](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L731) |
-| `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. | [L737](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L737), [L136](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L136) |
+| `nickname` | str (whole value) | - | Entry key (case-insensitive). | [L286](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L286) |
+| `effect_crc` | int (`atoi`) | 0 | Stored unchanged (the name suggests the CRC of the alchemy effect it plays; the loader does not check it). | [L296](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L296) |
+| `has_alpha` | bool | false | Effect uses alpha blending. | [L300](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L300) |
+| `alchemy` | str (whole value), max 259 chars | empty | Path of the alchemy effect library (`.ale`) the effect comes from. | [L304](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L304) |
+| `textures` | str (whole value) | - | One texture-library name per key; repeatable, the names are kept in order. Each is resolved when the effect is first loaded; one that cannot be loaded logs "[VisEffect] ...: Failed to load texture library: %s. Removing from txm list." and is dropped. | [L310](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L310), [L867](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L867) |
 
 ### 1.3 `[BeamSpear]` and `[BeamBolt]`
 
-Both headers use [LoadBeamSection, L360](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L360); the header decides the kind (`BeamSpear` = 0, `BeamBolt` = 1). Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0` ([L188](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L188)). Unknown keys are ignored.
+Both headers use [LoadBeamSection, L157](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L157); the header decides the kind (`BeamSpear` = 0, `BeamBolt` = 1). Keys before the first `nickname` are dropped; a nickname that already exists (case-insensitive) updates the existing entry. All numeric fields start at 1.0, the two texture modes at 0. When the section ends, the values are corrected: `tip_length` is raised to at least `core_width`; `tail_length` to at least `core_width` for a spear and at least `sec_core_width` for a bolt; `head_width` to at least `core_width`; `head_brightness` and `trail_brightness` are clamped to `0.01..1.0` ([L675](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L675)). Unknown keys are ignored.
 
 | Key | Type | Default | Meaning / allowed values | Source |
 |---|---|---|---|---|
-| `nickname` | str (whole value) | - | Entry key; referenced by `vis_beam` of `[Effect]`. | [L366](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L366) |
-| `tip_color` | float x3 (0..255, /255) | `1, 1, 1` | Colour. | [L239](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L239) |
-| `tail_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L245](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L245) |
-| `core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L251](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L251) |
-| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L257](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L257) |
-| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour (the key is spelled with two `t`). | [L263](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L263) |
-| `sec_outter_color` | float x3 (/255) | `1, 1, 1` | Colour (two `t`). | [L269](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L269) |
-| `tip_length` | float | 1.0 | Length; corrected as above. | [L275](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L275) |
-| `tail_length` | float | 1.0 | Length; corrected as above. | [L280](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L280) |
-| `core_length` | float | 1.0 | Length. | [L285](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L285) |
-| `core_width` | float | 1.0 | Width; lower bound for `tip_length`, `tail_length` (spear) and `head_width`. | [L290](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L290) |
-| `sec_core_width` | float | 1.0 | Width; lower bound for `tail_length` of a bolt. | [L295](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L295) |
-| `head_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L300](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L300) |
-| `trail_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L305](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L305) |
-| `flash_size` | float | 1.0 | Size of the muzzle flash. | [L310](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L310) |
-| `head_width` | float | 1.0 | Width of the head; corrected as above. | [L315](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L315) |
-| `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). | [L320](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L320) |
-| `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). | [L330](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L330) |
+| `nickname` | str (whole value) | - | Entry key; referenced by `vis_beam` of `[Effect]`. | [L163](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L163) |
+| `tip_color` | float x3 (0..255, /255) | `1, 1, 1` | Colour. | [L719](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L719) |
+| `tail_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L725](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L725) |
+| `core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L731](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L731) |
+| `sec_core_color` | float x3 (/255) | `1, 1, 1` | Colour. | [L737](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L737) |
+| `outter_color` | float x3 (/255) | `1, 1, 1` | Colour (the key is spelled with two `t`). | [L743](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L743) |
+| `sec_outter_color` | float x3 (/255) | `1, 1, 1` | Colour (two `t`). | [L749](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L749) |
+| `tip_length` | float | 1.0 | Length; corrected as above. | [L755](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L755) |
+| `tail_length` | float | 1.0 | Length; corrected as above. | [L760](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L760) |
+| `core_length` | float | 1.0 | Length. | [L765](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L765) |
+| `core_width` | float | 1.0 | Width; lower bound for `tip_length`, `tail_length` (spear) and `head_width`. | [L770](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L770) |
+| `sec_core_width` | float | 1.0 | Width; lower bound for `tail_length` of a bolt. | [L775](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L775) |
+| `head_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L780](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L780) |
+| `trail_brightness` | float | 1.0 | Clamped to `0.01..1.0`. | [L785](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L785) |
+| `flash_size` | float | 1.0 | Size of the muzzle flash. | [L790](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L790) |
+| `head_width` | float | 1.0 | Width of the head; corrected as above. | [L795](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L795) |
+| `head_texture` | enum | mode 0 | Exactly `ball` selects mode 1; `star` or any other text selects mode 0 (case-sensitive). | [L800](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L800) |
+| `trail_texture` | enum | mode 0 | Exactly `thin` selects mode 1; `wide` or any other text selects mode 0 (case-sensitive). | [L810](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L810) |
 
 ### 1.4 `[EffectType]`
 

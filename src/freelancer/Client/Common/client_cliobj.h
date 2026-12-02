@@ -138,6 +138,19 @@ namespace Archetype
         EffectArch** liveBegin; // +0x18  EffectArch*
         EffectArch** liveEnd;   // +0x1C
         EffectArch** liveCap;   // +0x20
+
+        // FUN_00555810 — random pick from the live EffectArch* vector.
+        EffectArch* Activate();
+        // FUN_005559c0 — Release every live EffectArch* and reset end = begin (also inlined
+        // in FUN_00555860).
+        void ClearLiveEffects();
+        // FUN_00555860 — rebuild the live list from the EffectId keys.
+        void Apply(unsigned arg);
+        // FUN_00407000 — free the Live (+0x18) then the EffectId (+0x08) buffers.
+        void DestroyBuffers();
+        // FUN_0040e0a0 — retail's operator=: threshold, the id vector (skipped only on
+        // self-assignment), then the live vector. Cookies are not copied.
+        void Assign(CliDistanceRecord const* src);
     };
 
     static_assert(sizeof(CliDistanceRecord) == 0x24, "distance record stride 0x24");

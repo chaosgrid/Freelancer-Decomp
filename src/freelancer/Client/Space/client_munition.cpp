@@ -11,7 +11,7 @@
 #include "Space/client_gameobj_internal.h"
 
 #include "DALib.h"
-#include "Space/Effects/cli_launcher.h"   // CliEffectListClear / CliEquipFirePacket / fire-host ports
+#include "Space/Effects/cli_launcher.h"   // GameobjEffectListStorage::Clear / CliEquipFirePacket / fire-host ports
 #include "Common/client_cliobj.h"       // Archetype::CliShipBayDoorSound (CliShip +0x58 / +0x5c)
 #include "Space/client_debris.h"       // FindDebrisArch / CreateDebrisGameobjForObject (FUN_00533d10)
 #include "Space/Effects/client_equip_fx.h"     // CClientGameobj::RebuildEquipFX / CClientGameobj::ClearEquipFX
@@ -92,8 +92,8 @@ CClientProjectileGameobj::~CClientProjectileGameobj()
 {
     // FUN_005425f0: retail releases the companion in the destructor body and again in the
     // member's own destructor.
-    CliEffectCompanionClear(&m_OneShotCompanion);
-    CliEffectCompanionClear(&m_OneShotCompanion);
+    m_OneShotCompanion.Clear();
+    m_OneShotCompanion.Clear();
 }
 
 namespace
@@ -170,7 +170,7 @@ void CClientProjectileGameobj::OnSurfaceCollisionHit(ClientCollisionRecord const
 void CClientProjectileGameobj::Explode(Vector const* pos)
 {
     // FUN_00542870
-    CliEffectListRemove(&m_EffectList, &m_OneShotCompanion);
+    m_EffectList.Remove(&m_OneShotCompanion);
     CClientGameobj::Explode(pos);
 }
 
@@ -223,13 +223,13 @@ CClientBeamGameobj::~CClientBeamGameobj()
 {
     // FUN_0053f1e0: the companion is released, then the beam effect, then the companion again
     // by its member destructor.
-    CliEffectCompanionClear(&m_Companion);
+    m_Companion.Clear();
     if (m_BeamAlloc != nullptr)
     {
         m_BeamAlloc->Release();
         m_BeamAlloc = nullptr;
     }
-    CliEffectCompanionClear(&m_Companion);
+    m_Companion.Clear();
 }
 
 void CClientBeamGameobj::Create(Archetype::CRootArchetype* arch)
@@ -278,7 +278,7 @@ void CClientBeamGameobj::OnCollision(ClientCollisionRecord const* a, void const*
         m_BeamAlloc->Release();
         m_BeamAlloc = nullptr;
     }
-    CliEffectListRemove(&m_EffectList, &m_Companion);
+    m_EffectList.Remove(&m_Companion);
     CClientProjectileGameobj::Explode(&a->point);
 }
 

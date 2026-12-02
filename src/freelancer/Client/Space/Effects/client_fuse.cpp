@@ -7,7 +7,7 @@
 
 #include "Space/Effects/client_fuse.h"
 
-#include "Space/Effects/cli_launcher.h" // CliEffectListRemove (FUN_004fcef0), CliEffectCompanionClear
+#include "Space/Effects/cli_launcher.h" // GameobjEffectListStorage::Remove (FUN_004fcef0), EffectCompanion::Clear
 #include "Space/Effects/client_explosion.h" // Action_Explode::Create (FUN_005361e0)
 #include "Space/client_gameobj.h"   // CClientGameobj, ExplosionArchAddRef / Release
 #include "Space/client_objdb.h"     // ClientObjDB_GetKindHead (FUN_00540fc0)
@@ -383,8 +383,8 @@ CStartEffectAction::~CStartEffectAction()
     // FUN_0052b510. Retail runs the FUN_00502d90 release twice -- the class body's, then the
     // companion member's destructor, which finds everything null. Then the hardpoint vector and
     // ~FuseAction.
-    CliEffectCompanionClear(&m_Companion);
-    CliEffectCompanionClear(&m_Companion);
+    m_Companion.Clear();
+    m_Companion.Clear();
 }
 
 CFuseAction* CStartEffectAction::Clone() const
@@ -611,8 +611,8 @@ void CStartEffectAction::UnTrigger(unsigned short subObjID)
         return;
     // The companion comes off the host's effect list; when it was not on it, it is released
     // right here (the FUN_00502d90 sequence inlined).
-    if (!CliEffectListRemove(&m_Host->m_EffectList, &m_Companion))
-        CliEffectCompanionClear(&m_Companion);
+    if (!m_Host->m_EffectList.Remove(&m_Companion))
+        m_Companion.Clear();
     m_Triggered = false;
 }
 

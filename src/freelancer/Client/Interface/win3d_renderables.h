@@ -43,6 +43,15 @@ struct ImmedBatcher
     // EdgeColor) and twelve indices.
     void AddLine(Vector const* a, Vector const* b, unsigned long color, unsigned long edgeColor,
                  float width);
+
+    // FUN_005a2ee0 (thiscall) -- Dirty raised, then the queued lines drawn through the Win3D
+    // camera (or its ortho box when m_Ortho is set).
+    void Flush();
+    // FUN_005a2df0 (thiscall) -- the vertex and index arrays allocated, the counts zeroed and
+    // the missing pipeline interfaces queried.
+    void Create();
+    // FUN_005a2e80 (thiscall) -- the arrays freed and the interfaces released.
+    void Destroy();
 };
 
 extern ImmedBatcher g_ImmedBatchA; // DAT_0067dd90

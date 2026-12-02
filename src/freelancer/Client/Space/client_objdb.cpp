@@ -51,6 +51,19 @@ namespace
         int count;
         CClientGameobj* first;
         CClientGameobj* last;
+
+        // FUN_00542350
+        void LinkGameobj(CClientGameobj* go);
+        // FUN_00542390
+        void UnlinkGameobj(CClientGameobj* go);
+        // FUN_00542330
+        CClientGameobj* AdvanceCursor(CClientGameobj** cursorInOut);
+        // FUN_005424b0
+        void Update(float dt);
+        // FUN_00542410
+        void ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag);
+        // FUN_005424e0
+        void Reap();
     };
 
     struct ObjDBIterState
@@ -75,29 +88,29 @@ namespace
     };
 
     // FUN_00542350: append at the tail. A null Gameobj is a no-op.
-    void LinkGameobj(GameobjList* list, CClientGameobj* go)
+    void GameobjList::LinkGameobj(CClientGameobj* go)
     {
         if (go == nullptr)
             return;
 
-        go->m_ListPrev = list->last;
-        if (list->last != nullptr)
+        go->m_ListPrev = last;
+        if (last != nullptr)
         {
-            list->last->m_ListNext = go;
-            list->last = go;
+            last->m_ListNext = go;
+            last = go;
         }
         else
         {
-            list->first = go;
-            list->last = go;
+            first = go;
+            last = go;
         }
         go->m_ListNext = nullptr;
-        ++list->count;
+        ++count;
     }
 
     // FUN_00542390. The three shapes are retail's own branches. A null Gameobj skips the unlink
     // but still decrements the count; no caller passes one.
-    void UnlinkGameobj(GameobjList* list, CClientGameobj* go)
+    void GameobjList::UnlinkGameobj(CClientGameobj* go)
     {
         if (go != nullptr)
         {
@@ -105,15 +118,15 @@ namespace
             CClientGameobj* const next = go->m_ListNext;
             if (prev == nullptr)
             {
-                list->first = next;
+                first = next;
                 if (next != nullptr)
                     next->m_ListPrev = nullptr;
                 else
-                    list->last = nullptr;
+                    last = nullptr;
             }
             else if (next == nullptr)
             {
-                list->last = prev;
+                last = prev;
                 prev->m_ListNext = nullptr;
             }
             else
@@ -124,17 +137,17 @@ namespace
             go->m_ListPrev = nullptr;
             go->m_ListNext = nullptr;
         }
-        --list->count;
+        --count;
     }
 
     // FUN_00542330: a null cursor starts at First, otherwise the cursor's ListNext. No null
     // tests.
-    CClientGameobj* AdvanceListCursor(GameobjList* list, CClientGameobj** cursorInOut)
+    CClientGameobj* GameobjList::AdvanceCursor(CClientGameobj** cursorInOut)
     {
         if (*cursorInOut == nullptr)
         {
-            *cursorInOut = list->first;
-            return list->first;
+            *cursorInOut = first;
+            return first;
         }
         *cursorInOut = (*cursorInOut)->m_ListNext;
         return *cursorInOut;
@@ -153,7 +166,7 @@ namespace
         CClientGameobj* cursorScratch = iter->cursor;
         for (;;)
         {
-            CClientGameobj* const go = AdvanceListCursor(list, &cursorScratch);
+            CClientGameobj* const go = list->AdvanceCursor(&cursorScratch);
             if (go == nullptr)
             {
                 iter->cursor = nullptr;
@@ -287,9 +300,9 @@ namespace
     }
 
     // FUN_005424b0: the next link is read after the update.
-    void UpdateList(GameobjList* list, float dt)
+    void GameobjList::Update(float dt)
     {
-        CClientGameobj* go = list->first;
+        CClientGameobj* go = first;
         while (go != nullptr)
         {
             go->Update(dt);
@@ -300,9 +313,9 @@ namespace
     // FUN_00542410: unlink (and, with bDelete, delete) every Gameobj that is not in Keep (a null
     // Keep keeps nothing). Unlike FUN_005424e0 it does not go through FUN_00541040: the
     // remote-physics blocks and the large-solar vector are cleared by the caller.
-    void ClearListExcept(GameobjList* list, std::list<CClientGameobj*> const* keep, bool deleteFlag)
+    void GameobjList::ClearExcept(std::list<CClientGameobj*> const* keep, bool deleteFlag)
     {
-        CClientGameobj* go = list->first;
+        CClientGameobj* go = first;
         while (go != nullptr)
         {
             CClientGameobj* const next = go->m_ListNext;
@@ -321,7 +334,7 @@ namespace
             }
             if (!keepFlag)
             {
-                UnlinkGameobj(list, go);
+                UnlinkGameobj(go);
                 if (deleteFlag)
                     delete go;
             }
@@ -330,9 +343,9 @@ namespace
     }
 
     // FUN_005424e0: the next link is read first.
-    void ReapList(GameobjList* list)
+    void GameobjList::Reap()
     {
-        CClientGameobj* go = list->first;
+        CClientGameobj* go = first;
         while (go != nullptr)
         {
             CClientGameobj* const next = go->m_ListNext;
@@ -368,7 +381,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
                 g_LargeSolars.push_back(go);
         }
 
-        LinkGameobj(&g_ClientObjDB.m_Lists[2], go);
+        g_ClientObjDB.m_Lists[2].LinkGameobj(go);
 
         // Nothing is created here: during a system load the partition was freed by
         // FUN_00540e90 and FUN_00540eb0 bulk-adds every solar afterwards. Simple is not
@@ -386,7 +399,7 @@ void ClientObjDB_RegisterGameobj(CClientGameobj* go, bool remotePhysics)
     {
         GameobjList* const list = KindList((int)kind);
         if (list != nullptr)
-            LinkGameobj(list, go);
+            list->LinkGameobj(go);
     }
 
     if (!remotePhysics)
@@ -418,7 +431,7 @@ void ClientObjDB_Unregister(CClientGameobj* go)
     ClientGameobjKind const kind = go->m_ManagerKind;
     if (kind == ClientGameobjKind::SOLAR)
     {
-        UnlinkGameobj(&g_ClientObjDB.m_Lists[2], go);
+        g_ClientObjDB.m_Lists[2].UnlinkGameobj(go);
         std::vector<CClientGameobj*>::iterator large = g_LargeSolars.begin();
         for (; large != g_LargeSolars.end(); ++large)
         {
@@ -440,17 +453,17 @@ void ClientObjDB_Unregister(CClientGameobj* go)
 
     GameobjList* const list = KindList((int)kind);
     if (list != nullptr)
-        UnlinkGameobj(list, go);
+        list->UnlinkGameobj(go);
 }
 
 void ClientObjDB_UpdateAll(float dt)
 {
     // FUN_00541380 (called from the space frame).
-    UpdateList(&g_ClientObjDB.m_Lists[1], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[3], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[4], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[5], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[6], dt);
+    g_ClientObjDB.m_Lists[1].Update(dt);
+    g_ClientObjDB.m_Lists[3].Update(dt);
+    g_ClientObjDB.m_Lists[4].Update(dt);
+    g_ClientObjDB.m_Lists[5].Update(dt);
+    g_ClientObjDB.m_Lists[6].Update(dt);
 
     // Solars are only updated while the partition exists.
     ISpatialPartition* const spatial = g_ClientObjDB.m_Spatial;
@@ -490,27 +503,27 @@ void ClientObjDB_UpdateAll(float dt)
             g_LargeSolars[index]->Update(dt);
     }
 
-    UpdateList(&g_ClientObjDB.m_Lists[10], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[0], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[7], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[8], dt);
-    UpdateList(&g_ClientObjDB.m_Lists[9], dt);
+    g_ClientObjDB.m_Lists[10].Update(dt);
+    g_ClientObjDB.m_Lists[0].Update(dt);
+    g_ClientObjDB.m_Lists[7].Update(dt);
+    g_ClientObjDB.m_Lists[8].Update(dt);
+    g_ClientObjDB.m_Lists[9].Update(dt);
 }
 
 void ClientObjDB_Reap()
 {
     // FUN_00541510: every list, in this order.
-    ReapList(&g_ClientObjDB.m_Lists[1]);
-    ReapList(&g_ClientObjDB.m_Lists[3]);
-    ReapList(&g_ClientObjDB.m_Lists[4]);
-    ReapList(&g_ClientObjDB.m_Lists[5]);
-    ReapList(&g_ClientObjDB.m_Lists[6]);
-    ReapList(&g_ClientObjDB.m_Lists[2]);
-    ReapList(&g_ClientObjDB.m_Lists[10]);
-    ReapList(&g_ClientObjDB.m_Lists[0]);
-    ReapList(&g_ClientObjDB.m_Lists[7]);
-    ReapList(&g_ClientObjDB.m_Lists[8]);
-    ReapList(&g_ClientObjDB.m_Lists[9]);
+    g_ClientObjDB.m_Lists[1].Reap();
+    g_ClientObjDB.m_Lists[3].Reap();
+    g_ClientObjDB.m_Lists[4].Reap();
+    g_ClientObjDB.m_Lists[5].Reap();
+    g_ClientObjDB.m_Lists[6].Reap();
+    g_ClientObjDB.m_Lists[2].Reap();
+    g_ClientObjDB.m_Lists[10].Reap();
+    g_ClientObjDB.m_Lists[0].Reap();
+    g_ClientObjDB.m_Lists[7].Reap();
+    g_ClientObjDB.m_Lists[8].Reap();
+    g_ClientObjDB.m_Lists[9].Reap();
 }
 
 CClientGameobj* ClientObjDB_FindByCObject(CObject const* obj)
@@ -873,18 +886,18 @@ void ClientObjDB_ClearExcept(std::list<CClientGameobj*> const* keep)
     }
 
     // FUN_00542410 on every list in this order; the large-solar vector is emptied between.
-    ClearListExcept(&g_ClientObjDB.m_Lists[1], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[3], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[4], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[5], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[6], keep, true);
+    g_ClientObjDB.m_Lists[1].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[3].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[4].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[5].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[6].ClearExcept(keep, true);
     g_LargeSolars.clear();
-    ClearListExcept(&g_ClientObjDB.m_Lists[2], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[10], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[0], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[7], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[8], keep, true);
-    ClearListExcept(&g_ClientObjDB.m_Lists[9], keep, true);
+    g_ClientObjDB.m_Lists[2].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[10].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[0].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[7].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[8].ClearExcept(keep, true);
+    g_ClientObjDB.m_Lists[9].ClearExcept(keep, true);
 
     // FUN_00540e90's body.
     ClientObjDB_FreeSpatial();
@@ -923,7 +936,7 @@ void ClientObjDB_RebuildSpatial()
         static_cast<SpatialEntry*>(operator new(solarCount * sizeof(SpatialEntry)));
     unsigned added = 0;
     CClientGameobj* cursor = nullptr;
-    while (AdvanceListCursor(&g_ClientObjDB.m_Lists[2], &cursor) != nullptr)
+    while (g_ClientObjDB.m_Lists[2].AdvanceCursor(&cursor) != nullptr)
     {
         Uint type = 0;
         if (cursor->GetType(type) != 0)

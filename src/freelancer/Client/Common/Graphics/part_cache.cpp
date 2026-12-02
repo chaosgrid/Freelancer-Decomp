@@ -129,17 +129,17 @@ void PartCacheEntry::Destroy()
 }
 
 // LAB_00405f80
-void PartCacheEntryConstruct(PartCacheEntry* entry)
+void PartCacheEntry::Construct()
 {
-    entry->m_VertexCount = 0;
-    entry->m_Vertices = nullptr;
-    entry->m_IndexCount = 0;
-    entry->m_Indices = nullptr;
-    entry->m_InstanceID = INVALID_INSTANCE_INDEX;
-    entry->m_Tag = 0xFFFFFFFF;
-    entry->m_Hidden = 0;
-    entry->m_Active = 1;
-    entry->m_Field1A = 0;
+    m_VertexCount = 0;
+    m_Vertices = nullptr;
+    m_IndexCount = 0;
+    m_Indices = nullptr;
+    m_InstanceID = INVALID_INSTANCE_INDEX;
+    m_Tag = 0xFFFFFFFF;
+    m_Hidden = 0;
+    m_Active = 1;
+    m_Field1A = 0;
 }
 
 // FUN_004058e0 (thiscall, no test of the cache): the count-prefixed entry array through the
@@ -548,7 +548,7 @@ bool PartCache::Build(InstanceIndex instance, unsigned tag)
         entries = reinterpret_cast<PartCacheEntry*>(prefix + 1);
         unsigned index = 0;
         for (; index < partCount; ++index)
-            PartCacheEntryConstruct(entries + index);
+            (entries + index)->Construct();
     }
 
     // No test of the array -- retail writes the root record through it whatever operator new

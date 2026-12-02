@@ -536,7 +536,7 @@ void CNNTextControl::SetNumberText(char const* format)
 {
     // FUN_0058a580.
     m_FontString->SetScale(m_Width, TextDepth(this));
-    FontStringSetNumberText(m_FontString, format);
+    m_FontString->SetNumberText(format);
 }
 
 void CNNTextControl::SetFont(IFont* font)
@@ -913,21 +913,6 @@ namespace
 {
     wchar_t const g_EditCursor[] = L"|"; // DAT_005e50d0
     float const EDIT_BLINK_SECONDS = 0.5f; // DAT_005c75e0
-
-    // FUN_00413df0 with Len -1: EditControl copies the Font::String's text this way before
-    // every change (e.g. 0x0058b80b, 0x0058bf3f).
-    void EditCopyText(HUDWideText* copy, wchar_t const* source)
-    {
-        if (source == nullptr)
-        {
-            copy->Clear();
-            return;
-        }
-        unsigned const len = (unsigned)wcslen(source);
-        copy->Reserve(len + 1);
-        wcsncpy(copy->m_Text, source, len);
-        copy->m_Text[len] = L'\0';
-    }
 }
 
 CNNEditControl::CNNEditControl()
@@ -951,7 +936,7 @@ void CNNEditControl::RemoveCursor()
     // A non-empty copy of the text loses its last character and goes back in (FUN_0058a530's
     // two calls, inlined).
     HUDWideText copy = {nullptr, 0};
-    EditCopyText(&copy, m_FontString->m_Text);
+    copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
     if (copy.m_Text != nullptr)
     {
         size_t const len = wcslen(copy.m_Text);
@@ -986,7 +971,7 @@ void CNNEditControl::Update()
             {
                 // The text plus '|' (a null text gives just the cursor).
                 HUDWideText copy = {nullptr, 0};
-                EditCopyText(&copy, m_FontString->m_Text);
+                copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
                 unsigned const len =
                     copy.m_Text != nullptr ? (unsigned)wcslen(copy.m_Text) : 0;
                 copy.Reserve(len + 2);
@@ -1035,7 +1020,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
         m_CursorTimer = 0.0f;
 
         HUDWideText copy = {nullptr, 0};
-        EditCopyText(&copy, m_FontString->m_Text); // FUN_00413df0(text, -1)
+        copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
         int len = 0;
         if (copy.m_Text != nullptr)
         {
@@ -1079,7 +1064,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     if (m_MaxLength > 0)
     {
         HUDWideText copy = {nullptr, 0};
-        EditCopyText(&copy, m_FontString->m_Text);
+        copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
         int const len = (int)wcslen(copy.m_Text);
         copy.Free();
         if (len + 1 > m_MaxLength)
@@ -1097,7 +1082,7 @@ bool CNNEditControl::KeyEvent(unsigned key, unsigned char* modifiers)
     m_CursorTimer = 0.0f;
 
     HUDWideText copy = {nullptr, 0};
-    EditCopyText(&copy, m_FontString->m_Text);
+    copy.Assign(m_FontString->m_Text, 0xffffffff); // FUN_00413df0
     unsigned const len = copy.m_Text != nullptr ? (unsigned)wcslen(copy.m_Text) : 0;
     copy.Reserve(len + 2);
     wcsncpy(&copy.m_Text[len], wide, 1);

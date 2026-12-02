@@ -59,7 +59,7 @@ namespace
 
     // Each retail translation unit keeps its own lazily filled CI3DMathEngine cache.
     // CClientBeamGameobj::ActivateEffects reads IClientS.cpp's, DAT_00678a28 (no other reference);
-    // CliExplosionAttachLocalXform shares the game light unit's DAT_006789c0 (g_GameLightMath,
+    // CGameLight::AttachLocalXform shares the game light unit's DAT_006789c0 (g_GameLightMath,
     // engine_light.h).
     CI3DMathEngine* g_BeamActivateMath = nullptr; // DAT_00678a28
 
@@ -124,21 +124,21 @@ void CBeamEffect::SetHitFlags(bool hit, bool hitPlayer)
     m_BeamFlags = flags;
 }
 
-void CliEffectCompanionInit(EffectCompanion* companion, EffectArch* arch, CEffectBase* particle,
-                            ISoundSource* sound, CGameLight* light)
+void EffectCompanion::Init(EffectArch* arch, CEffectBase* particle, ISoundSource* newSound,
+                           CGameLight* newLight)
 {
     // FUN_005154a0: +0x00 = Arch, +0x04 = Sound (third argument), +0x08 = Particle (second),
     // +0x0c = Light; then AddRef each non-null one.
-    companion->sound = sound;
-    companion->effectArch = arch;
-    companion->effect = particle;
-    companion->light = light;
+    sound = newSound;
+    effectArch = arch;
+    effect = particle;
+    light = newLight;
     if (particle != nullptr)
         particle->AddRef();
-    if (sound != nullptr)
-        sound->AddRef();
-    if (light != nullptr)
-        light->AddRef();
+    if (newSound != nullptr)
+        newSound->AddRef();
+    if (newLight != nullptr)
+        newLight->AddRef();
 }
 
 void CliEffectListCopyPayload(EffectCompanion* dstSlots, EffectCompanion const* srcSlots)
@@ -177,13 +177,13 @@ void CGameLight::SetFreeMotionOffset(float const* offset3)
     m_VelocityZ = offset3[2];
 }
 
-void CliEffectListInsert(GameobjEffectListStorage* list, void const* payload)
+void GameobjEffectListStorage::Insert(void const* payload)
 {
     // FUN_004fcea0, on the list base (+0 allocator byte, +4 head, +8 count). No null tests: the
     // owner's constructor allocates the head (GameobjEffectListStorage).
-    int& countRef = list->m_Count;
+    int& countRef = m_Count;
 
-    EffectListNode* head = list->m_Head;
+    EffectListNode* head = m_Head;
     EffectListNode* oldPrev = head->prev;
     EffectListNode* node =
         static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
@@ -198,26 +198,26 @@ void CliEffectListInsert(GameobjEffectListStorage* list, void const* payload)
     countRef = countRef + 1;
 }
 
-void CliEffectCompanionClear(EffectCompanion* companion)
+void EffectCompanion::Clear()
 {
     // FUN_00502d90. No test of the companion pointer; every caller passes an embedded member.
-    if (companion->effect != nullptr)
+    if (effect != nullptr)
     {
-        companion->effect->Release();
-        companion->effect = nullptr;
+        effect->Release();
+        effect = nullptr;
     }
-    if (companion->sound != nullptr)
+    if (sound != nullptr)
     {
-        ISoundSource* const sound = companion->sound;
-        sound->Release();
-        companion->sound = nullptr;
+        ISoundSource* const source = sound;
+        source->Release();
+        sound = nullptr;
     }
-    if (companion->light != nullptr)
+    if (light != nullptr)
     {
-        companion->light->Release();
-        companion->light = nullptr;
+        light->Release();
+        light = nullptr;
     }
-    companion->effectArch = nullptr;
+    effectArch = nullptr;
 }
 
 void CliEffectCompanionArmStop(EffectCompanion* companion)
@@ -260,11 +260,11 @@ void CliEffectCompanionArmStop(EffectCompanion* companion)
     }
 }
 
-unsigned char CliEffectListRemove(GameobjEffectListStorage* list, EffectCompanion* payload)
+unsigned char GameobjEffectListStorage::Remove(EffectCompanion* payload)
 {
     // FUN_004fcef0 (list base, companion). No test of the list, its head or the companion. The
     // node is not unlinked.
-    EffectListNode* const head = list->m_Head;
+    EffectListNode* const head = m_Head;
 
     for (EffectListNode* cursor = head->next; cursor != head; cursor = cursor->next)
     {
@@ -293,17 +293,17 @@ unsigned char CliEffectListRemove(GameobjEffectListStorage* list, EffectCompanio
         cursor->companion.effectArch = nullptr;
 
         CliEffectCompanionArmStop(payload);
-        CliEffectCompanionClear(payload);
+        payload->Clear();
         return 1;
     }
     return 0;
 }
 
-void CliEffectListClear(GameobjEffectListStorage* list, int effectType)
+void GameobjEffectListStorage::Clear(int effectType)
 {
     // FUN_004fd0d0. No null tests: the owner's ctor allocates the head.
-    EffectListNode* const head = list->m_Head;
-    int& countRef = list->m_Count;
+    EffectListNode* const head = m_Head;
+    int& countRef = m_Count;
 
     // Pass 1. With a filter (EffectType != 0), a node whose slot 0 is null or whose arch has
     // another EffectType is skipped. Every other node is stopped and released (both sequences
@@ -317,7 +317,7 @@ void CliEffectListClear(GameobjEffectListStorage* list, int effectType)
                 continue;
         }
         CliEffectCompanionArmStop(&node->companion);
-        CliEffectCompanionClear(&node->companion);
+        node->companion.Clear();
     }
 
     // Pass 2: erase every node, filtered or not (the clear is a no-op for those pass 1 cleared).
@@ -327,43 +327,40 @@ void CliEffectListClear(GameobjEffectListStorage* list, int effectType)
         EffectListNode* const next = node->next;
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        CliEffectCompanionClear(&node->companion);
+        node->companion.Clear();
         ::operator delete(node);
         countRef = countRef - 1;
         node = next;
     }
 }
 
-namespace
+// FUN_004fd420: a new 0x18 node linked in before Where, the payload copied in with its
+// references taken, ++count. A node with a null Prev links to itself.
+EffectListNode* GameobjEffectListStorage::InsertBefore(EffectListNode* where,
+                                                       EffectCompanion const* payload)
 {
-    // FUN_004fd420: a new 0x18 node linked in before Where, the payload copied in with its
-    // references taken, ++count. A node with a null Prev links to itself.
-    EffectListNode* EffectListInsertBefore(GameobjEffectListStorage* list, EffectListNode* where,
-                                            EffectCompanion const* payload)
-    {
-        int& countRef = list->m_Count;
-        EffectListNode* const node =
-            static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
-        node->next = where;
-        EffectListNode* prev = where->prev;
-        if (prev == nullptr)
-            prev = node;
-        node->prev = prev;
-        where->prev = node;
-        node->prev->next = node;
-        CliEffectListCopyPayload(&node->companion, payload);
-        countRef = countRef + 1;
-        return node;
-    }
+    int& countRef = m_Count;
+    EffectListNode* const node =
+        static_cast<EffectListNode*>(::operator new(sizeof(EffectListNode)));
+    node->next = where;
+    EffectListNode* prev = where->prev;
+    if (prev == nullptr)
+        prev = node;
+    node->prev = prev;
+    where->prev = node;
+    node->prev->next = node;
+    CliEffectListCopyPayload(&node->companion, payload);
+    countRef = countRef + 1;
+    return node;
 }
 
-void CliEffectListDetachPart(GameobjEffectListStorage* list, long partIndex, CClientGameobj* newOwner)
+void GameobjEffectListStorage::DetachPart(long partIndex, CClientGameobj* newOwner)
 {
     // FUN_004fd230 (on the list). Every effect node attached to PartIndex or
     // one of its descendants leaves this list: with NewOwner, one that is still alive moves to
     // the end of NewOwner's list; everything else is stopped and released.
-    EffectListNode* const* const headSlot = &list->m_Head;
-    int& countRef = list->m_Count;
+    EffectListNode* const* const headSlot = &m_Head;
+    int& countRef = m_Count;
 
     EffectListNode* next = (*headSlot)->next;
     while (next != *headSlot)
@@ -408,7 +405,7 @@ void CliEffectListDetachPart(GameobjEffectListStorage* list, long partIndex, CCl
             if (alive)
             {
                 // At the end of NewOwner's list, then the particle's owner watcher.
-                EffectListInsertBefore(&newOwner->m_EffectList, newOwner->m_EffectList.m_Head, companion);
+                newOwner->m_EffectList.InsertBefore(newOwner->m_EffectList.m_Head, companion);
                 if (particle != nullptr)
                     particle->SetOwner(newOwner);
                 moved = true;
@@ -418,24 +415,24 @@ void CliEffectListDetachPart(GameobjEffectListStorage* list, long partIndex, CCl
         if (!moved)
         {
             CliEffectCompanionArmStop(companion);
-            CliEffectCompanionClear(companion);
+            companion->Clear();
         }
 
         // Unlink; the clear drops this node's references after a move.
         node->prev->next = node->next;
         node->next->prev = node->prev;
-        CliEffectCompanionClear(companion);
+        companion->Clear();
         ::operator delete(node);
         countRef = countRef - 1;
     }
 }
 
-void CliExplosionAttachLocalXform(CGameLight* explosionFX, int engineIndex, Transform const* localXform)
+void CGameLight::AttachLocalXform(int engineIndex, Transform const* localXform)
 {
     // FUN_005377c0 (on the game light). No null test inside: all eight retail call sites test
     // the light first.
-    explosionFX->m_EngineIndex = engineIndex;
-    explosionFX->m_LocalXform = *localXform;
+    m_EngineIndex = engineIndex;
+    m_LocalXform = *localXform;
 
     const float* const instRaw = (const float*)
         DALib::g_Engine->GetInstanceTransform(engineIndex);
@@ -446,17 +443,16 @@ void CliExplosionAttachLocalXform(CGameLight* explosionFX, int engineIndex, Tran
 
     Transform world;
     g_GameLightMath->MulTransform(world, *reinterpret_cast<Transform const*>(instRaw),
-                                  explosionFX->m_LocalXform);
+                                  m_LocalXform);
 
     // Copied to a second local first, as retail does (FUN_00410fe0).
     Transform const copy = world;
-    EngineLightSetTransform(explosionFX, &copy.rotation.e[0][0],
-                            &copy.translation);
+    SetTransform(&copy.rotation.e[0][0], &copy.translation);
 
     // The free-motion velocity = 0.
-    explosionFX->m_VelocityX = 0.0f;
-    explosionFX->m_VelocityY = 0.0f;
-    explosionFX->m_VelocityZ = 0.0f;
+    m_VelocityX = 0.0f;
+    m_VelocityY = 0.0f;
+    m_VelocityZ = 0.0f;
 }
 
 void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char useLookDir)
@@ -519,7 +515,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
             if (sound != nullptr)
                 sound->SetPose(engineIndex, &localXform);
             if (this->m_Companion.light != nullptr)
-                CliExplosionAttachLocalXform(this->m_Companion.light, engineIndex, &localXform);
+                this->m_Companion.light->AttachLocalXform(engineIndex, &localXform);
 
             // Start the beam; on success its progress from the CBeam's speed (class & 0x67, no
             // null test); on failure release it and clear Companion.Effect.
@@ -538,7 +534,7 @@ void CClientBeamGameobj::ActivateEffects(Vector const* lookDir, unsigned char us
                 }
             }
 
-            CliEffectListInsert(&m_EffectList, &this->m_Companion);
+            m_EffectList.Insert(&this->m_Companion);
         }
     }
 
@@ -1576,7 +1572,7 @@ FLauncherEffectCompanion::~FLauncherEffectCompanion()
 {
     // FUN_00502d90 on +0x30 (Unwind@005c0443 / Unwind@005c0473, and the second pass inlined in
     // FUN_0052caa0).
-    CliEffectCompanionClear(this);
+    Clear();
 }
 
 CCliLauncherFX::CCliLauncherFX()
@@ -1691,7 +1687,7 @@ CCliLauncherFX::~CCliLauncherFX()
         m_DefaultEffectArch->Release();
     // The +0x30 companion released by hand; the member destructors then run (the companion's
     // second pass finds it null, the +0x10 handle's finds -1).
-    CliEffectCompanionClear(&m_Companion);
+    m_Companion.Clear();
 }
 
 void CCliLauncherFX::DropOnDestroying()
@@ -1705,7 +1701,7 @@ void CCliLauncherFX::DropOnDestroying()
             (uintptr_t)(unsigned long)m_AnimJointIndex.value));
         m_AnimJointIndex.value = -1;
     }
-    CliEffectListRemove(&m_Host->m_EffectList, &m_Companion);
+    m_Host->m_EffectList.Remove(&m_Companion);
     if (m_MuzzleEffect == nullptr)
         return;
 
@@ -1750,7 +1746,7 @@ bool CCliLauncherFX::Update(float dt)
         {
             // A companion still running leaves the host's effect list.
             if (LauncherCompanionAlive(&m_Companion))
-                CliEffectListRemove(&m_Host->m_EffectList, &m_Companion);
+                m_Host->m_EffectList.Remove(&m_Companion);
         }
     }
     return CClientEquip::Update(dt);
@@ -1875,93 +1871,94 @@ namespace
     // DAT_00675448, seeded by the static initializer LAB_0052d550.
     unsigned const MULTI_SPARKS02_ID = CreateID("multi_sparks02");
 
-    // FUN_0052c830 after the object's allocation; the port's default constructor has already
-    // zeroed +0x10..+0x3c and set +0x10 to -1.
-    void CliLauncherFXBaseFill(CCliLauncherFX* wrapper, CEquip* equip, CClientGameobj* host)
+} // namespace
+
+// FUN_0052c830 after the object's allocation; the port's default constructor has already
+// zeroed +0x10..+0x3c and set +0x10 to -1.
+void CCliLauncherFX::Fill(CEquip* equip, CClientGameobj* host)
+{
+    // FUN_00531a30 (connect, separation explosion).
+    BaseFill(equip, host);
+
+    // A non-empty use_animation (arch +0x9c, no null test) plays on the equipment's root
+    // into +0x10.
+    CELauncher* const launch = LaunchEquip();
+    Archetype::CLauncherArchetype const* const launchArch =
+        static_cast<Archetype::CLauncherArchetype const*>(launch->EquipArch());
+    char const* const useAnimation = launchArch->m_UseAnimation.m_Value;
+    if (useAnimation[0] != '\0')
     {
-        // FUN_00531a30 (connect, separation explosion).
-        wrapper->BaseFill(equip, host);
-
-        // A non-empty use_animation (arch +0x9c, no null test) plays on the equipment's root
-        // into +0x10.
-        CELauncher* const launch = wrapper->LaunchEquip();
-        Archetype::CLauncherArchetype const* const launchArch =
-            static_cast<Archetype::CLauncherArchetype const*>(launch->EquipArch());
-        char const* const useAnimation = launchArch->m_UseAnimation.m_Value;
-        if (useAnimation[0] != '\0')
-        {
-            int const scriptIndex = launchArch->m_AnimIndex;
-            long const rootIndex = launch->GetRootIndex();
-            wrapper->m_AnimJointIndex.value = (int)DALib::g_Anim->PlayScript(
-                AsOpaqueDword(scriptIndex), rootIndex,
-                useAnimation, nullptr, nullptr);
-        }
-
-        // The launcher companion's dry_fire_sound (+0x80) into +0x14, acquired when found.
-        // Retail's companion accessor null-tests Equip and its arch, but both were already
-        // dereferenced above.
-        Archetype::CCliLauncherArchetype const* const launcherComp =
-            static_cast<Archetype::CCliLauncherArchetype const*>(launch->m_Arch->m_Companion);
-        IDString const* const dryFireSound = &launcherComp->m_DryFireSound;
-        if (!dryFireSound->IsEmpty())
-        {
-            wrapper->m_DryFireSoundArch = LookupClientSoundArch(dryFireSound);
-            if (wrapper->m_DryFireSoundArch != nullptr)
-                AcquireClientSoundArch(wrapper->m_DryFireSoundArch);
-        }
-
-        // The munition companion's one_shot_sound (+0x5c) the same way into +0x18. The munition
-        // and its companion are not tested.
-        Archetype::CEquipmentArchetype* const munition = launch->m_Projectile;
-        Archetype::CCliProjArchetype const* const munitionComp =
-            static_cast<Archetype::CCliProjArchetype const*>(munition->m_Companion);
-        IDString const* const oneShotSound = &munitionComp->m_OneShotSound;
-        if (!oneShotSound->IsEmpty())
-        {
-            wrapper->m_OneShotSoundArch = LookupClientSoundArch(oneShotSound);
-            if (wrapper->m_OneShotSoundArch != nullptr)
-                AcquireClientSoundArch(wrapper->m_OneShotSoundArch);
-        }
-
-        // Its const_effect (+0x58) into +0x20, referenced when found, else an FDUMP.
-        IDString const* const constEffect = &munitionComp->m_ConstEffect;
-        if (!constEffect->IsEmpty())
-        {
-            wrapper->m_ConstEffectArch = FindEffectArch(&constEffect->m_ID);
-            if (wrapper->m_ConstEffectArch != nullptr)
-            {
-                wrapper->m_ConstEffectArch->AddRef(1);
-            }
-            else
-            {
-                g_Fdump(FDUMP_ERROR,
-                      "%s(%d) : *** ERROR: %s: [Effect] const_effect_name %s is missing from "
-                      "effects.ini.",
-                      "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp", 0x51,
-                      munition->m_Nickname.GetString(), constEffect->GetString());
-            }
-        }
-
-        // The munition's explosion_arch into +0x24, referenced when found.
-        if (!munition->m_ExplosionArch.IsEmpty())
-        {
-            wrapper->m_MunitionExplosion = Archetype::GetExplosion(munition->m_ExplosionArch);
-            if (wrapper->m_MunitionExplosion != nullptr)
-                ExplosionArchAddRef(wrapper->m_MunitionExplosion);
-        }
-
-        // multi_sparks02 into +0x2c, referenced when found.
-        wrapper->m_DefaultEffectArch = FindEffectArch(&MULTI_SPARKS02_ID);
-        if (wrapper->m_DefaultEffectArch != nullptr)
-            wrapper->m_DefaultEffectArch->AddRef(1);
+        int const scriptIndex = launchArch->m_AnimIndex;
+        long const rootIndex = launch->GetRootIndex();
+        m_AnimJointIndex.value = (int)DALib::g_Anim->PlayScript(
+            AsOpaqueDword(scriptIndex), rootIndex,
+            useAnimation, nullptr, nullptr);
     }
+
+    // The launcher companion's dry_fire_sound (+0x80) into +0x14, acquired when found.
+    // Retail's companion accessor null-tests Equip and its arch, but both were already
+    // dereferenced above.
+    Archetype::CCliLauncherArchetype const* const launcherComp =
+        static_cast<Archetype::CCliLauncherArchetype const*>(launch->m_Arch->m_Companion);
+    IDString const* const dryFireSound = &launcherComp->m_DryFireSound;
+    if (!dryFireSound->IsEmpty())
+    {
+        m_DryFireSoundArch = LookupClientSoundArch(dryFireSound);
+        if (m_DryFireSoundArch != nullptr)
+            AcquireClientSoundArch(m_DryFireSoundArch);
+    }
+
+    // The munition companion's one_shot_sound (+0x5c) the same way into +0x18. The munition
+    // and its companion are not tested.
+    Archetype::CEquipmentArchetype* const munition = launch->m_Projectile;
+    Archetype::CCliProjArchetype const* const munitionComp =
+        static_cast<Archetype::CCliProjArchetype const*>(munition->m_Companion);
+    IDString const* const oneShotSound = &munitionComp->m_OneShotSound;
+    if (!oneShotSound->IsEmpty())
+    {
+        m_OneShotSoundArch = LookupClientSoundArch(oneShotSound);
+        if (m_OneShotSoundArch != nullptr)
+            AcquireClientSoundArch(m_OneShotSoundArch);
+    }
+
+    // Its const_effect (+0x58) into +0x20, referenced when found, else an FDUMP.
+    IDString const* const constEffect = &munitionComp->m_ConstEffect;
+    if (!constEffect->IsEmpty())
+    {
+        m_ConstEffectArch = FindEffectArch(&constEffect->m_ID);
+        if (m_ConstEffectArch != nullptr)
+        {
+            m_ConstEffectArch->AddRef(1);
+        }
+        else
+        {
+            g_Fdump(FDUMP_ERROR,
+                  "%s(%d) : *** ERROR: %s: [Effect] const_effect_name %s is missing from "
+                  "effects.ini.",
+                  "E:\\FL\\Scratch\\Source\\Client\\Space\\CliLauncher.cpp", 0x51,
+                  munition->m_Nickname.GetString(), constEffect->GetString());
+        }
+    }
+
+    // The munition's explosion_arch into +0x24, referenced when found.
+    if (!munition->m_ExplosionArch.IsEmpty())
+    {
+        m_MunitionExplosion = Archetype::GetExplosion(munition->m_ExplosionArch);
+        if (m_MunitionExplosion != nullptr)
+            ExplosionArchAddRef(m_MunitionExplosion);
+    }
+
+    // multi_sparks02 into +0x2c, referenced when found.
+    m_DefaultEffectArch = FindEffectArch(&MULTI_SPARKS02_ID);
+    if (m_DefaultEffectArch != nullptr)
+        m_DefaultEffectArch->AddRef(1);
 }
 
 CCliLauncherFX* CliMineEquipFXConstruct(CEquip* equip, CClientGameobj* host)
 {
     // FUN_0052d570 — FUN_0052c830, then the mine vtable PTR_FUN_005dd564 (no extra fields).
     CCliLauncherFX* wrapper = new CCliMineDropperFX();
-    CliLauncherFXBaseFill(wrapper, equip, host);
+    wrapper->Fill(equip, host);
     return wrapper;
 }
 
@@ -1969,7 +1966,7 @@ CCliLauncherFX* CliCmEquipFXConstruct(CEquip* equip, CClientGameobj* host)
 {
     // FUN_0052d6e0 — FUN_0052c830, then the CM vtable PTR_FUN_005dd598.
     CCliLauncherFX* wrapper = new CCliCmDropperFX();
-    CliLauncherFXBaseFill(wrapper, equip, host);
+    wrapper->Fill(equip, host);
     return wrapper;
 }
 
@@ -1977,7 +1974,7 @@ CCliLauncherFX* CliGunEquipFXConstruct(CEquip* equip, CClientGameobj* host)
 {
     // FUN_0052d880: FUN_0052c830, +0x40 = 0, the gun vtable PTR_LAB_005dd5d8.
     CCliGunFX* const wrapper = new CCliGunFX();
-    CliLauncherFXBaseFill(wrapper, equip, host);
+    wrapper->Fill(equip, host);
     wrapper->m_TurretVoice = nullptr;
     // The gun companion's turret sound (+0x84, companion not tested) must be non-empty and
     // DALib::g_Sound live.

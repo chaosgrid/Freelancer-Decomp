@@ -50,24 +50,6 @@ namespace
     // DAT_00615174 -- "ScrollV_%d" serial, .data initial value 1.
     int g_ScrollVSerial = 1;
 
-    // FUN_00579390 (thiscall on +0x3d4). The dtor and EnsureSurface inline the same body.
-    void ReleaseRichTextSurface(RichTextSurface* surface)
-    {
-        if (surface->dc != nullptr)
-        {
-            if (surface->previousObject != nullptr)
-                SelectObject(surface->dc, surface->previousObject);
-            if (surface->bitmap != nullptr)
-                DeleteObject(surface->bitmap);
-            DeleteDC(surface->dc);
-        }
-        surface->height = -1;
-        surface->width = -1;
-        surface->previousObject = nullptr;
-        surface->bitmap = nullptr;
-        surface->dc = nullptr;
-    }
-
     // Inlined twice in EnsureSurface (width, then height): a negative size becomes 1, zero stays
     // 0, a power of two stays itself, anything else rounds up to the next one.
     int RoundSurfaceSize(int size)
@@ -92,6 +74,25 @@ namespace
         }
         return result;
     }
+}
+
+// FUN_00579390 (thiscall on BaseRichTextWin +0x3d4). The dtor and EnsureSurface inline the same
+// body.
+void RichTextSurface::Release()
+{
+    if (dc != nullptr)
+    {
+        if (previousObject != nullptr)
+            SelectObject(dc, previousObject);
+        if (bitmap != nullptr)
+            DeleteObject(bitmap);
+        DeleteDC(dc);
+    }
+    height = -1;
+    width = -1;
+    previousObject = nullptr;
+    bitmap = nullptr;
+    dc = nullptr;
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -183,7 +184,7 @@ CBaseRichTextWin::~CBaseRichTextWin()
         m_Image = nullptr;
     }
 
-    ReleaseRichTextSurface(&m_Surface);
+    m_Surface.Release();
 }
 
 bool CBaseRichTextWin::HitTest(Vector const* ray)
@@ -797,10 +798,10 @@ void CBaseRichTextWin::EnsureSurface()
     {
         // The release inline, then the release again once the size differs from the -1 it just
         // wrote (always, since both sizes are positive), as retail.
-        ReleaseRichTextSurface(&m_Surface);
+        m_Surface.Release();
         if (surfaceW != -1 || surfaceH != -1)
         {
-            ReleaseRichTextSurface(&m_Surface);
+            m_Surface.Release();
             m_Surface.width = surfaceW;
             m_Surface.height = surfaceH;
             HDC const screenDc = GetDC(nullptr);

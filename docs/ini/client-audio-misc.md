@@ -103,7 +103,7 @@ Fixed name `audio\SoundCFG.ini`, loaded at the end of `LoadClientIniData` ([data
 
 ## 4. Effect types and LOD (`[EffectType]`, `[EffectLOD]`)
 
-These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx.md](client-world-fx.md). The dispatcher is `EffectArchLoadIni` ([vis_effect_arch.cpp:749](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L749)); the parsers are in [effect_type_info.cpp](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp).
+These two sections live inside the visual-effects file named by `[Data] effects`; the other sections of that file (`[Effect]`, `[VisEffect]`, `[BeamSpear]`, `[BeamBolt]`) are described in [client-world-fx.md](client-world-fx.md). The dispatcher is `EffectArchLoadIni` ([vis_effect_arch.cpp:322](../../src/freelancer/Client/Common/Graphics/vis_effect_arch.cpp#L322)); the parsers are in [effect_type_info.cpp](../../src/freelancer/Client/Space/Effects/effect_type_info.cpp).
 
 ### 4.1 `[EffectType]`
 
@@ -199,11 +199,11 @@ Files that are loaded as shape databases:
 
 | File | Named by | Source |
 |---|---|---|
-| `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [mouse.cpp:1100](../../src/freelancer/Client/Common/mouse.cpp#L1100) |
+| `mouse.ini` (also holds `[Cursor]`, see [client-ui-config.md](client-ui-config.md#6-mouse-cursors-mouseini)) | fixed name | [mouse.cpp:1107](../../src/freelancer/Client/Common/mouse.cpp#L1107) |
 | `Interface\ButtonTextures.ini` | fixed name | [nn_montage_draw.cpp:44](../../src/freelancer/Client/NeuroNet/Controls/nn_montage_draw.cpp#L44) |
 | `Interface\NeuroNet\NavMap\NewNavMap\NavMapTextures.ini` | fixed name | [nn_navmap.cpp:1047](../../src/freelancer/Client/NeuroNet/NavMap/nn_navmap.cpp#L1047) |
 | `Interface\UI\UITextures.ini` | fixed name | [ui_scroll.cpp:157](../../src/freelancer/Client/Interface/UIPage/ui_scroll.cpp#L157) |
-| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [star_sphere.cpp:2623](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2623) |
+| `solar\StarArch.ini` | fixed name (the same file also carries star/lens-glow sections, see [client-world-fx.md](client-world-fx.md)) | [star_sphere.cpp:2613](../../src/freelancer/Client/Space/Environment/star_sphere.cpp#L2613) |
 | the `shapes` file of `[HUD]` in `hud.ini` | [client-ui-config-windows.md](client-ui-config-windows.md#41-hud) | [hud_element_list.cpp:452](../../src/freelancer/Client/Space/HUD/hud_element_list.cpp#L452) |
 | every `[Data] effect_shapes` file | `Freelancer.ini` | [dataconfig_progress.cpp:135](../../src/freelancer/Client/Core/dataconfig_progress.cpp#L135), [texture_shapes.cpp:721](../../src/freelancer/Client/Common/Graphics/texture_shapes.cpp#L721) |
 | every `file =` of a `[TexturePanels]` section in system, nebula and asteroid-field files | [systems-and-bases.md](systems-and-bases.md), [client-world-fx.md](client-world-fx.md) | [star_sys.cpp:421](../../src/freelancer/Client/Space/Environment/star_sys.cpp#L421), [texture_panels.cpp:968](../../src/freelancer/Client/Space/Environment/texture_panels.cpp#L968) |
@@ -350,4 +350,4 @@ A solar object in a system file can name a ring with `ring = <zone nickname>, <f
 
 ### 10.3 `[Clouds]` (repeated)
 
-Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([nebula.cpp:1590](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1590)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.
+Adds a layer of cloud panels to the ring. The keys are those of a nebula `[Clouds]` section, parsed by the nebula code ([nebula.cpp:1563](../../src/freelancer/Client/Space/Environment/nebula.cpp#L1563)); see [client-world-fx.md](client-world-fx.md). Each section creates one cloud layer.

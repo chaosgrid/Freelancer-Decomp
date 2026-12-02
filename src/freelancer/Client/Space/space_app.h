@@ -99,6 +99,13 @@ struct CSpaceApp : public IEnvironment  // retail: SpaceApp
     unsigned char      m_DockingActive;      // +0xbab
 
 private:
+    // FUN_00549830: read cameras.ini and hand every entry of [WinCamera] (the Win3D camera
+    // DAT_0067dbf8), [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera] and
+    // [DeathCamera] to that camera's slot 0x4c. Caller: Init.
+    void LoadCamerasINI();
+    // FUN_0054b230: the launch / docking camera state (+0xba8..+0xbab). Caller: Update.
+    void UpdateSpaceDocking();
+
     CSpaceApp(CSpaceApp const&) = delete;
     CSpaceApp& operator=(CSpaceApp const&) = delete;
 };
@@ -122,11 +129,6 @@ static_assert(sizeof(void*) != 4 || offsetof(CSpaceApp, m_DockingActive) == 0xba
 
 // DAT_00678b98 (space_app.cpp).
 extern CSpaceApp g_SpaceApp;
-
-// FUN_00549830: read cameras.ini and hand every entry of [WinCamera] (the Win3D camera
-// DAT_0067dbf8), [CockpitCamera], [ThirdPersonCamera], [TurretCamera], [RearViewCamera] and
-// [DeathCamera] to that camera's slot 0x4c. Caller: the space init.
-void SpaceAppLoadCamerasINI(CSpaceApp* app);
 
 // FUN_0054b900: the player's ship was destroyed -- arm the death camera (+0x60c) from the
 // listener camera's transform and switch to it. Caller: the IClient DESTROYOBJECT handler.
